@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { MANDATE } from "./cards.ts";
-import { describe, interest, surplus } from "./describe.ts";
+import { surplus } from "./blocks.ts";
+import { describe, interest } from "./describe.ts";
 import { AGENT, type Choice, Game, mulberry32 } from "./game.ts";
 import { blank, card, city, dice, fleet, give, ids, leads, learns, prelude, s, turn, settle } from "./test.ts";
 
@@ -436,7 +437,7 @@ test("an Interest's counts stop at what the supply and unguarded Rivals have", (
   g.players[0].cities = 0;
   const uses = (count: number): Choice => ({ kind: "prelude", card: "BC09", count });
   const who = (k: number) => `seat ${k}`;
-  assert.deepEqual(interest(g, 0, "BC09"), { r: "fuel", got: 2, stolen: 1, safe: [{ seat: 1, card: "Sworn Guardians" }], scarce: true });
+  assert.deepEqual(interest(g, 0, "BC09"), { r: "fuel", got: 2, stolen: 1, scarce: true });
   assert.deepEqual(
     [2, 3, 4].map((k) => surplus(g, 0, uses(k))),
     [false, false, true],
@@ -449,6 +450,6 @@ test("an Interest's counts stop at what the supply and unguarded Rivals have", (
   g.players[2].slots[0] = null;
   assert.deepEqual(
     [1, 2].map((k) => surplus(g, 0, uses(k))),
-    [false, true],
+    [true, true],
   );
 });

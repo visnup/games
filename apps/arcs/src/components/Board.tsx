@@ -12,6 +12,7 @@ import type { Doc, Id } from "../../convex/_generated/dataModel";
 import { ARMOR_AT, Campaign, CARTELS as FATE_CARTELS, GOLEMS, UPGRADE_AT, SEATS as COUNCIL_SEATS } from "../campaign.ts";
 import { dealtIn, DEMAND, type Govern, GRAND, UPGRADE_CARDS } from "../fates.ts";
 import { goals, objective } from "./goals.ts";
+import { asleep, unpaid } from "../blocks.ts";
 import type { Side, Trove } from "../artifacts.ts";
 import { ACTIONS, type Ambition, AMBITIONS, byHand, type Card as CardType, FAITHFUL, SUITS } from "../cards.ts";
 import { dice, type Tally as Rolled, tally } from "../dice.ts";
@@ -389,13 +390,14 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier, onRefuse
           g.players.map((p) => p.power),
         );
       // what follows from each pick: dice, hits, captures, scoring
+      // `live` can be an earlier engine's, which lacks what `unpaid` calls
       live.log ??= (line) => {
         const p = out.at(-1);
         if (p && live.battle && /^\d battles /.test(line)) {
           p.roll = tally(out, live);
           line = line.replace(/\{.*/, JSON.stringify(p.roll));
         } else if (p && live.battle && line.startsWith("die ")) p.intercept = live.interception();
-        p?.lines.push(line);
+        p?.lines.push(line, ...(live === g ? unpaid(g, line).map((x) => `note ${x}`) : []));
       };
       const act = g instanceof Campaign ? g.era : 0;
       out.push({ seat: d.seat, choice, text: (d.seat !== seat && faceDown(g, choice, seat, who)) || describe(g, d.seat, choice, who), lines: [], act, chapter: at.chapter, hand: at.hand });
@@ -1453,7 +1455,7 @@ function Seats({
                     ...(game instanceof Campaign && game.era === 3 && game.fate[p.seat] === "F9" && game.pilgrims.length ? ["F908"] : []),
                     ...(game instanceof Campaign && game.chosen === p.seat ? ["F2404"] : []),
                   ].map((id, i) => (
-                    <span key={id}>
+                    <span key={id} className={asleep(game, id) ? "opacity-60" : undefined}>
                       {i > 0 && ", "}
                       {/* Hammer Fragments flips to Breaking Worlds once its holder takes the Planet Hammer */}
                       {id === "F1103" ? (
@@ -1466,6 +1468,11 @@ function Seats({
                         <CourtName name="Policy Agreement" id={`${id}B`} />
                       ) : (
                         <CourtName name={((game as Partial<Campaign>).kit && kitCard(id)?.name) || cardTitle(id)} id={id} />
+                      )}
+                      {asleep(game, id) && (
+                        <span className="ml-1 inline-flex" data-tip={`Asleep until ${capitalize(asleep(game, id)!)} is declared`}>
+                          <AmbitionIcon a={asleep(game, id)!} className="size-3.5 opacity-50" />
+                        </span>
                       )}
                       {id === "L13" && (p.slots[6] ? <Resource r={p.slots[6]} className="ml-1 inline size-3.5 align-[-0.25em]" /> : <Empty />)}
                       {id === "HE07" && game instanceof Campaign && game.duty && (

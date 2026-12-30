@@ -1,6 +1,7 @@
 import { byHand } from "../cards.ts";
 import { Fragment, type ReactNode, useEffect, useEffectEvent, useMemo, useState } from "react";
-import { asks, capitalize, cardName, cardTitle, describe, FATE_NAMES, interest, place, row, starts, surplus, wasted } from "../describe.ts";
+import { asks, capitalize, cardName, cardTitle, describe, FATE_NAMES, place, row, starts, wasted } from "../describe.ts";
+import { blocked, noRaid, type Note, surplus, why } from "../blocks.ts";
 import { objective, title } from "./goals.ts";
 import { type Choice, type Decision, type Game, mulberry32, type Of } from "../game.ts";
 import { Campaign } from "../campaign.ts";
@@ -132,24 +133,9 @@ export function Prompt({
       </li>
     );
   };
-  /** Why an Interest's counts stop short of your free slots. */
-  const limits = (c: Choice) => {
-    const most = c.kind === "prelude" && !c.empty && interest(game, seat, c.card);
-    if (!most || !most.scarce) return null;
-    return (
-      <span className="w-full px-2 pb-1 text-xs opacity-75">
-        <WithIcons text={`${most.got} ${most.r} in supply.`} />
-        {most.safe.map((s) => (
-          <Fragment key={s.seat}>
-            {" "}
-            <span style={{ color: tint(game, s.seat) }}>{capitalize(who(s.seat))}</span>&apos;s <WithIcons text={`${most.r} protected by ${s.card}.`} />
-          </Fragment>
-        ))}
-      </span>
-    );
-  };
+  const gone = useMemo(() => blocked(game, seat, game.stack.at(-1)!), [game, seat]);
   // each action a row: its words, then a button for each thing to do it to. Lines with nothing to pick come after, and those that end or decline last.
-  const list = (from: Option[], more?: ReactNode) => {
+  const list = (from: Option[], more?: ReactNode, notes: Note[] = []) => {
     const said = from.map((o) => ({ ...o, shares: row(o.c, describe(game, seat, o.c, who)) }));
     // doing one thing or not, like "Resettle my Flagship" or "Keep my Flagship", reads better as two lines
     const either = options.length === 2 && !options.some((o) => o.c.kind === "done") && said.some((o) => !o.shares);
@@ -191,7 +177,7 @@ export function Prompt({
           ) : (
             buttons.map((b) => b.button)
           )}
-          {limits(shared[0].c)}
+          <Notes game={game} who={who} notes={shared.flatMap((o) => why(game, seat, o.c))} />
         </Row>
       );
     };
@@ -199,7 +185,18 @@ export function Prompt({
     const areas = (["prelude", "action", "idle", "end"] as const)
       .map((a) => ({
         a,
-        items: [...[...rows].filter(([, [o]]) => area(o) === a).map(rowed), ...lines.filter((o) => area(o) === a).map(button), ...(more && a === "action" ? [<Fragment key="more">{more}</Fragment>] : [])],
+        items: [
+          ...[...rows].filter(([, [o]]) => area(o) === a).map(rowed),
+          ...lines.filter((o) => area(o) === a).map(button),
+          ...(more && a === "action" ? [<Fragment key="more">{more}</Fragment>] : []),
+          ...notes
+            .filter((n) => a === (n.id === "8.1.2" ? "idle" : "action"))
+            .map((n) => (
+              <li key={n.id}>
+                <Notes game={game} who={who} notes={[n]} />
+              </li>
+            )),
+        ],
       }))
       .filter(({ items }) => items.length);
     // a turn past its Prelude has only actions
@@ -376,6 +373,7 @@ export function Prompt({
                 )}
               </>
             ) : null,
+            gone,
           )}
         </ul>
       </>
@@ -398,7 +396,7 @@ export function Prompt({
         </h2>
       </div>
       {to !== null && moves.length ? (
-        <Move key={`${at}-${to}`} options={moves} choose={choose} />
+        <Move key={`${at}-${to}`} options={moves} rebel={game.is(seat, "LEAD05")} choose={choose} />
       ) : (
         <div className="flex flex-col gap-3">
           {from.length > 0 && (
@@ -424,6 +422,29 @@ export function Prompt({
         </div>
       )}
     </>
+  );
+}
+
+/** Why something can't be done or brings less, under what it's about. */
+function Notes({ game, who, notes }: { game: Game; who: (s: number) => string; notes: Note[] }) {
+  const lines = [...new Set(notes.map((n) => n.text))];
+  if (!lines.length) return null;
+  return (
+    <span className="block w-full px-2 pb-1 text-xs opacity-75">
+      {lines.map((line) => (
+        <Fragment key={line}>
+          {line.split(/\{(\d)\}/).map((x, i) =>
+            i % 2 ? (
+              <span key={i} style={{ color: tint(game, +x) }}>
+                {capitalize(who(+x))}
+              </span>
+            ) : (
+              <WithIcons key={i} text={x} />
+            ),
+          )}{" "}
+        </Fragment>
+      ))}
+    </span>
   );
 }
 
@@ -525,14 +546,14 @@ function useCounts<C>(options: { c: C; i: number }[], dims: [string, (c: C) => n
 }
 
 /** How many fresh and damaged ships to move to `to`. */
-function Move({ options, verb = "Move", choose }: { options: { c: Of<"move">; i: number }[]; verb?: string; choose: (i: number) => void }) {
+function Move({ options, verb = "Move", rebel, choose }: { options: { c: Of<"move">; i: number }[]; verb?: string; rebel?: boolean; choose: (i: number) => void }) {
   const most = options.reduce((a, o) => (o.c.fresh > a.c.fresh || (o.c.fresh === a.c.fresh && o.c.damaged < a.c.damaged) ? o : a));
-  const { match, steppers } = useCounts(options, SHIPS, most.c);
+  const { match, steppers, counts } = useCounts(options, SHIPS, most.c);
   return (
     <div className="flex flex-col gap-2">
       {steppers}
       <button className="primary" disabled={!match} onClick={() => match && choose(match.i)}>
-        {verb}
+        {!match && rebel && counts[0] + counts[1] > 2 ? "Disorganized: 2 ships at most" : verb}
       </button>
     </div>
   );
@@ -571,6 +592,7 @@ function Battle({
   const show = useEffectEvent((dice: Dice) => lay?.(dice));
   useEffect(() => show({ assault, skirmish, raid }), [assault, skirmish, raid]);
   const defenders = [...new Set(options.map((o) => o.c.defender))];
+  const bare = theirs.some((o) => o.c.raid) ? null : noRaid(game, start.c.system, defender);
   return (
     <div className="flex flex-col gap-2 rounded-lg bg-white/5 p-2">
       <div className="flex flex-wrap items-center gap-2 text-sm">
@@ -589,8 +611,17 @@ function Battle({
         ))}
       </div>
       {steppers}
+      {bare && <Notes game={game} who={who} notes={[bare]} />}
       <button className="primary" disabled={!match} onClick={() => match && choose(match.i)}>
-        {assault + skirmish + raid ? (match ? "Battle" : "No such roll") : match ? "Battle with no dice" : "Pick your dice"}
+        {assault + skirmish + raid
+          ? match
+            ? "Battle"
+            : assault > skirmish && game.is(decision.seat, "LEAD11")
+              ? "Wary: no more assault than skirmish"
+              : "No such roll"
+          : match
+            ? "Battle with no dice"
+            : "Pick your dice"}
       </button>
     </div>
   );

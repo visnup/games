@@ -117,6 +117,7 @@ Each fix gets a test first, and goes out after `pnpm preflight`. Fix them in one
 
 ### Missing rules
 
+- Material and Fuel Cartels and Silver-Tongues are offered when Keeper's Trust or Keeper's Solidarity protects everything they could steal. The board hides the offer (`surplus` in `src/blocks.ts`). A bot can still discard one for nothing: 20 turns in 600 Leaders & Lore games between Medium bots. Fix `preludes` with the next engine.
 - Building a ship with none in supply (FAQ on 7.2.1). It places nothing.
 - War with Campaign Kit One, when a Regent discards the Weapon they gain. All Regents gain at once, so the next one may take the Trust's Weapon when the supply has one again.
 - Relic Fence with Growing Discontent out and no Relic in supply. A discarded Relic gains nothing, and the label doesn't say so.
@@ -133,6 +134,7 @@ A Fable review on 2026-12-28 counted about 250 engine fixes since 2026-12-17. Ag
 
 - **Audit passes, in two lenses.** One lens is each choice the words give: "may", "up to", "any", "choose". The other is two effects that meet on one action. A test of one card alone misses both.
 - **The number to watch** is how many bugs a pass finds, at about the same size each time. An area is quiet after two passes in a row under 3. The second pass on 2026-12-28 found 1 in the base game, 4 in Leaders & Lore, 1 in Act I and 4 in Campaign Kit One. Nearly all were rare, or only wording. The third pass found 1 in the base game, 2 in Leaders & Lore and 1 in the kit. Act I had 1. So the base game and Act I are quiet, and so are Leaders & Lore and the kit. Leaders & Lore's fourth pass found none. The kit's fifth and sixth found 2 each.
+- **What a card blocks.** `src/blocks.ts` has the base game's and Leaders & Lore's blocks. The campaign's Laws, Fates and Kit One cards aren't in it, so the board doesn't say what they stop. Add them once people have used the base game's notes.
 - **A second agent reviews each engine change** before a freeze.
 
 The steps below come after those passes. The review found that steps 2, 4 and 5 pay off mostly in Acts II and III.

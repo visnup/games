@@ -8,7 +8,8 @@
  * - a board saved and loaded, as between two engines, does too
  * - a board handed over plays the rest of the game the same, pick for pick
  * - a redeal of what's hidden keeps the seat's options
- * - every option and log line reads as words
+ * - every option, log line and note on what a card blocks reads as words
+ * - a Prelude action the board offers does more than discarding its card
  * Each pick is Medium's, any option, or the kind of option taken least so far, in shares that vary by
  * seed. Some seeds finish objectives, to reach what a kept Fate brings.
  * Prints each failure once, with its count and the seeds that show it. `--seed 12` replays one game.
@@ -17,6 +18,7 @@
  */
 import { parseArgs } from "node:util";
 import { parallel } from "kit/parallel.ts";
+import { blocked, surplus, why } from "../src/blocks.ts";
 import { load, save } from "../src/board.ts";
 import { Campaign, LIGHTS } from "../src/campaign.ts";
 import { asks, describe, ended, faceDown, row, say } from "../src/describe.ts";
@@ -166,6 +168,24 @@ export function fuzz(base: boolean, only: number, from: number, chunk: number, n
             }
             const prompt = asks(g, who) ?? "";
             if (CODE.test(prompt) || /null/.test(prompt)) return `the prompt for ${task}: ${prompt}`;
+          });
+          check("notes", () => {
+            for (const { text } of [...blocked(g, d.seat, g.stack.at(-1)!), ...d.options.flatMap((c) => why(g, d.seat, c))])
+              if (CODE.test(`Note: ${text.replace(/\{\d\}/g, "Red")}`) || /null|by \.|at \.| {2}/.test(text)) return text;
+            for (const c of d.options) {
+              // Lattice Spies seize for a player who has just surpassed
+              if (c.kind !== "prelude" || c.empty || c.card === "BC16" || surplus(g, d.seat, c)) continue;
+              const drop = d.options.find((o) => o.kind === "prelude" && o.empty && o.card === c.card);
+              if (!drop) continue;
+              const [a, b] = [c, drop].map((o) => {
+                const x = g.clone();
+                x.rng = mulberry32(seed);
+                x.apply(o);
+                x.decision();
+                return flat(x);
+              });
+              if (a === b) return `${c.card} is offered and does nothing`;
+            }
           });
           const now = flat(g);
           check("asking twice", () => {

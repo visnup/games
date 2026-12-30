@@ -1,0 +1,207 @@
+import { ACTIONS, type Ambition, SUITS } from "./cards.ts";
+import { courtTitle, interest, named, place } from "./describe.ts";
+import { CARTELS, type Choice, type Game, LOYAL, type Task } from "./game.ts";
+import { LORE } from "./leaders.ts";
+
+/** Why an option is gone: the card or rule, and a line for the board where `{1}` is seat 1's name. */
+export type Note = { id: string; text: string };
+
+type Block = {
+  id: string;
+  quote: string;
+  /** Takes the card off `g`, a copy, or returns false when nobody it could stop holds it. */
+  off: (g: Game, seat: number) => boolean;
+  /** The options it takes. Without a leader, other abilities go too. */
+  takes: (c: Choice) => boolean;
+  /** The board's line, about the options that come back without it. `{who}` is whose they are, `{what}` the resources and cards, and `{where}` the systems. */
+  note: string;
+};
+
+const steals = (c: Choice) => c.kind === "steal" || c.kind === "take";
+const taxes = (c: Choice) => c.kind === "tax";
+const list = (xs: string[]) => [...new Set(xs)].join(", ").replace(/, ([^,]*)$/, " and $1");
+/** What option `c` would take or use, in words. */
+function what(g: Game, c: Choice) {
+  if (c.kind === "steal") return g.loot(c.from, c.slot)!;
+  if (c.kind === "take") return courtTitle(g, g.players[c.from].guild[c.card]);
+  if (c.kind === "secure") return courtTitle(g, g.court[c.card].card);
+  return c.kind === "prelude" ? named(g, c.card) : "";
+}
+/** A block's line for the options in `back`, one for each player they'd take from. */
+const fill = (g: Game, note: string, back: Choice[]) =>
+  [...Map.groupBy(back, (c) => ("from" in c && steals(c) ? c.from : -1))]
+    .map(([from, cs]) =>
+      note
+        .replace("{who}", `{${from}}`)
+        .replace("{what}", () => list(cs.map((c) => what(g, c))))
+        .replace("{where}", () => list(cs.flatMap((c) => (c.kind === "tax" ? [place(c.system, g)] : [])))),
+    )
+    .join(" ");
+
+/** Takes a lore card from `seat`'s Rivals. */
+const unlearned = (id: string) => (g: Game, seat: number) => {
+  let any = false;
+  for (const p of g.players)
+    if (p.seat !== seat && p.lore.includes(id)) {
+      p.lore = p.lore.filter((x) => x !== id);
+      any = true;
+    }
+  return any;
+};
+/** Takes `seat`'s leader. */
+const unled = (id: string) => (g: Game, seat: number) => {
+  if (g.players[seat].leader !== id) return false;
+  g.players[seat].leader = null;
+  return true;
+};
+
+/**
+ * What takes options away without a trace, in the base game and Leaders & Lore. `blocked` finds what each one
+ * takes by asking the engine again without it, so the engine alone decides.
+ */
+export const BLOCKS: Block[] = [
+  {
+    id: "BC22",
+    quote: "Rivals cannot steal your resources and other Guild cards.",
+    off: (g, seat) => {
+      let any = false;
+      for (const p of g.players)
+        if (p.seat !== seat)
+          p.guild = p.guild.map((c) => {
+            if (c.id !== "BC22") return c;
+            any = true;
+            return { ...c, id: "" };
+          });
+      return any;
+    },
+    takes: steals,
+    note: "{who}'s {what} protected by Sworn Guardians.",
+  },
+  { id: "L21", quote: "Rivals cannot steal resources from you that are the same as resources they have already.", off: unlearned("L21"), takes: steals, note: "{who}'s {what} protected by Keeper's Trust." },
+  { id: "L22", quote: "Rivals cannot steal Guild cards from you while you have any resources of the same type.", off: unlearned("L22"), takes: steals, note: "{who}'s {what} protected by Keeper's Solidarity." },
+  {
+    id: "8.1.2",
+    quote: "You cannot use Prelude actions on cards that you secured from the Court in the same Prelude.",
+    off: (g, seat) => {
+      if (g.turn?.seat !== seat || !g.turn.prelude || !g.turn.secured.length) return false;
+      g.turn = { ...g.turn, secured: [] };
+      return true;
+    },
+    takes: (c) => c.kind === "prelude" && !c.empty,
+    note: "{what}: secured this turn. Use it next turn.",
+  },
+  {
+    id: "LEAD07",
+    quote: "To **declare an ambition**, you must give 1 Guild card to your Rival with the least Power.",
+    off: unled("LEAD07"),
+    takes: (c) => c.kind === "lead" && c.declare !== null,
+    note: "Generous: you need a Guild card to give before you can declare.",
+  },
+  {
+    id: "LEAD08",
+    quote: "You cannot **secure** Guild cards with only 1 Loyal agent on them.",
+    off: unled("LEAD08"),
+    takes: (c) => c.kind === "secure",
+    note: "Paranoid: you need 2 agents to secure {what}.",
+  },
+  {
+    id: "LEAD04",
+    quote: "You can only **tax** Loyal cities if you control them.",
+    off: unled("LEAD04"),
+    takes: taxes,
+    note: "Callow: you can't tax your city at {where} without control.",
+  },
+  { id: "LEAD13", quote: "You cannot **tax** Loyal cities.", off: unled("LEAD13"), takes: taxes, note: "Principled: you can't tax your own cities." },
+];
+
+/** What each of `BLOCKS` takes from `seat`'s options for `task`, the first ones off for the rest. */
+export function blocked(g: Game, seat: number, task: Task): Note[] {
+  const copy = g.clone();
+  const notes: Note[] = [];
+  let had = new Set((copy.options(task) ?? []).map((c) => JSON.stringify(c)));
+  for (const { id, off, takes, note } of BLOCKS) {
+    if (!off(copy, seat)) continue;
+    const now = copy.options(task) ?? [];
+    const back = now.filter((c) => takes(c) && !had.has(JSON.stringify(c)));
+    if (back.length) notes.push({ id, text: fill(g, note, back) });
+    had = new Set(now.map((c) => JSON.stringify(c)));
+  }
+  return notes;
+}
+
+const rob = (seat: number, what: Extract<Task, { t: "rob" }>["what"]): Task => ({ t: "rob", seat, what, n: 1, optional: false });
+
+/** Whether discarding `card` steals nothing, and why. The engine offers it whenever a Rival has something. */
+function robbed(g: Game, seat: number, card: string): Note[] | null {
+  const what = card === "BC20" ? "any" : CARTELS[card];
+  if (!what) return null;
+  const copy = g.clone();
+  // a Cartel's supply counts as its holder's until it's gone (Keeper's Trust)
+  copy.drop(seat, card);
+  if (copy.options(rob(seat, what))) return null;
+  const notes = blocked(copy, seat, rob(seat, what));
+  return notes.length ? notes : [{ id: card, text: `nobody else has ${what === "any" ? "anything to steal" : what}.` }];
+}
+
+/** Whether `c` brings no more than a smaller count of an Interest, or than only discarding the card. */
+export function surplus(g: Game, seat: number, c: Choice) {
+  if (c.kind !== "prelude" || c.empty) return false;
+  const most = interest(g, seat, c.card);
+  return most ? c.count! > most.got + most.stolen : !!robbed(g, seat, c.card);
+}
+
+const UNIONS: Record<string, string> = { BC04: "Administration", BC05: "Construction", BC10: "Mobilization", BC11: "Aggression" };
+
+/** Why an option brings less than it could, or nothing. */
+export function why(g: Game, seat: number, c: Choice): Note[] {
+  if (c.kind === "build") {
+    const by = g.controller(c.system);
+    const damaged = by !== null && g.hostile(c.system, seat) && !(c.piece === "ship" && g.players[seat].lore.includes("L05"));
+    return damaged ? [{ id: "7.2.2", text: `Damaged at ${place(c.system, g)}: {${by}} controls it.` }] : [];
+  }
+  if (c.kind === "prelude") {
+    const most = interest(g, seat, c.card);
+    const short = most?.scarce ? [{ id: c.card, text: `${g.supply[most.r]} ${most.r} in supply.` }, ...blocked(g, seat, rob(seat, most.r))] : [];
+    if (!c.empty) return short;
+    const name = named(g, c.card);
+    if (UNIONS[c.card]) return g.preludes(seat).some((o) => o.kind === "prelude" && o.card === c.card && !o.empty) ? [] : [{ id: c.card, text: `${name}: no face-up ${UNIONS[c.card]} card to take.` }];
+    const notes = most && !(most.got + most.stolen) ? short : (robbed(g, seat, c.card) ?? []);
+    return notes.map((n, i) => (i ? n : { ...n, text: `${name}: ${n.text}` }));
+  }
+  if (c.kind === "spend" && c.empty) {
+    const p = g.players[seat];
+    const turn = g.turn!;
+    if (p.outrage.includes(c.as) && !p.guild.some((x) => LOYAL[x.id] === c.as)) return [{ id: "7.7.4.1.1", text: `Your ${c.as} is Outraged.` }];
+    if (c.as === "relic") return [{ id: "relic", text: "A relic needs you to have the most agents on a Court card." }];
+    if (c.as === "weapon" && turn.weapon) return [{ id: "weapon", text: "You already spent a weapon to battle." }];
+    if (c.as === "weapon" && ACTIONS[turn.suit].includes("battle")) return [{ id: "weapon", text: `${SUITS.includes(turn.suit) ? turn.suit[0].toUpperCase() + turn.suit.slice(1) : turn.suit} already lets you battle.` }];
+  }
+  return [];
+}
+
+/** Why no raid dice can go at `defender` in `system`. */
+export function noRaid(g: Game, system: number, defender: number): Note | null {
+  const here = g.buildings[system].filter((b) => b && (b.owner === defender || g.ownerless(b.owner)));
+  if (g.knows(defender, "L05") && here.some((b) => b!.owner === defender && b!.kind === "starport" && !b!.damaged)) return { id: "L05", text: `No raid dice: {${defender}} has a fresh starport and Hidden Harbors.` };
+  if (!here.length && g.buildings.some((bs) => bs.some((b) => b?.owner === defender))) return { id: "7.7.1.3.1", text: `No raid dice: {${defender}} has a building elsewhere, but none here.` };
+  return null;
+}
+
+/** After the log's `line` of a battle's roll, why its keys steal nothing. */
+export function unpaid(g: Game, line: string): string[] {
+  const keys = +(line.match(/^\d battles .*"key":(\d+)/)?.[1] ?? 0);
+  if (!keys || g.ownerless(g.battle!.defender)) return [];
+  const task: Task = { t: "raid", keys };
+  if (g.options(task)) return [];
+  const { attacker, defender } = g.battle!;
+  const notes = blocked(g, attacker, task);
+  return notes.length ? notes.map((n) => n.text.replace(/\.$/, "")) : [`{${defender}} has nothing that ${keys} key${keys > 1 ? "s" : ""} can steal`];
+}
+
+/** The ambition that lore card `id` waits for, while nobody has declared it. */
+export function asleep(g: Game, id: string): Ambition | null {
+  const a = LORE.find((c) => c.id === id)
+    ?.text.match(/While (\w+) is declared/)?.[1]
+    .toLowerCase() as Ambition | undefined;
+  return a && !g.live(a) ? a : null;
+}

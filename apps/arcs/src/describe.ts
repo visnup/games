@@ -49,7 +49,7 @@ export const faithTitle = (id: string) => {
 };
 
 /** A Court card's name in `g`. */
-const courtTitle = (g: Game, card: { id: string; name: string }) => faithTitle(card.id) ?? (((g as Partial<Campaign>).kit && kitCard(card.id)?.name) || card.name);
+export const courtTitle = (g: Game, card: { id: string; name: string }) => faithTitle(card.id) ?? (((g as Partial<Campaign>).kit && kitCard(card.id)?.name) || card.name);
 
 /** Court card `i`'s name, or the top of the Court deck's for -1. */
 const inCourt = (g: Game, i: number) => (i < 0 ? `${courtTitle(g, g.courtDeck[0])} from the deck` : courtTitle(g, g.court[i].card));
@@ -142,7 +142,8 @@ export const actName = (act: number) => `Act ${["I", "II", "III"][act - 1]}`;
 export const cardTitle = (id: string) => [...LEADERS, ...VAULTS_LEADERS, ...ZEALOTS, ...ARTIFACTS, ...SUPPORT, ...LORE].find((c) => c.id === id)?.name ?? NAMED[id] ?? NAMED[`${id}A`] ?? id;
 
 /** A Court card's name by id, from wherever it is in `g`. */
-const named = (g: Game, id: string) => faithTitle(id) ?? [...g.court.map((c) => c.card), ...g.players.flatMap((p) => p.guild)].find((c) => c.id === id)?.name ?? courtName(id) ?? FATE_CARDS[id]?.name ?? cardTitle(id);
+export const named = (g: Game, id: string) =>
+  faithTitle(id) ?? [...g.court.map((c) => c.card), ...g.players.flatMap((p) => p.guild)].find((c) => c.id === id)?.name ?? courtName(id) ?? FATE_CARDS[id]?.name ?? cardTitle(id);
 
 /** A Trophy of kind `k` taken from seat `of`. The Blight's are Blight. */
 const trophy = (g: Game, k: number, of: number, who: (s: number) => string) =>
@@ -569,7 +570,7 @@ const ROWS: { [K in Choice["kind"]]?: Split } = {
 
 const INTERESTS: Record<string, Resource> = { BC02: "material", BC09: "fuel" };
 
-/** What an Interest can bring `seat`: `got` from the supply, `stolen` once that runs out, and what Rivals' cards keep safe. */
+/** What an Interest can bring `seat`: `got` from the supply, then `stolen` once that runs out. */
 export function interest(g: Game, seat: number, card: string) {
   const r = INTERESTS[card];
   if (!r) return null;
@@ -582,15 +583,8 @@ export function interest(g: Game, seat: number, card: string) {
     most - got,
     rivals.reduce((k, p) => k + (open.has(p.seat) ? held(p.seat) : 0), 0),
   );
-  const safe = rivals.filter((p) => !open.has(p.seat)).map((p) => ({ seat: p.seat, card: named(g, g.guarded(p.seat) ? "BC22" : "L21") }));
-  return { r, got, stolen, safe, scarce: got + stolen < most };
+  return { r, got, stolen, scarce: got + stolen < most };
 }
-/** Whether an Interest's count brings no more than a smaller one. */
-export function surplus(g: Game, seat: number, c: Choice) {
-  const most = c.kind === "prelude" && interest(g, seat, c.card);
-  return !!most && c.count! > Math.max(1, most.got + most.stolen);
-}
-
 /** Whether an option spends a resource or discards a card for nothing. */
 export const wasted = (c: Choice) => (c.kind === "spend" || c.kind === "prelude") && !!c.empty;
 
@@ -1515,6 +1509,8 @@ export function say(line: string, who: (seat: number) => string, kit = false, ho
   if (/^\d (leads|surpass|pivot) /.test(line)) return null;
   // the board throws these
   if (line.startsWith("die ")) return null;
+  // the board's own
+  if (line.startsWith("note ")) return capitalize(line.slice(5).replace(/\{(\d)\}/g, (_, s) => who(+s)));
   // a deal's halves, which the accepted answer or the forced deal already says
   if (/^\d to \d: \{/.test(line)) return null;
   const battle = line.match(/^(\d) battles (\d) at ([\d.]+): (\{.*\})$/);
