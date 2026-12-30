@@ -175,8 +175,8 @@ export function fuzz(base: boolean, only: number, from: number, chunk: number, n
             for (const { text } of [...blocked(g, d.seat, g.stack.at(-1)!), ...d.options.flatMap((c) => why(g, d.seat, c))])
               if (CODE.test(`Note: ${text.replace(/\{\d\}/g, "Red")}`) || /null|by \.|at \.| {2}/.test(text)) return text;
             for (const c of d.options) {
-              // Lattice Spies seize for a player who has just surpassed
-              if (c.kind !== "prelude" || c.empty || c.card === "BC16" || surplus(g, d.seat, c)) continue;
+              // Lattice Spies seize for a player who has just surpassed, and a gain can go straight back out of full slots
+              if (c.kind !== "prelude" || c.empty || c.card === "BC16" || surplus(g, d.seat, c) || !g.empty(g.players[d.seat])) continue;
               const drop = d.options.find((o) => o.kind === "prelude" && o.empty && o.card === c.card);
               if (!drop) continue;
               const [a, b] = [c, drop].map((o) => {
