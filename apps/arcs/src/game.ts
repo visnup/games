@@ -4,7 +4,7 @@ import type { CampaignChoice, CampaignTask } from "./campaign.ts";
 import { ACTIONS, type Action, AMBITIONS, type Ambition, type Card, declarable, deck, label, MANDATE, type Suit, SUITS } from "./cards.ts";
 import { COURT, type Court } from "./court.ts";
 import type { Goes, Rule, Sitting } from "./cards/rule.ts";
-import { BASE } from "./cards/rules.ts";
+import { ADDED, BASE } from "./cards/rules.ts";
 import { FEATURES } from "./features.ts";
 import { POLITICS } from "./politics.ts";
 import { VAULTS_COURT } from "./vaults.ts";
@@ -1495,6 +1495,35 @@ export class Game {
         this.restore(b.owner, PIECE[kind]);
       }
   }
+  /** Whether `seat` has card `id`: as their leader, as lore or as a Guild card. */
+  wields(seat: number, id: string) {
+    return this.is(seat, id) || this.knows(seat, id) || this.has(seat, id);
+  }
+  /** Whether card `id`'s rules are `seat`'s to play by. */
+  heeds(seat: number, id: string) {
+    return this.wields(seat, id);
+  }
+  /** Adds the actions that `seat`'s cards `ids` add to `a`, in that order, each once. */
+  offer(seat: number, a: Action, out: Choice[], offered: Set<unknown>, ids: readonly string[]) {
+    for (const id of ids)
+      if (this.heeds(seat, id))
+        for (const x of this.print(id)?.actions ?? [])
+          if (x.as === a && !offered.has(x)) {
+            offered.add(x);
+            x.offers(this, seat, out);
+          }
+  }
+  /** Whom `seat` may battle in `s`. */
+  targets(seat: number, s: number) {
+    const out: number[] = [];
+    for (let def = 0; def < this.n + +!!this.feature?.row; def++) if (def !== seat && this.present(s, def)) out.push(def);
+    return out;
+  }
+  /** Whether `owner`'s agents on Court card `card` are safe from `seat`. */
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  shielded(seat: number, card: number, owner: number, secured = false) {
+    return false;
+  }
   /** Card `id`'s record. */
   print(id: string): Rule<this> | undefined {
     return BASE[id];
@@ -1992,7 +2021,8 @@ export class Game {
     return this.supply[r] > 0 || (this.stack.at(-1)?.t === "act" && this.turn!.spent.includes(r));
   }
   /** The concrete actions `seat` could take now, of the `allowed` kinds, including Guild cards' new actions. With `any`, it can stop at the first system that offers one. */
-  actions(seat: number, allowed: readonly Action[], any = false, out: Choice[] = []): Choice[] {
+  /** The choices `seat` has for the standard actions `allowed`. `offered` holds the cards' actions a caller already added. */
+  actions(seat: number, allowed: readonly Action[], any = false, out: Choice[] = [], offered = new Set<unknown>()): Choice[] {
     const p = this.players[seat];
     const turn = this.turn!;
     for (const a of allowed) {
@@ -2052,9 +2082,7 @@ export class Game {
         }
         if (p.lore.length) out.push(...this.builds(seat));
         if (this.feature?.row) this.buildings.forEach((bs, s) => bs.forEach((b, slot) => b && !b.damaged && this.ownerless(b.owner) && this.controls(s, seat) && out.push({ kind: "unearth", system: s, slot })));
-        if (this.has(p.seat, "BC02") && this.stocked("material")) out.push({ kind: "manufacture" });
-        if (this.has(p.seat, "BC09") && this.stocked("fuel")) out.push({ kind: "synthesize" });
-        if (this.has(p.seat, "BC12") && (this.jails(seat) || this.trove?.crates?.[seat].length)) out.push({ kind: "pressgang" });
+        this.offer(seat, a, out, offered, ["BC02", "BC09", "BC12"]);
       }
       if (this.vaults && p.guild.length) this.jobs(seat, a, out);
       if (a === "move" && this.politics === "conniving")
@@ -2088,7 +2116,7 @@ export class Game {
           if (any && this.adj[s].length) return [{ kind: "move", from: s, to: this.adj[s][0], fresh: f ? 1 : 0, damaged: f ? 0 : 1 }];
           this.moves(seat, s, f, d, out);
         }
-        if (p.lore.length) this.maneuvers(seat, out);
+        this.offer(seat, a, out, offered, ["L16", "L18"]);
       }
       if (a === "battle") {
         const homeless: boolean[] = [];
@@ -2118,23 +2146,11 @@ export class Game {
           }
           if (any && out.length) return out;
         }
-        // Fire Rifles
-        if (this.knows(p.seat, "L02"))
-          for (let s = 0; s < this.systems; s++) {
-            if (!this.fresh[s][seat]) continue;
-            for (const target of this.adj[s]) for (let def = 0; def < sides; def++) if (def !== seat && this.present(target, def)) this.fires(seat, s, target, def, out);
-          }
-        if (this.has(p.seat, "BC14")) {
-          const weapons = this.weapons(p);
-          this.court.forEach(({ agents }, card) => {
-            const rivals = agents.reduce((x, k, o) => x + (o === seat ? 0 : k), 0);
-            if (rivals && rivals < weapons) out.push({ kind: "abduct", card });
-          });
-        }
+        this.offer(seat, a, out, offered, ["L02", "BC14"]);
       }
       if (a === "influence") {
         if (p.agents) this.court.forEach((_, i) => out.push({ kind: "influence", card: i }));
-        if (this.has(p.seat, "BC12") && this.jails(seat)) out.push({ kind: "execute" });
+        this.offer(seat, a, out, offered, ["BC12"]);
       }
       if (a === "secure")
         this.court.forEach((_, card) => {
@@ -2214,33 +2230,6 @@ export class Game {
         });
     }
     return out;
-  }
-  /** Moves from lore: Force Beams' Guide and Survival Overrides' Martyr. */
-  maneuvers(seat: number, out: Choice[]) {
-    const p = this.players[seat];
-    const crewed = (s: number) => {
-      for (let o = 0; o < this.navies(); o++) if (this.ships(s, o) && this.guidable(seat, o, this.ships(s, seat))) return true;
-      return false;
-    };
-    // the Twisted Passage: into it, not out of it (card FAQ)
-    if (this.knows(p.seat, "L16"))
-      for (let s = 0; s < this.buildings.length; s++) {
-        if (!this.port(seat, s)) continue;
-        for (const x of this.adj[s]) {
-          if (crewed(s) && s < this.systems) out.push({ kind: "guide", from: s, to: x });
-          if (x < this.systems && crewed(x) && !this.port(seat, x)) out.push({ kind: "guide", from: x, to: s });
-        }
-      }
-    if (this.knows(p.seat, "L18"))
-      for (let s = 0; s < this.fresh.length; s++) {
-        if (!this.loose(s, seat)) continue;
-        out.push({ kind: "martyr", system: s });
-        for (let o = 0; o < this.navies(); o++) {
-          if (o === seat) continue;
-          if (this.loose(s, o)) out.push({ kind: "martyr", system: s, owner: o });
-          if (this.damaged[s][o]) out.push({ kind: "martyr", system: s, owner: o, damaged: true });
-        }
-      }
   }
   /** Lore's Prelude actions. */
   rites(seat: number, out: Choice[]) {
@@ -4092,6 +4081,8 @@ export class Game {
     const p = this.players[seat];
     const turn = this.turn!;
     if (turn) turn.went = c.kind === "move" && !c.imperial && !c.judged && !c.flagship ? c : undefined;
+    const added = ADDED[c.kind] && this.print(ADDED[c.kind]!)?.actions?.find((x) => x.kind === c.kind);
+    if (added) return void added.does(this, seat, c);
     switch (c.kind) {
       case "tax": {
         // Inspiring taxes an empty slot
@@ -4126,16 +4117,6 @@ export class Game {
         this.log?.(`${seat} annexes ${b.owner}'s ${b.kind} at ${name(c.system)}`);
         return this.convert(c.system, c.slot, seat);
       }
-      case "guide":
-        this.stack.push({ t: "guide", seat, from: c.from, to: c.to, owner: 0 });
-        return;
-      case "martyr":
-        this.fresh[c.system][seat]--;
-        if (!this.sink(c.system, seat)) this.perish(seat, 1);
-        if (c.owner === undefined) return;
-        (c.damaged ? this.damaged : this.fresh)[c.system][c.owner]--;
-        if (!this.sink(c.system, c.owner)) this.trophy(seat, c.owner, SHIP);
-        return;
       case "prune": {
         const b = this.buildings[c.system][c.slot]!;
         const city = b.kind === "starport";
@@ -4144,17 +4125,6 @@ export class Game {
         b.kind = city ? "city" : "starport";
         this.log?.(`${seat} prunes ${name(c.system)} into a ${b.kind}`);
         return this.rehome(seat, city ? -1 : 1);
-      }
-      case "rifles": {
-        const dice = c.dice ?? Math.min(6, this.shots(seat, c.system));
-        let hits = 0;
-        for (let i = dice; i > 0; i--) hits += DICE.skirmish[this.die("skirmish")].hit;
-        this.log?.(`${seat} fires rifles from ${name(c.system)} at ${c.defender} in ${name(c.target)}: ${hits} hit${hits === 1 ? "" : "s"}`);
-        this.battle = { attacker: seat, defender: c.defender, system: c.target, roll: face(""), razed: [], fresh: true, assaults: 0, assault: null };
-        this.battle.roll.hit = hits;
-        this.stack.push({ t: "fought" }, { t: "outrage" }, { t: "volley" });
-        if (dice && this.visionary(seat)) this.stack.push({ t: "reroll", seat, max: dice, hits, blanks: dice - hits });
-        return;
       }
       case "trade": {
         const o = this.buildings[c.system][c.slot]!.owner;
@@ -4200,14 +4170,6 @@ export class Game {
         if (id === "KA10") this.stack.push({ t: "prophesy", seat });
         return;
       }
-      case "manufacture":
-        return this.gain(seat, "material");
-      case "synthesize":
-        return this.gain(seat, "fuel");
-      case "pressgang":
-      case "execute":
-        this.stack.push({ t: "captives", seat, as: c.kind });
-        return;
       case "repair": {
         this.log?.(`${seat} repairs ${c.piece} at ${name(c.system)}`);
         if (c.piece === "ship") {
@@ -4230,16 +4192,6 @@ export class Game {
         if (this.is(c.defender, "LEAD01")) this.stack.push({ t: "beloved", seat: c.defender, trophies: this.trophied(p) });
         if (this.knows(p.seat, "L07")) this.stack.push({ t: "drones" });
         this.brace(c);
-        return;
-      }
-      case "abduct": {
-        const { agents } = this.court[c.card];
-        agents.forEach((k, o) => {
-          if (o === seat) return;
-          agents[o] = 0;
-          if (k) this.log?.(`${seat} captures ${k > 1 ? `${k} agents` : "an agent"} of ${o}`);
-          this.imprison(seat, o, k);
-        });
         return;
       }
       case "use":

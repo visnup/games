@@ -1,9 +1,72 @@
 // The base game's Court cards. A campaign plays them the same way.
 import { AMBITIONS } from "../cards.ts";
 import type { Game } from "../game.ts";
-import { DISCARD, type Rule } from "./rule.ts";
+import { DISCARD, play, type Rule } from "./rule.ts";
 
 export const BASE_RULES: Record<string, Rule<Game>> = {
+  // Mining Interest
+  BC02: {
+    actions: [
+      play({
+        says: "Manufacture (Build): Gain 1 Material.",
+        as: "build",
+        kind: "manufacture",
+        offers: (g, seat, out) => g.stocked("material") && out.push({ kind: "manufacture" }),
+        does: (g, seat) => g.gain(seat, "material"),
+      }),
+    ],
+  },
+  // Shipping Interest
+  BC09: {
+    actions: [
+      play({ says: "Synthesize (Build): Gain 1 Fuel.", as: "build", kind: "synthesize", offers: (g, seat, out) => g.stocked("fuel") && out.push({ kind: "synthesize" }), does: (g, seat) => g.gain(seat, "fuel") }),
+    ],
+  },
+  // Prison Wardens
+  BC12: {
+    actions: [
+      play({
+        says: "Pressgang (Build): Return any number of your Captives to gain any 1 resource for each.",
+        as: "build",
+        kind: "pressgang",
+        offers: (g, seat, out) => (g.jails(seat) || g.trove?.crates?.[seat].length) && out.push({ kind: "pressgang" }),
+        does: (g, seat) => g.stack.push({ t: "captives", seat, as: "pressgang" }),
+      }),
+      play({
+        says: "Execute (Influence): Move any number of your Captives to your Trophies.",
+        as: "influence",
+        kind: "execute",
+        offers: (g, seat, out) => g.jails(seat) && out.push({ kind: "execute" }),
+        does: (g, seat) => g.stack.push({ t: "captives", seat, as: "execute" }),
+      }),
+    ],
+  },
+  // Court Enforcers
+  BC14: {
+    actions: [
+      play({
+        says: "Abduct (Battle): Capture all Rival agents from a card in the Court that has fewer Rival agents than your total Weapon icons from resources and cards.",
+        as: "battle",
+        kind: "abduct",
+        offers(g, seat, out) {
+          const weapons = g.weapons(g.players[seat]);
+          g.court.forEach(({ agents }, card) => {
+            const rivals = agents.reduce((x, k, o) => x + (o === seat ? 0 : k), 0);
+            if (rivals && rivals < weapons) out.push({ kind: "abduct", card });
+          });
+        },
+        does(g, seat, c) {
+          const { agents } = g.court[c.card];
+          agents.forEach((k, o) => {
+            if (o === seat || g.shielded(seat, c.card, o)) return;
+            agents[o] = 0;
+            if (k) g.log?.(`${seat} captures ${k > 1 ? `${k} agents` : "an agent"} of ${o}`);
+            g.imprison(seat, o, k);
+          });
+        },
+      }),
+    ],
+  },
   // Mass Uprising
   BC26: { secured: [{ says: "Choose a cluster on the map. You place 1 ship in each system of that cluster.", does: (g, seat) => g.stack.push({ t: "uprising", seat }) }, DISCARD] },
   // Populist Demands

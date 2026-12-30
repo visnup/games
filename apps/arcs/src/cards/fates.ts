@@ -69,8 +69,38 @@ const teach = (says: string) =>
     },
   });
 
+/** A Refugees card, for planets of type `r`. */
+const refugees = (id: string, r: Resource, gains: string): Rule => ({
+  actions: [
+    act({
+      says: `Resettle (Build): Build a Free city on a ${r[0].toUpperCase()}${r.slice(1)} planet you control. Clear your ${r[0].toUpperCase()}${r.slice(1)} Outrage and gain ${gains} up to your number of empty resource slots. Tuck this card under the Breaking Worlds card.`,
+      as: "build",
+      kind: "resettle",
+      offers(g, seat, out) {
+        if (g.freeCities) for (let s = 0; s < SYSTEMS; s++) if (TYPE[s] === r && g.buildings[s].includes(null) && g.controls(s, seat)) out.push({ kind: "resettle", card: id, system: s });
+      },
+      // any Refugees card's record carries out a Resettle, so this reads the choice
+      does(g, seat, c) {
+        const r = TYPE[c.system]!;
+        g.free(c.system, "city", seat);
+        g.calm(seat, r);
+        pull(g.players[seat].guild, (x) => x.id === c.card);
+        g.issued--;
+        g.untucked = g.untucked.filter((x) => x !== r);
+        for (let k = g.empty(g.players[seat]); k > 0; k--) g.gain(seat, r);
+      },
+    }),
+  ],
+});
+
 /** The Fate cards' rules, by id. */
 export const FATE_RULES: Record<string, Rule> = {
+  // Forgeworld, Blazeworld, Deadworld, Lostworld and Heartworld Refugees
+  F1105: refugees("F1105", "material", "Material"),
+  F1106: refugees("F1106", "fuel", "Fuel"),
+  F1107: refugees("F1107", "weapon", "Weapons"),
+  F1108: refugees("F1108", "relic", "Relics"),
+  F1109: refugees("F1109", "psionic", "Psionic"),
   // Well of Empathy
   F1403: { store: { says: ["You may hold any number of Psionic here.", "Their raid cost is key key each."], at: WELL, keys: 2, in: "well", of: "psionic", takes: ["psionic"], counts: TYPED } },
   // Pirate Hoard

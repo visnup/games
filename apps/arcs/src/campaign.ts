@@ -4,6 +4,7 @@ import {
   B_FATES,
   C_FATES,
   dealtIn,
+  CAMPAIGN_CARDS,
   CAMPAIGN_COURT,
   COUNCIL,
   DEMAND,
@@ -53,8 +54,8 @@ import {
 } from "./game.ts";
 import { HALLS_CARDS, HALLS_RESOLUTION, HALLS_RESOLUTION2, HERALD_EDICTS, HERALDS, NEW_FATES } from "./halls.ts";
 import { cluster, isGate, name, RESOURCES, type Resource, SLOTS, SYSTEMS, TYPE } from "./map.ts";
-import { type Act, ARSENAL, box, CAPTIVE, CELLS, type Goes, HOARD, LEAGUE, type Rule, type Store, SYMPATHY, TRUST, TWISTED, VAULT, WELL } from "./cards/rule.ts";
-import { RULES } from "./cards/rules.ts";
+import { ARSENAL, box, CAPTIVE, CELLS, type Goes, HOARD, LEAGUE, type Rule, type Store, SYMPATHY, TRUST, TWISTED, VAULT, WELL } from "./cards/rule.ts";
+import { ADDED, KINDS, RULES } from "./cards/rules.ts";
 
 type Piece = { kind: "city" | "starport"; damaged: boolean };
 /** A Flagship: the system its piece is in, and its board's 6 Upgrade slots with an Armor slot above each. */
@@ -618,8 +619,8 @@ const STANDARD: Partial<Record<Choice["kind"], Action>> = { upgrade: "build", ra
 export const GOLEMS = ["Warrior", "Protector", "Seeker", "Harvester"];
 /** Whether a Golem token hides its kind: Sleeping, on the map. */
 export const hidden = (g: { awake: boolean; system: number | null }) => !g.awake && g.system !== null;
-/** Guild cards' new actions, which Guild Overseers limits. */
-const GUILD_ACTIONS = ["manufacture", "synthesize", "pressgang", "execute", "abduct", "trade", "bargain", "revolt", "recover", "spy", "manipulate", "pacify", "resettle", "spawn", "harvest", "assemble", "seed"];
+/** Guild cards' new actions, which Guild Overseers limits: the ones in their records, and Elder Broker's Trade, which has none yet. */
+export const GUILD_ACTIONS: ReadonlySet<Choice["kind"]> = new Set<Choice["kind"]>(["trade", ...KINDS.filter((kind) => (CAMPAIGN_CARDS.get(ADDED[kind]!) ?? FATE_CARDS[ADDED[kind]!])?.kind === "guild")]);
 /**
  * The order held cards' and Laws' Crises resolve in, before the Court's. A card this doesn't name comes last, in turn order.
  * The order shows in play: Merchant League's discards change which Monopoly has the fewest, and the steps after that are choices by different players.
@@ -630,9 +631,6 @@ const rank = (order: (string | string[])[], id: string) => {
   const i = order.findIndex((x) => x === id || (typeof x !== "string" && x.includes(id)));
   return i < 0 ? order.length : i;
 };
-/** The card whose record adds each kind of choice. */
-const ADDED: Partial<Record<Choice["kind"], string>> = {};
-for (const [id, rule] of Object.entries(RULES)) for (const x of [...(rule.actions ?? []), ...(rule.kit?.actions ?? [])]) ADDED[x.kind] = id;
 /** The order cards answer a declared ambition in. Each queues a step, and the last one queued goes first. Guildmasters keep their holder's order. A card this doesn't name comes last. */
 const DECLARED: (string | string[])[] = ["RA04", "RA21", "F617", "F214", "F202", "F302", ["F417", "F418", "F419", "F420", "F421"], "F504", "F802"];
 /** The resources an ambition counts, for the Partisan. */
@@ -1086,6 +1084,10 @@ export class Campaign extends Game {
     if (d) return hand.map((c) => (c.faithful ? { ...c, suit: d } : c));
     return hand.flatMap((c) => (c.faithful ? [c, { ...c, suit: c.suit === "zeal" ? ("wisdom" as const) : ("zeal" as const) }] : [c]));
   }
+  /** A Law binds every player. */
+  heeds(seat: number, id: string) {
+    return this.wields(seat, id) || this.laws.includes(id);
+  }
   /** The records in play for `seat`, as this game's print has them: their lore, their Guild cards, then the Laws. Two copies of a card are one record. */
   *records(seat: number): Generator<[string, Rule]> {
     if (seat >= this.n) return;
@@ -1393,10 +1395,6 @@ export class Campaign extends Game {
     if (s.of) this[s.in] -= k;
     else for (let i = pile.length - 1; i >= 0; i--) if (pile[i] === r) pile.splice(i, 1);
     return k;
-  }
-  /** Whether `seat` has card `id`, as lore or as a Guild card. */
-  wields(seat: number, id: string) {
-    return this.knows(seat, id) || this.has(seat, id);
   }
   /** The store of `seat`'s cards that may hold the `r` they get, any number of them (card FAQ, The Arbiter). */
   stows(seat: number, r: Resource) {
@@ -2934,54 +2932,30 @@ export class Campaign extends Game {
     this.log?.(`rolls ${["arrow", "moon", "hex"][symbol - 1]}${edict ? " edict" : " crisis"} and ${k + 1}`);
   }
 
-  actions(seat: number, allowed: readonly Action[], any = false, out: Choice[] = []): Choice[] {
+  actions(seat: number, allowed: readonly Action[], any = false, out: Choice[] = [], offered = new Set<unknown>()): Choice[] {
     const p = this.players[seat];
     const turn = this.turn!;
     const reg = this.regent[seat];
     const flag = this.flagship[seat];
     // Guild Overseers
     const overseen = this.has(p.seat, "F403") && !this.placing(seat);
-    const offered = new Set<Act>();
     /** Adds the actions that `seat`'s cards `ids` add to `a`, in that order. The options keep the order they had before the records. */
-    const offer = (a: Action, ...ids: (string | string[])[]) => {
-      for (const id of ids.flat())
-        if (this.knows(seat, id) || this.has(seat, id) || this.laws.includes(id))
-          for (const x of this.print(id)?.actions ?? [])
-            if (x.as === a && !offered.has(x)) {
-              offered.add(x);
-              x.offers(this, seat, out);
-            }
-    };
+    const offer = (a: Action, ...ids: (string | string[])[]) => this.offer(seat, a, out, offered, ids.flat());
     /** The actions of the cards that no line below names, in the records' order. */
     const rest = (a: Action) => offer(a, ...[...this.records(seat)].map(([id]) => id));
     for (const a of allowed) {
       if (any && out.length) return out;
       const start = out.length;
-      offered.clear();
       if (a === "battle") {
-        // Clashes
-        if (this.halls && this.laws.includes("BO03")) this.court.forEach(({ agents }, card) => agents[seat] && agents.some((k, o) => k && o !== seat) && out.push({ kind: "clash", card }));
-        offer(a, "F1104", "F227");
+        offer(a, "BO03", "F1104", "F227");
         this.battles(seat, out, true);
-        super.actions(seat, [a], false, []).forEach((c) => c.kind !== "battle" && c.kind !== "abduct" && c.kind !== "rifles" && out.push(c));
-        // Galactic Rifles: a battle's defenders, under the Truce Law, the Twisted Passage, the Armistice, Feast Day and Ceasefires
-        if (this.knows(p.seat, "L02")) {
-          for (let s = 0; s < this.fresh.length; s++)
-            if (this.fresh[s][seat] && s !== TWISTED) for (const target of this.adj[s]) if (target !== TWISTED) for (const defender of this.targets(seat, target)) this.fires(seat, s, target, defender, out);
-        }
-        // Court Enforcers' Abduct counts every Weapon the player has
-        if (this.has(p.seat, "BC14")) {
-          const weapons = this.weapons(p);
-          this.court.forEach(({ agents }, card) => {
-            const rivals = agents.reduce((x, k, o) => x + (o === seat ? 0 : k), 0);
-            if (rivals && rivals < weapons) out.push({ kind: "abduct", card });
-          });
-        }
+        // Galactic Rifles and Court Enforcers' Abduct come from the base game, after its battles
+        super.actions(seat, [a], false, [], offered).forEach((c) => c.kind !== "battle" && out.push(c));
         rest(a);
-        if (overseen) keep(out, start, (c) => !GUILD_ACTIONS.includes(c.kind));
+        if (overseen) keep(out, start, (c) => !GUILD_ACTIONS.has(c.kind));
         continue;
       }
-      super.actions(seat, [a], false, out);
+      super.actions(seat, [a], false, out, offered);
       if (a === "move" && this.knows(p.seat, "L18")) keep(out, start, (c) => c.kind !== "martyr" || c.owner === undefined || this.targets(seat, c.system).includes(c.owner));
       if (a === "tax") {
         const lawful = (c: Choice) => {
@@ -3106,10 +3080,11 @@ export class Campaign extends Game {
           if (!out.some((c, i) => i >= start && c.kind === "build" && c.system === s && c.piece === "city" && !c.summon && !c.cloud && !c.flagship)) out.push({ kind: "build", system: s, piece: "city" });
         }
       offer(a, "F1302", "F1104");
-      // Refugees' Resettle
-      if (a === "build" && this.freeCities)
-        for (const c of p.guild)
-          if (REFUGEES[c.suit ?? ""] === c) for (let s = 0; s < SYSTEMS; s++) if (TYPE[s] === c.suit && this.buildings[s].includes(null) && this.controls(s, seat)) out.push({ kind: "resettle", card: c.id, system: s });
+      // the Refugees, in the order the player got them
+      offer(
+        a,
+        p.guild.flatMap((c) => (REFUGEES[c.suit ?? ""] === c ? [c.id] : [])),
+      );
       // Hammer Fragments' Repair Hammer
       if (a === "repair" && this.knows(seat, "F1103")) for (const s of this.fragments) if (this.controls(s, seat)) out.push({ kind: "fragment", system: s });
       offer(a, "F1004");
@@ -3170,7 +3145,7 @@ export class Campaign extends Game {
         }
       }
       rest(a);
-      if (overseen) keep(out, start, (c) => !GUILD_ACTIONS.includes(c.kind));
+      if (overseen) keep(out, start, (c) => !GUILD_ACTIONS.has(c.kind));
     }
     return out;
   }
@@ -7086,8 +7061,6 @@ export class Campaign extends Game {
         return this.attuned(seat, pip);
       }
     }
-    const added = ADDED[c.kind] && this.print(ADDED[c.kind]!)?.actions?.find((x) => x.kind === c.kind);
-    if (added) return void added.does(this, seat, c);
     if (c.kind === "move") this.rode = false;
     if (c.kind === "upgrade") {
       const damaged = this.hostile(f!.system, seat);
@@ -7099,7 +7072,6 @@ export class Campaign extends Game {
       (c.armor ? f!.armor : f!.upgrades)[c.slot]!.damaged = false;
       return;
     }
-    if (c.kind === "clash") return this.clash(seat, c.card);
     if (c.kind === "bunker") {
       p.agents--;
       this.eaten[seat] = (this.eaten[seat] ?? 0) + 1;
@@ -7126,17 +7098,6 @@ export class Campaign extends Game {
       if (++this.hammers < 6) return;
       // the Planet Hammer
       this.grant(seat, "F1104");
-      return;
-    }
-    if (c.kind === "resettle") {
-      const r = TYPE[c.system]!;
-      this.free(c.system, "city", seat);
-      this.calm(seat, r);
-      // tucked back under Breaking Worlds
-      pull(p.guild, (x) => x.id === c.card);
-      this.issued--;
-      this.untucked = this.untucked.filter((x) => x !== r);
-      for (let k = this.empty(p); k > 0; k--) this.gain(seat, r);
       return;
     }
     if (c.kind === "raise") {
@@ -7189,14 +7150,6 @@ export class Campaign extends Game {
     }
     if (c.kind === "repair" && (c.piece === "free city" || c.piece === "free starport")) {
       this.buildings[c.system].find((b) => b?.owner === this.F && b.damaged && b.kind === c.piece.slice(5))!.damaged = false;
-      return;
-    }
-    if (c.kind === "abduct") {
-      const { agents } = this.court[c.card];
-      const safe = agents.map((k, o) => (this.shielded(seat, c.card, o) ? k : 0));
-      safe.forEach((k, o) => (agents[o] -= k));
-      super.act(seat, c, pip);
-      safe.forEach((k, o) => (agents[o] += k));
       return;
     }
     super.act(seat, c, pip);

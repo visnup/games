@@ -35,6 +35,20 @@ export const HALLS_RULES: Record<string, Rule> = {
       ],
     },
   },
+  // Clashes
+  BO03: {
+    kit: {
+      actions: [
+        act({
+          says: "Clash (Battle): Choose a card in the Court with Loyal agents. You roll 1 skirmish die plus one per Loyal agent there, and Rivals roll 1 skirmish die per agent of theirs there. For each hit, take a Rival agent as a Trophy, and vice versa.",
+          as: "battle",
+          kind: "clash",
+          offers: (g, seat, out) => g.court.forEach(({ agents }, card) => agents[seat] && agents.some((k, o) => k && o !== seat) && out.push({ kind: "clash", card })),
+          does: (g, seat, c) => g.clash(seat, c.card),
+        }),
+      ],
+    },
+  },
   // Machine Age
   MA03: {
     kit: {
