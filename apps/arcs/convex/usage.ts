@@ -39,6 +39,7 @@ export const games = query({
           seats,
           idle: !!g.idle,
           step: g.step,
+          build: g.versions?.git,
           power: g.power,
           devices: devices.map(({ seat, width, height, ratio, coarse, hover, input, browser, paces, reviewed }) => ({ seat, width, height, ratio, coarse, hover, input, browser, paces, reviewed })),
         };

@@ -8,9 +8,9 @@ import { actName } from "../describe.ts";
 import { length } from "./Kind";
 import { LEVELS } from "./seats";
 
-type Row = FunctionReturnType<typeof api.usage.games>["page"][number];
+export type Row = FunctionReturnType<typeof api.usage.games>["page"][number];
 type Level = "Easy" | "Medium" | "Hard" | "Mixed";
-type Device = Row["devices"][number];
+export type Device = Row["devices"][number];
 type Game = Row & {
   row: string;
   color: string;
@@ -31,12 +31,20 @@ type Game = Row & {
   jitter: number;
 };
 
-const COLOR = { domain: ["Easy", "Medium", "Hard", "Mixed"], range: ["#00a888", "#338ced", "#e76624", "#b9b4d6"] };
-const DAY = 864e5;
+export const COLOR = { domain: ["Easy", "Medium", "Hard", "Mixed"], range: ["#00a888", "#338ced", "#e76624", "#b9b4d6"] };
+export const DAY = 864e5;
 /** The first of each chapter's 6 rounds, by act and chapter. A campaign's acts have 3, 3 and 4. */
 const BASE = [1, 2, 3, 4, 5].map((c) => ({ act: 0, c, label: `ch ${c}` }));
 const CAMPAIGN = [1, 2, 3].flatMap((act) => Array.from({ length: act < 3 ? 3 : 4 }, (_, i) => ({ act, c: i + 1, label: i ? "" : actName(act) })));
-const chapters = (campaign: boolean) => (campaign ? CAMPAIGN : BASE);
+export const chapters = (campaign: boolean) => (campaign ? CAMPAIGN : BASE);
+
+/** How many rounds in a game got: all of them once it's over, else halfway through its last. Between acts, a campaign's chapter is one past the act's last. */
+export function reach(g: Row) {
+  const all = chapters(!!g.campaign);
+  const { act = 0, chapter, round } = g.progress!;
+  const at = all.findLastIndex((c) => c.act === act && c.c <= chapter);
+  return g.winner !== undefined ? all.length * 6 : at * 6 + (all[at].c < chapter ? 6 : Math.min(Math.max(round, 1), 6)) - 0.5;
+}
 
 /** Everyone's games against bots alone, oldest first, each beside the same person's games before and after it. */
 function gamesOf(rows: Row[]): Game[] {
@@ -61,10 +69,7 @@ function gamesOf(rows: Row[]): Game[] {
     const level = (new Set(bots).size > 1 ? "Mixed" : bots[0]) as Level;
     const before = last.get(who);
     if (before?.next === "none") before.next = level;
-    const { act = 0, chapter, round } = g.progress!;
     const over = g.winner !== undefined;
-    const all = chapters(!!g.campaign);
-    const at = all.findIndex((c) => c.act === act && c.c === chapter);
     const game: Game = {
       ...g,
       row: "",
@@ -76,7 +81,7 @@ function gamesOf(rows: Row[]): Game[] {
       level,
       chosen: lineup !== (before ? before.lineup.split(",")[0] : "MM"),
       next: "none",
-      far: over ? all.length * 6 : at * 6 + Math.min(Math.max(round, 1), 6) - 0.5,
+      far: reach(g),
       minutes: Math.max((g.last ?? g.created) - g.created, 18e3) / 60e3,
       margin: g.power && typeof g.winner === "number" && !g.campaign ? g.power[i] - Math.max(...g.power.filter((_, j) => j !== i)) : undefined,
       won: g.winner === i,
@@ -90,7 +95,7 @@ function gamesOf(rows: Row[]): Game[] {
 }
 
 /** Whether they left in the first round. */
-const early = (g: Game) => !g.over && g.progress!.round <= 1 && g.progress!.chapter === 1 && (g.progress!.act ?? 1) === 1;
+export const early = (g: Row) => g.winner === undefined && g.progress!.round <= 1 && g.progress!.chapter === 1 && (g.progress!.act ?? 1) === 1;
 
 const describe = (g: Game) =>
   [
@@ -306,7 +311,7 @@ export function unsettled(rows: Row[], now: number): string | undefined {
 const once = (games: Game[]) => [...Map.groupBy(games, (g) => `${g.who} ${g.row}`).values()].map((gs) => gs.reduce((a, b) => (b.far >= a.far ? b : a)));
 
 /** Redraws `draw`'s charts when their data or width changes. */
-function Drawn({ draw, className }: { draw: (width: number) => Element[]; className: string }) {
+export function Drawn({ draw, className }: { draw: (width: number) => Element[]; className: string }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = ref.current!;
@@ -381,7 +386,7 @@ export function Bots({ games, ...props }: Props) {
 }
 
 const FORMS = { domain: ["phone", "tablet", "desktop"], range: ["#d28e05", "#e24d8b", "#9887ef"] };
-const form = (d: Device) => (Math.min(d.width, d.height) < 500 || d.width < 640 ? "phone" : d.coarse ? "tablet" : "desktop");
+export const form = (d: Device) => (Math.min(d.width, d.height) < 500 || d.width < 640 ? "phone" : d.coarse ? "tablet" : "desktop");
 const SHAPES: [string, (d: Device) => boolean][] = [
   ["phone, portrait", (d) => form(d) === "phone" && d.height > d.width],
   ["phone, landscape", (d) => form(d) === "phone" && d.height <= d.width],
