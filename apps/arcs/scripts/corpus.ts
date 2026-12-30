@@ -2,22 +2,21 @@
  * Writes `rules/corpus.md`: the numbered rules, the rules FAQ, every card with its errata and FAQ, Campaign Kit One, the designer's answers on GitHub, and the user's rulings, for `rules/prompt.md`.
  * `node scripts/corpus.ts`
  * `--without <text>` leaves out every FAQ answer and ruling containing that text, and `--out <path>` writes elsewhere: a held-out corpus for checking the prompt against known answers.
+ * `--base` leaves out the campaign: its rules, The Blighted Reach's cards, Campaign Kit One and the rulings on them. `BASE=1 bash scripts/judge.sh` hands judges that one, for a question about the base game or Leaders & Lore.
  */
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { parse } from "yaml";
 
-const { values: args } = parseArgs({ options: { without: { type: "string", multiple: true, default: [] }, out: { type: "string" } } });
+const { values: args } = parseArgs({ options: { without: { type: "string", multiple: true, default: [] }, out: { type: "string" }, base: { type: "boolean", default: false } } });
 const held = (text: string) => args.without.some((w) => text.includes(w));
 
 const ARCS = new URL("..", import.meta.url).pathname;
 const CARDS = `${ARCS}../../../buriedgiantstudios/cards/content`;
-const SETS = [
-  ["The base game", "arcsbasegame"],
-  ["Leaders & Lore", "leaders-lore"],
-  ["The Blighted Reach", "blightedreach"],
-];
+const SETS = [["The base game", "arcsbasegame"], ["Leaders & Lore", "leaders-lore"], ...(args.base ? [] : [["The Blighted Reach", "blightedreach"]])];
+/** The campaign's chapters of the rules, by number. */
+const CAMPAIGN = [12, 21];
 
 type Rule = { name: string; pretext?: string; text?: string; children?: Rule[] };
 type Card = { id: string; name: string; text?: string; tags?: string[]; meta?: Record<string, unknown>; flipSide?: string };
@@ -34,12 +33,14 @@ const commit = (path: string) => execFileSync("git", ["-C", path, "log", "-1", "
 /** The lists the user confirmed or ruled, under the section they're in. Readings nobody confirmed stay out. */
 function rulings() {
   const out: string[] = [];
-  let [section, keep, dropping] = ["", false, false];
+  let [section, keep, dropping, skip] = ["", false, false, false];
   for (const line of readFileSync(`${ARCS}RULINGS.md`, "utf8").split("\n")) {
     if (line.startsWith("## ")) {
       [section, keep] = [line.slice(3), line.startsWith("## The user's rulings")];
+      skip = args.base && /^## (The campaign|Campaign Kit|Reach Features|The new leaders|The Fated)/.test(line);
       if (keep) out.push("", `### ${section}`, "");
-    } else if (/^The user (confirmed|ruled)/.test(line)) {
+    } else if (skip) continue;
+    else if (/^The user (confirmed|ruled)/.test(line)) {
       keep = true;
       out.push("", `### ${section}: ${line}`, "");
     } else if ((line.startsWith("- ") || line.startsWith("  ")) && keep) {
@@ -53,6 +54,7 @@ function rulings() {
 function rules(nodes: Rule[], prefix: string, depth: number): string[] {
   return nodes.flatMap((node, i) => {
     const n = `${prefix}${i + 1}`;
+    if (args.base && !prefix && i + 1 >= CAMPAIGN[0] && i + 1 <= CAMPAIGN[1]) return [];
     const out = [`${"#".repeat(Math.min(depth, 6))} ${n} ${node.name.replace(/\s*#.*$/, "")}`];
     for (const text of [node.pretext, node.text]) if (text) out.push("", clean(text));
     return [...out, "", ...rules(node.children ?? [], `${n}.`, depth + 1)];
@@ -136,6 +138,7 @@ const lines = [
   "",
   `Made by \`scripts/corpus.ts\` from the rules library at ${commit(`${ARCS}rules`)}, `,
   `the cards repo at ${commit(CARDS)} and \`RULINGS.md\`.`,
+  ...(args.base ? ["This copy leaves out the campaign: chapters 12 to 21 of the rules, The Blighted Reach's cards, Campaign Kit One and the rulings on them."] : []),
   "",
   "# The rules",
   "",
@@ -150,7 +153,7 @@ const lines = [
   "Each card lists its errata and FAQ under it.",
   "",
   ...cards(),
-  readFileSync(`${ARCS}rules/kit-one.md`, "utf8").trim(),
+  ...(args.base ? [] : [readFileSync(`${ARCS}rules/kit-one.md`, "utf8").trim()]),
   "",
   "# The designer's answers on GitHub",
   "",

@@ -2,10 +2,15 @@
 # Rules on each question file from rules/prompt.md and rules/corpus.md alone, one judge per file, in parallel.
 # Each answer goes beside its question as <name>.ruling.md.
 # bash scripts/judge.sh questions/*.md, or MODEL=opus bash scripts/judge.sh …
+# BASE=1 leaves the campaign out of the corpus, for a question about the base game or Leaders & Lore.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 prompt=$(cat rules/prompt.md)
-corpus=$(cat rules/corpus.md)
+if [ -n "${BASE:-}" ]; then
+  corpus=$(node scripts/corpus.ts --base --out /dev/stdout)
+else
+  corpus=$(cat rules/corpus.md)
+fi
 for q in "$@"; do
   out="${q%.md}.ruling.md"
   # no tools, and no CLAUDE.md, skills or memory that describe the engine
