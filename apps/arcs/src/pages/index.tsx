@@ -46,8 +46,14 @@ function summary(table: Table, me: Set<string>) {
   };
 }
 
+// Phosphor's archive and box-arrow-up (MIT, github.com/phosphor-icons/core)
+const ARCHIVE =
+  "M224,44H32A20,20,0,0,0,12,64V88a20,20,0,0,0,16,19.6V192a20,20,0,0,0,20,20H208a20,20,0,0,0,20-20V107.6A20,20,0,0,0,244,88V64A20,20,0,0,0,224,44ZM36,68H220V84H36ZM52,188V108H204v80Zm112-52a12,12,0,0,1-12,12H104a12,12,0,0,1,0-24h48A12,12,0,0,1,164,136Z";
+const RESTORE =
+  "M226.73,66.63l-16-32A12,12,0,0,0,200,28H56a12,12,0,0,0-10.73,6.63l-16,32A12,12,0,0,0,28,72V208a20,20,0,0,0,20,20H208a20,20,0,0,0,20-20V72A12,12,0,0,0,226.73,66.63ZM192.58,52l6,12H57.42l6-12ZM52,204V88H204V204Zm116.49-68.49a12,12,0,0,1-17,17L140,141v39a12,12,0,0,1-24,0V141l-11.51,11.52a12,12,0,0,1-17-17l32-32a12,12,0,0,1,17,0Z";
+
 /** Tables or games, one a row, each a link to `/<table>`, with the chats of your games at it. */
-function Tables({ rows, action }: { rows: ({ table: string; at: number; places?: Place[] } & Partial<ReturnType<typeof summary>>)[]; action?: { label: string; text: string; run: (table: string) => void } }) {
+function Tables({ rows, action }: { rows: ({ table: string; at: number; places?: Place[] } & Partial<ReturnType<typeof summary>>)[]; action?: { label: string; icon: string; run: (table: string) => void } }) {
   const [chats, see] = useChats(rows.flatMap((r) => r.places ?? []));
   return (
     <ul className="m-0 animate-[fade_0.2s] list-none divide-y divide-white/10 p-0 text-left text-xs">
@@ -67,7 +73,9 @@ function Tables({ rows, action }: { rows: ({ table: string; at: number; places?:
             </Link>
             {action && (
               <button className="-mx-2 self-stretch bg-transparent px-2 text-white opacity-50 hover:opacity-100" onClick={() => action.run(table)} aria-label={`${action.label} ${table}`} title={action.label}>
-                {action.text}
+                <svg viewBox="0 0 256 256" className="block size-4" fill="currentColor" aria-hidden>
+                  <path d={action.icon} />
+                </svg>
               </button>
             )}
             {last && (
@@ -180,7 +188,7 @@ export default function Home() {
                 ) : null,
               )}
             </h2>
-            <Tables rows={rows} action={archive ? { label: "Bring back", text: "↩", run: put(false) } : { label: "Archive", text: "✕", run: put(true) }} />
+            <Tables rows={rows} action={archive ? { label: "Bring back", icon: RESTORE, run: put(false) } : { label: "Archive", icon: ARCHIVE, run: put(true) }} />
             {!rows.length && <p className="m-0 text-xs opacity-50">{archive ? "Nothing archived." : "All your tables are archived."}</p>}
             {listed.length > most && (
               <button className="quiet mt-3 text-xs" onClick={() => setMost(most + 20)}>
