@@ -4,7 +4,7 @@ import { type Choice, type Decision, type Game, mulberry32, type Of, type Policy
 import { cluster, isGate, RESOURCES, type Resource, SYSTEMS, TYPE } from "./map.ts";
 import { dealtIn } from "./fates.ts";
 import { HERALDS } from "./halls.ts";
-import { best, heuristic, NAMES, picking, type Step, STEPS, want } from "./players.ts";
+import { best, heuristic, hops, NAMES, picking, type Step, STEPS, want } from "./players.ts";
 
 /** The first option of kind `kind` that `ok` accepts. */
 function first<K extends Choice["kind"]>(d: Decision, kind: K, ok: (c: Of<K>) => boolean = () => true): number | undefined {
@@ -1406,15 +1406,6 @@ function ships(c: Campaign, seat: number): number[] {
   const out: number[] = [];
   for (let s = 0; s < c.fresh.length; s++) for (let p = 0; p < c.n; p++) if (p !== seat && c.ships(s, p) > 0) (out.push(s), (p = c.n));
   return out;
-}
-
-/** Each system's distance to the nearest one `goal` accepts. */
-function hops(c: Campaign, goal: (s: number) => boolean): number[] {
-  const dist = Array(c.adj.length).fill(Infinity);
-  const queue: number[] = [];
-  for (let s = 0; s < c.adj.length; s++) if (goal(s)) ((dist[s] = 0), queue.push(s));
-  for (let i = 0; i < queue.length; i++) for (const t of c.adj[queue[i]]) if (dist[t] === Infinity) ((dist[t] = dist[queue[i]] + 1), queue.push(t));
-  return dist;
 }
 
 /** The move that brings the most fresh ships closer to the nearest system `goal` accepts. */

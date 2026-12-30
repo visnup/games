@@ -64,6 +64,26 @@ test("the site's bots skip a move straight back, but not after another action", 
   assert.ok(!idle(g, 0, back));
 });
 
+test("the site's bots don't Catapult back to a gate they could have reached sooner", () => {
+  const g = blank();
+  const at = (x: number): Choice => ({ kind: "move", from: s("1.1"), to: s(`${x}.0`), fresh: 1, damaged: 0 });
+  g.buildings[s("1.1")][0] = { owner: 0, kind: "starport", damaged: false };
+  g.fresh[s("1.1")][0] = 1;
+  turn(g, 0, "mobilization", 4);
+  g.stack = [{ t: "act", seat: 0 }];
+  const open = () => {
+    const d = g.decision()!;
+    return d.options.flatMap((c) => (c.kind === "move" && c.to % 4 === 0 && !idle(g, 0, c) ? [`${c.to / 4 + 1}.0`] : []));
+  };
+  g.apply(at(1));
+  const [next] = open();
+  g.apply({ kind: "move", from: s("1.0"), to: s(next), fresh: 1, damaged: 0 });
+  assert.ok(!open().includes("1.0"));
+  let hops = 0;
+  for (; open().length; hops++) g.apply({ kind: "move", from: (g.stack.at(-1) as { at: number }).at, to: s(open()[0]), fresh: 1, damaged: 0 });
+  assert.ok(hops < 3, `${hops} more hops`);
+});
+
 test("the site's bots skip taxing their own city for nothing, and clearing Outrage they don't have", () => {
   const g = blank();
   const x = s("1.1");
