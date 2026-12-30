@@ -46,6 +46,15 @@ function crisis(g: Campaign, id: string) {
   g.crisis(card);
   if (g.court.at(-1)!.card === card) g.court.pop();
 }
+/** What `seat` would count for `a` without their lore. */
+function loreless(g: Campaign, a: (typeof AMBITIONS)[number], seat: number) {
+  const p = g.players[seat];
+  const { lore } = p;
+  p.lore = [];
+  const k = g.count(a, seat);
+  p.lore = lore;
+  return k;
+}
 /** Seat 0 wins a declared Tycoon. */
 function tycoon(g: Campaign) {
   g.markers[0].box = "tycoon";
@@ -292,7 +301,7 @@ test("Magnate: Merchant League gains 2 resources on a declare and loses them in 
   g.apply({ kind: "gain", resource: "relic" });
   g.apply({ kind: "gain", resource: "relic" });
   assert.deepEqual(g.league, ["relic", "relic"]);
-  assert.equal(g.count("keeper", g.players[0]), 2 + g.players[0].slots.filter((r) => r === "relic").length);
+  assert.equal(g.count("keeper", 0), 2 + g.players[0].slots.filter((r) => r === "relic").length);
   assert.notEqual(g.stack.at(-1)!.t, "league");
   assert.ok(g.deals(0, 1).some((d) => d.a === "league"));
   g.fateCrises();
@@ -1631,7 +1640,7 @@ test("Magnate's Resolution and Act II: a completed objective adds Elder Broker, 
   p.slots[p.slots.findIndex((r) => !r)] = "weapon";
   const { weapon } = f.supply;
   // F320: "The Warlord ambition now counts the total of Trophies and Weapons". Without War Profiteering, Warlord counts Trophies
-  assert.equal(f.count("warlord", p), 0);
+  assert.equal(f.count("warlord", p.seat), 0);
   // a player has the resources on Cartel cards (card FAQ, Keeper's Trust)
   assert.equal(f.owned(0, "weapon"), p.slots.filter((r) => r === "weapon").length + f.supply.weapon);
   f.players[1].slots[0] = "weapon";
@@ -1657,10 +1666,10 @@ test("Magnate's Resolution and Act II: a completed objective adds Elder Broker, 
   g.stack = [{ t: "monopolies" }];
   g.decision();
   assert.deepEqual([g.monopolies, g.objective[0]], [[0, null, null, null, null], 11]);
-  assert.equal(g.count("tycoon", q), 5 + q.guild.filter((c) => c.suit === "material" || c.suit === "fuel").length);
+  assert.equal(g.count("tycoon", q.seat), 5 + q.guild.filter((c) => c.suit === "material" || c.suit === "fuel").length);
   // War Profiteering
   q.slots[3] = "weapon";
-  assert.equal(g.count("warlord", q), 1 + q.guild.filter((c) => c.suit === "weapon").length);
+  assert.equal(g.count("warlord", q.seat), 1 + q.guild.filter((c) => c.suit === "weapon").length);
   g.chapterEnd();
   assert.equal(g.objective[0], 10);
   // a Rival with 3 of the 5 takes it, though the holder has the supply
@@ -2422,7 +2431,7 @@ test("Pirate: a ship goes to each cluster without one; stolen resources go to th
   g.steal(0, 1, 0);
   // F1202: "You may place resources you steal here."
   g.apply({ kind: "stow", card: true });
-  assert.deepEqual([g.hoard, q.slots.filter(Boolean).length, g.options(raid), g.count("tycoon", p)], [["fuel"], 1, null, 1 + g.count("tycoon", { ...p, lore: [] })]);
+  assert.deepEqual([g.hoard, q.slots.filter(Boolean).length, g.options(raid), g.count("tycoon", p.seat)], [["fuel"], 1, null, 1 + loreless(g, "tycoon", p.seat)]);
   // a Rival raids the Hoard for 2 keys
   g.battle = { ...g.battle, attacker: 1, defender: 0, fleet: false };
   assert.ok(!g.options({ t: "raid", keys: 1 })?.some((c) => c.kind === "steal" && c.slot >= 8));
@@ -2537,7 +2546,7 @@ test("Pacifist: Outrage clears and a Witness sits on each Weapon planet; a Witne
   g.apply({ kind: "flip", system: psi });
   assert.deepEqual([g.witnesses.length, g.well, g.minted, kinds(g.options(g.stack.at(-1)!))], [3, 1, 1, ["stop", "declare"]]);
   g.apply({ kind: "declare", ambition: "empath" });
-  assert.equal(g.count("empath", p), 1 + g.count("empath", { ...p, lore: [] }));
+  assert.equal(g.count("empath", p.seat), 1 + loreless(g, "empath", p.seat));
   census(g);
   // spending Psionic while Empath is declared
   g.lead = deck(3)[0];
@@ -3260,17 +3269,17 @@ test("Advocate's Act III: Guild Fair secures every Guild card a player leads; a 
   assert.deepEqual([p.guild.includes(REFUGEES.relic), g.stack.length], [true, 0]);
   // Guild Supremacy
   g.laws = g.laws.filter((x) => x !== "F425");
-  const once = g.count("keeper", p);
+  const once = g.count("keeper", p.seat);
   g.laws.push("F425");
-  assert.equal(g.count("keeper", p), once);
+  assert.equal(g.count("keeper", p.seat), once);
   g.scoring = true;
-  assert.equal(g.count("keeper", p), once + p.guild.filter((c) => c.suit === "relic").length);
+  assert.equal(g.count("keeper", p.seat), once + p.guild.filter((c) => c.suit === "relic").length);
   // Weapon Guild cards under War Profiteering count twice too
   const weapon = CAMPAIGN_COURT.find((c) => c.kind === "guild" && c.suit === "weapon")!;
   p.guild.push(weapon);
-  const plain = g.count("warlord", p);
+  const plain = g.count("warlord", p.seat);
   g.laws.push("F320");
-  assert.equal(g.count("warlord", p), plain + g.weapons(p) + 1);
+  assert.equal(g.count("warlord", p.seat), plain + g.weapons(p) + 1);
   g.laws = g.laws.filter((x) => x !== "F320");
   p.guild.pop();
   g.scoring = false;
@@ -3493,7 +3502,7 @@ test("Hegemon's Act III: Mind Managers swaps cards with a Captive's owner, Again
   g.stack = [];
   assert.ok(g.actions(0, ["secure"]).some((c) => c.kind === "pacify"));
   g.act(0, { kind: "pacify" }, false);
-  assert.deepEqual([g.hosts[0][1], g.hosts[0][g.E], g.count("tyrant", p)], [2, 1, 4]);
+  assert.deepEqual([g.hosts[0][1], g.hosts[0][g.E], g.count("tyrant", p.seat)], [2, 1, 4]);
   census(g);
   g.banners = [s];
   g.markers[0].box = "tyrant";
@@ -3519,7 +3528,7 @@ test("Hegemon's Act III: Mind Managers swaps cards with a Captive's owner, Again
   h.secured(1, h.courtDeck.pop()!, 1);
   assert.deepEqual(h.options(h.stack.at(-1)!), [{ kind: "stop" }, { kind: "colors", system: s }]);
   h.apply({ kind: "colors", system: s });
-  assert.deepEqual([h.banners, h.spoils[1], h.count("warlord", h.players[1]), h.options(h.stack.at(-1)!)], [[], 1, 1, null]);
+  assert.deepEqual([h.banners, h.spoils[1], h.count("warlord", 1), h.options(h.stack.at(-1)!)], [[], 1, 1, null]);
   // a Banner is harmed and repaired like a building, and destroyed it's a Trophy
   h.banners = [s];
   h.battle = { attacker: 2, defender: 0, system: s, roll: face(""), razed: [], fresh: true, assaults: 0, assault: null };
@@ -4506,7 +4515,7 @@ test("Survivalist: a Bunker scraps an agent and captures a Rival's, a win pays s
   for (let k = 0; k < 3; k++) g.hit(s, 0, "bunker", 1);
   g.hit(s, 0, "bunker", 1);
   // a destroyed Bunker is a Trophy, which counts for Warlord
-  assert.deepEqual([g.bunkers, p.captives[1], g.eaten[1], g.wrecks[1], g.count("warlord", g.players[1])], [[], 0, 1, 1, 1]);
+  assert.deepEqual([g.bunkers, p.captives[1], g.eaten[1], g.wrecks[1], g.count("warlord", 1)], [[], 0, 1, 1, 1]);
   g.battle = null;
   census(g);
 });
@@ -4564,7 +4573,7 @@ test("Guardian and Naturalist: Green Vault freezes Material and Fuel for Tyrant 
   assert.deepEqual(g.options(g.stack.at(-1)!), [{ kind: "stop" }, { kind: "freeze" }]);
   g.apply({ kind: "freeze" });
   g.stack = [];
-  assert.deepEqual([g.vault, g.count("tyrant", p) >= 1, g.count("tycoon", p), [...p.slots, ...p.extra].includes("fuel")], [["fuel"], true, 1, false]);
+  assert.deepEqual([g.vault, g.count("tyrant", p.seat) >= 1, g.count("tycoon", p.seat), [...p.slots, ...p.extra].includes("fuel")], [["fuel"], true, 1, false]);
   census(g);
   // Edenguard
   g.stack = [];
@@ -6222,7 +6231,7 @@ test("Green Vault: once the card leaves, its resources stay in the old holder's 
   const spend = () => g.preludes(0).filter((c) => c.kind === "spend" && c.slot >= 100);
   assert.deepEqual(spend(), []);
   p.lore = p.lore.filter((x) => x !== "F2002");
-  assert.deepEqual([g.count("tyrant", p), g.count("tycoon", p) >= 1, spend()], [1, true, [{ kind: "spend", slot: 100, as: "fuel" }]]);
+  assert.deepEqual([g.count("tyrant", p.seat), g.count("tycoon", p.seat) >= 1, spend()], [1, true, [{ kind: "spend", slot: 100, as: "fuel" }]]);
   assert.match(describe(g, 0, spend()[0]), /^Spend fuel on the Green Vault to /);
 });
 

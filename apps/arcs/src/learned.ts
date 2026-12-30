@@ -14,8 +14,8 @@ function board(g: Game, seat: number): number[] {
   const p = g.players[seat];
   const rivals = g.players.filter((q) => q.seat !== seat);
   const declared = AMBITIONS.map((a) => +g.markers.some((m) => m.box === a));
-  const mine = AMBITIONS.map((a) => g.count(a, p));
-  const theirs = AMBITIONS.map((a) => Math.max(g.neutral?.[a] ?? 0, ...rivals.map((q) => g.count(a, q))));
+  const mine = AMBITIONS.map((a) => g.count(a, p.seat));
+  const theirs = AMBITIONS.map((a) => Math.max(g.neutral?.[a] ?? 0, ...rivals.map((q) => g.count(a, q.seat))));
   const fresh = g.fresh.reduce((x, s) => x + s[seat], 0);
   return [
     g.n,
@@ -39,7 +39,7 @@ function board(g: Game, seat: number): number[] {
     p.hand.reduce((x, c) => x + c.pips, 0),
     Math.max(0, ...p.hand.map((c) => c.number)),
     unseen(g, seat).filter((c) => c.number >= 6).length,
-    ...RESOURCES.map((r) => g.holding(p, r)),
+    ...RESOURCES.map((r) => g.holding(p.seat, r)),
     5 - p.cities,
     fresh,
     p.agents,
@@ -59,7 +59,7 @@ function option(g: Game, seat: number, c: Choice, pick: boolean): number[] {
     card ? card.pips : -1,
     card ? SUITS.indexOf(card.suit) : -1,
     declare,
-    declare >= 0 ? g.count(AMBITIONS[declare], g.players[seat]) - Math.max(g.neutral?.[AMBITIONS[declare]] ?? 0, ...g.players.filter((q) => q.seat !== seat).map((q) => g.count(AMBITIONS[declare], q))) : 0,
+    declare >= 0 ? g.count(AMBITIONS[declare], seat) - Math.max(g.neutral?.[AMBITIONS[declare]] ?? 0, ...g.players.filter((q) => q.seat !== seat).map((q) => g.count(AMBITIONS[declare], q.seat))) : 0,
     card ? hand.filter((x) => x.suit === card.suit && x !== card).length : -1,
     card ? declarable(card).length : -1,
     +pick,

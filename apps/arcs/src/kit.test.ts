@@ -101,7 +101,7 @@ test("Campaign Kit One: Judge's Chosen takes first place on a tie for first only
   const g = start();
   g.chosen = 1;
   g.markers.forEach((m, i) => (m.box = i ? null : "tycoon"));
-  g.count = (_, p) => (p === g.players[0] ? 0 : 3);
+  g.count = (_, seat) => (seat === 0 ? 0 : 3);
   assert.deepEqual(g.places("tycoon").slice(0, 3), [0, 2, 2]);
   assert.equal(g.winning(1), false);
   const before = g.players.map((p) => p.power);
@@ -117,7 +117,7 @@ test("Campaign Kit One: F2404 Judge's Chosen tied for first in Tyrant has won it
     g.fate = ["F10", "F3", "F24"];
     g.chosen = chosen;
     g.markers.forEach((m, i) => (m.box = i ? null : "tyrant"));
-    g.count = (_, p) => (p === g.players[0] ? 0 : 3);
+    g.count = (_, seat) => (seat === 0 ? 0 : 3);
     const power = g.players[0].power;
     g.endChapter();
     assert.equal(g.players[0].power > power, chosen === null);

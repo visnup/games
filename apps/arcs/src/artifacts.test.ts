@@ -169,12 +169,12 @@ test("Jade Box: declaring must add a resource, which counts for ambitions and ca
   );
   pick(g, { kind: "use", card: "KA01", resource: "relic" });
   assert.equal(g.supply.relic, 4);
-  assert.equal(g.count("keeper", g.players[1]), 1);
+  assert.equal(g.count("keeper", 1), 1);
   prelude(g, 1);
   assert.ok(!options(g).some((c) => c.kind === "spend"));
   assert.ok(!g.stealable(1, "relic"));
   g.outrage(1, "relic", null);
-  assert.equal(g.count("keeper", g.players[1]), 1);
+  assert.equal(g.count("keeper", 1), 1);
 });
 
 test("Jade Box: a thief keeps one of its resources and scraps the rest", () => {
@@ -188,7 +188,7 @@ test("Jade Box: a thief keeps one of its resources and scraps the rest", () => {
   pick(g, { resource: "relic" });
   assert.deepEqual(g.artifact("KA01")!.resources, ["relic"]);
   assert.deepEqual([g.supply.relic, g.supply.fuel], [5, 5]);
-  assert.equal(g.count("keeper", g.players[0]), 1);
+  assert.equal(g.count("keeper", 0), 1);
 });
 
 test("Hegemon's Scepter: clears all Outrage, then influences up to the chapter's number, on any cards", () => {
@@ -257,7 +257,7 @@ test("The Monolith: declaring must tuck the Court deck's bottom Guild card, or s
     ["BC01"],
   );
   // its suit counts, and its ability does nothing
-  assert.equal(g.count("tycoon", g.players[1]), 1);
+  assert.equal(g.count("tycoon", 1), 1);
   assert.ok(!g.has(1, "BC01"));
   declare(g, 1, "keeper");
   g.apply(options(g)[1]);

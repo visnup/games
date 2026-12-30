@@ -356,7 +356,7 @@ export const FATE_RULES: Record<string, Rule> = {
           if (seat === null) return;
           const p = g.players[seat];
           if (RESOURCES.some((r) => g.owned(seat, r))) g.log?.(`${card.id} discards ${seat}'s resources`);
-          for (const r of RESOURCES) g.strip(p, r);
+          for (const r of RESOURCES) g.strip(p.seat, r);
         },
       },
     ],

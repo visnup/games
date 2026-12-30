@@ -414,7 +414,7 @@ test("Evergreen Vaults: Material and Fuel in Captives count for Tycoon and Tyran
   const g = eden([], ["material", "material"]);
   holds(g, 1, "fuel");
   g.players[1].captives[2] = 1;
-  assert.deepEqual([g.count("tycoon", g.players[1]), g.count("tyrant", g.players[1])], [3, 3]);
+  assert.deepEqual([g.count("tycoon", 1), g.count("tyrant", 1)], [3, 3]);
 });
 
 test("Evergreen Vaults: Tyrant's cleanup returns them to the supply, and Tycoon's doesn't", () => {
@@ -529,7 +529,7 @@ test("War Profiteering: Warlord counts everyone's Trophies and Weapon icons, and
   holds(g, 1, "weapon");
   holds(g, 2, "weapon");
   give(g, 1, "BC13");
-  assert.deepEqual([g.count("warlord", g.players[1]), g.count("warlord", g.players[2])], [4, 1]);
+  assert.deepEqual([g.count("warlord", 1), g.count("warlord", 2)], [4, 1]);
   assert.deepEqual(g.places("warlord").slice(0, 3), [0, 1, 2]);
   g.stack = [];
   g.markers[0].box = "warlord";
@@ -539,10 +539,10 @@ test("War Profiteering: Warlord counts everyone's Trophies and Weapon icons, and
 
 test("Weapon Cartel: its supply counts for Warlord with its own icon, and Tycoon doesn't count it", () => {
   const g = market(1);
-  assert.deepEqual([g.count("warlord", g.players[1]), g.count("tycoon", g.players[1])], [6, 0]);
+  assert.deepEqual([g.count("warlord", 1), g.count("tycoon", 1)], [6, 0]);
   // a gain still draws from the supply on it
   g.gain(2, "weapon");
-  assert.deepEqual([g.count("warlord", g.players[1]), g.count("warlord", g.players[2])], [5, 1]);
+  assert.deepEqual([g.count("warlord", 1), g.count("warlord", 2)], [5, 1]);
 });
 
 test("Weapon Cartel: after scoring, Rivals discard Weapon resources and keep Weapon cards", () => {

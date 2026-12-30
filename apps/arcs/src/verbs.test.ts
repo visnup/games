@@ -420,7 +420,7 @@ test("a city that turns Free as its owner gains a Flagship returns its Seat", ()
 test("discarding every Material reaches a thawed Green Vault", () => {
   const g = start();
   [g.keeper, g.vault] = [0, ["material", "fuel"]];
-  assert.equal(g.strip(g.players[0], "material"), 1);
+  assert.equal(g.strip(0, "material"), 1);
   assert.deepEqual(g.vault, ["fuel"]);
 });
 

@@ -227,10 +227,10 @@ test("Lost Vaults (no id) Battle: the Vaults defend alone, raid dice allowed, an
   g.rng = strike(true);
   g.apply({ kind: "battle", system: s("1.2"), defender: 3, assault: 0, skirmish: 1, raid: 0 });
   g.decision();
-  assert.deepEqual([g.players[0].trophies[3][CITY], g.count("warlord", g.players[0]), g.players[0].outrage, g.court[0].agents[1], g.buildings[s("1.2")][0]], [1, 1, ["fuel"], 1, null]);
+  assert.deepEqual([g.players[0].trophies[3][CITY], g.count("warlord", 0), g.players[0].outrage, g.court[0].agents[1], g.buildings[s("1.2")][0]], [1, 1, ["fuel"], 1, null]);
   // scoring Warlord returns it
   g.amnesty("warlord");
-  assert.equal(g.count("warlord", g.players[0]), 0);
+  assert.equal(g.count("warlord", 0), 0);
 });
 
 test("Lost Vaults (no id) Battle: a player's defending pieces take in the Vault, so it allows raid dice, and destroying it ransacks them", () => {
@@ -278,7 +278,7 @@ test("L26 Annex, L01 Summon, L20 Empath's Bond: 'any city' takes in a Vault", ()
   const annex: Choice = { kind: "annex", system: s("1.2"), slot: 0 };
   assert.ok(acts(g, 0, "construction").some((c) => c.kind === "build" && c.summon && c.system === s("1.2")));
   g.apply(annex);
-  assert.deepEqual([g.buildings[s("1.2")][0], g.players[0].cities, g.players[0].outrage, g.count("warlord", g.players[0])], [{ owner: 0, kind: "city", damaged: true }, 4, [], 0]);
+  assert.deepEqual([g.buildings[s("1.2")][0], g.players[0].cities, g.players[0].outrage, g.count("warlord", 0)], [{ owner: 0, kind: "city", damaged: true }, 4, [], 0]);
   const bond = dig(["1.2"]);
   bond.players[0].lore.push("L20");
   bond.markers[0].box = "empath";
@@ -310,7 +310,7 @@ test("LEAD10 Ruthless: a Vault it destroys provokes Outrage and is no Trophy", (
   g.apply({ kind: "tax", system: s("1.2"), slot: 0 });
   g.apply(options(g).find((c) => c.kind === "tax")!);
   g.decision();
-  assert.deepEqual([g.buildings[s("1.2")][0], g.players[0].outrage, held(g.players[0], "fuel"), g.count("warlord", g.players[0])], [null, ["fuel"], 1, 0]);
+  assert.deepEqual([g.buildings[s("1.2")][0], g.players[0].outrage, held(g.players[0], "fuel"), g.count("warlord", 0)], [null, ["fuel"], 1, 0]);
 });
 
 test("LEAD10 Ruthless: taxing the Storm hits no building", () => {

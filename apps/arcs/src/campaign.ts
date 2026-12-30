@@ -1317,18 +1317,19 @@ export class Campaign extends Game {
     return (law !== "truce" && this.has(p.seat, "F702")) || p.guild.some((c) => ROGUES.includes(c.id));
   }
   /** Merchant League's frozen resources, and the First Regent's Imperial Trust, count as resources their holder has. */
-  holding(p: Player, r: Resource) {
-    return super.holding(p, r) + this.stored(p.seat, r, (s) => s.at === LEAGUE || s.at === TRUST);
+  holding(seat: number, r: Resource) {
+    return super.holding(seat, r) + this.stored(seat, r, (s) => s.at === LEAGUE || s.at === TRUST);
   }
   /** "Weapons resources and cards": every Weapon the player has (Counting covers the Trust), and their Weapon Guild cards. */
   weapons(p: Player) {
     return this.owned(p.seat, "weapon") + p.guild.filter((c) => c.suit === "weapon").length;
   }
   /** A Cartel or a Monopoly adds its supply to its ambition. War Profiteering adds Weapons to Warlord. */
-  count(a: Box, p: Player) {
-    if (a === "edenguard") return this.edenguard(p.seat);
-    if (a === "blightkin") return this.blightkin(p.seat);
-    let k = super.count(a, p);
+  count(a: Box, seat: number) {
+    if (a === "edenguard") return this.edenguard(seat);
+    if (a === "blightkin") return this.blightkin(seat);
+    const p = this.players[seat];
+    let k = super.count(a, seat);
     // the Weapon Cartel adds nothing to Warlord without War Profiteering, below. The Weapon Monopoly says it does (F317)
     if (a !== "warlord") for (const c of p.guild) if (CARTELS[c.id] && box(CARTELS[c.id]) === a) k += this.supply[CARTELS[c.id]];
     this.monopolies.forEach((seat, i) => seat === p.seat && box(RESOURCES[i]) === a && (k += this.supply[RESOURCES[i]]));
@@ -1819,9 +1820,9 @@ export class Campaign extends Game {
     this.players.forEach((p, i) => (p.power = before[i]));
     const total = this.markers.reduce((x, m) => (m.box === a ? x + m.first + m.second : x), 0);
     const members = this.players.filter((_, seat) => this.members[seat]);
-    const common = members.reduce((x, p) => x + this.count(a, p), 0);
+    const common = members.reduce((x, p) => x + this.count(a, p.seat), 0);
     const rest = this.players.filter((_, seat) => !this.members[seat]);
-    const values = [common, ...rest.map((p) => this.count(a, p)), this.neutral?.[a] ?? 0];
+    const values = [common, ...rest.map((p) => this.count(a, p.seat)), this.neutral?.[a] ?? 0];
     const top = Math.max(...values);
     // Campaign Kit One's Judge's Chosen takes first place in a tie
     const chosen = this.kit && this.chosen !== null && !this.members[this.chosen] ? 1 + rest.indexOf(this.players[this.chosen]) : 0;
@@ -5403,7 +5404,7 @@ export class Campaign extends Game {
         if (t.id === "F1412") {
           // Rebuke of the Empaths
           if (!this.markers.some((m) => m.box === "empath")) return;
-          for (const p of this.players) for (const r of new Set(p.outrage)) this.strip(p, r);
+          for (const p of this.players) for (const r of new Set(p.outrage)) this.strip(p.seat, r);
           const to = this.order().filter((seat) => !this.players[seat].outrage.includes("psionic"));
           if (to.length > this.supply.psionic) this.stack.push({ t: "rebuke", seat: this.initiative, to });
           else for (const seat of to) this.gain(seat, "psionic");
@@ -8030,7 +8031,7 @@ export class Campaign extends Game {
         const scored = x.box === "edenguard" ? this.eden[0] : x.box === "blightkin" ? this.kin[0] : this.called[AMBITIONS.indexOf(x.box)];
         // Guild Supremacy counts, and Judge's Chosen breaks no tie here (`RULINGS.md`)
         this.scoring = true;
-        const counts = [...this.players.map((p) => this.count(x.box, p)), this.neutral?.[x.box as Ambition] ?? 0];
+        const counts = [...this.players.map((p) => this.count(x.box, p.seat)), this.neutral?.[x.box as Ambition] ?? 0];
         this.scoring = false;
         const right = scored && x.of < this.n && counts[x.of] > 0 && counts[x.of] === Math.max(...counts);
         k += !scored || right ? 1 : -1;
@@ -8159,12 +8160,12 @@ export class Campaign extends Game {
     return super.stealable(seat, r) || this.stored(seat, r) > 0;
   }
   /** From the Pirate Hoard and the Well of Empathy too: cards that hold resources have slots for them. */
-  strip(p: Player, r: Resource, stored = true) {
+  strip(seat: number, r: Resource, stored = true) {
     let k = 0;
     // the Green Vault's too, once thawed. Outrage's discard leaves the Hoard
-    for (const s of this.kept(p.seat)) if (!this.ices(s, p.seat) && (stored || s.at !== HOARD)) k += this.clear(s, p.seat, r);
+    for (const s of this.kept(seat)) if (!this.ices(s, seat) && (stored || s.at !== HOARD)) k += this.clear(s, seat, r);
     this.expend(r, k);
-    return super.strip(p, r, stored) + k;
+    return super.strip(seat, r, stored) + k;
   }
   expend(r: Resource, k = 1) {
     if (!this.discontent) return super.expend(r, k);
@@ -8385,7 +8386,7 @@ export class Campaign extends Game {
   /** Who would win Edenguard or Blightkin, if it's declared and anyone would. */
   victor(a: "edenguard" | "blightkin") {
     if (!this.markers.some((m) => m.box === a)) return;
-    const all = this.players.map((p) => this.count(a, p));
+    const all = this.players.map((p) => this.count(a, p.seat));
     const top = Math.max(...all);
     const firsts = all.flatMap((k, i) => (top && k === top ? [i] : []));
     return firsts.length === 1 ? firsts[0] : firsts.find((i) => this.kit && i === this.chosen);
@@ -8406,7 +8407,7 @@ export class Campaign extends Game {
       case "F2": {
         const a = this.commonwealth;
         if (!a) return [false, false];
-        const tally = (member: boolean) => this.players.filter((_, s) => this.members[s] === member).map((q) => this.count(a, q));
+        const tally = (member: boolean) => this.players.filter((_, s) => this.members[s] === member).map((q) => this.count(a, q.seat));
         const common = tally(true).reduce((x, k) => x + k, 0);
         if (!common || [...tally(false), this.neutral?.[a] ?? 0].some((k) => k >= common)) return [false, false];
         let free = 0;

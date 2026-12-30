@@ -1107,9 +1107,10 @@ export class Game {
   }
   /** Weapon icons from resources and cards, for Skirmishers and Court Enforcers. */
   weapons(p: Player) {
-    return this.holding(p, "weapon") + (this.has(p.seat, "KC32") ? this.supply.weapon : 0);
+    return this.holding(p.seat, "weapon") + (this.has(p.seat, "KC32") ? this.supply.weapon : 0);
   }
-  holding(p: Player, r: Resource) {
+  holding(seat: number, r: Resource) {
+    const p = this.players[seat];
     let k = 0;
     for (const x of p.slots) if (x === r) k++;
     for (const c of p.guild) if (c.suit === r) k++;
@@ -1194,14 +1195,15 @@ export class Game {
   cartel(seat: number, r: Resource, id: string) {
     for (const q of this.players) {
       if (q.seat === seat) continue;
-      const k = this.strip(q, r);
+      const k = this.strip(q.seat, r);
       if (k) this.log?.(`${q.seat} discards ${k} ${r} to ${id}`);
     }
   }
-  /** `p` discards every `r`, those in crates too if `stored`. Returns how many. */
-  strip(p: Player, r: Resource, stored = true) {
-    let k = stored ? this.crated(p.seat, r) : 0;
-    if (stored) this.uncrate(p.seat, r, true);
+  /** `seat` discards every `r`, those in crates too if `stored`. Returns how many. */
+  strip(seat: number, r: Resource, stored = true) {
+    const p = this.players[seat];
+    let k = stored ? this.crated(seat, r) : 0;
+    if (stored) this.uncrate(seat, r, true);
     for (let i = 0; i < p.slots.length; i++)
       if (p.slots[i] === r) {
         p.slots[i] = null;
@@ -1222,25 +1224,26 @@ export class Game {
     return k + this.crated(seat, r);
   }
   /** How much of what `a` counts each player has. A Cartel adds its supply to Tycoon. */
-  count(a: Box, p: Player): number {
+  count(a: Box, seat: number): number {
+    const p = this.players[seat];
     switch (a) {
       case "tycoon":
-        return this.holding(p, "material") + this.holding(p, "fuel") + p.guild.reduce((x, c) => x + (CARTELS[c.id] && c.id !== "KC32" ? this.supply[CARTELS[c.id]] : 0), 0);
+        return this.holding(seat, "material") + this.holding(seat, "fuel") + p.guild.reduce((x, c) => x + (CARTELS[c.id] && c.id !== "KC32" ? this.supply[CARTELS[c.id]] : 0), 0);
       case "tyrant":
         return p.captives.reduce((x, y) => x + y, this.trove?.crates?.[p.seat].length ?? 0);
       case "warlord":
         return p.trophies.reduce((x, t) => x + t[0] + t[1] + t[2] + t[3], this.trove?.profit ? this.weapons(p) : 0);
       case "keeper":
-        return this.holding(p, "relic");
+        return this.holding(seat, "relic");
       case "empath":
-        return this.holding(p, "psionic");
+        return this.holding(seat, "psionic");
       default:
         return 0;
     }
   }
   /** `p`'s Trophies, without War Profiteering's Weapons. */
   trophied(p: Player) {
-    return this.count("warlord", p) - (this.trove?.profit ? this.weapons(p) : 0);
+    return this.count("warlord", p.seat) - (this.trove?.profit ? this.weapons(p) : 0);
   }
   /** The players in turn order, from the one with the initiative marker. A player who seizes takes it at once (5.2.3.1). */
   order(): number[] {
@@ -1590,7 +1593,7 @@ export class Game {
         this.stack.push({ t: "strikes", seat, done: [] });
         break;
       case "KC31":
-        p.power += this.count("tyrant", p);
+        p.power += this.count("tyrant", p.seat);
         this.amnesty("tyrant");
         break;
     }
@@ -1913,7 +1916,7 @@ export class Game {
       this.stack.push({ t: "spare", seat, resource: r, victim });
       return;
     }
-    this.strip(p, r, false);
+    this.strip(p.seat, r, false);
     // a card ransacked in this battle survives its later Outrage (FAQ on 7.7.4)
     const lost = p.guild.filter((c) => (c.suit === r && !LOYAL[c.id] && !this.battle?.kept?.includes(c.id)) || (this.vaults && c.id === "KC18"));
     for (const c of lost) if (!this.keeps(seat, r, c.id)) this.drop(seat, c.id);
@@ -2308,7 +2311,7 @@ export class Game {
         this.stack.push({ t: "free", seat, allowed: ["secure"], bare: true });
         return;
       case "L27":
-        for (const r of ["material", "fuel"] as const) this.strip(p, r);
+        for (const r of ["material", "fuel"] as const) this.strip(p.seat, r);
         return this.declare(seat, c.ambition!);
       case "L28":
         this.turn!.charmed = this.means(seat);
@@ -2900,7 +2903,7 @@ export class Game {
         must = true;
       }
       if ((card === "KA05" || card === "KA06") && this.offers({ t: "reap", seat, r: card === "KA05" ? "relic" : "psionic", n: 1 })) out.push({ kind: "use", card });
-      if (card === "KA11") for (const q of this.players) if (q.seat !== seat && (this.trophied(q) || this.count("tyrant", q))) out.push({ kind: "use", card, target: q.seat });
+      if (card === "KA11") for (const q of this.players) if (q.seat !== seat && (this.trophied(q) || this.count("tyrant", q.seat))) out.push({ kind: "use", card, target: q.seat });
     }
     // Evergreen Vaults
     if (t.on === "declare" && this.trove!.crates && !t.done.includes("FL14")) {
@@ -4680,7 +4683,7 @@ export class Game {
    * place take the next one down, and nobody else takes that one. Only a 5-player game has a third place.
    */
   places(a: Box) {
-    const all = [...this.players.map((p) => this.count(a, p)), this.neutral?.[a as Ambition] ?? 0];
+    const all = [...this.players.map((p) => this.count(a, p.seat)), this.neutral?.[a as Ambition] ?? 0];
     const prophecy = this.artifact("KA10");
     if (prophecy?.adding) all[prophecy.seat] += this.chapter;
     const out = all.map(() => 0);
@@ -4760,7 +4763,7 @@ export class Game {
     if (believer >= 0 && testament!.seat !== believer) this.pilfer(believer, testament!);
     this.scored(a, place, before);
     this.log?.(
-      `${a}: ${this.players.map((p) => this.count(a, p) + (p.seat === prophecy?.seat ? added : 0)).join(" ")}${this.neutral ? ` (${this.neutral[a] ?? 0})` : ""} → ${this.players.map((p) => p.power).join(" ")} +${this.players.map((p, i) => p.power - before[i]).join(" ")}`,
+      `${a}: ${this.players.map((p) => this.count(a, p.seat) + (p.seat === prophecy?.seat ? added : 0)).join(" ")}${this.neutral ? ` (${this.neutral[a] ?? 0})` : ""} → ${this.players.map((p) => p.power).join(" ")} +${this.players.map((p, i) => p.power - before[i]).join(" ")}`,
     );
   }
   /** Returns every Captive after Tyrant, or every Trophy after Warlord. */
@@ -4780,7 +4783,7 @@ export class Game {
     if (a === "tycoon")
       for (const p of this.players)
         if (this.is(p.seat, "LEAD03")) {
-          const k = this.strip(p, "fuel");
+          const k = this.strip(p.seat, "fuel");
           if (k) this.log?.(`${p.seat} discards ${k} fuel to LEAD03`);
         }
     this.amnesty(a);

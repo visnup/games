@@ -701,9 +701,9 @@ test("Material Cartel: its supply counts for Tycoon and goes with the card, Riva
   g.supply.material = 3;
   g.players[0].slots = ["material", null, null, null, null, null];
   g.players[1].slots = ["material", "fuel", null, null, null, null];
-  assert.equal(g.count("tycoon", g.players[0]), 5, "a resource, the card and 3 in supply");
+  assert.equal(g.count("tycoon", 0), 5, "a resource, the card and 3 in supply");
   g.pinch(2, 0, 0);
-  assert.equal(g.count("tycoon", g.players[2]), 4, "the supply goes with a stolen Cartel");
+  assert.equal(g.count("tycoon", 2), 4, "the supply goes with a stolen Cartel");
   g.pinch(0, 2, 0);
   g.endChapter();
   assert.deepEqual(g.players[1].slots.slice(0, 2), [null, "fuel"]);

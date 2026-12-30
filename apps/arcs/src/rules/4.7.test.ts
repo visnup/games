@@ -14,8 +14,8 @@ test("4.7.1 Trophies: each destroyed Rival ship, city and starport goes to the d
   g.hit(s("3.1"), 1, "damaged starport", 0);
   // "If you destroy a Rival's pieces, put them in the Trophies box on your player board. Trophies add to the Warlord ambition"
   assert.deepEqual([g.players[0].trophies[1][SHIP], g.players[0].trophies[1][CITY], g.players[0].trophies[1][STARPORT]], [1, 1, 1]);
-  assert.equal(g.count("warlord", g.players[0]), 3);
-  assert.equal(g.count("warlord", g.players[1]), 0);
+  assert.equal(g.count("warlord", 0), 3);
+  assert.equal(g.count("warlord", 1), 0);
 });
 
 test("4.7.1 Trophies: hitting a fresh Rival ship only damages it and takes no Trophy", () => {
@@ -25,7 +25,7 @@ test("4.7.1 Trophies: hitting a fresh Rival ship only damages it and takes no Tr
   g.hit(s("1.1"), 1, "fresh", 0);
   // "If you destroy a Rival's pieces": a fresh piece is damaged, not destroyed
   assert.equal(g.players[0].trophies[1][SHIP], 0);
-  assert.equal(g.count("warlord", g.players[0]), 0);
+  assert.equal(g.count("warlord", 0), 0);
 });
 
 test("4.7.2 Captives: taxing a Rival city you control captures 1 of that Rival's agents, which adds to Tyrant", () => {
@@ -40,7 +40,7 @@ test("4.7.2 Captives: taxing a Rival city you control captures 1 of that Rival's
   // "If you capture a Rival's agents, put them in the Captives box... Captives add to the Tyrant ambition"
   assert.equal(g.players[0].captives[1], 1);
   assert.equal(g.players[0].captives[2], 0);
-  assert.equal(g.count("tyrant", g.players[0]), 1);
+  assert.equal(g.count("tyrant", 0), 1);
 });
 
 test("4.7.2 Captives: securing a card captures every Rival agent on it, each counting for Tyrant", () => {
@@ -54,5 +54,5 @@ test("4.7.2 Captives: securing a card captures every Rival agent on it, each cou
   g.decision();
   // "Actions such as Tax and Secure let you capture Rival agents": all of each Rival's agents there
   assert.deepEqual([g.players[0].captives[1], g.players[0].captives[2]], [2, 1]);
-  assert.equal(g.count("tyrant", g.players[0]), 3);
+  assert.equal(g.count("tyrant", 0), 3);
 });

@@ -15,7 +15,7 @@ const fewer = (g: Campaign, seat: number) => g.players.filter((p) => p.guild.len
 const moves = (g: Campaign, seat: number) => {
   const t = g.turn;
   const p = g.players[seat];
-  return (t?.seat === seat && t.suit && ACTIONS[t.suit].includes("move") ? t.pips : 0) + g.holding(p, "fuel");
+  return (t?.seat === seat && t.suit && ACTIONS[t.suit].includes("move") ? t.pips : 0) + g.holding(p.seat, "fuel");
 };
 
 /** A Court card with one attached, by its index in the row. */

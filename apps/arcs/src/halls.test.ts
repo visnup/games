@@ -205,7 +205,7 @@ test("BO10 The Mighty Do What they Will: every player's Weapon icons count for T
   g.players[1].slots[0] = "weapon";
   g.players[1].guild = [card("KC13")];
   assert.deepEqual(
-    g.players.map((p) => g.count("tyrant", p)),
+    g.players.map((p) => g.count("tyrant", p.seat)),
     [2, 3, 0],
   );
 });
@@ -265,11 +265,11 @@ test("SP01 the Spymaster's setup: the Spies law, Comms Jamming and 18 spaces, th
 test("SP03 Spies: a card with a Spy keeps its powers and raid cost, loses its suit, and can't be discarded", () => {
   const g = spymaster();
   const q = g.players[1];
-  const [weapons, agents] = [g.holding(q, "weapon"), g.players[0].agents];
+  const [weapons, agents] = [g.holding(q.seat, "weapon"), g.players[0].agents];
   spy(g, 0, 1, "BC13");
   const [spied] = q.guild;
   assert.equal(g.players[0].agents, agents - 1);
-  assert.equal(g.holding(q, "weapon"), weapons - 1);
+  assert.equal(g.holding(q.seat, "weapon"), weapons - 1);
   assert.equal(spied.keys, card("BC13").keys);
   assert.ok(g.has(q.seat, "BC13"));
   // Outrage discards the suit's cards
@@ -1986,7 +1986,7 @@ test("RA02 Free Cadres: 2 hits damage one and 2 more destroy it, one alone does 
   assert.deepEqual([g.cadres[0].worn, g.buildings[s][0]!.damaged], [2, false]);
   attack(2);
   assert.deepEqual(g.cadres[0], { at: null, worn: 0, by: 1 });
-  assert.equal(g.count("warlord", g.players[1]), 1);
+  assert.equal(g.count("warlord", 1), 1);
   assert.deepEqual(g.players[1].outrage, []);
   // Rally can't place a Trophy
   assert.ok(!g.actions(0, ["influence"]).some((c) => c.kind === "rally" && c.system === s));
@@ -2438,7 +2438,7 @@ test("RA12 Council Sympathizer: War and Escalation add a Psionic, Peace returns 
   assert.equal(g.sympathy, 0);
   enforce("war");
   enforce("escalation");
-  assert.deepEqual([g.sympathy, g.supply.psionic, g.owned(0, "psionic"), g.count("empath", g.players[0])], [2, psionic - 2, 2, 3], "the card is Psionic too");
+  assert.deepEqual([g.sympathy, g.supply.psionic, g.owned(0, "psionic"), g.count("empath", 0)], [2, psionic - 2, 2, 3], "the card is Psionic too");
   enforce("peace");
   assert.deepEqual([g.sympathy, g.supply.psionic], [1, psionic - 1]);
   // the card keeps them when it's stolen
@@ -2535,7 +2535,7 @@ test("RA21 Reach Congress: declaring an ambition they're winning, untied, puts r
   );
   pick(g, "pledge", (c) => c.slot === 0);
   pick(g, "stop");
-  assert.deepEqual([g.count("tycoon", g.players[0]), g.pledged("tycoon")], [2, ["fuel"]]);
+  assert.deepEqual([g.count("tycoon", 0), g.pledged("tycoon")], [2, ["fuel"]]);
   assert.deepEqual(g.places("tycoon").slice(0, 2), [2, 2]);
 });
 

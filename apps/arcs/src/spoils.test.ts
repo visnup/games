@@ -26,7 +26,7 @@ function spoiled() {
 test("F1012 Pacify: captured ships stay with their captor when Happy Hosts leaves", () => {
   const g = spoiled();
   g.players[1].guild = [CAMPAIGN_CARDS.get("F1012")!];
-  assert.deepEqual([g.count("tyrant", g.players[0]), g.count("tyrant", g.players[1])], [3, 0]);
+  assert.deepEqual([g.count("tyrant", 0), g.count("tyrant", 1)], [3, 0]);
   const { ships } = g.players[1];
   g.markers[0].box = "tyrant";
   g.chapter = 1;

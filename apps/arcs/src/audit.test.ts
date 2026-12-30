@@ -114,9 +114,9 @@ test("BO10 The Mighty Do What They Will with F425 Guild Supremacy: a Weapon card
   const g = start("F28", 3);
   g.laws.push("F425");
   g.players[1].guild = [card("KC13")];
-  assert.equal(g.count("tyrant", g.players[1]), 1);
+  assert.equal(g.count("tyrant", 1), 1);
   g.scoring = true;
-  assert.equal(g.count("tyrant", g.players[1]), 2);
+  assert.equal(g.count("tyrant", 1), 2);
 });
 
 test("KC17 Psionic Auditor: a player with two Fates' copies gains 1 for each", () => {
@@ -273,7 +273,7 @@ test("RA02 Free Cadres: a Cadre Trophy can be given, taken, spent and returned",
   g.cadres[0] = { at: null, worn: 0, by: 1 };
   assert.deepEqual(g.taken(1), [{ owner: g.F, k: CADRE, n: 1 }]);
   g.hand(1, 2, "trophy", g.F, CADRE);
-  assert.deepEqual([g.taken(1), g.cadres[0].by, g.count("warlord", g.players[2])], [[], 2, 1]);
+  assert.deepEqual([g.taken(1), g.cadres[0].by, g.count("warlord", 2)], [[], 2, 1]);
   g.relinquish(2, g.F, CADRE);
   assert.deepEqual([g.taken(2), g.cadres[0].by], [[], null]);
 });
