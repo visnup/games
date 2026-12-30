@@ -1,6 +1,6 @@
 import type { Campaign } from "../campaign.ts";
 import type { Court } from "../court.ts";
-import type { Resource } from "../map.ts";
+import { type Resource, SYSTEMS } from "../map.ts";
 
 /** Where each store's `steal` and `spend` slots start. A player board's slots come first. */
 export const WELL = 7;
@@ -14,6 +14,9 @@ export const TRUST = 200;
 export const LEAGUE = 300;
 /** Unfrozen resources in a player's Captives, from War's Demand. */
 export const CELLS = 400;
+
+/** The Twisted Passage, as a system. */
+export const TWISTED = SYSTEMS;
 
 /** A card or tile that holds resources. The engine's verbs do the moving. */
 export type Store = {
@@ -47,6 +50,10 @@ type Print = {
 /** A card's rules. */
 export type Rule = Print & {
   store?: Store & Quote;
+  /** When Drawn, for the Court's slot `i`. */
+  drawn?: Quote & { does(g: Campaign, card: Court, i: number): unknown };
+  /** "Scrap this if": whether it leaves the Court now. */
+  moot?: Quote & { if(g: Campaign): boolean };
   /** Campaign Kit One's print, where its words differ. */
   kit?: Print;
 };

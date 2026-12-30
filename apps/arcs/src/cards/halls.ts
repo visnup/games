@@ -1,9 +1,42 @@
-import { BURY, copies, type Rule, SYMPATHY } from "./rule.ts";
+import { BURY, copies, type Rule, SYMPATHY, TWISTED } from "./rule.ts";
 
 const TUCK = { says: "Tuck this card.", goes: "tuck" } as const;
 
 /** The Halls cards' rules, by id. */
 export const HALLS_RULES: Record<string, Rule> = {
+  // Tax Riots
+  RA07: {
+    crisis: [{ says: "Damage each city at a Cadre, except Solidarity's holder.", does: (g, card) => g.unrest(card, "city") }],
+    secured: [
+      BURY,
+      {
+        says: "Tax all Loyal cities.",
+        does(g, seat) {
+          const left = g.dues(seat);
+          if (left.length) g.stack.push({ t: "riots", seat, left });
+        },
+      },
+    ],
+  },
+  // Starport Strikes
+  RA08: {
+    crisis: [{ says: "Damage each starport at a Cadre, except Solidarity's holder.", does: (g, card) => g.unrest(card, "starport") }],
+    secured: [
+      BURY,
+      {
+        says: ["Repair all Loyal ships at Loyal starports.", "Damage all fresh Rival ships at their own starports."],
+        does(g, seat) {
+          for (let s = 0; s < g.fresh.length; s++)
+            for (let o = 0; o < g.n; o++) {
+              if (!g.starports(s, o)) continue;
+              if (o === seat) g.mend(s, o);
+              // the Twisted Passage: only a Crisis harms Rivals there
+              else g.maim(s, o, s === TWISTED ? 0 : g.loose(s, o));
+            }
+        },
+      },
+    ],
+  },
   // Council Sympathizer
   RA12: { store: { says: "You may spend Psionic on this card.", at: SYMPATHY, in: "sympathy", of: "psionic" } },
   // Free States Revolt

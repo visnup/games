@@ -8,7 +8,7 @@ const WRITERS: [what: string, write: RegExp, methods: string[]][] = [
   ["Trophies", /trophies\[.+?\]\[.+?\](\+\+|--| [+-]?= )/, ["mount", "relinquish", "hand", "infest", "apply:claim", "endChapter"]],
   ["pieces in a supply", /\.(ships|agents|cities|starports)(\+\+| \+= )/, ["restore", "rehome", "calm", "take", "reap", "act:prune"]],
   ["a building", /\bb\.owner = |buildings\[.+?\]\[.+?\] = /, ["constructor", "found", "raze", "convert", "free", "apply:homestead"]],
-  ["resources in slots", /(slots|\.extra)(\[[^\]]+\] = |\.push|\.splice)/, ["hold", "vacate", "strip", "fit", "arrangements", "receive", "surge", "apply", "settled", "unstable"]],
+  ["resources in slots", /(slots|\.extra)(\[[^\]]+\] = |\.push|\.splice)/, ["hold", "vacate", "strip", "fit", "arrangements", "receive", "surge", "apply", "settled"]],
   [
     "resources on cards",
     /\bthis\.((well|arsenal|sympathy)(\+\+|--| [+-]= )|(hoard|vault)\.(push|splice\((?!0\))))/,

@@ -53,7 +53,7 @@ import {
 } from "./game.ts";
 import { HALLS_CARDS, HALLS_RESOLUTION, HALLS_RESOLUTION2, HERALD_EDICTS, HERALDS, NEW_FATES } from "./halls.ts";
 import { cluster, isGate, name, RESOURCES, type Resource, SLOTS, SYSTEMS, TYPE } from "./map.ts";
-import { ARSENAL, CELLS, type Goes, HOARD, LEAGUE, type Store, SYMPATHY, TRUST, VAULT, WELL } from "./cards/rule.ts";
+import { ARSENAL, CELLS, type Goes, HOARD, LEAGUE, type Store, SYMPATHY, TRUST, TWISTED, VAULT, WELL } from "./cards/rule.ts";
 import { RULES } from "./cards/rules.ts";
 
 type Piece = { kind: "city" | "starport"; damaged: boolean };
@@ -584,7 +584,7 @@ export const EDICTS = [0, 2, 3, 5, 6, 10, 15, 20, 25, 34, 35, 45, 55, 60, 65, 70
 /** The campaign's Cartels. The Material and Fuel ones are the base game's. */
 export const CARTELS: Record<string, Resource> = { F309: "weapon", F310: "psionic", F311: "relic" };
 const ARMISTICES = ["F216", "F217"];
-export { ARSENAL, CELLS, HOARD, LEAGUE, SYMPATHY, TRUST, VAULT, WELL };
+export { ARSENAL, CELLS, HOARD, LEAGUE, SYMPATHY, TRUST, TWISTED, VAULT, WELL };
 /** A store, and the card it's on. The Trust and the Captives box are on none. */
 type Shelf = Store & { id?: string };
 const CARDED = Object.entries(RULES).flatMap(([id, { store }]): Shelf[] => (store ? [{ id, ...store }] : []));
@@ -618,9 +618,7 @@ export const BUNKER = 5;
 /** A Cadre Trophy, plus its resource. */
 export const CADRE = 6;
 /** The Twisted Passage, a gate past the map's 24 systems once a Gate Wraith sets up. */
-export const TWISTED = SYSTEMS;
 /** The Court cards that can say to scrap them: `moot`. */
-const MOOT = new Set(["F1009", "F1010", ...UNSTABLE.map((c) => c.id)]);
 type Rumor = { system: number; says: "cluster" | "symbol" | "false"; up: boolean; agents: number[] };
 /** What each Liaisons card's Copy acts as, what it gains, and what its Prelude declares. */
 const LIAISON: Record<string, [kind: string, gains: Resource, declares: Ambition]> = {
@@ -2156,10 +2154,7 @@ export class Campaign extends Game {
   }
   /** Whether Court card `c` says to scrap it now: an Unstable card with its Golem out of play, or Against Hegemony with no Banners on the map. */
   moot(c: Court) {
-    if (c.kind !== "vox" || !MOOT.has(c.id)) return false;
-    if (c.id === "F1009" || c.id === "F1010") return !this.banners.length;
-    const kind = UNSTABLE.findIndex((x) => x.id === c.id);
-    return kind >= 0 && !this.golems.some((g) => g.kind === kind && (g.seat !== null || g.system !== null));
+    return c.kind === "vox" && !!RULES[c.id]?.moot?.if(this);
   }
   /** Buries and scraps the cards whose text sends them away from the player who has them, however they came. */
   shun() {
@@ -2868,12 +2863,16 @@ export class Campaign extends Game {
       .filter((s) => (this.regent[s] && (s !== seat || this.govern[0] !== "war")) || (!this.regent[s] && subject(s)))
       .map((s): Task => ({ t: "demand", seat, from: s }));
   }
-  /** Command Chaos and Plot to Kidnap: card `id` in the Court row, as a Court card or an attached card, attaches to `to`. */
-  kidnap(to: Court, id: string) {
-    const j = this.court.findIndex((c) => c.card.id === id);
-    const k = this.attachments.findIndex((x) => x.card.id === id && x.under !== to);
-    const card = j >= 0 ? this.remove(j) : k >= 0 ? this.attachments.splice(k, 1)[0].card : null;
-    if (card) this.attachments.push({ under: to, card });
+  /** Command Chaos and Plot to Kidnap: a card of `ids` attaches to `to` from each player, the card play area and the Court row, where it's a Court card or an attached card. */
+  kidnap(to: Court, ...ids: string[]) {
+    for (const { guild } of this.players) if (guild.some((c) => ids.includes(c.id))) this.attachments.push({ under: to, card: pull(guild, (c) => ids.includes(c.id))[0] });
+    if (this.unions.some((x) => ids.includes(x.card.id))) this.attachments.push({ under: to, card: pull(this.unions, (x) => ids.includes(x.card.id))[0].card });
+    for (const id of ids) {
+      const j = this.court.findIndex((c) => c.card.id === id);
+      const k = this.attachments.findIndex((x) => x.card.id === id && x.under !== to);
+      const card = j >= 0 ? this.remove(j) : k >= 0 ? this.attachments.splice(k, 1)[0].card : null;
+      if (card) this.attachments.push({ under: to, card });
+    }
   }
   /** Removes Court card `i` without anyone securing it: its agents go home, or onto its attached card as that slides down, and the Court refills. */
   remove(i: number) {
@@ -7390,7 +7389,7 @@ export class Campaign extends Game {
   }
 
   /** A card's attached card slides down into its place in the Court. */
-  refill(i: number) {
+  refill(i: number): void {
     // the base constructor fills the Court before `attachments` exists
     const k = this.attachments?.findIndex((x) => !this.court.some((c) => c.card === x.under) && (this.tucked === null || x.under.kind !== "council" || x.under === x.card)) ?? -1;
     if (k >= 0) {
@@ -7398,13 +7397,9 @@ export class Campaign extends Game {
       const [{ under, card }] = this.attachments.splice(k, 1);
       this.court.splice(i, 0, this.seated(card));
       for (const x of this.attachments) if (x.under === under) x.under = card;
-    } else if (this.attachments && this.courtDeck[0]?.id === "F2206") {
-      // Passage Storms' When Drawn: the player with initiative attaches it to a card in the Court, and the slot draws again
-      const storms = this.courtDeck.shift()!;
-      this.refill(i);
-      if (!this.court.length) return void this.court.splice(i, 0, this.seated(storms));
-      this.attachments.push({ under: this.court[Math.min(i, this.court.length - 1)].card, card: storms });
-      this.stack.push({ t: "storms", seat: this.initiative, cause: "F2206" });
+    } else if (this.attachments && RULES[this.courtDeck[0]?.id]?.drawn) {
+      const card = this.courtDeck.shift()!;
+      RULES[card.id].drawn!.does(this, card, i);
       return;
     } else super.refill(i);
     // Feudal Courts: a Vassal's secure leaves the Court token on the refilled card
@@ -7801,107 +7796,54 @@ export class Campaign extends Game {
     const all = counts.flatMap((k, s) => (k ? [`${k} ${where} ${name(s)}`] : []));
     if (all.length) this.log?.(`${did}: ${all.join(", ")}`);
   }
-  /** An Unstable card's Crisis, on the player with its Golem. */
-  unstable(golem: number) {
-    const seat = this.golems.find((g) => g.kind === golem)?.seat ?? null;
-    if (seat === null) return;
-    const p = this.players[seat];
-    const { id } = UNSTABLE[golem];
-    if (golem === 0)
-      this.report(
-        `${id} destroys ${seat}'s damaged ships`,
-        this.damaged.map((x) => x[seat]),
-      );
-    if (golem === 1)
-      for (let o = 0; o <= this.n; o++)
-        if (o !== seat)
-          this.report(
-            `${id} repairs ${o}'s ships`,
-            this.damaged.map((x) => x[o]),
-          );
-    if (golem === 0)
-      for (let s = 0; s < this.fresh.length; s++) {
-        this.scrap(s, seat);
-      }
-    if (golem === 1) for (let s = 0; s < this.fresh.length; s++) for (let o = 0; o <= this.n; o++) if (o !== seat) this.mend(s, o);
-    if (golem === 2) {
-      const gate = this.passages.includes(this.rolled.cluster * 4) ? TWISTED : this.rolled.cluster * 4;
-      const f = this.flagship[seat];
-      this.report(
-        `${id} moves ${seat}'s ships to ${name(gate)}`,
-        this.fresh.map((_, s) => (s < SYSTEMS && s % 4 === this.rolled.symbol ? this.ships(s, seat) : 0)),
-        "from",
-      );
-      for (let s = this.rolled.symbol; s < SYSTEMS; s += 4) {
-        this.fresh[gate][seat] += this.fresh[s][seat];
-        this.damaged[gate][seat] += this.damaged[s][seat];
-        this.fresh[s][seat] = this.damaged[s][seat] = 0;
-        if (f?.system === s) f.system = gate;
-      }
-    }
-    if (golem === 3) {
-      if (RESOURCES.some((r) => this.owned(seat, r))) this.log?.(`${id} discards ${seat}'s resources`);
-      for (const r of RESOURCES) this.strip(p, r);
-      for (const r of p.extra.splice(0)) this.expend(r);
+  /** The player with Golem `kind`, if anyone has it. */
+  golemed(kind: number) {
+    return this.golems.find((g) => g.kind === kind)?.seat ?? null;
+  }
+  /** `seat` takes Golem `kind`, Awake, if it's in play. */
+  rouse(seat: number, kind: number) {
+    const golem = this.golems.findIndex((g) => g.kind === kind);
+    const g = this.golems[golem];
+    if (!g || (g.seat === null && g.system === null)) return;
+    if (g.seat !== seat) this.receive(seat, golem);
+    g.awake = true;
+  }
+  /** Tax Riots' and Starport Strikes' Crisis: each `kind` at a Cadre is damaged, or destroyed if it was, but Solidarity's holder's. */
+  unrest(card: Court, kind: "city" | "starport") {
+    const spared = this.comrade();
+    for (const { at } of this.cadres)
+      if (at !== null)
+        for (let slot = this.buildings[at].length - 1; slot >= 0; slot--) {
+          const b = this.buildings[at][slot];
+          if (b?.kind !== kind || b.owner === spared) continue;
+          this.log?.(`${card.id} ${b.damaged ? "destroys" : "damages"} ${b.owner}'s ${kind} at ${name(at)}`);
+          if (!b.damaged) b.damaged = true;
+          else {
+            this.raze(at, slot);
+            this.restore(b.owner, PIECE[kind]);
+          }
+        }
+    // Armor stops only a hit or destruction of its Upgrade (rule 20.3)
+    for (const { seat } of this.players) {
+      const f = seat === spared ? null : this.flagship[seat];
+      if (!f || !this.cadre(f.system)) continue;
+      for (const row of [f.upgrades, f.armor])
+        row.forEach((x, i) => {
+          if (x?.kind !== kind || (x.damaged && row === f.upgrades && f.armor[i])) return;
+          this.log?.(`${card.id} ${x.damaged ? "destroys" : "damages"} ${seat}'s flagship ${i} at ${name(f.system)}`);
+          if (!x.damaged) x.damaged = true;
+          else {
+            row[i] = null;
+            this.restore(seat, PIECE[kind]);
+          }
+        });
     }
   }
   /** A campaign Vox card's When Secured. */
   secured(seat: number, card: Court, loyal: number) {
     const steps = (this.kit && RULES[card.id]?.kit?.secured) || RULES[card.id]?.secured;
-    if (steps) {
-      for (const step of steps) "goes" in step ? this.send(card, step.goes) : step.does(this, seat, card, loyal);
-      return;
-    }
-    const kind = UNSTABLE.findIndex((c) => c.id === card.id);
-    if (kind >= 0) {
-      const golem = this.golems.findIndex((g) => g.kind === kind);
-      const g = this.golems[golem];
-      if (g && (g.seat !== null || g.system !== null)) {
-        if (g.seat !== seat) this.receive(seat, golem);
-        g.awake = true;
-      }
-      this.ditch(card);
-      return;
-    }
-    if (this.kit)
-      switch (card.id) {
-        case "RA07": {
-          this.bury(card);
-          const left = this.dues(seat);
-          if (left.length) this.stack.push({ t: "riots", seat, left });
-          return;
-        }
-        case "RA08":
-          this.bury(card);
-          for (let s = 0; s < this.fresh.length; s++)
-            for (let o = 0; o < this.n; o++) {
-              const f = this.aboard(s, o);
-              if (!this.buildings[s].some((b) => b?.owner === o && b.kind === "starport") && !(f && [...f.upgrades, ...f.armor].some((x) => x?.kind === "starport"))) continue;
-              if (o === seat) this.mend(s, o);
-              else {
-                // the Twisted Passage: only a Crisis harms Rivals there
-                const k = s === TWISTED ? 0 : this.loose(s, o);
-                this.maim(s, o, k);
-              }
-            }
-          return;
-      }
-    switch (card.id) {
-      case "F2206":
-        // Passage Storms stays in the Court
-        this.attachments.push({ under: card, card }); // slides into the spot instead of a refill
-        this.stack.push({ t: "storm", seat });
-        return;
-      case "F817": {
-        this.discard.push(...this.faceup.splice(0));
-        const top = this.discard.reduce((best, x, i) => (x.faithful && (best < 0 || x.number > this.discard[best].number) ? i : best), -1);
-        if (top >= 0) this.players[seat].hand.push(...this.discard.splice(top, 1));
-        this.discard = shuffle(this.discard, this.rng);
-        this.ditch(card);
-        return;
-      }
-    }
-    this.bury(card);
+    if (!steps) return this.bury(card);
+    for (const step of steps) "goes" in step ? this.send(card, step.goes) : step.does(this, seat, card, loyal);
   }
   /** A Vox card's Crisis, if it's still in the Court. */
   crisis(card: Court) {
@@ -7909,79 +7851,7 @@ export class Campaign extends Game {
     const attached = this.attachments.findIndex((x) => x.card === card);
     if (i < 0 && (attached < 0 || !["F2206", "CC13", "RA05", "RA20"].includes(card.id))) return;
     const steps = (this.kit && RULES[card.id]?.kit?.crisis) || RULES[card.id]?.crisis;
-    if (steps) {
-      for (const step of steps) "goes" in step ? this.send(card, step.goes) : step.does(this, card);
-      return;
-    }
-    const golem = UNSTABLE.findIndex((c) => c.id === card.id);
-    if (golem >= 0) return this.unstable(golem);
-    if (card.id === "RA07" || card.id === "RA08") {
-      const kind = card.id === "RA07" ? "city" : "starport";
-      const spared = this.comrade();
-      for (const { at } of this.cadres)
-        if (at !== null)
-          for (let slot = this.buildings[at].length - 1; slot >= 0; slot--) {
-            const b = this.buildings[at][slot];
-            if (b?.kind !== kind || b.owner === spared) continue;
-            this.log?.(`${card.id} ${b.damaged ? "destroys" : "damages"} ${b.owner}'s ${kind} at ${name(at)}`);
-            if (!b.damaged) b.damaged = true;
-            else {
-              this.raze(at, slot);
-              this.restore(b.owner, PIECE[kind]);
-            }
-          }
-      // Armor stops only a hit or destruction of its Upgrade (rule 20.3)
-      for (const { seat } of this.players) {
-        const f = seat === spared ? null : this.flagship[seat];
-        if (!f || !this.cadre(f.system)) continue;
-        for (const row of [f.upgrades, f.armor])
-          row.forEach((x, i) => {
-            if (x?.kind !== kind || (x.damaged && row === f.upgrades && f.armor[i])) return;
-            this.log?.(`${card.id} ${x.damaged ? "destroys" : "damages"} ${seat}'s flagship ${i} at ${name(f.system)}`);
-            if (!x.damaged) x.damaged = true;
-            else {
-              row[i] = null;
-              this.restore(seat, PIECE[kind]);
-            }
-          });
-      }
-      return;
-    }
-    switch (card.id) {
-      case "F2206": {
-        // Passage Storms: a hit on each piece in the Twisted Passage, which Blight shrugs off, and a Flagship takes on its rightmost Armor, then Upgrade. Nobody takes Trophies.
-        const [fresh, damaged] = [this.fresh[TWISTED], this.damaged[TWISTED]];
-        for (let o = 0; o < fresh.length; o++) {
-          if (o === this.B) continue;
-          const f = this.aboard(TWISTED, o);
-          const flagship = f ? 1 : 0;
-          if (damaged[o]) this.log?.(`${card.id} destroys ${o}'s damaged ships: ${damaged[o]} at ${name(TWISTED)}`);
-          if (fresh[o] > flagship) this.log?.(`${card.id} damages ${o}'s ships: ${fresh[o] - flagship} at ${name(TWISTED)}`);
-          this.perish(o, damaged[o]);
-          [fresh[o], damaged[o]] = [flagship, fresh[o] - flagship];
-          const armor = f ? f.armor.findLastIndex(Boolean) : -1;
-          const slot = armor >= 0 ? armor : (f?.upgrades.findLastIndex(Boolean) ?? -1);
-          if (slot >= 0) this.hit(TWISTED, o, `flagship ${slot}`, this.F);
-        }
-        for (const b of [...this.buildings[TWISTED]]) if (b) this.hit(TWISTED, b.owner, `${b.damaged ? "damaged " : ""}${b.kind}` as Target, this.F);
-        this.courtDeck.splice(1, 0, i >= 0 ? this.remove(i) : this.attachments.splice(attached, 1)[0].card);
-        return;
-      }
-      case "F817": {
-        for (const pile of this.players.map((p) => p.guild)) {
-          const k = pile.findIndex((c) => c.id === "F816" || c.id === "F825");
-          if (k >= 0) this.attachments.push({ under: card, card: pile.splice(k, 1)[0] });
-        }
-        const u = this.unions.findIndex((x) => x.card.id === "F816" || x.card.id === "F825");
-        if (u >= 0) this.attachments.push({ under: card, card: this.unions.splice(u, 1)[0].card });
-        for (const id of ["F816", "F825"]) this.kidnap(card, id);
-        for (const p of this.players) {
-          const top = p.hand.reduce((best, x, k) => (x.faithful && (best < 0 || x.number > p.hand[best].number) ? k : best), -1);
-          if (top >= 0) this.discard.push(...p.hand.splice(top, 1));
-        }
-        return;
-      }
-    }
+    for (const step of steps ?? []) "goes" in step ? this.send(card, step.goes) : step.does(this, card);
   }
 
   /** Blight Crises: each fresh Blight deals 3 hits and each damaged one 1, to Imperial ships first, then to every player's Loyal ships. */

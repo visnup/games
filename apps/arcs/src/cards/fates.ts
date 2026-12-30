@@ -1,8 +1,12 @@
-import type { CampaignTask } from "../campaign.ts";
+import type { Campaign, CampaignTask } from "../campaign.ts";
 import { ROGUES } from "../fates.ts";
-import { SHIP } from "../game.ts";
-import { cluster, RESOURCES } from "../map.ts";
-import { ARSENAL, BURY, copies, DISCARD, HOARD, LEAGUE, type Rule, VAULT, WELL } from "./rule.ts";
+import { SHIP, type Target } from "../game.ts";
+import { cluster, name, RESOURCES, SYSTEMS } from "../map.ts";
+import { shuffle } from "kit/rng.ts";
+import { ARSENAL, BURY, copies, DISCARD, HOARD, LEAGUE, type Rule, TWISTED, VAULT, WELL } from "./rule.ts";
+
+/** Whether Golem `kind` is out of play: no player has it, and it isn't on the map. */
+const gone = (kind: number) => (g: Campaign) => !g.golems.some((x) => x.kind === kind && (x.seat !== null || x.system !== null));
 
 /** The Fate cards' rules, by id. */
 export const FATE_RULES: Record<string, Rule> = {
@@ -303,6 +307,7 @@ export const FATE_RULES: Record<string, Rule> = {
   },
   // Against Hegemony
   ...copies(["F1009", "F1010"], {
+    moot: { says: "Scrap this if no Banners are on the map.", if: (g) => !g.banners.length },
     crisis: [{ says: ["Scrap this if no Banners are on the map.", "Bury this card."], does: (g, card) => g.send(card, g.banners.length ? "bury" : "scrap") }],
     secured: [
       {
@@ -325,13 +330,7 @@ export const FATE_RULES: Record<string, Rule> = {
     crisis: [
       {
         says: "Attach Imperial Officers here.",
-        does(g, card) {
-          for (const pile of g.players.map((p) => p.guild)) {
-            const k = pile.findIndex((c) => c.id === "F702");
-            if (k >= 0) g.attachments.push({ under: card, card: pile.splice(k, 1)[0] });
-          }
-          g.kidnap(card, "F702");
-        },
+        does: (g, card) => g.kidnap(card, "F702"),
       },
       {
         says: "Shuffle all Rogue Admirals from the Court discard pile into the Court deck.",
@@ -344,6 +343,159 @@ export const FATE_RULES: Record<string, Rule> = {
     secured: [
       { says: "Influence once. You may become a Regent.", does: (g, seat) => g.stack.push({ t: "enlist", seat }, { t: "sway", seat }) },
       { says: "Shuffle this card into the Court deck.", goes: "shuffle" },
+    ],
+  },
+  // Unstable Harvester
+  F508: {
+    moot: { says: "Scrap this if the Harvester is not in play.", if: gone(3) },
+    crisis: [
+      {
+        says: "The player with the Harvester discards all of their resources.",
+        does(g, card) {
+          const seat = g.golemed(3);
+          if (seat === null) return;
+          const p = g.players[seat];
+          if (RESOURCES.some((r) => g.owned(seat, r))) g.log?.(`${card.id} discards ${seat}'s resources`);
+          for (const r of RESOURCES) g.strip(p, r);
+        },
+      },
+    ],
+    secured: [{ says: "Flip the Harvester to Awake and take it.", does: (g, seat) => g.rouse(seat, 3) }, DISCARD],
+  },
+  // Unstable Seeker
+  F509: {
+    moot: { says: "Scrap this if the Seeker is not in play.", if: gone(2) },
+    crisis: [
+      {
+        says: "The player with the Seeker moves their Loyal ships from planets of the rolled symbol to the gate in the rolled cluster.",
+        does(g, card) {
+          const seat = g.golemed(2);
+          if (seat === null) return;
+          const gate = g.passages.includes(g.rolled.cluster * 4) ? TWISTED : g.rolled.cluster * 4;
+          const f = g.flagship[seat];
+          g.report(
+            `${card.id} moves ${seat}'s ships to ${name(gate)}`,
+            g.fresh.map((_, s) => (s < SYSTEMS && s % 4 === g.rolled.symbol ? g.ships(s, seat) : 0)),
+            "from",
+          );
+          for (let s = g.rolled.symbol; s < SYSTEMS; s += 4) {
+            g.fresh[gate][seat] += g.fresh[s][seat];
+            g.damaged[gate][seat] += g.damaged[s][seat];
+            g.fresh[s][seat] = g.damaged[s][seat] = 0;
+            if (f?.system === s) f.system = gate;
+          }
+        },
+      },
+    ],
+    secured: [{ says: "Flip the Seeker to Awake and take it.", does: (g, seat) => g.rouse(seat, 2) }, DISCARD],
+  },
+  // Unstable Protector
+  F510: {
+    moot: { says: "Scrap this if the Protector is not in play.", if: gone(1) },
+    crisis: [
+      {
+        says: "Repair all ships except those of the player with the Protector.",
+        does(g, card) {
+          const seat = g.golemed(1);
+          if (seat === null) return;
+          for (let o = 0; o <= g.n; o++)
+            if (o !== seat)
+              g.report(
+                `${card.id} repairs ${o}'s ships`,
+                g.damaged.map((x) => x[o]),
+              );
+          for (let s = 0; s < g.fresh.length; s++) for (let o = 0; o <= g.n; o++) if (o !== seat) g.mend(s, o);
+        },
+      },
+    ],
+    secured: [{ says: "Flip the Protector to Awake and take it.", does: (g, seat) => g.rouse(seat, 1) }, DISCARD],
+  },
+  // Unstable Warrior
+  F511: {
+    moot: { says: "Scrap this if the Warrior is not in play.", if: gone(0) },
+    crisis: [
+      {
+        says: "Destroy all damaged Loyal ships of the player with the Warrior.",
+        does(g, card) {
+          const seat = g.golemed(0);
+          if (seat === null) return;
+          g.report(
+            `${card.id} destroys ${seat}'s damaged ships`,
+            g.damaged.map((x) => x[seat]),
+          );
+          for (let s = 0; s < g.fresh.length; s++) g.scrap(s, seat);
+        },
+      },
+    ],
+    secured: [{ says: "Flip the Warrior to Awake and take it.", does: (g, seat) => g.rouse(seat, 0) }, DISCARD],
+  },
+  // Plot to Kidnap
+  F817: {
+    crisis: [
+      { says: "Attach The Young Light or The Prophet here.", does: (g, card) => g.kidnap(card, "F816", "F825") },
+      {
+        says: "Each player discards their highest-number Faithful action card.",
+        does(g) {
+          for (const p of g.players) {
+            const top = p.hand.reduce((best, x, k) => (x.faithful && (best < 0 || x.number > p.hand[best].number) ? k : best), -1);
+            if (top >= 0) g.discard.push(...p.hand.splice(top, 1));
+          }
+        },
+      },
+    ],
+    secured: [
+      {
+        says: "Search the action discard pile, draw the Faithful action card of highest number, then shuffle it.",
+        does(g, seat) {
+          // both piles, with split piles (card FAQ)
+          g.discard.push(...g.faceup.splice(0));
+          const top = g.discard.reduce((best, x, i) => (x.faithful && (best < 0 || x.number > g.discard[best].number) ? i : best), -1);
+          if (top >= 0) g.players[seat].hand.push(...g.discard.splice(top, 1));
+          g.discard = shuffle(g.discard, g.rng);
+        },
+      },
+      { says: "Discard Plot to Kidnap.", goes: "discard" },
+    ],
+  },
+  // Passage Storms
+  F2206: {
+    drawn: {
+      says: "The player with initiative attaches this to a card in the Court.",
+      does(g, card, i) {
+        // the slot draws again
+        g.refill(i);
+        if (!g.court.length) return void g.court.splice(i, 0, g.seated(card));
+        g.attachments.push({ under: g.court[Math.min(i, g.court.length - 1)].card, card });
+        g.stack.push({ t: "storms", seat: g.initiative, cause: card.id });
+      },
+    },
+    crisis: [
+      {
+        // Blight shrugs a hit off. A Flagship takes it on its rightmost Armor, then Upgrade. Nobody takes Trophies.
+        says: "Hit each piece in the Twisted Passage.",
+        does(g, card) {
+          const [fresh, damaged] = [g.fresh[TWISTED], g.damaged[TWISTED]];
+          for (let o = 0; o < fresh.length; o++) {
+            if (o === g.B) continue;
+            const f = g.aboard(TWISTED, o);
+            const flagship = f ? 1 : 0;
+            if (damaged[o]) g.log?.(`${card.id} destroys ${o}'s damaged ships: ${damaged[o]} at ${name(TWISTED)}`);
+            if (fresh[o] > flagship) g.log?.(`${card.id} damages ${o}'s ships: ${fresh[o] - flagship} at ${name(TWISTED)}`);
+            g.perish(o, damaged[o]);
+            [fresh[o], damaged[o]] = [flagship, fresh[o] - flagship];
+            const armor = f ? f.armor.findLastIndex(Boolean) : -1;
+            const slot = armor >= 0 ? armor : (f?.upgrades.findLastIndex(Boolean) ?? -1);
+            if (slot >= 0) g.hit(TWISTED, o, `flagship ${slot}`, g.F);
+          }
+          for (const b of [...g.buildings[TWISTED]]) if (b) g.hit(TWISTED, b.owner, `${b.damaged ? "damaged " : ""}${b.kind}` as Target, g.F);
+        },
+      },
+      { says: "Place this under the top card of the Court deck.", does: (g, card) => g.courtDeck.splice(1, 0, g.leave(card)) },
+    ],
+    secured: [
+      // it slides into the spot instead of a refill
+      { says: "This card remains in the Court.", does: (g, seat, card) => g.attachments.push({ under: card, card }) },
+      { says: "Move any number of times from the Twisted Passage to any planets.", does: (g, seat) => g.stack.push({ t: "storm", seat }) },
     ],
   },
 };

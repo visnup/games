@@ -1438,7 +1438,7 @@ export class Game {
   captured(by: number, owner: number, n: number) {
     if (this.politics === "bloody" && n) this.stack.push({ t: "trophies", seat: by, owner, n });
   }
-  refill(i: number, reveal = this.vaults, agents?: number[]) {
+  refill(i: number, reveal = this.vaults, agents?: number[]): void {
     this.surface();
     const card = this.courtDeck.shift();
     if (!card) return void (agents && this.disperse(agents));
