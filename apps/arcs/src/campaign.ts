@@ -620,7 +620,7 @@ export const GOLEMS = ["Warrior", "Protector", "Seeker", "Harvester"];
 /** Whether a Golem token hides its kind: Sleeping, on the map. */
 export const hidden = (g: { awake: boolean; system: number | null }) => !g.awake && g.system !== null;
 /** Guild cards' new actions, which Guild Overseers limits: the ones in their records, and Elder Broker's Trade, which has none yet. */
-export const GUILD_ACTIONS: ReadonlySet<Choice["kind"]> = new Set<Choice["kind"]>(["trade", ...KINDS.filter((kind) => (CAMPAIGN_CARDS.get(ADDED[kind]!) ?? FATE_CARDS[ADDED[kind]!])?.kind === "guild")]);
+export const GUILD_ACTIONS: ReadonlySet<Choice["kind"]> = new Set<Choice["kind"]>(KINDS.filter((kind) => (CAMPAIGN_CARDS.get(ADDED[kind]!) ?? FATE_CARDS[ADDED[kind]!])?.kind === "guild"));
 /**
  * The order held cards' and Laws' Crises resolve in, before the Court's. A card this doesn't name comes last, in turn order.
  * The order shows in play: Merchant League's discards change which Monopoly has the fewest, and the steps after that are choices by different players.
@@ -1695,10 +1695,7 @@ export class Campaign extends Game {
     for (const x of this.cannot(seat)) if ("tax" in x && x.tax(this, seat, s)) return true;
     return false;
   }
-  /** Living Structures' Nurture taxes, so the Ires bar it too. */
-  builds(seat: number) {
-    return this.untaxed(seat, () => super.builds(seat)).filter((c) => c.kind !== "nurture" || !(this.ire(seat, c.system) || this.closed(seat, c.system)));
-  }
+  /** Living Structures' Nurture taxes one of these, so the Ires bar it too. */
   dues(seat: number) {
     return this.untaxed(seat, () => super.dues(seat)).filter(([s]) => !this.ire(seat, s) && !this.closed(seat, s));
   }
@@ -3061,18 +3058,14 @@ export class Campaign extends Game {
       // Hammer Fragments' Repair Hammer
       if (a === "repair" && this.knows(seat, "F1103")) for (const s of this.fragments) if (this.controls(s, seat)) out.push({ kind: "fragment", system: s });
       offer(a, "F1004");
-      if (a === "build" && (this.members[seat] || this.knows(seat, "F204")))
+      if (a === "build" && this.members[seat])
         for (let s = 0; s < SYSTEMS; s++) {
           if (this.fresh[s][this.E] || !this.buildings[s].includes(null)) continue;
           // Commonwealth Membership: a Free building is enough to build beside
-          if (this.members[seat] && !this.present(s, seat) && this.buildings[s].some((b) => b?.owner === this.F)) {
+          if (!this.present(s, seat) && this.buildings[s].some((b) => b?.owner === this.F)) {
             if (p.cities) out.push({ kind: "build", system: s, piece: "city" });
             if (p.starports) out.push({ kind: "build", system: s, piece: "starport" });
           }
-          // Book of Liberation
-          if (!this.knows(seat, "F204") || !this.present(s, seat)) continue;
-          if (this.freeCities) out.push({ kind: "raise", system: s, piece: "city" });
-          if (this.freeStarports) out.push({ kind: "raise", system: s, piece: "starport" });
         }
       if (a === "build" && flag) {
         // Loyal buildings go on the Flagship board, or outside building slots with a lore card
@@ -7078,12 +7071,6 @@ export class Campaign extends Game {
       if (++this.hammers < 6) return;
       // the Planet Hammer
       this.grant(seat, "F1104");
-      return;
-    }
-    if (c.kind === "raise") {
-      this.log?.(`${seat} builds a Free ${c.piece} at ${name(c.system)}`);
-      this.free(c.system, c.piece, seat);
-      if (TYPE[c.system]) this.calm(seat, TYPE[c.system]!);
       return;
     }
     // Commonwealth Membership: "Pieces built in this way are always placed fresh."

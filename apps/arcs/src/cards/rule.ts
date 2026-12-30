@@ -66,13 +66,14 @@ export type Prelude<G extends Game = Campaign> = Quote & {
   offers(g: G, seat: number, card: Court, i: number, out: Choice[]): void;
   does(g: G, seat: number, c: Of<"prelude">): void;
 };
-/** An action a card adds: its choices for the standard action it's taken as, and what one of them does. */
+/** An action a card adds: its choices for the standard action it's taken as, and what one of them does. A card that only widens a standard action adds choices of that action's kind, and has no `does`. */
 export type Act<G extends Game = Campaign, K extends Choice["kind"] = Choice["kind"]> = Quote & {
   as: Action;
   /** The kind of choice it adds. */
   kind: K;
   offers(g: G, seat: number, out: Choice[]): unknown;
-  does(g: G, seat: number, c: Of<K>): unknown;
+  /** `pip` is whether a card's pip paid for it. */
+  does?(g: G, seat: number, c: Of<K>, pip: boolean): unknown;
 };
 /** An `Act` whose `does` takes its own kind of choice. The engine hands it only choices of its `kind`. */
 const acts =

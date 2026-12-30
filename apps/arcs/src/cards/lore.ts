@@ -1,9 +1,30 @@
 // The lore cards. A campaign plays them the same way.
-import { DICE, face, type Game, SHIP } from "../game.ts";
-import { name } from "../map.ts";
+import { CRATES, DICE, face, type Game, LOYAL, RAID, SHIP, STARPORT } from "../game.ts";
+import { isGate, name, SLOTS, TYPE } from "../map.ts";
+import type { Choice } from "../game.ts";
 import { play, type Rule } from "./rule.ts";
 
+/** Gate Ports and Gate Stations: a `piece` on each gate that has none. */
+const gates = (g: Game, seat: number, piece: "city" | "starport", out: Choice[]) => {
+  if (!g.players[seat][piece === "city" ? "cities" : "starports"]) return;
+  g.buildings.forEach((bs, s) => !g.blocked[s] && isGate(s) && g.founds(s, seat) && !bs.some((b) => b?.kind === piece) && out.push({ kind: "build", system: s, piece }));
+};
+
 export const LORE_RULES: Record<string, Rule<Game>> = {
+  // Tool-Priests
+  L01: {
+    actions: [
+      play({
+        says: "Summon (Build): Once per turn, build 1 ship at any city you control.",
+        as: "build",
+        kind: "build",
+        offers(g, seat, out) {
+          if (g.turn!.summoned || !g.players[seat].ships) return;
+          for (let s = 0; s < g.buildings.length; s++) if (!g.blocked[s] && g.urban(s) && g.controls(s, seat)) out.push({ kind: "build", system: s, piece: "ship", summon: true });
+        },
+      }),
+    ],
+  },
   // Galactic Rifles
   L02: {
     actions: [
@@ -28,6 +49,85 @@ export const LORE_RULES: Record<string, Rule<Game>> = {
       }),
     ],
   },
+  // Gate Ports
+  L08: { actions: [play({ says: "You may build starports on gates, max 1 per gate.", as: "build", kind: "build", offers: (g, seat, out) => gates(g, seat, "starport", out) })] },
+  // Cloud Cities
+  L09: {
+    actions: [
+      play({
+        says: ["You may build cities on planets outside their building slots, max 1 per planet.", "This costs 1 resource of the planet type."],
+        as: "build",
+        kind: "build",
+        offers(g, seat, out) {
+          const p = g.players[seat];
+          if (!p.cities) return;
+          g.buildings.forEach((bs, s) => {
+            if (g.blocked[s] || !SLOTS[s] || bs.length !== SLOTS[s] || !g.founds(s, seat)) return;
+            const r = g.planet(s)!;
+            // the slots that cost a raid different keys, since losing a resource doesn't rearrange the rest
+            const loyal = p.guild.some((c) => LOYAL[c.id] === r);
+            const slots = p.slots
+              .flatMap((x, i) => (x && (x === r || loyal) && !p.slots.some((y, j) => j < i && y === x && RAID[j] === RAID[i]) ? [i] : []))
+              .concat(g.stores(seat).filter((slot) => loyal || g.loot(seat, slot) === r));
+            for (const slot of slots) out.push({ kind: "build", system: s, piece: "city", cloud: true, ...((slots.length > 1 || slot >= CRATES || p.slots[slot] !== r) && { slot }) });
+          });
+        },
+      }),
+    ],
+  },
+  // Living Structures
+  L10: {
+    actions: [
+      play({
+        says: "Nurture (Build): Tax a Loyal city.",
+        as: "build",
+        kind: "nurture",
+        offers(g, seat, out) {
+          if (!g.taxable(seat)) return;
+          for (const [s, slot] of g.dues(seat)) {
+            if (g.blocked[s]) continue;
+            if (TYPE[s] || !g.gateTypes(s).length) out.push({ kind: "nurture", system: s, slot });
+            else for (const as of g.gateTypes(s)) out.push({ kind: "nurture", system: s, slot, as });
+          }
+        },
+        does(g, seat, c, pip) {
+          const p = g.players[seat];
+          const turn = g.turn!;
+          if (g.vaults && !g.buildings[c.system][c.slot]?.damaged && !turn.pillaged && g.has(seat, "KC15")) g.when(seat, "tax", { system: c.system, slot: c.slot });
+          g.toll(seat);
+          turn.taxed.push(`${c.system}.${c.slot}`);
+          g.log?.(`${seat} nurtures ${name(c.system)}`);
+          // a gate city without Gate Stations' types gains nothing
+          const r = c.as ?? g.planet(c.system);
+          if (r) g.gain(seat, r);
+          g.attuned(seat, pip);
+          if (p.leader) g.taxed(seat, c);
+        },
+      }),
+      play({
+        says: "Prune (Repair): Replace a Loyal starport in a slot with a Loyal city or vice versa.",
+        as: "repair",
+        kind: "prune",
+        offers(g, seat, out) {
+          const p = g.players[seat];
+          g.buildings.forEach((bs, s) => {
+            for (let slot = 0; slot < SLOTS[s]; slot++) if (bs[slot]?.owner === seat && (bs[slot]!.kind === "city" ? p.starports : p.cities)) out.push({ kind: "prune", system: s, slot });
+          });
+        },
+        does(g, seat, c) {
+          const b = g.buildings[c.system][c.slot]!;
+          const city = b.kind === "starport";
+          g.replaced(c.system, c.slot);
+          g.restore(seat, STARPORT, city ? 1 : -1);
+          b.kind = city ? "city" : "starport";
+          g.log?.(`${seat} prunes ${name(c.system)} into a ${b.kind}`);
+          g.rehome(seat, city ? -1 : 1);
+        },
+      }),
+    ],
+  },
+  // Gate Stations
+  L11: { actions: [play({ says: "You may build cities on gates, max 1 per gate.", as: "build", kind: "build", offers: (g, seat, out) => gates(g, seat, "city", out) })] },
   // Force Beams
   L16: {
     actions: [
@@ -77,6 +177,26 @@ export const LORE_RULES: Record<string, Rule<Game>> = {
           if (c.owner === undefined) return;
           (c.damaged ? g.damaged : g.fresh)[c.system][c.owner]--;
           if (!g.sink(c.system, c.owner)) g.trophy(seat, c.owner, SHIP);
+        },
+      }),
+    ],
+  },
+  // Tyrant's Authority
+  L26: {
+    actions: [
+      play({
+        says: "Annex (Build): While Tyrant is declared, replace any city or starport you control with a Loyal city or starport, respectively.",
+        as: "build",
+        kind: "annex",
+        offers(g, seat, out) {
+          const p = g.players[seat];
+          if (!g.live("tyrant")) return;
+          g.buildings.forEach((bs, s) => !g.blocked[s] && g.controls(s, seat) && bs.forEach((b, slot) => b && (b.kind === "city" ? p.cities : p.starports) && out.push({ kind: "annex", system: s, slot })));
+        },
+        does(g, seat, c) {
+          const b = g.buildings[c.system][c.slot]!;
+          g.log?.(`${seat} annexes ${b.owner}'s ${b.kind} at ${name(c.system)}`);
+          g.convert(c.system, c.slot, seat);
         },
       }),
     ],

@@ -2032,7 +2032,7 @@ export class Game {
         if (gate !== undefined && this.ships(gate, seat) && !turn.taxed.includes(`${gate}.-1`)) out.push({ kind: "tax", system: gate, slot: -1, as: "psionic" });
         if (this.feature?.covered && this.controls(VOID, seat) && !turn.taxed.includes(`${VOID}.-1`)) for (const as of RESOURCES) out.push({ kind: "tax", system: VOID, slot: -1, as });
         const callow = this.is(p.seat, "LEAD04");
-        // Inspiring and Principled
+        // Inspiring's Rival cities, and Principled
         const anarchist = this.is(p.seat, "LEAD13");
         const cruel = p.lore.length > 0 && this.knows(p.seat, "L23") && this.live("warlord");
         // Empath's Bond, which Callow limits to cities the Upstart controls (Upstart FAQ)
@@ -2042,10 +2042,7 @@ export class Game {
           for (let slot = 0; slot < bs.length; slot++) {
             const b = bs[slot];
             const spent = !cruel && turn.taxed.length > 0 && turn.taxed.includes(`${s}.${slot}`);
-            if (b?.kind !== "city") {
-              if (!b && !spent && anarchist && slot < SLOTS[s] && this.ships(s, seat)) out.push({ kind: "tax", system: s, slot });
-              continue;
-            }
+            if (b?.kind !== "city") continue;
             const own = b.owner === seat;
             const ruled = own ? !anarchist && (!callow || this.controls(s, seat)) : this.controls(s, seat) || (anarchist && !this.ownerless(b.owner) && this.ships(s, seat) > 0);
             const loyal = !ruled && !own && bond;
@@ -2055,16 +2052,9 @@ export class Game {
               if (!types.length) out.push(tax);
               else for (const as of types) out.push({ ...tax, as });
             }
-            const o = this.players[b.owner];
-            if (o && b.owner !== seat && this.has(p.seat, "BC23") && this.controls(s, seat)) {
-              for (const as of TYPE[s] ? [this.planet(s)!] : this.gateTypes(s))
-                for (const { r, slot: from } of this.usable(b.owner))
-                  if (r === as)
-                    for (const { r: give, slot: pay } of this.usable(seat))
-                      if (!this.owned(b.owner, give)) out.push({ kind: "trade", system: s, slot, give, ...(TYPE[s] ? {} : { as }), ...(from !== undefined && { from }), ...(pay !== undefined && { pay }) });
-            }
           }
         }
+        this.offer(seat, a, out, offered, ["LEAD13", "BC23"]);
       }
       if (a === "build") {
         const bond = this.bonded(seat);
@@ -2080,7 +2070,7 @@ export class Game {
           for (const x of turn.built) if (x === s) ports--;
           if (ports > 0) out.push({ kind: "build", system: s, piece: "ship" });
         }
-        if (p.lore.length) out.push(...this.builds(seat));
+        this.offer(seat, a, out, offered, ["L26", "L08", "L11", "L09", "L01", "L10"]);
         if (this.feature?.row) this.buildings.forEach((bs, s) => bs.forEach((b, slot) => b && !b.damaged && this.ownerless(b.owner) && this.controls(s, seat) && out.push({ kind: "unearth", system: s, slot })));
         this.offer(seat, a, out, offered, ["BC02", "BC09", "BC12"]);
       }
@@ -2101,13 +2091,8 @@ export class Game {
             }
           if (city) out.push({ kind: "repair", system: s, piece: "city" });
           if (starport) out.push({ kind: "repair", system: s, piece: "starport" });
-          // Prune
-          if (this.knows(p.seat, "L10"))
-            for (let slot = 0; slot < SLOTS[s]; slot++) {
-              const b = this.buildings[s][slot];
-              if (b?.owner === seat && (b.kind === "city" ? p.starports : p.cities)) out.push({ kind: "prune", system: s, slot });
-            }
         }
+      if (a === "repair") this.offer(seat, a, out, offered, ["L10"]);
       if (a === "move") {
         for (let s = 0; s < this.systems; s++) {
           const f = this.fresh[s][seat];
@@ -2194,43 +2179,6 @@ export class Game {
     return this.clerk(turn) ? [...allowed, "tax"] : allowed;
   }
 
-  /** Builds from lore: Gate Ports, Gate Stations, Cloud Cities, Summon and Nurture. */
-  builds(seat: number): Choice[] {
-    const p = this.players[seat];
-    const out: Choice[] = [];
-    // Warlord's Cruelty
-    const cruel = this.knows(p.seat, "L23") && this.live("warlord");
-    // Annex
-    const annex = this.knows(p.seat, "L26") && this.live("tyrant");
-    for (let s = 0; s < this.buildings.length; s++) {
-      if (this.blocked[s]) continue;
-      const bs = this.buildings[s];
-      if (annex && this.controls(s, seat)) bs.forEach((b, slot) => b && (b.kind === "city" ? p.cities : p.starports) && out.push({ kind: "annex", system: s, slot }));
-      if (isGate(s) && this.founds(s, seat)) {
-        if (p.starports && this.knows(p.seat, "L08") && !bs.some((b) => b?.kind === "starport")) out.push({ kind: "build", system: s, piece: "starport" });
-        if (p.cities && this.knows(p.seat, "L11") && !bs.some((b) => b?.kind === "city")) out.push({ kind: "build", system: s, piece: "city" });
-      }
-      if (this.knows(p.seat, "L09") && SLOTS[s] && bs.length === SLOTS[s] && p.cities && this.founds(s, seat)) {
-        const r = this.planet(s)!;
-        // the slots that cost a raid different keys, since losing a resource doesn't rearrange the rest
-        const loyal = p.guild.some((c) => LOYAL[c.id] === r);
-        const slots = p.slots
-          .flatMap((x, i) => (x && (x === r || loyal) && !p.slots.some((y, j) => j < i && y === x && RAID[j] === RAID[i]) ? [i] : []))
-          .concat(this.stores(seat).filter((slot) => loyal || this.loot(seat, slot) === r));
-        for (const slot of slots) out.push({ kind: "build", system: s, piece: "city", cloud: true, ...((slots.length > 1 || slot >= CRATES || p.slots[slot] !== r) && { slot }) });
-      }
-      if (this.knows(p.seat, "L01") && !this.turn!.summoned && p.ships && this.urban(s) && this.controls(s, seat)) out.push({ kind: "build", system: s, piece: "ship", summon: true });
-      if (this.knows(p.seat, "L10"))
-        bs.forEach((b, slot) => {
-          if (b?.owner !== seat || b.kind !== "city" || (!cruel && this.turn!.taxed.includes(`${s}.${slot}`)) || !this.taxable(seat)) return;
-          // Callow, and Principled: Nurture taxes a Loyal city
-          if ((this.is(p.seat, "LEAD04") && !this.controls(s, seat)) || this.is(p.seat, "LEAD13")) return;
-          if (TYPE[s] || !this.gateTypes(s).length) out.push({ kind: "nurture", system: s, slot });
-          else for (const as of this.gateTypes(s)) out.push({ kind: "nurture", system: s, slot, as });
-        });
-    }
-    return out;
-  }
   /** Lore's Prelude actions. */
   rites(seat: number, out: Choice[]) {
     const p = this.players[seat];
@@ -3328,6 +3276,7 @@ export class Game {
       }
       case "struggle": {
         this.shuffleIn(...this.dredge((c) => c.kind === "guild"));
+        this.ditch(COURT.find((c) => c.id === "BC30")!);
         return;
       }
       case "muster": {
@@ -4077,12 +4026,12 @@ export class Game {
   }
 
   /** A concrete action. `pip` is whether a card's pip paid for it, rather than a resource. */
-  act(seat: number, c: Choice, pip = true) {
+  act(seat: number, c: Choice, pip = true): void {
     const p = this.players[seat];
     const turn = this.turn!;
     if (turn) turn.went = c.kind === "move" && !c.imperial && !c.judged && !c.flagship ? c : undefined;
-    const added = ADDED[c.kind] && this.print(ADDED[c.kind]!)?.actions?.find((x) => x.kind === c.kind);
-    if (added) return void added.does(this, seat, c);
+    const added = this.print(ADDED[c.kind] ?? "")?.actions?.find((x) => x.kind === c.kind);
+    if (added?.does) return void added.does(this, seat, c, pip);
     switch (c.kind) {
       case "tax": {
         // Inspiring taxes an empty slot
@@ -4098,42 +4047,6 @@ export class Game {
         if (b && b.owner !== seat && !c.loyal) this.capture(seat, b.owner);
         this.attuned(seat, pip);
         if (b && p.leader) this.taxed(seat, c);
-        return;
-      }
-      case "nurture": {
-        if (this.vaults && !this.buildings[c.system][c.slot]?.damaged && !turn.pillaged && this.has(p.seat, "KC15")) this.when(seat, "tax", { system: c.system, slot: c.slot });
-        this.toll(seat);
-        turn.taxed.push(`${c.system}.${c.slot}`);
-        this.log?.(`${seat} nurtures ${name(c.system)}`);
-        // a gate city without Gate Stations' types gains nothing
-        const r = c.as ?? this.planet(c.system);
-        if (r) this.gain(seat, r);
-        this.attuned(seat, pip);
-        if (p.leader) this.taxed(seat, c);
-        return;
-      }
-      case "annex": {
-        const b = this.buildings[c.system][c.slot]!;
-        this.log?.(`${seat} annexes ${b.owner}'s ${b.kind} at ${name(c.system)}`);
-        return this.convert(c.system, c.slot, seat);
-      }
-      case "prune": {
-        const b = this.buildings[c.system][c.slot]!;
-        const city = b.kind === "starport";
-        this.replaced(c.system, c.slot);
-        p.starports += city ? 1 : -1;
-        b.kind = city ? "city" : "starport";
-        this.log?.(`${seat} prunes ${name(c.system)} into a ${b.kind}`);
-        return this.rehome(seat, city ? -1 : 1);
-      }
-      case "trade": {
-        const o = this.buildings[c.system][c.slot]!.owner;
-        const r = c.as ?? this.planet(c.system)!;
-        this.log?.(`${seat} trades ${c.give} for ${o}'s ${r}`);
-        this.withdraw(o, r, c.from);
-        this.withdraw(seat, c.give, c.pay);
-        this.hold(seat, r);
-        this.hold(o, c.give);
         return;
       }
       case "build": {

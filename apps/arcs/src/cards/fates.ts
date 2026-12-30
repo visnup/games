@@ -95,6 +95,28 @@ const refugees = (id: string, r: Resource, gains: string): Rule => ({
 
 /** The Fate cards' rules, by id. */
 export const FATE_RULES: Record<string, Rule> = {
+  // Book of Liberation
+  F204: {
+    actions: [
+      act({
+        says: ["You may build Free buildings, except in Empire-controlled systems.", "When you build a Free building on a planet, clear your Outrage of its type."],
+        as: "build",
+        kind: "raise",
+        offers(g, seat, out) {
+          for (let s = 0; s < SYSTEMS; s++) {
+            if (g.fresh[s][g.E] || !g.buildings[s].includes(null) || !g.present(s, seat)) continue;
+            if (g.freeCities) out.push({ kind: "raise", system: s, piece: "city" });
+            if (g.freeStarports) out.push({ kind: "raise", system: s, piece: "starport" });
+          }
+        },
+        does(g, seat, c) {
+          g.log?.(`${seat} builds a Free ${c.piece} at ${name(c.system)}`);
+          g.free(c.system, c.piece, seat);
+          if (TYPE[c.system]) g.calm(seat, TYPE[c.system]!);
+        },
+      }),
+    ],
+  },
   // Forgeworld, Blazeworld, Deadworld, Lostworld and Heartworld Refugees
   F1105: refugees("F1105", "material", "Material"),
   F1106: refugees("F1106", "fuel", "Fuel"),

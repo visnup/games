@@ -1,6 +1,7 @@
 // The base game's Court cards. A campaign plays them the same way.
 import { AMBITIONS } from "../cards.ts";
 import type { Game } from "../game.ts";
+import { TYPE } from "../map.ts";
 import { DISCARD, play, type Rule } from "./rule.ts";
 
 export const BASE_RULES: Record<string, Rule<Game>> = {
@@ -67,6 +68,38 @@ export const BASE_RULES: Record<string, Rule<Game>> = {
       }),
     ],
   },
+  // Elder Broker
+  BC23: {
+    actions: [
+      play({
+        says: "Trade (Tax): Choose a Rival city you control. Swap 1 resource with that Rival—take a resource of that city type from them, and give them a resource they don't have.",
+        as: "tax",
+        kind: "trade",
+        offers(g, seat, out) {
+          g.buildings.forEach((bs, s) => {
+            if (!g.controls(s, seat)) return;
+            bs.forEach((b, slot) => {
+              if (b?.kind !== "city" || b.owner === seat || !g.players[b.owner]) return;
+              for (const as of TYPE[s] ? [g.planet(s)!] : g.gateTypes(s))
+                for (const { r, slot: from } of g.usable(b.owner))
+                  if (r === as)
+                    for (const { r: give, slot: pay } of g.usable(seat))
+                      if (!g.owned(b.owner, give)) out.push({ kind: "trade", system: s, slot, give, ...(TYPE[s] ? {} : { as }), ...(from !== undefined && { from }), ...(pay !== undefined && { pay }) });
+            });
+          });
+        },
+        does(g, seat, c) {
+          const o = g.buildings[c.system][c.slot]!.owner;
+          const r = c.as ?? g.planet(c.system)!;
+          g.log?.(`${seat} trades ${c.give} for ${o}'s ${r}`);
+          g.withdraw(o, r, c.from);
+          g.withdraw(seat, c.give, c.pay);
+          g.hold(seat, r);
+          g.hold(o, c.give);
+        },
+      }),
+    ],
+  },
   // Mass Uprising
   BC26: { secured: [{ says: "Choose a cluster on the map. You place 1 ship in each system of that cluster.", does: (g, seat) => g.stack.push({ t: "uprising", seat }) }, DISCARD] },
   // Populist Demands
@@ -84,10 +117,10 @@ export const BASE_RULES: Record<string, Rule<Game>> = {
   BC30: {
     secured: [
       {
-        says: ["You may steal 1 Guild card from a Rival.", "Shuffle all Guild cards from the Court discard pile into the Court deck."],
+        // the "struggle" task discards it, after the steal
+        says: ["You may steal 1 Guild card from a Rival.", "Shuffle all Guild cards from the Court discard pile into the Court deck.", "Discard Guild Struggle."],
         does: (g, seat) => g.stack.push({ t: "struggle" }, { t: "rob", seat, what: "guild", n: 1, optional: true }),
       },
-      { says: "Discard Guild Struggle.", goes: "discard" },
     ],
   },
   // Call to Action

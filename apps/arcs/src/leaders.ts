@@ -150,7 +150,7 @@ export const LORE: readonly Lore[] = [
   { id: "L07", name: "Repair Drones", text: "After you **battle** as the attacker, repair 1 Loyal attacking ship." },
   { id: "L08", name: "Gate Ports", text: "You may **build** starports on gates, max 1 per gate.\n \nWhen Rival ships take a **move** into a gate you control with a fresh Loyal starport, capture 1 agent of that Rival." },
   { id: "L09", name: "Cloud Cities", text: "You may **build** cities on planets outside their building slots, max 1 per planet.\n \nThis costs 1 resource of the planet type." },
-  { id: "L10", name: "Living Structures", text: "**Nurture (Build):** Tax a Loyal city.\n \n**Prune (Repair):** Replace a Loyal starport with a Loyal city or vice versa." },
+  { id: "L10", name: "Living Structures", text: "**Nurture (Build):** Tax a Loyal city.\n \n**Prune (Repair):** Replace a Loyal starport **in a slot** with a Loyal city or vice versa." },
   {
     id: "L11",
     name: "Gate Stations",
