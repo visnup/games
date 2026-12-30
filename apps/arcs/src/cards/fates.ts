@@ -466,7 +466,7 @@ export const FATE_RULES: Record<string, Rule> = {
     crisis: [{ says: "The player holding this card must take the Claim Fief action.", holder: (g, seat) => g.stack.push({ t: "fief", seat }) }],
     actions: [
       act({
-        says: "Claim Fief (Tax): Attach this to a Court card. You may place a Seat token above a Loyal city you control in a cluster with no Seat.",
+        says: "Claim Fief (Tax): Attach this to a Court card. If you do, place a Seat token above a Loyal city you control in a cluster with no Seat.",
         as: "tax",
         kind: "fief",
         offers: (g, seat, out) => out.push(...g.fiefs(seat)),

@@ -573,7 +573,7 @@ export const FATE_CARDS: Record<string, Court> = Object.fromEntries(
       id: "F1602",
       name: "Claims of Nobility",
       kind: "lore" as const,
-      text: "**Crisis:** The player holding this card must take the Claim Fief action.\n \n**Claim Fief (Tax):** Attach this to a Court card. You may place a Seat token above a Loyal city you control in a cluster with no Seat.",
+      text: "**Crisis:** The player holding this card must take the Claim Fief action.\n \n**Claim Fief (Tax):** Attach this to a Court card. If you do, place a Seat token above a Loyal city you control in a cluster with no Seat.",
     },
     guild(
       "F1102",
