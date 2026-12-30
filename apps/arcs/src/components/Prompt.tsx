@@ -637,6 +637,7 @@ function Battle({
           <button
             key={d}
             className={d === defender ? "primary" : "quiet"}
+            style={{ background: d === defender ? tint(game, d) : undefined }}
             onClick={() => {
               setDefender(d);
               setCounts(DICE.map(([, f], k) => Math.min(counts[k], Math.max(...options.filter((o) => o.c.defender === d).map((o) => f(o.c))))));
@@ -649,7 +650,16 @@ function Battle({
       {steppers}
       {game.is(decision.seat, "LEAD11") && <Notes game={game} who={who} notes={[{ id: "LEAD11", text: "Wary: you can't collect more assault dice than skirmish dice." }]} className="" />}
       <button className="primary" disabled={!match} onClick={() => match && choose(match.i)}>
-        {assault + skirmish + raid ? (match ? "Battle" : "No such roll") : match ? "Battle with no dice" : "Pick your dice"}
+        {match ? (
+          <>
+            Battle <span style={{ color: tint(game, defender), WebkitTextStroke: "3px black", paintOrder: "stroke" }}>{who(defender)}</span>
+            {!(assault + skirmish + raid) && " with no dice"}
+          </>
+        ) : assault + skirmish + raid ? (
+          "No such roll"
+        ) : (
+          "Pick your dice"
+        )}
       </button>
     </div>
   );

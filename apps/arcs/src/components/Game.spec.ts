@@ -513,7 +513,7 @@ async function play(page: Page, until: Locator, order: Order, bots = 5e3) {
   const k = {
     end: box.getByRole("button", { name: /^(End my turn|Start the next chapter|Continue|Pass|Keep my hand|Don’t seize|Don’t reroll)$/ }).or(box.locator("[data-stop]")),
     option: box.locator("button.option").filter({ visible: true }),
-    confirm: box.getByRole("button", { name: /^(Lead|Surpass|Copy|Pivot|Battle|Move)$/ }),
+    confirm: box.getByRole("button", { name: /^(Lead|Surpass|Copy|Pivot|Battle (?!.*no dice).+|Move)$/ }),
     lit: page.locator("g[data-system]:has(.animate-pulse)"),
   };
   let last: string | null = null;
@@ -564,9 +564,9 @@ test("the Warrior may battle with no dice", async ({ page }) => {
   await page.goto("/-/test/game?leaders&seed=18&at=57&seat=0&take=LEAD06");
   await page.locator('g[data-system="1.1"]').dispatchEvent("click");
   const box = page.locator("[data-decision]");
-  await expect(box.getByRole("button", { name: "Battle with no dice" })).toBeEnabled();
+  await expect(box.getByRole("button", { name: /^Battle .+ with no dice$/ })).toBeEnabled();
   await box.getByRole("button", { name: "More Skirmish dice" }).click();
-  await expect(box.getByRole("button", { name: "Battle", exact: true })).toBeEnabled();
+  await expect(box.getByRole("button", { name: /^Battle (?!.*no dice)/ })).toBeEnabled();
 });
 
 test("No effect stays open for later decisions once it's opened", async ({ page }) => {
@@ -602,9 +602,11 @@ test("a battle starts with no dice, and keeps them when the target changes", asy
   await expect(box.getByRole("button", { name: "Pick your dice" })).toBeDisabled();
   await box.getByRole("button", { name: "More Assault dice" }).click();
   await box.getByRole("button", { name: "More Assault dice" }).click();
-  await box.locator("div:has(> button.primary) > button.quiet").first().click();
+  const other = box.locator("div:has(> button.primary) > button.quiet").first();
+  const target = await other.innerText();
+  await other.click();
   await expect(box.locator("label", { hasText: "Assault dice" }).locator(".font-numbers")).toHaveText("2");
-  await expect(box.getByRole("button", { name: "Battle", exact: true })).toBeEnabled();
+  await expect(box.getByRole("button", { name: `Battle ${target}`, exact: true })).toBeEnabled();
 });
 
 test("on touch, a card's name in a pick shows the card first, and a second tap picks it", async ({ browser }) => {
