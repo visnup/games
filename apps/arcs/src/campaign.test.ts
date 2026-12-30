@@ -6419,6 +6419,63 @@ test("a Demand names who pays when the First Regent picks", () => {
   assert.deepEqual(row({ kind: "demand", resource: "fuel" }, words), ["Take Teal's", "fuel"]);
 });
 
+test("a Crisis that changes the map says what it did", () => {
+  const who = (s: number) => ["Red", "Teal", "Gold", "the Empire", "the Blight", "the Free States"][s];
+  const said = (id: string) => {
+    const g = start();
+    g.era = 3;
+    g.fate[0] = "F22";
+    g.thirdSetup(0);
+    g.blocked.fill(false);
+    g.regent = [false, true, true];
+    for (let s = 0; s <= TWISTED; s++) for (let o = 0; o <= g.B; o++) lift(g, s, o);
+    for (const s of [5, 6, TWISTED])
+      for (const o of [0, 1, g.E, g.B]) {
+        [g.fresh[s][o], g.damaged[s][o]] = [1, 2];
+        if (o === g.E) g.imperial -= 3;
+        else if (o === g.B) g.blight -= 3;
+        else g.players[o].ships -= 3;
+      }
+    g.buildings[5] = [
+      { owner: 1, kind: "city", damaged: false },
+      { owner: 0, kind: "starport", damaged: true },
+    ];
+    g.cadres = [{ at: 5, worn: 0, by: null }];
+    g.golems = [0, 1, 2, 3].map((kind) => ({ kind, system: null, seat: 0, slot: 0, awake: true }));
+    g.rolled = { symbol: 1, edict: false, cluster: 1 };
+    const card = CAMPAIGN_CARDS.get(id)!;
+    g.court = [{ card, agents: [0, 0, 0] }, ...g.court];
+    const lines: string[] = [];
+    g.log = (line) => lines.push(line);
+    const was = JSON.stringify([g.fresh, g.damaged, g.buildings]);
+    g.crisis(card);
+    assert.notEqual(JSON.stringify([g.fresh, g.damaged, g.buildings]), was, id);
+    return lines.flatMap((l) => say(l, who) ?? []);
+  };
+  const lost = (whose: string) => `destroys ${whose} damaged ships: 2 at 2 ${TYPE[5]}, 2 at 2 ${TYPE[6]}, 2 at the Twisted Passage`;
+  const fixed = (whose: string) => `repairs ${whose} ships: 2 at 2 ${TYPE[5]}, 2 at 2 ${TYPE[6]}, 2 at the Twisted Passage`;
+  assert.deepEqual(said("F511"), [`Unstable Warrior ${lost("Red's")}`]);
+  assert.deepEqual(
+    said("F510"),
+    ["Teal's", "the Empire's"].map((x) => `Unstable Protector ${fixed(x)}`),
+  );
+  assert.deepEqual(said("F509"), [`Unstable Seeker moves Red's ships to 2 gate: 3 from 2 ${TYPE[5]}`]);
+  assert.deepEqual(
+    said("BC26"),
+    ["Red's", "Teal's", "the Empire's"].map((x) => `Mass Uprising ${lost(x)}`),
+  );
+  assert.deepEqual(said("RA07"), [`Tax Riots damages Teal's city at 2 ${TYPE[5]}`]);
+  assert.deepEqual(said("RA08"), [`Starport Strikes destroys Red's starport at 2 ${TYPE[5]}`]);
+  assert.deepEqual(said("F710"), [`Red replaces the Empire's ships: 3 at 2 ${TYPE[5]}, 3 at 2 ${TYPE[6]}`]);
+  assert.deepEqual(
+    said("F2206"),
+    ["Red's", "Teal's", "the Empire's"].flatMap((x) => [`Passage Storms destroys ${x} damaged ships: 2 at the Twisted Passage`, `Passage Storms damages ${x} ships: 1 at the Twisted Passage`]),
+  );
+  const looms = said("CC15");
+  assert.equal(looms[0], `Blight Looms repairs Blight: 2 at 2 ${TYPE[5]}, 2 at 2 ${TYPE[6]}`);
+  assert.match(looms[1], /^Blight Looms places damaged Blight: 1 at 1 \w+, 1 at 3 /);
+});
+
 test("the log counts ships repaired and agents captured", () => {
   const who = (s: number) => ["Red", "Teal", "Gold"][s];
   assert.equal(say("1 repairs 2 ships at 1.1", who), "Teal repairs 2 ships at 1 weapon");

@@ -1923,6 +1923,10 @@ export class Campaign extends Game {
     const p = this.players[seat];
     const systems = [4 * c, 4 * c + 1, 4 * c + 2, 4 * c + 3];
     if (systems.reduce((k, s) => k + this.ships(s, this.E), 0) > p.ships) return void this.stack.push({ t: "replace", seat: this.turn?.seat ?? this.initiative, of: seat, cluster: c });
+    this.report(
+      `${seat} replaces ${this.E}'s ships`,
+      this.fresh.map((_, s) => (systems.includes(s) ? this.ships(s, this.E) : 0)),
+    );
     for (const s of systems)
       for (const row of [this.fresh, this.damaged]) {
         const k = row[s][this.E];
@@ -7782,11 +7786,29 @@ export class Campaign extends Game {
     q.guild.push(...p.guild.splice(p.guild.indexOf(card), 1));
     this.boons([{ from: to, to: seat, by: seat }]);
   }
+  /** Logs what a Crisis did to pieces, `counts` of them at each system. */
+  report(did: string, counts: number[], where = "at") {
+    const all = counts.flatMap((k, s) => (k ? [`${k} ${where} ${name(s)}`] : []));
+    if (all.length) this.log?.(`${did}: ${all.join(", ")}`);
+  }
   /** An Unstable card's Crisis, on the player with its Golem. */
   unstable(golem: number) {
     const seat = this.golems.find((g) => g.kind === golem)?.seat ?? null;
     if (seat === null) return;
     const p = this.players[seat];
+    const { id } = UNSTABLE[golem];
+    if (golem === 0)
+      this.report(
+        `${id} destroys ${seat}'s damaged ships`,
+        this.damaged.map((x) => x[seat]),
+      );
+    if (golem === 1)
+      for (let o = 0; o <= this.n; o++)
+        if (o !== seat)
+          this.report(
+            `${id} repairs ${o}'s ships`,
+            this.damaged.map((x) => x[o]),
+          );
     if (golem === 0)
       for (let s = 0; s < this.fresh.length; s++) {
         this.perish(seat, this.damaged[s][seat]);
@@ -7796,6 +7818,11 @@ export class Campaign extends Game {
     if (golem === 2) {
       const gate = this.passages.includes(this.rolled.cluster * 4) ? TWISTED : this.rolled.cluster * 4;
       const f = this.flagship[seat];
+      this.report(
+        `${id} moves ${seat}'s ships to ${name(gate)}`,
+        this.fresh.map((_, s) => (s < SYSTEMS && s % 4 === this.rolled.symbol ? this.ships(s, seat) : 0)),
+        "from",
+      );
       for (let s = this.rolled.symbol; s < SYSTEMS; s += 4) {
         this.fresh[gate][seat] += this.fresh[s][seat];
         this.damaged[gate][seat] += this.damaged[s][seat];
@@ -7804,6 +7831,7 @@ export class Campaign extends Game {
       }
     }
     if (golem === 3) {
+      if (RESOURCES.some((r) => this.owned(seat, r))) this.log?.(`${id} discards ${seat}'s resources`);
       for (const r of RESOURCES) this.strip(p, r);
       for (const r of p.extra.splice(0)) this.expend(r);
     }
@@ -8071,6 +8099,7 @@ export class Campaign extends Game {
           for (let slot = this.buildings[at].length - 1; slot >= 0; slot--) {
             const b = this.buildings[at][slot];
             if (b?.kind !== kind || b.owner === spared) continue;
+            this.log?.(`${card.id} ${b.damaged ? "destroys" : "damages"} ${b.owner}'s ${kind} at ${name(at)}`);
             if (!b.damaged) b.damaged = true;
             else {
               this.raze(at, slot);
@@ -8083,9 +8112,10 @@ export class Campaign extends Game {
         if (!f || !this.cadre(f.system)) continue;
         for (const row of [f.upgrades, f.armor])
           row.forEach((x, i) => {
-            if (x?.kind !== kind) return;
+            if (x?.kind !== kind || (x.damaged && row === f.upgrades && f.armor[i])) return;
+            this.log?.(`${card.id} ${x.damaged ? "destroys" : "damages"} ${seat}'s flagship ${i} at ${name(f.system)}`);
             if (!x.damaged) x.damaged = true;
-            else if (row === f.armor || !f.armor[i]) {
+            else {
               row[i] = null;
               this.restore(seat, PIECE[kind]);
             }
@@ -8161,6 +8191,11 @@ export class Campaign extends Game {
         return;
       case "BC26":
         // Mass Uprising: every damaged ship
+        for (let o = 0; o <= this.E; o++)
+          this.report(
+            `${card.id} destroys ${o}'s damaged ships`,
+            this.damaged.map((x) => x[o]),
+          );
         for (let s = 0; s < this.fresh.length; s++) {
           for (let o = 0; o <= this.E; o++) {
             this.perish(o, this.damaged[s][o]);
@@ -8221,9 +8256,11 @@ export class Campaign extends Game {
         const [fresh, damaged] = [this.fresh[TWISTED], this.damaged[TWISTED]];
         for (let o = 0; o < fresh.length; o++) {
           if (o === this.B) continue;
-          this.perish(o, damaged[o]);
           const f = this.aboard(TWISTED, o);
           const flagship = f ? 1 : 0;
+          if (damaged[o]) this.log?.(`${card.id} destroys ${o}'s damaged ships: ${damaged[o]} at ${name(TWISTED)}`);
+          if (fresh[o] > flagship) this.log?.(`${card.id} damages ${o}'s ships: ${fresh[o] - flagship} at ${name(TWISTED)}`);
+          this.perish(o, damaged[o]);
           [fresh[o], damaged[o]] = [flagship, fresh[o] - flagship];
           const armor = f ? f.armor.findLastIndex(Boolean) : -1;
           const slot = armor >= 0 ? armor : (f?.upgrades.findLastIndex(Boolean) ?? -1);
@@ -8372,6 +8409,14 @@ export class Campaign extends Game {
         const regents = this.order().filter((seat) => this.regent[seat]);
         for (const seat of regents) this.regent[seat] = false;
         for (const seat of regents) this.outlaw(seat);
+        this.report(
+          `${card.id} destroys ${this.E}'s damaged ships`,
+          this.damaged.map((x) => x[this.E]),
+        );
+        this.report(
+          `${card.id} damages ${this.E}'s ships`,
+          this.fresh.map((x) => x[this.E]),
+        );
         for (let s = 0; s < this.fresh.length; s++) {
           this.perish(this.E, this.damaged[s][this.E]);
           [this.fresh[s][this.E], this.damaged[s][this.E]] = [0, this.fresh[s][this.E]];
@@ -8380,8 +8425,17 @@ export class Campaign extends Game {
         return;
       case "CC15": {
         const c = this.rolled.cluster;
+        this.report(
+          `${card.id} repairs ${this.B}'s ships`,
+          this.damaged.map((x, s) => (s < SYSTEMS && cluster(s) === c ? x[this.B] : 0)),
+        );
+        const before = this.damaged.map((x) => x[this.B]);
         for (let s = c * 4; s < c * 4 + 4; s++) [this.fresh[s][this.B], this.damaged[s][this.B]] = [this.ships(s, this.B), 0];
         for (let s = this.rolled.symbol; s < SYSTEMS; s += 4) if (!this.fresh[s][this.B] && !this.damaged[s][this.B]) this.infest(s, 1, true);
+        this.report(
+          `${card.id} places ${this.B}'s damaged ships`,
+          this.damaged.map((x, s) => (s < SYSTEMS && cluster(s) === c ? x[this.B] : x[this.B] - before[s])),
+        );
         bury();
         return;
       }
