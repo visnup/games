@@ -1,4 +1,5 @@
 import type { Campaign } from "../campaign.ts";
+import type { Ambition } from "../cards.ts";
 import type { Court } from "../court.ts";
 import { type Resource, SYSTEMS } from "../map.ts";
 
@@ -28,10 +29,19 @@ export type Store = {
   frozen?(g: Campaign, seat: number): boolean;
   /** The types its holder may place here as they get them, any number of them. */
   takes?: readonly Resource[];
+  /** Whether an `r` here adds to what its holder has for ambition `a`. */
+  counts?(a: Ambition, r: Resource): boolean;
 } & (
   | { /** The field of the game that counts them. */ in: "well" | "sympathy" | "arsenal"; /** The one type it holds. */ of: Resource }
   | { /** The field of the game with the pile. */ in: "hoard" | "vault" | "league" | "trust" | "cells"; of?: undefined }
 );
+
+/** The ambition a resource's type adds to. */
+export const box = (r: Resource): Ambition => (r === "material" || r === "fuel" ? "tycoon" : r === "weapon" ? "warlord" : r === "relic" ? "keeper" : "empath");
+/** A store whose resources add to the ambitions of their types. */
+export const TYPED: Store["counts"] = (a, r) => box(r) === a;
+/** A store in the Captives box: its resources add to Tyrant and Tycoon. */
+export const CAPTIVE: Store["counts"] = (a) => a === "tyrant" || a === "tycoon";
 
 /** Where a card goes when it's done. "conspire" is Guild Conspiracy's: the Court refills from the discard pile, and the Court deck is shuffled with the card in it. "tuck" is the Radical's. */
 export type Goes = "bury" | "discard" | "shuffle" | "scrap" | "conspire" | "tuck";

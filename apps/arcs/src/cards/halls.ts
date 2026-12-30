@@ -1,4 +1,4 @@
-import { BURY, copies, type Rule, SYMPATHY, TWISTED } from "./rule.ts";
+import { BURY, copies, type Rule, SYMPATHY, TWISTED, TYPED } from "./rule.ts";
 
 const TUCK = { says: "Tuck this card.", goes: "tuck" } as const;
 
@@ -38,7 +38,7 @@ export const HALLS_RULES: Record<string, Rule> = {
     ],
   },
   // Council Sympathizer
-  RA12: { store: { says: "You may spend Psionic on this card.", at: SYMPATHY, in: "sympathy", of: "psionic" } },
+  RA12: { store: { says: "You may spend Psionic on this card.", at: SYMPATHY, in: "sympathy", of: "psionic", counts: TYPED } },
   // Free States Revolt
   RA05: {
     crisis: [

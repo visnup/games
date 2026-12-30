@@ -53,7 +53,7 @@ import {
 } from "./game.ts";
 import { HALLS_CARDS, HALLS_RESOLUTION, HALLS_RESOLUTION2, HERALD_EDICTS, HERALDS, NEW_FATES } from "./halls.ts";
 import { cluster, isGate, name, RESOURCES, type Resource, SLOTS, SYSTEMS, TYPE } from "./map.ts";
-import { ARSENAL, CELLS, type Goes, HOARD, LEAGUE, type Store, SYMPATHY, TRUST, TWISTED, VAULT, WELL } from "./cards/rule.ts";
+import { ARSENAL, box, CAPTIVE, CELLS, type Goes, HOARD, LEAGUE, type Store, SYMPATHY, TRUST, TWISTED, VAULT, WELL } from "./cards/rule.ts";
 import { RULES } from "./cards/rules.ts";
 
 type Piece = { kind: "city" | "starport"; damaged: boolean };
@@ -594,7 +594,7 @@ const FIRST = [WELL, SYMPATHY];
 const STORES: readonly Shelf[] = [
   ...FIRST.map((at) => CARDED.find((s) => s.at === at)!),
   ...CARDED.filter((s) => !FIRST.includes(s.at)),
-  { at: CELLS, in: "cells" },
+  { at: CELLS, in: "cells", counts: CAPTIVE },
   // "Resources in the Imperial Trust are frozen except for Imperial Actions" (19.2.1.1)
   { at: TRUST, in: "trust", held: (g, seat) => g.first === seat, frozen: () => true },
 ];
@@ -641,7 +641,6 @@ const COUNTS: Record<Ambition, readonly Resource[]> = { tycoon: ["material", "fu
 /** Whether two cards are one: a Faithful card shows either side. */
 const twin = (a: Card, b: Card) => (a.faithful && b.faithful ? a.number === b.number : same(a, b));
 const EVENT = (i: number): Card => ({ suit: "administration", number: -1 - i, pips: 0, event: true });
-const box = (r: Resource): Ambition => (r === "material" || r === "fuel" ? "tycoon" : r === "weapon" ? "warlord" : r === "relic" ? "keeper" : "empath");
 
 /**
  * The Blighted Reach campaign. Imperial ships, Blight and Free buildings sit in the
@@ -1333,22 +1332,18 @@ export class Campaign extends Game {
     // the Weapon Cartel adds nothing to Warlord without War Profiteering, below. The Weapon Monopoly says it does (F317)
     if (a !== "warlord") for (const c of p.guild) if (CARTELS[c.id] && box(CARTELS[c.id]) === a) k += this.supply[CARTELS[c.id]];
     this.monopolies.forEach((seat, i) => seat === p.seat && box(RESOURCES[i]) === a && (k += this.supply[RESOURCES[i]]));
-    const hoard = p.lore.includes("F1202") ? this.hoard.filter((r) => box(r) === a).length : 0;
-    k += hoard;
+    let stored = 0;
+    for (const s of this.kept(seat)) if (s.counts) for (const r of this.on(s, seat)) if (s.counts(a, r)) stored++;
+    k += stored;
     // The Mighty Do What they Will
     if (a === "tyrant" && this.halls && this.laws.includes("BO10")) k += this.weapons(p);
-    // War Profiteering: less the Monopoly's supply and the Hoard, which count above
-    if (a === "warlord" && this.laws.includes("F320")) k += this.weapons(p) - (this.monopolies[RESOURCES.indexOf("weapon")] === p.seat ? this.supply.weapon : 0) - hoard;
-    if (a === "empath" && p.lore.includes("F1403")) k += this.well;
-    if (a === "empath" && this.sympathy && this.has(p.seat, "RA12")) k += this.sympathy;
+    // War Profiteering: less the Monopoly's supply and the Weapons on cards, which count above
+    if (a === "warlord" && this.laws.includes("F320")) k += this.weapons(p) - (this.monopolies[RESOURCES.indexOf("weapon")] === p.seat ? this.supply.weapon : 0) - stored;
     if (a === "warlord") {
       k += (this.spoils[p.seat] ?? 0) + (this.wrecks[p.seat] ?? 0);
       for (const c of this.cadres) if (c.by === p.seat) k++;
     }
     if (a === "tyrant" && this.hosts[p.seat]) for (const x of this.hosts[p.seat]) k += x;
-    // Green Vault
-    if ((a === "tyrant" || a === "tycoon") && this.keeper === p.seat) k += this.vault.length;
-    if (a === "tyrant" || a === "tycoon") k += this.cells[p.seat]?.length ?? 0;
     // Guild Supremacy
     if (this.scoring && this.laws.includes("F425") && (a !== "warlord" || this.laws.includes("F320")))
       k += p.guild.filter((c) => COUNTS[a as Ambition]?.includes(c.suit!) || (a === "tyrant" && c.suit === "weapon" && this.halls && this.laws.includes("BO10"))).length;

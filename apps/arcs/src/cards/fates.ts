@@ -3,7 +3,7 @@ import { ROGUES } from "../fates.ts";
 import { SHIP, type Target } from "../game.ts";
 import { cluster, name, RESOURCES, SYSTEMS } from "../map.ts";
 import { shuffle } from "kit/rng.ts";
-import { ARSENAL, BURY, copies, DISCARD, HOARD, LEAGUE, type Rule, TWISTED, VAULT, WELL } from "./rule.ts";
+import { ARSENAL, BURY, CAPTIVE, copies, DISCARD, HOARD, LEAGUE, type Rule, TWISTED, TYPED, VAULT, WELL } from "./rule.ts";
 
 /** Whether Golem `kind` is out of play: no player has it, and it isn't on the map. */
 const gone = (kind: number) => (g: Campaign) => !g.golems.some((x) => x.kind === kind && (x.seat !== null || x.system !== null));
@@ -11,9 +11,9 @@ const gone = (kind: number) => (g: Campaign) => !g.golems.some((x) => x.kind ===
 /** The Fate cards' rules, by id. */
 export const FATE_RULES: Record<string, Rule> = {
   // Well of Empathy
-  F1403: { store: { says: "You may hold any number of Psionic here.", at: WELL, in: "well", of: "psionic", takes: ["psionic"] } },
+  F1403: { store: { says: "You may hold any number of Psionic here.", at: WELL, in: "well", of: "psionic", takes: ["psionic"], counts: TYPED } },
   // Pirate Hoard
-  F1202: { store: { says: "You may place resources you steal here.", at: HOARD, in: "hoard" } },
+  F1202: { store: { says: ["You may place resources you steal here.", "(You can spend them and add them to ambitions. Remember, you can raid Free buildings!)"], at: HOARD, in: "hoard", counts: TYPED } },
   // Merchant League
   F302: { store: { says: "These resources are frozen except for the Transfer Asset action in Summits.", at: LEAGUE, in: "league", frozen: () => true } },
   // Arsenal Keepers
@@ -23,12 +23,17 @@ export const FATE_RULES: Record<string, Rule> = {
   // Green Vault: what its holder froze stays with them, thawed, once the card leaves (F2002 FAQ)
   F2002: {
     store: {
-      says: ["When you take Material or Fuel, you may place it in your Captives.", "Material and Fuel in your Captives are frozen."],
+      says: [
+        "When you take Material or Fuel, you may place it in your Captives.",
+        "Material and Fuel in your Captives are frozen.",
+        "(They add to both Tyrant and Tycoon, and they return to the supply if Tyrant is scored.)",
+      ],
       at: VAULT,
       in: "vault",
       held: (g, seat) => g.keeper === seat,
       frozen: (g, seat) => g.knows(seat, "F2002"),
       takes: ["material", "fuel"],
+      counts: CAPTIVE,
     },
   },
   // Guild Struggle
