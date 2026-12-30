@@ -34,7 +34,10 @@ export class Errors extends Component<{ convex: ConvexReactClient; children: Rea
     report(this.props.convex, e);
   }
   error = (e: ErrorEvent) => report(this.props.convex, e.error ?? e.message);
-  rejection = (e: PromiseRejectionEvent) => report(this.props.convex, e.reason);
+  rejection = ({ reason }: PromiseRejectionEvent) => {
+    // Safari fails a page's download when you reload or leave during it. That page is gone before this reports
+    setTimeout(() => report(this.props.convex, reason), reason?.name === "ChunkLoadError" ? 5000 : 0);
+  };
   componentDidMount() {
     addEventListener("error", this.error);
     addEventListener("unhandledrejection", this.rejection);
