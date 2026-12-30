@@ -16,7 +16,7 @@ export const HALLS_RULES: Record<string, Rule> = {
       },
       actions: [
         act({
-          says: "Rally (Influence): Place a damaged Cadre at its matching planet.",
+          says: "Rally (Influence): Place a damaged Cadre at its matching planet. If it's on the map already, you may remove it first.",
           as: "influence",
           kind: "rally",
           offers(g, seat, out) {
@@ -149,7 +149,11 @@ export const HALLS_RULES: Record<string, Rule> = {
   SO06: {
     secured: [
       {
-        says: "Declare an action card you don't have that isn't tucked in the Grand Ball.",
+        says: [
+          "Declare an action card you don't have that isn't tucked in the Grand Ball.",
+          "If a Rival holds it, they must give it to you and draw the bottom action card from the discard pile.",
+          "Otherwise, you draw the bottom action card from the discard pile.",
+        ],
         does(g, seat, card) {
           // it says nothing of where it goes, so it stays with its player and does nothing
           g.send(card, "scrap");

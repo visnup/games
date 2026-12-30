@@ -3036,8 +3036,7 @@ export class Campaign extends Game {
         for (const f of [flag, this.judge(seat) >= 0 ? this.flagship[this.judge(seat)] : null]) if (f?.upgrades[CONTROL] && isGate(f.system) && f.system < SYSTEMS) every(f.system);
         // a Lord taxes any city in their Fief
         this.seats.forEach((x, c) => x && this.lord(c) === seat && every(4 * c));
-        // Claims of Nobility
-        if (this.knows(seat, "F1602")) out.push(...this.fiefs(seat));
+        offer(a, "F1602");
         keep(out, start, lawful);
         // Closed & Open Economy
         const magnate = this.magnate();
@@ -7100,7 +7099,6 @@ export class Campaign extends Game {
       (c.armor ? f!.armor : f!.upgrades)[c.slot]!.damaged = false;
       return;
     }
-    if (c.kind === "fief") return this.enfeoff(seat, c);
     if (c.kind === "clash") return this.clash(seat, c.card);
     if (c.kind === "bunker") {
       p.agents--;
@@ -7910,8 +7908,8 @@ export class Campaign extends Game {
   /** From the Pirate Hoard and the Well of Empathy too: cards that hold resources have slots for them. */
   strip(seat: number, r: Resource, stored = true) {
     let k = 0;
-    // the Green Vault's too, once thawed. Outrage's discard leaves the Hoard
-    for (const s of this.kept(seat)) if (!this.ices(s, seat) && (stored || s.at !== HOARD)) k += this.clear(s, seat, r);
+    // the Green Vault's too, once thawed
+    for (const s of this.kept(seat)) if (!this.ices(s, seat) && (stored || !s.spared)) k += this.clear(s, seat, r);
     this.expend(r, k);
     return super.strip(seat, r, stored) + k;
   }

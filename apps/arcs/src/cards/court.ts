@@ -1,7 +1,31 @@
 // The Court cards of the base game and the campaign, as the campaign plays them.
 import { AMBITIONS } from "../cards.ts";
 import { cluster, RESOURCES, SYSTEMS, TYPE } from "../map.ts";
-import { BURY, DISCARD, type Rule } from "./rule.ts";
+import { BURY, type Crisis, DISCARD, type Rule } from "./rule.ts";
+
+/** Blight Looms' Crisis: its repairs, then its new Blight as either print words it. */
+const MENDS: Crisis = {
+  says: "Repair all Blight in the rolled cluster.",
+  does(g, card) {
+    const c = g.rolled.cluster;
+    g.report(
+      `${card.id} repairs ${g.B}'s ships`,
+      g.damaged.map((x, s) => (s < SYSTEMS && cluster(s) === c ? x[g.B] : 0)),
+    );
+    for (let s = c * 4; s < c * 4 + 4; s++) g.mend(s, g.B);
+  },
+};
+const looms = (says: string): Crisis => ({
+  says,
+  does(g, card) {
+    const before = g.damaged.map((x) => x[g.B]);
+    for (let s = g.rolled.symbol; s < SYSTEMS; s += 4) if (!g.fresh[s][g.B] && !g.damaged[s][g.B]) g.infest(s, 1, true);
+    g.report(
+      `${card.id} places ${g.B}'s damaged ships`,
+      g.damaged.map((x, s) => x[g.B] - before[s]),
+    );
+  },
+});
 
 export const COURT_RULES: Record<string, Rule> = {
   // Mass Uprising
@@ -142,33 +166,10 @@ export const COURT_RULES: Record<string, Rule> = {
   },
   // Blight Looms
   CC15: {
-    crisis: [
-      {
-        says: "Repair all Blight in the rolled cluster.",
-        does(g, card) {
-          const c = g.rolled.cluster;
-          g.report(
-            `${card.id} repairs ${g.B}'s ships`,
-            g.damaged.map((x, s) => (s < SYSTEMS && cluster(s) === c ? x[g.B] : 0)),
-          );
-          for (let s = c * 4; s < c * 4 + 4; s++) g.mend(s, g.B);
-        },
-      },
-      {
-        says: "Place 1 damaged Blight at each planet of the rolled symbol with no Blight.",
-        does(g, card) {
-          const before = g.damaged.map((x) => x[g.B]);
-          for (let s = g.rolled.symbol; s < SYSTEMS; s += 4) if (!g.fresh[s][g.B] && !g.damaged[s][g.B]) g.infest(s, 1, true);
-          g.report(
-            `${card.id} places ${g.B}'s damaged ships`,
-            g.damaged.map((x, s) => x[g.B] - before[s]),
-          );
-        },
-      },
-      BURY,
-    ],
+    crisis: [MENDS, looms("Place 1 damaged Blight at each planet of the rolled symbol with no Blight."), BURY],
     secured: [{ says: "You may destroy all damaged Blight in a cluster with Loyal pieces.", does: (g, seat) => g.stack.push({ t: "looms", seat }) }, BURY],
     kit: {
+      crisis: [MENDS, looms("Place 1 damaged Blight at each planet of the rolled symbol with none."), BURY],
       secured: [{ says: "Choose a system. Place 1 fresh ship there for each Blight in its cluster.", does: (g, seat) => g.stack.push({ t: "looms", seat }) }, BURY],
     },
   },
