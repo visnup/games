@@ -639,7 +639,8 @@ export const GOLEMS = ["Warrior", "Protector", "Seeker", "Harvester"];
 export const hidden = (g: { awake: boolean; system: number | null }) => !g.awake && g.system !== null;
 /** Guild cards' new actions, which Guild Overseers limits. */
 const GUILD_ACTIONS = ["manufacture", "synthesize", "pressgang", "execute", "abduct", "trade", "bargain", "revolt", "recover", "spy", "manipulate", "pacify", "resettle", "spawn", "harvest", "assemble", "seed"];
-const GUILDMASTERS: Record<string, Resource> = { F417: "material", F418: "fuel", F419: "weapon", F420: "relic", F421: "psionic" };
+/** The order cards answer a declared ambition in. Each queues a step, and the last one queued goes first. Guildmasters keep their holder's order. A card this doesn't name comes last. */
+const DECLARED: (string | string[])[] = ["RA04", "RA21", "F617", "F214", "F202", "F302", ["F417", "F418", "F419", "F420", "F421"], "F504", "F802"];
 /** The resources an ambition counts, for the Partisan. */
 const COUNTS: Record<Ambition, readonly Resource[]> = { tycoon: ["material", "fuel"], tyrant: [], warlord: ["weapon"], keeper: ["relic"], empath: ["psionic"] };
 /** Whether two cards are one: a Faithful card shows either side. */
@@ -1091,16 +1092,18 @@ export class Campaign extends Game {
     if (d) return hand.map((c) => (c.faithful ? { ...c, suit: d } : c));
     return hand.flatMap((c) => (c.faithful ? [c, { ...c, suit: c.suit === "zeal" ? ("wisdom" as const) : ("zeal" as const) }] : [c]));
   }
-  /** The records of the cards `seat` has: their lore, then their Guild cards. */
-  *records(seat: number) {
+  /** The records in play for `seat`, as this game's print has them: their lore, their Guild cards, then the Laws. Two copies of a card are one record. */
+  *records(seat: number): Generator<[string, Rule]> {
     if (seat >= this.n) return;
     const p = this.players[seat];
-    for (const id of p.lore) if (RULES[id]) yield RULES[id];
-    for (const c of p.guild) if (RULES[c.id]) yield RULES[c.id];
+    for (const id of new Set([...p.lore, ...p.guild.map((c) => c.id), ...this.laws])) {
+      const rule = this.print(id);
+      if (rule) yield [id, rule];
+    }
   }
   /** What `seat`'s cards say they cannot do. */
   *cannot(seat: number) {
-    for (const rule of this.records(seat)) yield* rule.cannot ?? [];
+    for (const [, rule] of this.records(seat)) yield* rule.cannot ?? [];
   }
   /** Whether a card of `seat`'s, or Doctrinal Faith after a Faithful card this round, keeps them from declaring `a`. */
   barred(seat: number, a: Ambition, leads?: boolean) {
@@ -7571,23 +7574,12 @@ export class Campaign extends Game {
       this.stack.push({ t: "stipend", seat });
     }
     if (this.doctrine && (this.turn?.seat ?? seat) === seat && this.played.some((x) => x.seat === seat && x.card.faithful) && this.ideals.filter(Boolean).length < IDEALS) this.ideals[BOXES.indexOf(a)] ??= this.doctrine;
-    if (this.knows(seat, "RA04")) this.stack.push({ t: "solidarity", seat });
-    // Reach Congress
-    if (this.pledges.length && this.knows(seat, "RA21") && AMBITIONS.includes(a as Ambition) && this.places(a as Ambition)[seat] === 1) this.stack.push({ t: "pledge", seat, a: a as Ambition });
-    if (this.knows(seat, "F617")) this.stack.push({ t: "hero", seat });
-    // Founder of the Commonwealth
-    if (this.plays(seat, "F2") && this.laws.includes("F214") && !this.commonwealth && AMBITIONS.includes(a as Ambition)) this.stack.push({ t: "commonwealth", seat, ambition: a as Ambition });
-    if (this.has(p.seat, "F202")) this.stack.push({ t: "defect", seat }, { t: "parade", seat });
-    if (this.has(p.seat, "F302")) this.stack.push({ t: "league", seat, n: 2 });
-    // Guildmasters
-    for (const x of p.guild) if (GUILDMASTERS[x.id] && COUNTS[a as Ambition]?.includes(GUILDMASTERS[x.id])) this.stack.push({ t: "guildmaster", seat, suit: GUILDMASTERS[x.id] });
-    if (this.has(p.seat, "F504")) this.stack.push({ t: "speakers", seat });
-    // Faithful Disciples
-    if (this.has(p.seat, "F802") && this.played.some((x) => x.seat === seat && x.card.faithful) && this.places(a)[seat] === 1) {
-      const turn = this.stack.findLast((t): t is Extract<Task, { t: "turn" }> => t.t === "turn" && t.seat === seat);
-      if (turn) turn.pips++;
-      else if (this.turn?.seat === seat) this.turn.pips++;
-    }
+    const rank = (id: string) => {
+      const i = DECLARED.findIndex((x) => x === id || (typeof x !== "string" && x.includes(id)));
+      return i < 0 ? DECLARED.length : i;
+    };
+    const cards = [...this.records(seat)].filter(([, rule]) => rule.declared);
+    for (const [, rule] of cards.sort(([x], [y]) => rank(x) - rank(y))) rule.declared!.does(this, seat, a);
     if (plot) this.stack.push({ t: "plot", seat, box: a });
   }
   passInitiative(chose: boolean) {

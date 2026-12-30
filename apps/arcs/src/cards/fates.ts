@@ -1,10 +1,10 @@
 import type { Campaign, CampaignTask } from "../campaign.ts";
 import { ROGUES } from "../fates.ts";
 import { AMBITIONS, type Ambition } from "../cards.ts";
-import { type Choice, pull, SHIP, type Target } from "../game.ts";
+import { type Choice, pull, SHIP, type Target, type Task } from "../game.ts";
 import { cluster, name, type Resource, RESOURCES, SYSTEMS, TYPE } from "../map.ts";
 import { shuffle } from "kit/rng.ts";
-import { ARSENAL, BURY, CAPTIVE, copies, DISCARD, HOARD, LEAGUE, type Rule, TWISTED, TYPED, VAULT, WELL } from "./rule.ts";
+import { ARSENAL, box, BURY, CAPTIVE, copies, DISCARD, HOARD, LEAGUE, type Rule, TWISTED, TYPED, VAULT, WELL } from "./rule.ts";
 
 /** Whether Golem `kind` is out of play: no player has it, and it isn't on the map. */
 const gone = (kind: number) => (g: Campaign) => !g.golems.some((x) => x.kind === kind && (x.seat !== null || x.system !== null));
@@ -27,6 +27,8 @@ const liaison = (a: Ambition, says: string): Rule => ({
     },
   },
 });
+/** A Guildmaster of `suit`. */
+const guildmaster = (suit: Resource, says: string): Rule => ({ declared: { says, does: (g, seat, a) => box(suit) === a && g.stack.push({ t: "guildmaster", seat, suit }) } });
 /** A Cartel, whose Prelude steals an `r`. */
 const cartel = (r: Resource, says: string): Rule => ({
   prelude: {
@@ -56,7 +58,10 @@ export const FATE_RULES: Record<string, Rule> = {
     },
   },
   // Merchant League
-  F302: { store: { says: "These resources are frozen except for the Transfer Asset action in Summits.", at: LEAGUE, in: "league", frozen: () => true } },
+  F302: {
+    store: { says: "These resources are frozen except for the Transfer Asset action in Summits.", at: LEAGUE, in: "league", frozen: () => true },
+    declared: { says: "When you declare an ambition, you may gain any 2 resources onto here.", does: (g, seat) => g.stack.push({ t: "league", seat, n: 2 }) },
+  },
   // Arsenal Keepers
   F1503: {
     store: {
@@ -83,6 +88,57 @@ export const FATE_RULES: Record<string, Rule> = {
       frozen: (g, seat) => g.knows(seat, "F2002"),
       takes: ["material", "fuel"],
       counts: CAPTIVE,
+    },
+  },
+  // Parade Fleets
+  F202: {
+    declared: {
+      says: "When you declare an ambition, you may place 2 fresh ships at a Free city. Then, if you are a Regent, you may become an Outlaw.",
+      does: (g, seat) => g.stack.push({ t: "defect", seat }, { t: "parade", seat }),
+    },
+  },
+  // Commonwealth Ambition
+  F214: {
+    declared: {
+      says: "The Founder of the Commonwealth can add the Commonwealth Ambition marker to an ambition they declare.",
+      does: (g, seat, a) => g.plays(seat, "F2") && !g.commonwealth && a !== "edenguard" && a !== "blightkin" && g.stack.push({ t: "commonwealth", seat, ambition: a }),
+    },
+  },
+  F417: guildmaster("material", "When you declare the Tycoon ambition, you may steal a Material Guild card."),
+  F418: guildmaster("fuel", "When you declare the Tycoon ambition, you may steal a Fuel Guild card."),
+  F419: guildmaster("weapon", "When you declare the Warlord ambition, you may steal a Weapon Guild card."),
+  F420: guildmaster("relic", "When you declare the Keeper ambition, you may steal a Relic Guild card."),
+  F421: guildmaster("psionic", "When you declare the Empath ambition, you may steal a Psionic Guild card."),
+  // Stone-Speakers
+  F504: {
+    declared: {
+      says: "When you declare an ambition, you may end your turn immediately. If you do, take any Golems from Rivals, then roll the event die and resolve Crises if you roll it.",
+      does: (g, seat) => g.stack.push({ t: "speakers", seat }),
+    },
+    kit: {
+      declared: {
+        says: "When you declare an ambition, you may roll the event die. If you roll Crises, resolve them. If you roll Edicts, steal an Awake Golem.",
+        does: (g, seat) => g.stack.push({ t: "speakers", seat }),
+      },
+    },
+  },
+  // Partisan's lore
+  F617: {
+    declared: {
+      says: "When you declare an ambition, you may clear 1 Outrage you have as long as you have more Guild cards of the Outrage type than each Rival.",
+      does: (g, seat) => g.stack.push({ t: "hero", seat }),
+    },
+  },
+  // Faithful Disciples
+  F802: {
+    declared: {
+      says: "If you play a Faithful action card and declare an ambition you're winning, gain one more action pip.",
+      does(g, seat, a) {
+        if (!g.played.some((x) => x.seat === seat && x.card.faithful) || g.places(a)[seat] !== 1) return;
+        const turn = g.stack.findLast((t): t is Extract<Task, { t: "turn" }> => t.t === "turn" && t.seat === seat);
+        if (turn) turn.pips++;
+        else if (g.turn?.seat === seat) g.turn.pips++;
+      },
     },
   },
   // Imperial Officers
@@ -116,7 +172,7 @@ export const FATE_RULES: Record<string, Rule> = {
   F408: liaison("keeper", "You may attach this to a Court card with no agents to declare the Keeper ambition."),
   F409: liaison("empath", "You may attach this to a Court card with no agents to declare the Empath ambition."),
   // Rogue Admirals
-  ...copies(ROGUES, {
+  ...copies(["F706", "F707"], {
     prelude: {
       says: "You may discard this to place 3 Imperial ships in a system you control.",
       offers: (g, seat, { id }, i, out) => g.imperial && muster(g, seat, id, out),

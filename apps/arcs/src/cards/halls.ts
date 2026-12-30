@@ -4,6 +4,24 @@ const TUCK = { says: "Tuck this card.", goes: "tuck" } as const;
 
 /** The Halls cards' rules, by id. */
 export const HALLS_RULES: Record<string, Rule> = {
+  // Solidarity
+  RA04: {
+    kit: {
+      declared: {
+        says: "When you declare or win an ambition, you may attach Free Cities Revolt to the Imperial Council and flip it to In Session.",
+        does: (g, seat) => g.stack.push({ t: "solidarity", seat }),
+      },
+    },
+  },
+  // Reach Congress
+  RA21: {
+    kit: {
+      declared: {
+        says: "When you declare an ambition you're winning, you may place resources you hold onto that ambition box.",
+        does: (g, seat, a) => g.pledges.length && a !== "edenguard" && a !== "blightkin" && g.places(a)[seat] === 1 && g.stack.push({ t: "pledge", seat, a }),
+      },
+    },
+  },
   // Tax Riots
   RA07: {
     crisis: [{ says: "Damage each city at a Cadre, except Solidarity's holder.", does: (g, card) => g.unrest(card, "city") }],

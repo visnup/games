@@ -28,7 +28,7 @@ export function quotes(id: string) {
       ["Kit ", rule.kit],
     ];
     for (const [print, r] of prints)
-      for (const part of ["store", "cannot", "prelude", "drawn", "moot", "secured", "crisis"] as const)
+      for (const part of ["store", "cannot", "prelude", "declared", "drawn", "moot", "secured", "crisis"] as const)
         for (const x of [r?.[part] ?? []].flat())
           for (const says of [x.says].flat()) {
             const line = lines.findIndex((l, i) => i >= from && l.includes(JSON.stringify(says)));
@@ -58,7 +58,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       let rest = plain(text.replace(/^(Type|Act): .*$/gm, ""));
       for (const says of said.sort((a, b) => b.length - a.length)) rest = rest.replaceAll(says, " ");
       const left = rest
-        .replace(/(Crisis|When Secured|When Drawn|While in the Court):?/g, " ")
+        .replace(/(Crisis|When Secured|When Drawn|While in the Court|Prelude):?/g, " ")
         .split(/(?<=[.)])\s+/)
         .map((s) => s.trim())
         .filter((s) => /[a-z]{3}/i.test(s));

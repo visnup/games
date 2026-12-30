@@ -1,7 +1,7 @@
 import type { Campaign } from "../campaign.ts";
 import type { Ambition } from "../cards.ts";
 import type { Court } from "../court.ts";
-import type { Choice, Of } from "../game.ts";
+import type { Box, Choice, Of } from "../game.ts";
 import { type Resource, SYSTEMS } from "../map.ts";
 
 /** Where each store's `steal` and `spend` slots start. A player board's slots come first. */
@@ -62,9 +62,18 @@ export type Prelude = Quote & {
   offers(g: Campaign, seat: number, card: Court, i: number, out: Choice[]): void;
   does(g: Campaign, seat: number, c: Of<"prelude">): void;
 };
+/** A card's rules as one print has them. */
 type Print = {
+  store?: Store & Quote;
+  cannot?: Cannot[];
   /** Null on a print that has none. */
   prelude?: Prelude | null;
+  /** When its holder declares an ambition, in box `a`. A Law's holder is every player. */
+  declared?: Quote & { does(g: Campaign, seat: number, a: Box): unknown };
+  /** When Drawn, for the Court's slot `i`. */
+  drawn?: Quote & { does(g: Campaign, card: Court, i: number): unknown };
+  /** "Scrap this if": whether it leaves the Court now. */
+  moot?: Quote & { if(g: Campaign): boolean };
   /** When Secured, a step at a time. */
   secured?: Secured[];
   /** Crisis, while the card is in the Court, a step at a time. */
@@ -72,12 +81,6 @@ type Print = {
 };
 /** A card's rules. */
 export type Rule = Print & {
-  store?: Store & Quote;
-  cannot?: Cannot[];
-  /** When Drawn, for the Court's slot `i`. */
-  drawn?: Quote & { does(g: Campaign, card: Court, i: number): unknown };
-  /** "Scrap this if": whether it leaves the Court now. */
-  moot?: Quote & { if(g: Campaign): boolean };
   /** Campaign Kit One's print, where its words differ. */
   kit?: Print;
 };
