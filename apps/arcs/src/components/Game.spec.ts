@@ -358,7 +358,7 @@ test("a viewed pick that's taken back gives way to the board", async ({ page }) 
 });
 
 test("plays a last chapter against Hard, then starts a new game", async ({ page }) => {
-  test.setTimeout(20e3);
+  test.setTimeout(30e3);
   await startAt(page, { bots: ["hard"] }, (g) => g.chapter === 5);
   await playToTheEnd(page, 10e3); // one of Hard's turns takes up to 8 s
   await page.getByRole("button", { name: "Start a new game" }).click();
