@@ -107,6 +107,88 @@ test("no raid dice without a building here, or against Hidden Harbors", () => {
   assert.equal(noRaid(g, x, 1), null);
 });
 
+test("Elder Broker says why there's no trade", () => {
+  const g = blank(3);
+  const at = s("2.1");
+  const r = g.planet(at)!;
+  const other = r === "fuel" ? "relic" : "fuel";
+  g.fresh[at][0] = 1;
+  g.buildings[at][0] = city(1);
+  g.players[0].slots[0] = other;
+  prelude(g, 0, "administration");
+  const notes = () => texts(blocked(g, 0, g.stack[0]));
+  assert.deepEqual(notes(), []);
+  give(g, 0, "BC23");
+  assert.deepEqual(notes(), [`Elder Broker: no trade at 2 ${r}. {1} has no ${r}.`]);
+  g.players[1].slots = [r, other, null, null, null, null];
+  assert.deepEqual(notes(), [`Elder Broker: no trade at 2 ${r}. {1} already has every resource you could give.`]);
+  g.players[1].slots[1] = null;
+  assert.ok(g.options(g.stack[0])!.some((c) => c.kind === "trade"));
+  assert.deepEqual(notes(), []);
+  g.turn!.suit = "aggression";
+  g.players[1].slots[0] = null;
+  assert.deepEqual(notes(), []);
+});
+
+test("Court Enforcers says how many weapons a capture takes", () => {
+  const g = blank(3);
+  prelude(g, 0, "aggression");
+  give(g, 0, "BC14");
+  const notes = () => texts(blocked(g, 0, g.stack[0]));
+  assert.deepEqual(notes(), []);
+  g.court[0].card = COURT.find((c) => c.id === "BC09")!;
+  g.court[0].agents[1] = 1;
+  assert.deepEqual(notes(), ["Court Enforcers: you need 2 weapon to capture agents from Shipping Interest. You have 1."]);
+  g.players[0].slots[0] = "weapon";
+  assert.ok(g.options(g.stack[0])!.some((c) => c.kind === "abduct"));
+  assert.deepEqual(notes(), []);
+  g.players[0].slots[0] = null;
+  g.turn!.suit = "administration";
+  assert.deepEqual(notes(), []);
+});
+
+test("Galactic Bards says why it can't declare, until you act", () => {
+  const g = blank(3);
+  prelude(g, 0, "administration");
+  give(g, 0, "BC25");
+  g.turn!.mode = "pivot";
+  g.played = [{ seat: 0, card: card("administration", 3), up: true }];
+  g.leadNumber = 4;
+  const notes = () => texts(blocked(g, 0, g.stack[0]));
+  assert.deepEqual(notes(), []);
+  g.declared = true;
+  assert.deepEqual(notes(), []);
+  g.leadNumber = 0;
+  assert.deepEqual(notes(), ["Galactic Bards: an ambition is already declared this round."]);
+  g.turn!.mode = "copy";
+  assert.deepEqual(notes(), []);
+  g.turn!.mode = "pivot";
+  g.declared = false;
+  g.played[0].card = card("administration", 1);
+  assert.deepEqual(notes(), ["Galactic Bards: your 1 has no ambition to declare."]);
+  g.played[0].card = card("administration", 3);
+  for (const m of g.markers) m.box = "keeper";
+  assert.deepEqual(notes(), ["Galactic Bards: no ambition markers left to declare with."]);
+  g.turn!.prelude = false;
+  assert.deepEqual(notes(), []);
+});
+
+test("Song of Freedom says what securing it won't do", () => {
+  const g = blank(3);
+  prelude(g, 0, "aggression");
+  g.court[0].card = COURT.find((c) => c.id === "BC29")!;
+  const secure: Choice = { kind: "secure", card: 0 };
+  g.initiative = 1;
+  assert.deepEqual(texts(why(g, 0, secure)), ["Song of Freedom: you control no city to return."]);
+  g.fresh[x][0] = 1;
+  g.buildings[x][0] = city(1);
+  assert.deepEqual(why(g, 0, secure), []);
+  g.seized = 2;
+  assert.deepEqual(texts(why(g, 0, secure)), ["Song of Freedom: you can't seize, since someone already has this round."]);
+  g.initiative = 0;
+  assert.deepEqual(texts(why(g, 0, secure)), ["Song of Freedom: you can't seize, since you have the initiative."]);
+});
+
 test("a leader's drawback names the button it takes", () => {
   const g = blank(3);
   g.fresh[x][0] = 1;

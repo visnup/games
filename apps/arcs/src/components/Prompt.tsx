@@ -187,7 +187,7 @@ export function Prompt({
     };
     const area = (o: Option) => (ends(o) ? "end" : wasted(o.c) ? "idle" : PRELUDE.has(o.c.kind) ? "prelude" : "action");
     const line = (n: Note) => (
-      <li key={n.id}>
+      <li key={n.text}>
         <Notes game={game} who={who} notes={[n]} />
       </li>
     );

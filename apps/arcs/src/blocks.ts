@@ -1,4 +1,4 @@
-import { ACTIONS, type Ambition, SUITS } from "./cards.ts";
+import { type Action, ACTIONS, type Ambition, SUITS } from "./cards.ts";
 import { courtTitle, interest, named, place } from "./describe.ts";
 import { CARTELS, type Choice, type Game, LOYAL, type Task } from "./game.ts";
 import { LORE } from "./leaders.ts";
@@ -114,6 +114,47 @@ export const BLOCKS: Block[] = [
   { id: "LEAD13", quote: "You cannot **tax** Loyal cities.", off: unled("LEAD13"), takes: taxes, note: "Principled: you can't tax your own cities." },
 ];
 
+/** Why the Guild cards that add to `seat`'s actions, or to its Surpass or Pivot, offer nothing now. */
+function idle(g: Game, seat: number, task: Task): Note[] {
+  const p = g.players[seat];
+  const { turn } = g;
+  if (turn?.seat !== seat) return [];
+  const notes: Note[] = [];
+  const allowed = task.t === "free" && !task.bare && !task.paired ? task.allowed : task.t === "act" && turn.pips > 0 ? g.allowed(turn) : [];
+  const after = (a: Action) => allowed.slice(allowed.indexOf(a) + 1);
+  if (g.has(p, "BC25") && task.t === "act" && (turn.mode === "surpass" || turn.mode === "pivot") && turn.prelude && !turn.spent.length && !turn.preludes && !turn.secured.length) {
+    const card = g.played.findLast((x) => x.seat === seat && x.up)?.card;
+    // a declaration from the Bards themselves leaves the lead card's number alone
+    const text = g.declared
+      ? !g.leadNumber && "an ambition is already declared this round."
+      : card && !g.declarables(card).length
+        ? `your ${card.number} has no ambition to declare.`
+        : !g.placeable(seat) && "no ambition markers left to declare with.";
+    if (text) notes.push({ id: "BC25", text: `Galactic Bards: ${text}`, before: (g.options(task) ?? []).map((c) => c.kind) });
+  }
+  if (g.has(p, "BC14") && allowed.includes("battle")) {
+    const weapons = g.weapons(p);
+    const short = g.court.map(({ card, agents }) => ({ card, rivals: agents.reduce((k, x, o) => (o === seat ? k : k + x), 0) })).filter(({ rivals }) => rivals && rivals >= weapons);
+    const least = Math.min(...short.map(({ rivals }) => rivals));
+    const cards = list(short.flatMap(({ card, rivals }) => (rivals === least ? [courtTitle(g, card)] : [])));
+    if (short.length) notes.push({ id: "BC14", text: `Court Enforcers: you need ${least + 1} weapon to capture agents from ${cards}. You have ${weapons}.`, before: after("battle") });
+  }
+  if (g.has(p, "BC23") && allowed.includes("tax")) {
+    const trades = (g.options(task) ?? []).filter((c) => c.kind === "trade");
+    g.buildings.forEach((bs, system) => {
+      const r = g.planet(system);
+      if (!r || !g.controls(system, seat)) return;
+      bs.forEach((b, slot) => {
+        if (b?.kind !== "city" || b.owner === seat || b.owner >= g.n || trades.some((c) => c.system === system && c.slot === slot)) return;
+        const lacks = !g.usable(b.owner).some((x) => x.r === r);
+        if (!lacks && !g.usable(seat).length) return;
+        notes.push({ id: "BC23", text: `Elder Broker: no trade at ${place(system, g)}. {${b.owner}} ${lacks ? `has no ${r}` : "already has every resource you could give"}.`, before: after("tax") });
+      });
+    });
+  }
+  return notes;
+}
+
 /** What each of `BLOCKS` takes from `seat`'s options for `task`, the first ones off for the rest. */
 export function blocked(g: Game, seat: number, task: Task): Note[] {
   const copy = g.clone();
@@ -126,7 +167,7 @@ export function blocked(g: Game, seat: number, task: Task): Note[] {
     if (back.length) notes.push({ id, text: fill(g, note, back), before: now.slice(now.indexOf(back[0])).flatMap((c) => (takes(c) ? [] : [c.kind])) });
     had = new Set(now.map((c) => JSON.stringify(c)));
   }
-  return notes;
+  return [...notes, ...idle(g, seat, task)];
 }
 
 const rob = (seat: number, what: Extract<Task, { t: "rob" }>["what"]): Task => ({ t: "rob", seat, what, n: 1, optional: false });
@@ -158,6 +199,11 @@ export function why(g: Game, seat: number, c: Choice): Note[] {
     const by = g.controller(c.system);
     const damaged = by !== null && g.hostile(c.system, seat) && !(c.piece === "ship" && g.players[seat].lore.includes("L05"));
     return damaged ? [{ id: "7.2.2", text: `Damaged at ${place(c.system, g)}: {${by}} controls it.` }] : [];
+  }
+  if (c.kind === "secure" && g.court[c.card]?.card.id === "BC29") {
+    const cities = g.buildings.some((bs, s) => g.controller(s) === seat && bs.some((b) => b?.kind === "city" && !g.ownerless(b.owner)));
+    const text = !cities ? "you control no city to return" : g.initiative === seat ? "you can't seize, since you have the initiative" : g.seized !== null ? "you can't seize, since someone already has this round" : null;
+    return text ? [{ id: "BC29", text: `Song of Freedom: ${text}.` }] : [];
   }
   if (c.kind === "prelude") {
     const most = interest(g, seat, c.card);
