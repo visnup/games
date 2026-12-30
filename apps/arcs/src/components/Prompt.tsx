@@ -404,7 +404,14 @@ export function Prompt({
         </h2>
       </div>
       {to !== null && moves.length ? (
-        <Move key={`${at}-${to}`} options={moves} rebel={game.is(seat, "LEAD05")} choose={choose} />
+        <Move
+          key={`${at}-${to}`}
+          options={moves}
+          note={
+            game.is(seat, "LEAD05") && game.fresh[at!][seat] + game.damaged[at!][seat] > 2 && <Notes game={game} who={who} notes={[{ id: "LEAD05", text: "Disorganized: you can't move more than 2 ships at a time." }]} />
+          }
+          choose={choose}
+        />
       ) : (
         <div className="flex flex-col gap-3">
           {from.length > 0 && (
@@ -573,14 +580,15 @@ function useCounts<C>(options: { c: C; i: number }[], dims: [string, (c: C) => n
 }
 
 /** How many fresh and damaged ships to move to `to`. */
-function Move({ options, verb = "Move", rebel, choose }: { options: { c: Of<"move">; i: number }[]; verb?: string; rebel?: boolean; choose: (i: number) => void }) {
+function Move({ options, verb = "Move", note, choose }: { options: { c: Of<"move">; i: number }[]; verb?: string; note?: ReactNode; choose: (i: number) => void }) {
   const most = options.reduce((a, o) => (o.c.fresh > a.c.fresh || (o.c.fresh === a.c.fresh && o.c.damaged < a.c.damaged) ? o : a));
-  const { match, steppers, counts } = useCounts(options, SHIPS, most.c);
+  const { match, steppers } = useCounts(options, SHIPS, most.c);
   return (
     <div className="flex flex-col gap-2">
       {steppers}
+      {note}
       <button className="primary" disabled={!match} onClick={() => match && choose(match.i)}>
-        {!match && rebel && counts[0] + counts[1] > 2 ? "Disorganized: 2 ships at most" : verb}
+        {verb}
       </button>
     </div>
   );
@@ -638,16 +646,9 @@ function Battle({
         ))}
       </div>
       {steppers}
+      {game.is(decision.seat, "LEAD11") && <Notes game={game} who={who} notes={[{ id: "LEAD11", text: "Wary: you can't collect more assault dice than skirmish dice." }]} />}
       <button className="primary" disabled={!match} onClick={() => match && choose(match.i)}>
-        {assault + skirmish + raid
-          ? match
-            ? "Battle"
-            : assault > skirmish && game.is(decision.seat, "LEAD11")
-              ? "Wary: no more assault than skirmish"
-              : "No such roll"
-          : match
-            ? "Battle with no dice"
-            : "Pick your dice"}
+        {assault + skirmish + raid ? (match ? "Battle" : "No such roll") : match ? "Battle with no dice" : "Pick your dice"}
       </button>
     </div>
   );
