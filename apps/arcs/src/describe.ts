@@ -23,13 +23,14 @@ import {
   WELL,
 } from "./campaign.ts";
 import { type Card, FAITHFUL, label, SUITS } from "./cards.ts";
-import { courtName } from "./court.ts";
+import { COURT, type Court, courtName } from "./court.ts";
 import { ALL_FATES, CAMPAIGN_CARDS, COUNCIL, dealtIn, LIAISONS } from "./fates.ts";
 import KIT from "./kit.json" with { type: "json" };
 import NAMES from "./names.json" with { type: "json" };
 import { type Choice, CRATES, type Face, type Game, keysOf, RAID, SHIP, TARGET, type Target, type Task, TROPHIES } from "./game.ts";
 import { ARTIFACTS, SUPPORT, VAULTS_LEADERS, ZEALOTS } from "./artifacts.ts";
 import { LEADERS, LORE } from "./leaders.ts";
+import { VAULTS_COURT } from "./vaults.ts";
 import { SLOTS, cluster, id, RESOURCES, TYPE, VOID, type Resource } from "./map.ts";
 
 /** A system as players read it: its cluster, and a planet's resource or "gate". */
@@ -142,6 +143,12 @@ export const actName = (act: number) => `Act ${["I", "II", "III"][act - 1]}`;
 
 /** A leader's, artifact's or lore card's name. A two-sided card goes by its front. */
 export const cardTitle = (id: string) => [...LEADERS, ...VAULTS_LEADERS, ...ZEALOTS, ...ARTIFACTS, ...SUPPORT, ...LORE].find((c) => c.id === id)?.name ?? NAMED[id] ?? NAMED[`${id}A`] ?? id;
+
+/** The cards behind the names in `g`. A campaign prints some of the base game's Court cards with other text. */
+export const prints = (g: Game): ReadonlyMap<string, Court> => {
+  const also = g instanceof Campaign ? g.attachments.map((x) => x.card) : [...COURT, ...VAULTS_COURT];
+  return new Map([...also, ...g.court.map((c) => c.card), ...g.players.flatMap((p) => p.guild)].map((c) => [c.name, c]));
+};
 
 /** A Court card's name by id, from wherever it is in `g`. */
 export const named = (g: Game, id: string) =>

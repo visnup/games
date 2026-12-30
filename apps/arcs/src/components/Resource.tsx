@@ -1,7 +1,7 @@
 import { kitCard } from "../describe.ts";
-import { type SVGProps, useId } from "react";
+import { createContext, type SVGProps, useContext, useId } from "react";
 import type { Ambition } from "../cards.ts";
-import { COURT } from "../court.ts";
+import { COURT, type Court } from "../court.ts";
 import { CAMPAIGN_CARDS, UPGRADE_CARDS } from "../fates.ts";
 import { ARTIFACTS, SUPPORT, VAULTS_LEADERS, WEAPON_CARTEL, ZEALOTS } from "../artifacts.ts";
 import { LEADERS, LORE } from "../leaders.ts";
@@ -191,9 +191,13 @@ export const objectiveImage = (fate: string, era: number) => cardImage({ id: `${
 /** A Court card's suit, or the Vox icon. */
 export const CourtSuit = ({ suit, className }: { suit?: string; className: string }) => (suit ? <Resource r={suit} className={className} /> : <Icon name="vox" color="#ddd" className={className} />);
 
+/** `prints` of the game on the page. */
+export const Prints = createContext<ReadonlyMap<string, Court>>(new Map());
+
 /** A Court card's name after its suit, but a card with a Spy has none, or a leader's or lore card's name, with its text on hover. */
 export function CourtName({ name, id, suitless }: { name: string; id?: string; suitless?: boolean }) {
-  const c = BY_NAME.get(name);
+  const print = useContext(Prints).get(name);
+  const c = print ? { ...print, court: true } : BY_NAME.get(name);
   if (!c && id)
     return (
       <span data-tip={name} data-card={cardImage({ id })} className="tip whitespace-nowrap">
