@@ -14,6 +14,7 @@ import type * as chats from "../chats.js";
 import type * as engines_e0ef3d5f3aa2c from "../engines/e0ef3d5f3aa2c.js";
 import type * as engines_e1ccbba6b28f5 from "../engines/e1ccbba6b28f5.js";
 import type * as engines_e628ac3ea03be from "../engines/e628ac3ea03be.js";
+import type * as engines_e62e22c3de504 from "../engines/e62e22c3de504.js";
 import type * as engines_e63cb7799ad69 from "../engines/e63cb7799ad69.js";
 import type * as engines_e6b6e20137b0d from "../engines/e6b6e20137b0d.js";
 import type * as engines_e6fa81e73afbe from "../engines/e6fa81e73afbe.js";
@@ -55,6 +56,7 @@ declare const fullApi: ApiFromModules<{
   "engines/e0ef3d5f3aa2c": typeof engines_e0ef3d5f3aa2c;
   "engines/e1ccbba6b28f5": typeof engines_e1ccbba6b28f5;
   "engines/e628ac3ea03be": typeof engines_e628ac3ea03be;
+  "engines/e62e22c3de504": typeof engines_e62e22c3de504;
   "engines/e63cb7799ad69": typeof engines_e63cb7799ad69;
   "engines/e6b6e20137b0d": typeof engines_e6b6e20137b0d;
   "engines/e6fa81e73afbe": typeof engines_e6fa81e73afbe;
