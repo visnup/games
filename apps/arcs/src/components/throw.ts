@@ -85,7 +85,9 @@ void main() {
   }
 
   vec3 a = abs(p);
-  vec3 face = a.z >= a.x && a.z >= a.y ? vec3(0, 0, sign(p.z)) : a.x >= a.y ? vec3(sign(p.x), 0, 0) : vec3(0, sign(p.y), 0);
+  // outside the conditional: Edge 159 can drop WebGL compiling sign() inside one, github.com/Batushn/airmode/pull/1
+  vec3 s = sign(p);
+  vec3 face = a.z >= a.x && a.z >= a.y ? vec3(0, 0, s.z) : a.x >= a.y ? vec3(s.x, 0, 0) : vec3(0, s.y, 0);
   vec3 up = abs(face.y) > 0.5 ? vec3(0, 0, -face.y) : vec3(0, 1, 0);
   vec3 right = cross(up, face);
   vec2 uv = vec2(dot(p, right), dot(p, up));
@@ -340,7 +342,8 @@ function cubes(host: HTMLElement, still: boolean, onDrop: (why: string) => void)
   host.append(canvas);
   // a dropped context can't say
   const chip = gl.getParameter(gl.getExtension("WEBGL_debug_renderer_info")?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER);
-  canvas.addEventListener("webglcontextlost", (e) => !stopped && onDrop(`${(e as WebGLContextEvent).statusMessage || "no reason given"}, on ${chip}`));
+  // Chrome never gives a reason. In the first few frames, it's likely the shader.
+  canvas.addEventListener("webglcontextlost", () => !stopped && onDrop(`after ${frames} frames, on ${chip}`));
   const at = (name: string) => gl.getUniformLocation(program, name);
   const u = { center: at("center"), view: at("view"), size: at("size"), turn: at("turn"), lift: at("lift"), fade: at("fade"), seed: at("seed"), shadow: at("shadow") };
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
@@ -355,9 +358,11 @@ function cubes(host: HTMLElement, still: boolean, onDrop: (why: string) => void)
   let bodies: Body[] = [];
   let made = 0;
   let frame = 0;
+  let frames = 0;
   let last = 0;
   const textures: WebGLTexture[] = [];
   const draw = () => {
+    frames++;
     const now = performance.now() / 1000;
     const ease = still ? 1 : 1 - Math.exp(-10 * (now - last));
     last = now;
