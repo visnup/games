@@ -88,6 +88,7 @@ The user asked on 2026-12-21. Grow how many people come back and finish a game, 
 - **New players bounce.** Arcs takes dedicated time to play, so much of this is natural. `history/online.md` has where they stop (2026-12-22). Watch those first picks on replays, read `/-/dashboard`'s Feedback tab, then write the guide for new players.
 - **Phones.** Phones lost more games early than desktops did, but 34 phone games can't settle it. Recount at about 90 phone games.
 - **Recount multiplayer.** 0 of 72 tables with 2 people finished. A reopened tab used to join as a second person, so that number is suspect. Recount after a week of browser ids. Count games that ran past 12 hours too.
+- **Tables strangers can join.** The user raised it on 2026-12-29. An "Open to anyone" setting in the lobby would list the table on the home page. Bots fill the empty seats, so a host never waits to start. Start with that, and add matchmaking only if open tables fill. Few people may be on at once: count how many are at tables in the same hour first. To decide: what happens when a stranger leaves mid-game, whether someone can take over a bot's seat after the start, and which names strangers see. Keep reads down: the home page's list is one small query.
 - **Ask Buried Giant.** The site shows their art and loads their card images from their CDN. More traffic means more exposure. Ask for their blessing before any push for new players. It's the user's call.
 - **Post to Reddit and BGG again,** once a moment can be shared.
 
