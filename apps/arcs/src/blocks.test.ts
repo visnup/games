@@ -119,6 +119,7 @@ test("a leader's drawback names the button it takes", () => {
   ] as const) {
     leads(g, 0, leader);
     assert.match(texts(blocked(g, 0, g.stack[0])).join(), says);
+    assert.ok(blocked(g, 0, g.stack[0])[0].before!.includes("influence"));
   }
   g.court[0].card = COURT.find((c) => c.id === "BC09")!;
   g.court[0].agents[0] = 1;

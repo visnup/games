@@ -3,8 +3,8 @@ import { courtTitle, interest, named, place } from "./describe.ts";
 import { CARTELS, type Choice, type Game, LOYAL, type Task } from "./game.ts";
 import { LORE } from "./leaders.ts";
 
-/** Why an option is gone: the card or rule, and a line for the board where `{1}` is seat 1's name. */
-export type Note = { id: string; text: string };
+/** Why an option is gone: the card or rule, and a line for the board where `{1}` is seat 1's name. `before` has the kinds of option the ones it took would come before. */
+export type Note = { id: string; text: string; before?: Choice["kind"][] };
 
 type Block = {
   id: string;
@@ -123,7 +123,7 @@ export function blocked(g: Game, seat: number, task: Task): Note[] {
     if (!off(copy, seat)) continue;
     const now = copy.options(task) ?? [];
     const back = now.filter((c) => takes(c) && !had.has(JSON.stringify(c)));
-    if (back.length) notes.push({ id, text: fill(g, note, back) });
+    if (back.length) notes.push({ id, text: fill(g, note, back), before: now.slice(now.indexOf(back[0])).flatMap((c) => (takes(c) ? [] : [c.kind])) });
     had = new Set(now.map((c) => JSON.stringify(c)));
   }
   return notes;

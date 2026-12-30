@@ -184,22 +184,26 @@ export function Prompt({
       );
     };
     const area = (o: Option) => (ends(o) ? "end" : wasted(o.c) ? "idle" : PRELUDE.has(o.c.kind) ? "prelude" : "action");
+    const line = (n: Note) => (
+      <li key={n.id}>
+        <Notes game={game} who={who} notes={[n]} />
+      </li>
+    );
     const areas = (["prelude", "action", "idle", "end"] as const)
-      .map((a) => ({
-        a,
-        items: [
-          ...[...rows].filter(([, [o]]) => area(o) === a).map(rowed),
-          ...lines.filter((o) => area(o) === a).map(button),
-          ...(more && a === "action" ? [<Fragment key="more">{more}</Fragment>] : []),
-          ...notes
-            .filter((n) => a === (n.id === "8.1.2" ? "idle" : "action"))
-            .map((n) => (
-              <li key={n.id}>
-                <Notes game={game} who={who} notes={[n]} />
-              </li>
-            )),
-        ],
-      }))
+      .map((a) => {
+        const here = notes.filter((n) => a === (n.id === "8.1.2" ? "idle" : "action"));
+        const items = [...[...rows].filter(([, [o]]) => area(o) === a).map((r) => ({ kind: r[1][0].c.kind, item: rowed(r) })), ...lines.filter((o) => area(o) === a).map((o) => ({ kind: o.c.kind, item: button(o) }))];
+        // a note goes where the options it's about would be
+        const spot = (n: Note) => items.findIndex(({ kind }) => n.before?.includes(kind));
+        return {
+          a,
+          items: [
+            ...items.flatMap(({ item }, i) => [...here.filter((n) => spot(n) === i).map(line), item]),
+            ...(more && a === "action" ? [<Fragment key="more">{more}</Fragment>] : []),
+            ...here.filter((n) => spot(n) < 0).map(line),
+          ],
+        };
+      })
       .filter(({ items }) => items.length);
     // a turn past its Prelude has only actions
     const named = options.some((o) => o.c.kind === "done") && areas.some(({ a }) => a === "prelude" || a === "idle");
