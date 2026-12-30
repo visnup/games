@@ -36,6 +36,8 @@ import { SLOTS, cluster, id, RESOURCES, TYPE, VOID, type Resource } from "./map.
 export const place = (s: number, g?: Game) => (s === TWISTED ? (g?.feature ? "the Void" : "the Twisted Passage") : `${cluster(s) + 1} ${(g ? g.planet(s) : TYPE[s]) ?? "gate"}`);
 
 /** An action card's name, its pips as ✦, which `WithIcons` draws as the card's pip. */
+/** "a, b, and c". */
+export const list = (xs: string[]) => new Intl.ListFormat("en").format(xs);
 export const capitalize = (s: string) => s.replace(/^./, (x) => x.toUpperCase());
 export const cardName = (c: Card) => (c.event ? (c.machine ? "the Machine's Event card" : "an Event card") : `${c.mandate ? "the Mandate" : `${c.number} ${c.suit}`} ${"✦".repeat(c.pips)}`);
 
@@ -610,6 +612,10 @@ const FINALS: Record<string, string> = {
   F31: "ambitions won with the Herald's Guild cards",
 };
 
+/** "tycoon: each seat's count (the neutral's) → each seat's Power after +each seat's gain". A campaign's Power can be below 0. */
+export const SCORED = /^(\w+): ([-\d ]+?)(?: \((\d+)\))? → ([-\d ]+?)(?: \+([-\d ]+))?$/;
+export const ACT_ENDS = /^Act \d ends: Power ([-\d ]+), objectives ([\d ]+), then ([-\d ]+)$/;
+
 /** Who won a finished game, and why. */
 export function ended(g: Game, who: (s: number) => string): [result: string, why: string] | null {
   if (!g.over || g.winner === null) return null;
@@ -629,7 +635,7 @@ export function ended(g: Game, who: (s: number) => string): [result: string, why
   if (done(g.winner)) {
     const others = g.players.filter((p) => p.seat !== g.winner && done(p.seat)).map((p) => who(p.seat));
     const why = `${name} finished the final objective with ${FINALS[fate[g.winner]!]}. That wins at once, whatever the Power.`;
-    return [`${name} won as the ${FATE_NAMES[fate[g.winner]!]}`, others.length ? `${why} ${others.join(" and ")} finished one too, with no more Power.` : why];
+    return [`${name} won as the ${FATE_NAMES[fate[g.winner]!]}`, others.length ? `${why} ${list(others)} finished one too, with no more Power.` : why];
   }
   const most = "Act III ended with nobody finishing a C Fate's final objective, so the most Power won.";
   return [result, tied ? `${most} An A Fate wins a tie over a B Fate, and a B Fate over a C Fate. Turn order breaks the rest.` : most];
@@ -976,7 +982,7 @@ function forced(g: Campaign, from: number, d: Deal, at: (s: number) => string): 
   ];
   for (const x of d.forced) there.splice(there.indexOf(x), 1);
   const left = [...Map.groupBy(there, (x) => x)].map(([x, k]) => (k.length > 1 ? `${k.length} ${`${CEDED[x] ?? x}s`.replace("citys", "cities")}` : `a ${CEDED[x] ?? x}`));
-  return `all their pieces at ${at(d.system)}${left.length ? ` except ${left.join(" and ")}` : ""}`;
+  return `all their pieces at ${at(d.system)}${left.length ? ` except ${list(left)}` : ""}`;
 }
 
 const CEDED: Partial<Record<Target, string>> = { fresh: "ship", damaged: "damaged ship" };
@@ -1037,7 +1043,7 @@ function deals(g: Campaign, from: number, side: Deal[], who: (s: number) => stri
     side.map((d) => deal(g, from, d, who, at)),
     (x) => x,
   );
-  return new Intl.ListFormat("en").format([...counts].map(([x, all]) => (all.length > 1 ? `${x} ×${all.length}` : x))) || "nothing";
+  return list([...counts].map(([x, all]) => (all.length > 1 ? `${x} ×${all.length}` : x))) || "nothing";
 }
 
 /** The campaign's own choices. */
@@ -1070,7 +1076,7 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
       const all = forced(g, c.from, c.deal, at);
       const spies = c.spies?.map((i) => g.players[c.from].guild[i].name) ?? [];
       const favors = k - spies.length;
-      const cost = [favors > 0 && `${favors} Favor${favors === 1 ? "" : "s"}`, spies.length && `the ${spies.length === 1 ? "Spy" : "Spies"} on ${spies.join(" and ")}`].filter(Boolean).join(" and ");
+      const cost = [favors > 0 && `${favors} Favor${favors === 1 ? "" : "s"}`, spies.length && `the ${spies.length === 1 ? "Spy" : "Spies"} on ${list(spies)}`].filter(Boolean).join(" and ");
       if (c.deal.a === "forgive") return `Return ${cost} to force ${who(c.from)} to forgive my ${c.deal.r} Outrage`;
       return `Return ${cost} to force ${who(c.from)} to give ${all ?? deal(g, c.from, c.deal, who, at)}`;
     }
@@ -1136,7 +1142,7 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
       return `Take ${golem(g, c.golem, at)}${keys(g, g.ransom(c.golem))}`;
     case "hush":
       if (g.kit) return "Roll the event die";
-      return `End my turn and roll the event die${c.golems?.length ? `, taking ${new Intl.ListFormat("en").format(c.golems.map((x) => golem(g, x, at)))}` : ""}`;
+      return `End my turn and roll the event die${c.golems?.length ? `, taking ${list(c.golems.map((x) => golem(g, x, at)))}` : ""}`;
     case "recover":
       return `Recover a Guild card under ${c.card < 0 ? courtTitle(g, COUNCIL) : court(c.card)}`;
     case "fief":
@@ -1198,7 +1204,7 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
       return c.cartel ? "The Relic Cartel first" : "The Redeemer's Relics first";
     case "relics":
       if (c.from && c.k)
-        return `Return ${c.from.flatMap((k, i) => (k ? [`${k} relic${k > 1 ? "s" : ""} from ${["the Imperial Trust", "Merchant League", "the Pirate Hoard", "my Relic card", "my board"][i]}`] : [])).join(" and ")}${costs(c.slots)}`;
+        return `Return ${list(c.from.flatMap((k, i) => (k ? [`${k} relic${k > 1 ? "s" : ""} from ${["the Imperial Trust", "Merchant League", "the Pirate Hoard", "my Relic card", "my board"][i]}`] : [])))}${costs(c.slots)}`;
       return c.k ? `Return ${c.k} relic${c.k > 1 ? "s" : ""}${costs(c.slots)}` : "Keep my relics";
     case "guess":
       return `Guess the Haven is at ${at(c.system)}`;
@@ -1352,7 +1358,7 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
     case "compel":
       return `Spend ${c.spies ? `the Spy on ${g.players[c.holder].guild[c.spies[0]].name}` : "a Favor"} to compel ${who(c.holder)}`;
     case "broker":
-      return `Broker peace in ${ordinal(c.cluster)}${c.favors.length ? `, returning a Favor of ${c.favors.map(who).join(" and ")}` : ""}`;
+      return `Broker peace in ${ordinal(c.cluster)}${c.favors.length ? `, returning a Favor of ${list(c.favors.map(who))}` : ""}`;
     case "absolve":
       return `Give ${who(c.from)} psionic${from(g, seat, c.slot)} to forgive my ${c.r} Outrage`;
     case "shelve":
@@ -1532,7 +1538,7 @@ export function say(line: string, who: (seat: number) => string, kit = false, ho
   if (winner) return `${who(+winner[1])} wins with ${winner[2]} Power`;
   const chapter = line.match(/^chapter (\d+)/);
   if (chapter) return `Chapter ${chapter[1]} begins`;
-  const scored = line.match(/^(\w+): ([-\d ]+?)(?: \((\d+)\))? → ([-\d ]+?)(?: \+([-\d ]+))?$/);
+  const scored = line.match(SCORED);
   if (scored) {
     const gains = (scored[5] ?? "").split(" ").flatMap((k, s) => (+k ? [`${who(s)} ${+k > 0 ? "+" : "−"}${Math.abs(+k)}`] : []));
     return `${capitalize(scored[1])} scores${gains.length ? `: ${gains.join(", ")}` : " nothing"}`;
@@ -1546,7 +1552,7 @@ export function say(line: string, who: (seat: number) => string, kit = false, ho
     const parts = (objective[3]?.split("; ") ?? []).map((part) => {
       const [, verb, cards] = part.match(/^(gains|loses|adds to the Court deck|adds to the Laws|removes from the Laws) (.*)$/)!;
       const names = Map.groupBy(cards.split(", "), title);
-      return `${verb} ${[...names].map(([name, { length }]) => (length > 1 ? `${name} ×${length}` : name)).join(", ")}`;
+      return `${verb} ${list([...names].map(([name, { length }]) => (length > 1 ? `${name} ×${length}` : name)))}`;
     });
     return `${who(+objective[1])} ${objective[2]} their objective${parts.length ? `: ${parts.join("; ")}` : ""}`;
   }

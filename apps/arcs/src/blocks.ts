@@ -1,5 +1,5 @@
 import { type Action, ACTIONS, type Ambition, SUITS } from "./cards.ts";
-import { courtTitle, interest, named, place } from "./describe.ts";
+import { courtTitle, interest, list, named, place } from "./describe.ts";
 import { CARTELS, type Choice, type Game, LOYAL, type Task } from "./game.ts";
 import { LORE } from "./leaders.ts";
 
@@ -19,7 +19,7 @@ type Block = {
 
 const steals = (c: Choice) => c.kind === "steal" || c.kind === "take";
 const taxes = (c: Choice) => c.kind === "tax";
-const list = (xs: string[]) => [...new Set(xs)].join(", ").replace(/, ([^,]*)$/, " and $1");
+const each = (xs: string[]) => list([...new Set(xs)]);
 /** What option `c` would take or use, in words. */
 function what(g: Game, c: Choice) {
   if (c.kind === "steal") return g.loot(c.from, c.slot)!;
@@ -33,8 +33,8 @@ const fill = (g: Game, note: string, back: Choice[]) =>
     .map(([from, cs]) =>
       note
         .replace("{who}", `{${from}}`)
-        .replace("{what}", () => list(cs.map((c) => what(g, c))))
-        .replace("{where}", () => list(cs.flatMap((c) => (c.kind === "tax" ? [place(c.system, g)] : [])))),
+        .replace("{what}", () => each(cs.map((c) => what(g, c))))
+        .replace("{where}", () => each(cs.flatMap((c) => (c.kind === "tax" ? [place(c.system, g)] : [])))),
     )
     .join(" ");
 
@@ -136,7 +136,7 @@ function idle(g: Game, seat: number, task: Task): Note[] {
     const weapons = g.weapons(p);
     const short = g.court.map(({ card, agents }) => ({ card, rivals: agents.reduce((k, x, o) => (o === seat ? k : k + x), 0) })).filter(({ rivals }) => rivals && rivals >= weapons);
     const least = Math.min(...short.map(({ rivals }) => rivals));
-    const cards = list(short.flatMap(({ card, rivals }) => (rivals === least ? [courtTitle(g, card)] : [])));
+    const cards = each(short.flatMap(({ card, rivals }) => (rivals === least ? [courtTitle(g, card)] : [])));
     if (short.length) notes.push({ id: "BC14", text: `Court Enforcers: you need ${least + 1} weapon to capture agents from ${cards}. You have ${weapons}.`, before: after("battle") });
   }
   if (g.has(p, "BC23") && allowed.includes("tax")) {

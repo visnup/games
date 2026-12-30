@@ -408,7 +408,8 @@ export function Prompt({
           key={`${at}-${to}`}
           options={moves}
           note={
-            game.is(seat, "LEAD05") && game.fresh[at!][seat] + game.damaged[at!][seat] > 2 && <Notes game={game} who={who} notes={[{ id: "LEAD05", text: "Disorganized: you can't move more than 2 ships at a time." }]} />
+            game.is(seat, "LEAD05") &&
+            game.fresh[at!][seat] + game.damaged[at!][seat] > 2 && <Notes game={game} who={who} notes={[{ id: "LEAD05", text: "Disorganized: you can't move more than 2 ships at a time." }]} className="" />
           }
           choose={choose}
         />
@@ -456,11 +457,11 @@ const Named = ({ game, who, text }: { game: Game; who: (s: number) => string; te
 );
 
 /** Why something can't be done or brings less, under what it's about. */
-function Notes({ game, who, notes }: { game: Game; who: (s: number) => string; notes: Note[] }) {
+function Notes({ game, who, notes, className = "px-2 pb-1" }: { game: Game; who: (s: number) => string; notes: Note[]; className?: string }) {
   const lines = new globalThis.Map(notes.map((n) => [n.text, n.id]));
   if (!lines.size) return null;
   return (
-    <span className="block w-full px-2 pb-1 text-xs opacity-75">
+    <span className={`block w-full text-xs opacity-75 ${className}`}>
       {[...lines].map(([line, id]) => {
         // a leader's ability, which isn't the card's name
         const [, ability, rest] = (id.startsWith("LEAD") && line.match(/^(\w+)(:.*)$/)) || [null, null, line];
@@ -646,7 +647,7 @@ function Battle({
         ))}
       </div>
       {steppers}
-      {game.is(decision.seat, "LEAD11") && <Notes game={game} who={who} notes={[{ id: "LEAD11", text: "Wary: you can't collect more assault dice than skirmish dice." }]} />}
+      {game.is(decision.seat, "LEAD11") && <Notes game={game} who={who} notes={[{ id: "LEAD11", text: "Wary: you can't collect more assault dice than skirmish dice." }]} className="" />}
       <button className="primary" disabled={!match} onClick={() => match && choose(match.i)}>
         {assault + skirmish + raid ? (match ? "Battle" : "No such roll") : match ? "Battle with no dice" : "Pick your dice"}
       </button>
