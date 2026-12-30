@@ -118,10 +118,16 @@ function Rules({ trove }: { trove: Trove }) {
 /** Picks that show for a full step. */
 const MAJOR = new Set<Choice["kind"]>(["lead", "play", "pass", "seize", "tax", "build", "repair", "move", "battle", "influence", "secure", "prelude", "declare"]);
 
-/** How long a pick shows, in ms. Slow gives small ones that change something, like a hit, longer than Fast's third of a step. */
+/** `SPEEDS`, with a slower Slow: a play here can change more than in the other games. */
+const STEPS = { ...SPEEDS, slow: 3000 };
+/** On Slow, how long each line that followed from a pick, like a crisis or a round's end, holds the next pick, and the most they hold it, in ms. */
+const LINE = 1000;
+const LINES = 10000;
+
+/** How long to wait before a pick shows, in ms. Slow gives small ones that change something, like a hit, longer than Fast's third of a step. */
 const showFor = ({ kind, card }: { kind: Choice["kind"]; card?: unknown }, speed: Speed) => {
   const idle = kind === "stop" || kind === "done" || (kind === "seize" && !card);
-  return SPEEDS[speed] * (MAJOR.has(kind) && !idle ? 1 : speed === "slow" && !idle ? 2 / 3 : 0.3);
+  return STEPS[speed] * (MAJOR.has(kind) && !idle ? 1 : speed === "slow" && !idle ? 2 / 3 : 0.3);
 };
 
 /** The most decisions a phone reviews on its own at a game's end. More take a click, since they run hot. */
@@ -374,7 +380,7 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier, onRefuse
   }, [people, saved.log, seat, who, saved._id, before]); // eslint-disable-line react-hooks/exhaustive-deps
   // Others' picks show one at a time: `shown` of them so far.
   const [speed] = useState(() => pace ?? stepSpeed());
-  const step = SPEEDS[speed];
+  const step = STEPS[speed];
   const seen = me && saved._id !== "test" ? `seen ${saved._id}` : null;
   /** The pick to resume from: the last this browser showed, else your last. */
   const resume = () => {
@@ -432,19 +438,22 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier, onRefuse
     setShown(at + 1);
   };
   const stepOn = useEffectEvent(advance);
+  // a roll already took its time
+  const news = speed === "slow" && at && !picks[at - 1].roll ? picks[at - 1].lines.filter((l) => say(l, who)).length : 0;
+  const hold = Math.min(LINES, news * LINE);
   const own = pending?.seat === seat && saved._id !== "test";
   const flight = useMemo((): Flight | null => {
     const move = pending && !calm && moving(replayed.game, pending.seat, pending.choice);
     if (!move) return null;
-    const wait = own ? 300 : showFor(pending.choice, speed);
+    const wait = own ? 300 : hold + showFor(pending.choice, speed);
     const duration = Math.min(wait, 600);
     return { ...move, duration, delay: wait - duration };
-  }, [pending, calm, own, speed]); // eslint-disable-line react-hooks/exhaustive-deps -- a new replay of the same picks mustn't restart it
+  }, [pending, calm, own, speed, hold]); // eslint-disable-line react-hooks/exhaustive-deps -- a new replay of the same picks mustn't restart it
   useEffect(() => {
     if (!pending || rolling) return;
-    const timeout = setTimeout(() => stepOn(pending), flight ? flight.delay + flight.duration : own ? 0 : showFor(pending.choice, speed));
+    const timeout = setTimeout(() => stepOn(pending), flight ? flight.delay + flight.duration : own ? 0 : hold + showFor(pending.choice, speed));
     return () => clearTimeout(timeout);
-  }, [pending, flight, at, own, speed, rolling]);
+  }, [pending, flight, at, own, speed, rolling, hold]);
   const [feedback, setFeedback] = useState(false);
   const past = useMemo(() => (viewing === null ? null : rerun(people, saved.log.slice(0, viewing + 1), earlier).game), [people, saved.log, viewing, earlier]);
   const { decision, n } = replayed;
@@ -828,7 +837,7 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier, onRefuse
           center={middle}
           stays={stays}
           landed={landed}
-          pace={speed === "slow" ? 1.5 : 1}
+          pace={speed === "slow" ? 2.5 : 1}
           onDone={() => advance(picks[at])}
         />
       )}
