@@ -378,6 +378,21 @@ test("F2203 Breaking Gates & Placing Passages: the ships end their Catapult move
   assert.ok(!g.stack.some((t) => t.t === "catapult"));
 });
 
+test("F2203 Breaking Gates with F1402 Witnesses: a Witness moved along goes to the Twisted Passage too", () => {
+  const g = start("F22", 3);
+  const s = 9;
+  g.players[0].lore.push("F1402");
+  g.buildings[s][0] = { owner: 0, kind: "starport", damaged: false };
+  SHIP(g, s, 0, 2);
+  g.witnesses = [s];
+  turn(g, 0);
+  g.act(0, { kind: "move", from: s, to: 8, fresh: 2, damaged: 0 }, false);
+  assert.ok(!g.stack.some((t) => t.t === "catapult"));
+  assert.equal(g.stack.at(-1)!.t, "tag");
+  g.apply({ kind: "tag", k: 1 });
+  assert.deepEqual(g.witnesses, [TWISTED]);
+});
+
 test("RA08 Starport Strikes: fresh Rival ships in the Twisted Passage stay fresh", () => {
   // F2205: "Players cannot harm Rivals in the Twisted Passage."
   const g = start("F22", 3);
@@ -716,6 +731,16 @@ test("F706 Rogue Admirals and L12 Railgun Arrays: the hit takes a die, and the s
   pick(h, "hit", (c) => c.target === "imperial");
   const left = h.decision()!.options.filter((c) => c.kind === "battle");
   assert.ok(left.length && left.every((c) => at(c, 1, [0, 1])));
+});
+
+test("F706 Rogue Admirals: Imperial ships that Imperial Defectors replaces mid-battle don't raid", () => {
+  const g = rogues();
+  pick(g, "battle", (c) => at(c, 1, [2, 1]));
+  g.fresh[1][0] = 0;
+  assert.equal(g.raiders(), 3);
+  g.defect(0);
+  assert.equal(g.fleet(1), 0);
+  assert.equal(g.raiders(), 0);
 });
 
 test("F215 Armistice and F513 Librarians: a card with an attached card takes another only once every card has one", () => {

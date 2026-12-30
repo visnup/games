@@ -178,7 +178,15 @@ test("F1402 Witnesses with F702 Imperial Officers: a Witness moves along with Im
   const port = from.clone();
   port.buildings[s][0] = { owner: 0, kind: "starport", damaged: false };
   rides(port, move);
+  // the same Imperial ships Catapult on, with the Witness or with a Loyal ship too
+  const onward = (g: Campaign) => g.decision()!.options.filter((c) => c.kind === "move" && c.from === gate && c.imperial).length;
   assert.equal(port.stack.at(-1)!.t, "catapult");
+  assert.ok(onward(port));
+  const both = from.clone();
+  both.fresh[s][0] = 1;
+  both.buildings[s][0] = { owner: 0, kind: "starport", damaged: false };
+  rides(both, { ...move, fresh: 1 });
+  assert.ok(onward(both));
 });
 
 test("LEAD08 Bold with BC17 Farseers: the player picks which comes first", () => {

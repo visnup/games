@@ -1228,7 +1228,10 @@ export class Campaign extends Game {
   /** The fresh and damaged Imperial ships that attack in the battle. */
   escort(): [fresh: number, damaged: number] {
     const { imperial, escort, system: s } = this.battle!;
-    return imperial ? (escort ?? [this.fresh[s][this.E], this.damaged[s][this.E]]) : [0, 0];
+    const [fresh, damaged] = [this.fresh[s][this.E], this.damaged[s][this.E]];
+    if (!imperial) return [0, 0];
+    // Imperial Defectors can replace them mid-battle
+    return escort ? [Math.min(escort[0], fresh), Math.min(escort[1], damaged)] : [fresh, damaged];
   }
   /** The fresh and damaged ships of `o` in `s` that another player can hit as ships: not the Judge's Flagship. */
   spare(s: number, o: number) {
@@ -3473,18 +3476,18 @@ export class Campaign extends Game {
       this.damaged[c.to][o] += fleet[1];
       if (o < this.n && fleet[2]) this.flagship[o]!.system = c.to;
     }
+    const top = this.stack.at(-1);
+    if (breaking && ["catapult", "sprint"].includes(top!.t)) this.stack.pop();
     if (riders) this.stack.push({ t: "tag", seat, from: c.from, to: c.to, n: riders });
     if (c.flagship) [this.flagship[seat]!.system, this.rode] = [c.to, true];
     // Passage Storms' moves aren't the movement rule's, so they don't reroll the event die (card FAQ)
-    if (c.from === TWISTED && this.stack.at(-1)?.t !== "storm") this.twirl();
+    if (c.from === TWISTED && top?.t !== "storm") this.twirl();
     if (breaking) {
-      if (["catapult", "sprint"].includes(this.stack.at(-1)!.t)) this.stack.pop();
       this.breach(c.to);
       if (used.length > 1) this.stack.push({ t: "break", seat, system: c.from, slots: used, ...(this.drive && { owner: this.turn!.drives!.at(-1)! }) });
       else if (used.length) this.smash(used[0] === null ? this.turn!.drives!.at(-1)! : seat, c.from, used[0]);
       return;
     }
-    const top = this.stack.at(-1);
     if (top?.t !== "catapult" || top.at !== c.to) return;
     if (c.imperial) top.imperial = c.imperial;
     if (c.judged) top.judged = c.judged;
@@ -6148,7 +6151,7 @@ export class Campaign extends Game {
       case "tag": {
         const { from, to } = t as Extract<Task, { t: "tag" }>;
         this.stack.pop();
-        for (let k = 0; k < c.k; k++) this.witnesses[this.witnesses.indexOf(from)] = to;
+        for (let k = 0; k < c.k; k++) this.witnesses[this.witnesses.indexOf(from)] = this.spot(to)!;
         return;
       }
       case "scatter": {
