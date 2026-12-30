@@ -141,7 +141,7 @@ function played(rows: Row[], errors: Failure[], now: number): { games: Play[]; p
 function timeline(games: Play[], now: number, width: number) {
   const start = midnight(games[0].created);
   const days = Math.round((midnight(now) - start) / DAY) + 1;
-  const every = Math.ceil((days * 44) / (width - LEFT));
+  const every = Math.ceil((days * 40) / (width - LEFT));
   const at = (i: number) => new Date(start).setDate(new Date(start).getDate() + i);
   const x: Plot.ScaleOptions = { domain: [at(days), start] };
   const shown = range(Math.ceil(days / every)).map((i) => at(i * every));
@@ -176,33 +176,54 @@ function players({ games, people }: ReturnType<typeof played>, now: number, cut:
   const height = rows.length * 9 + 26;
   const y: Plot.ScaleOptions = { domain: [-1, rows.length], axis: null };
   const cuts = cut ? [Plot.ruleX([cut], { stroke: "white", strokeDasharray: "3,2" })] : [];
-  const starts = people.flatMap((p) => p.games.map((g, i) => ({ t: g.created, which: i ? "another game" : "first game" })));
+  const starts = people
+    .flatMap((p) => p.games.map((g, i) => ({ t: g.created, which: i ? "another game" : "first game", end: ENDS.findIndex(([ended]) => ended(g)) })))
+    .sort((a, b) => b.which.localeCompare(a.which) || a.end - b.end);
   const edges = range(days * 4 + 1).map((i) => at(0) + (i * DAY) / 4);
-  type Bin = { t: number; firsts: number; more: number };
+  type Bin = { t: number; lines: string[] };
   const bins = edges.slice(1).flatMap((to, i): Bin[] => {
     const within = starts.filter((s) => s.t >= edges[i] && s.t < to);
-    const firsts = within.filter((s) => s.which === "first game").length;
-    return within.length ? [{ t: edges[i], firsts, more: within.length - firsts }] : [];
+    const line = (which: string, words: string) => {
+      const [won, lost, open] = ENDS.map((_, end) => within.filter((s) => s.which === which && s.end === end).length);
+      return `${won + lost + open} played ${words}: ${won} won, ${lost} lost, ${open} unfinished`;
+    };
+    return within.length ? [{ t: edges[i], lines: [line("first game", "their first game"), line("another game", "another")] }] : [];
   });
   const hour = (t: number) => new Date(t).toLocaleTimeString(undefined, { hour: "numeric" });
+  // each of the last 8 days against the same day a week before, and today so far against the same hours
+  const played = (from: number, to: number) => starts.filter((s) => s.t >= from && s.t < to).length;
+  const growth = range(8).flatMap((i) => {
+    const [from, to, before] = [at(days - 1 - i), at(days - i), at(days - 8 - i)];
+    const was = days - 8 - i < 0 ? 0 : played(before, i ? at(days - 7 - i) : before + (now - from));
+    return was ? [{ t: (from + to) / 2, change: Math.round((played(from, to) / was - 1) * 100) }] : [];
+  });
   const top = plot({
     ...frame,
-    height: 80,
-    marginTop: 8,
+    height: 88,
+    marginTop: 16,
     marginBottom: 0,
     x: { ...x, axis: null },
-    y: { ticks: 3, label: null },
+    y: { ticks: 3, label: null, grid: true },
     color: { domain: ["first game", "another game"], range: ["#6b659b", "#f2cf63"] },
     marks: [
-      Plot.rectY(starts, Plot.binX<Plot.RectYOptions>({ y: "count" }, { x: "t", fill: "which", thresholds: edges, inset: 0.4 })),
+      Plot.rectY(
+        starts,
+        Plot.binX<Plot.RectYOptions>(
+          { y: "count", fillOpacity: "first" },
+          { x: "t", fill: "which", z: (s: { which: string; end: number }) => `${s.which} ${s.end}`, fillOpacity: (s: { end: number }) => ENDS[s.end][1], thresholds: edges, inset: 0.4 },
+        ),
+      ),
       ...cuts,
+      Plot.text(["↑ games started"], { frameAnchor: "top-left", textAnchor: "end", dx: 2, dy: -8 }),
+      Plot.text(growth, { x: "t", frameAnchor: "top", dy: -8, text: (d: { change: number }) => `${d.change < 0 ? "−" : "+"}${Math.abs(d.change)}%`, fill: "white", fontWeight: 600 }),
       Plot.tip(
         bins,
         Plot.pointerX({
           x: (b: Bin) => b.t + DAY / 8,
           frameAnchor: "bottom",
           anchor: "top",
-          title: (b: Bin) => `${hour(b.t)} to ${hour(b.t + DAY / 4)}\n${b.firsts} played their first game\n${b.more} played another`,
+          lineWidth: 40,
+          title: (b: Bin) => `${hour(b.t)} to ${hour(b.t + DAY / 4)}\n${b.lines.join("\n")}`,
         }),
       ),
     ],
@@ -210,8 +231,8 @@ function players({ games, people }: ReturnType<typeof played>, now: number, cut:
   const made = builds(games);
   const deployed = plot({
     ...frame,
-    height: 32,
-    marginTop: 2,
+    height: 40,
+    marginTop: 10,
     marginBottom: 20,
     x: axis,
     marks: [
@@ -273,7 +294,51 @@ function players({ games, people }: ReturnType<typeof played>, now: number, cut:
     ["days", (g, p) => [...daysOf(g)].reduce((t, d) => t + 1 / p.games.filter((o) => daysOf(o).has(d)).length, 0)],
     ["chapters", (g) => g.far / 6],
   ];
+  // the counts that share a bar, each up to the next
+  const steps = [0, 1, 2, 3, 4, 6, 9, 13, 18, 25, 35, 50, Infinity];
   const bars = totals.map(([name, adds]) => {
+    const each = people.map((p) => ({ n: Math.round(p.games.reduce((t, g) => t + adds(g, p), 0)), again: p.games.length > 1 }));
+    const first = steps.indexOf(Math.min(...each.map((e) => e.n)));
+    const stacks = steps.slice(1).flatMap((to, i) => {
+      const from = steps[i];
+      const within = each.filter((e) => e.n >= from && e.n < to);
+      const again = within.filter((e) => e.again).length;
+      const [low, all] = [Math.sqrt(within.length) * (again / within.length), Math.sqrt(within.length)];
+      const words = `${from}${to === Infinity ? " or more" : to - from > 1 ? ` to ${to - 1}` : ""} ${to === 2 ? name.slice(0, -1) : name}`;
+      return within.length ? [{ x: i - first, low, all, words: `${within.length === 1 ? "1 person" : `${within.length} people`}: ${words}\n${again} started another game` }] : [];
+    });
+    type Stack = (typeof stacks)[number];
+    const spread = plot({
+      width: side,
+      height: 88,
+      marginLeft: 6,
+      marginRight: 22,
+      marginTop: 16,
+      marginBottom: 0,
+      x: { domain: [0, steps.length - 1], axis: null },
+      y: { domain: [0, Math.sqrt(people.length)], axis: null },
+      marks: [
+        Plot.rectY(stacks, { x1: "x", x2: (b: Stack) => b.x + 1, y1: 0, y2: "low", fill: "#f2cf63", inset: 0.4 }),
+        Plot.rectY(stacks, { x1: "x", x2: (b: Stack) => b.x + 1, y1: "low", y2: "all", fill: "#6b659b", inset: 0.4 }),
+        Plot.text([stacks.reduce((a, b) => (b.all > a.all ? b : a))], { x: (b: Stack) => b.x + 0.5, y: "all", dy: -6, text: (b: Stack) => String(Math.round(b.all ** 2)), fontSize: 8 }),
+        Plot.tip(stacks, Plot.pointerX({ x: (b: Stack) => b.x + 0.5, frameAnchor: "bottom", anchor: "top-right", lineWidth: 40, title: "words" })),
+      ],
+    });
+    const heading = plot({
+      width: side,
+      height: 40,
+      marginLeft: 6,
+      marginRight: 22,
+      marginTop: 2,
+      marginBottom: 20,
+      x: { domain: [0, steps.length - 1], ticks: [], label: name, labelAnchor: "center", labelArrow: "none" },
+      marks: [
+        Plot.text(
+          stacks.filter((b) => b.x % 3 === 0),
+          { x: (b: Stack) => b.x + 0.5, frameAnchor: "top", text: (b: Stack) => String(steps[b.x + first]), fontSize: 8, fillOpacity: 0.6 },
+        ),
+      ],
+    });
     const parts = rows.map((p) => {
       let end = 0;
       const segments = LEVEL.domain.flatMap((level) =>
@@ -286,7 +351,7 @@ function players({ games, people }: ReturnType<typeof played>, now: number, cut:
       const scale = Math.sqrt(end) / end;
       return { y: p.y, segments: segments.map((s) => ({ ...s, from: s.from * scale, to: s.to * scale })), length: Math.sqrt(end), total: end };
     });
-    return plot({
+    const lengths = plot({
       width: side,
       height,
       marginLeft: 6,
@@ -304,6 +369,19 @@ function players({ games, people }: ReturnType<typeof played>, now: number, cut:
         Plot.text(parts, { x: "length", y: "y", text: (p: { total: number }) => String(Math.round(p.total)), dx: 3, textAnchor: "start", fontSize: 8 }),
       ],
     });
+    return [spread, heading, lengths];
+  });
+  const [spreads, headings, lengths] = range(3).map((i) => bars.map((b) => b[i]));
+  const counted = plot({ width: naming, height: 88, marginTop: 16, marginBottom: 0, marginLeft: 0, marginRight: 0, marks: [Plot.text(["↑ people"], { frameAnchor: "top-right", dx: -8, dy: -8 })] });
+  const listed = plot({
+    width: naming,
+    height: 40,
+    marginLeft: 8,
+    marginRight: 0,
+    marginTop: 2,
+    marginBottom: 20,
+    x: { domain: [0, 1], ticks: [], label: "players", labelAnchor: "center", labelArrow: "none" },
+    marks: [Plot.text([`${rows.length} of ${people.length}`], { frameAnchor: "top", fontSize: 8, fillOpacity: 0.6 })],
   });
   const names = plot({
     width: naming,
@@ -382,7 +460,7 @@ function players({ games, people }: ReturnType<typeof played>, now: number, cut:
   const wide = blank();
   wide.className = "col-span-4";
   wide.append(table);
-  return [top, ...range(4).map(() => blank()), deployed, ...range(4).map(() => blank()), main, names, ...bars, returns, wide];
+  return [top, counted, ...spreads, deployed, listed, ...headings, main, names, ...lengths, returns, wide];
 }
 
 /** A share's 95% range, from Wilson's interval, which holds for a few people too. */
@@ -404,7 +482,7 @@ const TRAITS: [string, (g: Play) => boolean][][] = [
   [
     ["left in round 1", early],
     ["stopped later", (g) => !g.over && !early(g)],
-    ["finished, lost", (g) => g.over && !g.won],
+    ["lost", (g) => g.over && !g.won],
     ["won", (g) => g.won],
   ],
   ["phone", "tablet", "desktop"].map((f) => [f, (g) => !!g.device && form(g.device) === f]),
@@ -414,7 +492,7 @@ const TRAITS: [string, (g: Play) => boolean][][] = [
 function returning({ people }: ReturnType<typeof played>, now: number, width: number) {
   const settled = people.filter((p) => p.known && p.games[0].created < now - 2 * DAY);
   if (!settled.length) return [];
-  const traits = TRAITS.flatMap((group, i) => group.map(([name, has]) => ({ name, i, ps: settled.filter((p) => has(p.games[0])) }))).filter((t) => t.ps.length);
+  const traits = TRAITS.flatMap((group, i) => group.map(([name, has]) => ({ name, i, ps: settled.filter((p) => has(p.games[0])) })).sort((a, b) => b.ps.length - a.ps.length)).filter((t) => t.ps.length);
   const names = traits.flatMap((t, i) => [...(i && traits[i - 1].i !== t.i ? [`gap ${t.i}`] : []), t.name]);
   const another = (p: Person) => p.games.length > 1;
   const later = (p: Person) => p.games.some((g) => midnight(g.created) > midnight(p.games[0].created));
@@ -434,12 +512,13 @@ function returning({ people }: ReturnType<typeof played>, now: number, width: nu
   );
   type Share = (typeof shares)[number];
   const height = names.length * 18 + 40;
-  const wait = 0.5 * width;
-  const x: Plot.ScaleOptions = { type: "log", domain: [1, 30 * 1440] };
+  const naming = 100;
+  const wait = 0.5 * (width - naming - 60);
+  const x: Plot.ScaleOptions = { type: "log", domain: [30 * 1440, 1] };
   const color = { domain: ["another game", "another day"], range: ["#f2cf63", "#53c7d8"] };
   const all = [another, later].map((is, i) => ({ share: settled.filter(is).length / settled.length, which: color.domain[i] }));
-  const left = { width: wait, marginLeft: LEFT, marginRight: 8 };
-  const right = { width: width - wait - 60, marginLeft: 8, marginRight: 16 };
+  const left = { width: wait, marginLeft: 10, marginRight: 8 };
+  const right = { width: wait, marginLeft: 8, marginRight: 16 };
   const every = range(25).map((i) => (30 * 1440) ** (i / 24));
   return [
     plot({
@@ -459,6 +538,7 @@ function returning({ people }: ReturnType<typeof played>, now: number, width: nu
     }),
     blank(),
     blank(),
+    blank(),
     opens(
       plot({
         ...left,
@@ -471,11 +551,11 @@ function returning({ people }: ReturnType<typeof played>, now: number, width: nu
           ticks: [1, 10, 60, 360, 1440, 7 * 1440, 28 * 1440],
           tickFormat: (m: number) => (m < 60 ? `${m}m` : m < 1440 ? `${m / 60}h` : `${m / 1440}d`),
           label: "from starting their first game to starting their second",
-          labelAnchor: "center",
-          labelArrow: "none",
+          labelAnchor: "left",
+          labelArrow: "left",
         },
         y: { domain: [-0.5, 0.5], axis: null },
-        fy: { domain: names, label: null, tickFormat: (n: string) => (n.startsWith("gap") ? "" : n), tickSize: 0, axis: "left", padding: 0.08 },
+        fy: { domain: names, axis: null, padding: 0.08 },
         color: LEVEL,
         symbol: SYMBOL,
         marks: [
@@ -486,6 +566,17 @@ function returning({ people }: ReturnType<typeof played>, now: number, width: nu
         ],
       }),
     ),
+    plot({
+      width: naming,
+      height,
+      marginLeft: 0,
+      marginRight: 0,
+      marginTop: 2,
+      marginBottom: 36,
+      x: { axis: null },
+      y: { type: "band", domain: names, axis: null, padding: 0.08 },
+      marks: [Plot.text(traits, { y: "name", text: "name" })],
+    }),
     plot({
       ...right,
       height,
@@ -501,6 +592,7 @@ function returning({ people }: ReturnType<typeof played>, now: number, width: nu
           return [
             Plot.ruleY(data, { x1: "low", x2: "high", y: "name", stroke: "which", strokeOpacity: 0.45, strokeWidth: 3, dy: i ? 4 : -4 }),
             Plot.dot(data, { x: "share", y: "name", fill: "which", r: 3, dy: i ? 4 : -4 }),
+            Plot.text(data.slice(0, 1), { x: "high", y: "name", text: "which", fill: "which", textAnchor: "start", dx: 5, dy: i ? 4 : -4, fontSize: 9 }),
           ];
         }),
         Plot.tip(
@@ -557,20 +649,23 @@ function stops(games: Play[], group: keyof typeof GROUPS, cut: number, width: nu
   });
   type Line = (typeof all)[number] & { y: number };
   const halted = all.filter((g) => !g.over && !g.going && g.step);
-  const waits = [...Map.groupBy(halted, stepName)].sort(([, a], [, b]) => b.length - a.length).map(([s]) => s);
+  // the ones base games stopped at come first, and theirs is the shorter list
+  const based = new Set(halted.filter((g) => !g.campaign).map(stepName));
+  const waits = [...Map.groupBy(halted, stepName)].sort(([s, a], [t, b]) => Number(based.has(t)) - Number(based.has(s)) || b.length - a.length).map(([s]) => s);
   const total = 230;
   const sides = [false, true].map((campaign) => {
     const gs = all.filter((g) => !!g.campaign === campaign);
     const parts = chapters(campaign);
+    const listed = campaign ? waits : waits.filter((s) => based.has(s));
     const end = parts.length * 6;
     const w = (width - total) * (campaign ? 0.45 : 0.55);
-    const frame = { width: w, marginLeft: LEFT, marginRight: 10 };
+    const frame = { width: w, marginLeft: LEFT, marginRight: 34 };
     const keys = color.domain.filter((k) => gs.some((g) => g.key === k));
     const x: Plot.ScaleOptions = { domain: [0, end] };
     const lines = keys.flatMap((k, i) =>
       gs
         .filter((g) => g.key === k)
-        .sort((a, b) => b.far - a.far || b.time - a.time)
+        .sort((a, b) => a.far - b.far || a.time - b.time)
         .map((g) => ({ g, i })),
     );
     const gap = Math.max(6, lines.length * 0.05);
@@ -583,11 +678,21 @@ function stops(games: Play[], group: keyof typeof GROUPS, cut: number, width: nu
       ).map((s) => ({ ...s, k })),
     );
     type Point = (typeof curves)[number];
+    const lasts = keys.map((k) => curves.findLast((p) => p.k === k)!).sort((a, b) => a.share - b.share);
+    let floor = -1;
+    const ends = lasts.map((p) => ({ ...p, y: (floor = Math.max(p.share, floor + 0.08)) }));
     const grid = Plot.ruleX(
       parts.map((_, i) => i * 6),
       { strokeOpacity: 0.13 },
     );
     const name = (i: number) => (i === end ? "end" : parts[i / 6].label || `ch ${parts[i / 6].c}`);
+    const chapterNames = Plot.text(range(parts.length + 1), {
+      x: (i: number) => i * 6,
+      text: (i: number) => name(i * 6),
+      frameAnchor: "top",
+      dy: -17,
+      fillOpacity: (i: number) => (campaign && parts[i] && !parts[i].label ? 0.5 : 1),
+    });
     const round = (r: number) => {
       const { act, c } = parts[Math.floor(r / 6)];
       return `${act ? `${actName(act)}, ` : ""}chapter ${c}, round ${(r % 6) + 1}`;
@@ -603,16 +708,18 @@ function stops(games: Play[], group: keyof typeof GROUPS, cut: number, width: nu
     return [
       plot({
         ...frame,
-        height: 160,
-        marginTop: 14,
-        marginBottom: 2,
+        height: 194,
+        marginTop: 36,
+        marginBottom: 14,
         x: { ...x, axis: null },
         y: { domain: [0, 1], ticks: 5, tickFormat: "%", grid: true, label: null },
         color,
         marks: [
           grid,
           Plot.line(curves, { x: "x", y: "share", stroke: "k", curve: "step-after", strokeWidth: 1.8 }),
-          Plot.text([`${campaign ? "campaigns" : "base and Leaders & Lore"}, still playing`], { frameAnchor: "top-right", dy: -12, fillOpacity: 0.7 }),
+          chapterNames,
+          Plot.text(ends, { x: end, y: "y", text: (p: Point) => percent(p.share, 1), fill: "k", textAnchor: "start", dx: 5 }),
+          Plot.text([`${campaign ? "campaigns" : "base and Leaders & Lore"}, still playing`], { frameAnchor: "top-right", dy: -34, fillOpacity: 0.7 }),
           Plot.tip(curves, Plot.pointer({ x: "x", y: "share", title: (p: Point) => `${p.k}: ${percent(p.share, 1)} still playing\n${p.stopped} of the ${p.there} here stopped in this round` })),
         ],
       }),
@@ -628,7 +735,6 @@ function stops(games: Play[], group: keyof typeof GROUPS, cut: number, width: nu
           marks: [
             grid,
             Plot.link(drawn, { x1: 0, x2: "far", y1: "y", y2: "y", stroke: "key", strokeOpacity: 0.45, strokeWidth: Math.min(4, (300 / span) * 0.8) }),
-            Plot.dot(drawn, { x: "far", y: "y", r: 1.8, stroke: (g: Line) => (g.failed ? "#ff4d4d" : color.range[color.domain.indexOf(g.key)]), fill: "key", fillOpacity: (g: Line) => (g.going ? 0 : 1), strokeWidth: 1 }),
             Plot.text(
               keys.map((k) => ({ k, gs: drawn.filter((g) => g.key === k) })),
               { x: 0, y: (d: { gs: Line[] }) => (d.gs[0].y + d.gs.at(-1)!.y) / 2, text: (d: { k: string; gs: Line[] }) => `${d.k}  ${d.gs.length}`, textAnchor: "end", dx: -6 },
@@ -639,13 +745,15 @@ function stops(games: Play[], group: keyof typeof GROUPS, cut: number, width: nu
       ),
       plot({
         ...frame,
-        height: waits.length * 15 + 26,
-        marginTop: 4,
-        marginBottom: 22,
-        x: { ...x, ticks: range(parts.length + 1).map((i) => i * 6), tickFormat: name, tickSize: 0, label: null },
-        y: { type: "band", domain: waits, label: null, tickSize: 0 },
+        height: listed.length * 15 + 40,
+        marginTop: 36,
+        marginBottom: 4,
+        x: { ...x, axis: null },
+        y: { type: "band", domain: listed, label: null, tickSize: 0 },
         marks: [
           grid,
+          chapterNames,
+          Plot.text([campaign ? "campaigns" : "base and Leaders & Lore"], { frameAnchor: "top-right", dy: -34, fillOpacity: 0.7 }),
           Plot.barX(cells, { x1: "r", x2: (c: Cell) => c.r + 1, y: "step", inset: 0.5, fill: HEAT, fillOpacity: (c: Cell) => 0.2 + 0.7 * Math.sqrt(c.n / most), stroke: (c: Cell) => (c.failed ? "#ff4d4d" : "none") }),
           Plot.text(cells, { x: (c: Cell) => c.r + 0.5, y: "step", text: (c: Cell) => String(c.n), fill: "white", fontSize: campaign ? 8 : 10 }),
           Plot.tip(cells, Plot.pointer({ x: (c: Cell) => c.r + 0.5, y: "step", title: (c: Cell) => `${c.n} stopped at ${c.step}\n${round(c.r)}${c.failed ? `\n${c.failed} near an error` : ""}` })),
@@ -656,20 +764,22 @@ function stops(games: Play[], group: keyof typeof GROUPS, cut: number, width: nu
   const counts = waits.map((s) => ({ s, gs: halted.filter((g) => stepName(g) === s) })).map(({ s, gs }) => ({ s, n: gs.length, failed: gs.filter((g) => g.failed).length }));
   const sum = plot({
     width: total,
-    height: waits.length * 15 + 26,
+    height: waits.length * 15 + 40,
     marginLeft: 4,
     marginRight: 116,
-    marginTop: 4,
-    marginBottom: 22,
-    x: { label: "stopped here", labelAnchor: "center", labelArrow: "none", ticks: [] },
+    marginTop: 36,
+    marginBottom: 4,
+    x: { axis: null },
     y: { type: "band", domain: waits, axis: null },
     marks: [
+      Plot.text(["games"], { frameAnchor: "top-left", dy: -17 }),
       Plot.barX(counts, { x: "n", y: "s", fill: HEAT, insetTop: 2, insetBottom: 2 }),
       Plot.barX(counts, { x: "failed", y: "s", fill: "#ff4d4d", insetTop: 2, insetBottom: 2 }),
       Plot.text(counts, { x: "n", y: "s", dx: 3, textAnchor: "start", text: (d: (typeof counts)[number]) => `${d.n}${d.failed ? `, ${d.failed} near an error` : ""}` }),
     ],
   });
-  return range(3).flatMap((i) => [sides[0][i], sides[1][i], i === 2 ? sum : blank()]);
+  const [playing, lines, waiting] = range(3).map((i) => [sides[0][i], sides[1][i]]);
+  return { lines: [...playing, ...lines], waits: [...waiting, sum] };
 }
 
 const FEATURES: [string, (g: Play) => boolean][] = [
@@ -691,8 +801,9 @@ const FEATURES: [string, (g: Play) => boolean][] = [
 function features(games: Play[], everyone: Play[], now: number, cut: number | undefined, width: number) {
   const shown = FEATURES.filter(([, has]) => games.some(has));
   const names = shown.map(([f]) => f);
-  const [counts, pairs] = [290, names.length * 24 + 28];
-  const w = Math.max(480, width - counts - pairs);
+  const [counts, pairs] = [250, names.length * 24 + 28];
+  const naming = 74;
+  const w = Math.max(480, width - naming - counts - pairs);
   const { x, axis, lines, at, days } = timeline(everyone, now, w);
   const frame = { width: w, marginLeft: LEFT, marginRight: 4 };
   const height = names.length * 25 + 22;
@@ -711,6 +822,7 @@ function features(games: Play[], everyone: Play[], now: number, cut: number | un
   });
   type Pair = { a: string; b: string; n: number; of: number };
   const together = shown.flatMap(([a, isA]) => shown.map(([b, isB]): Pair => ({ a, b, n: games.filter((g) => isA(g) && isB(g)).length, of: games.filter(isA).length })));
+  const every = (p: Pair) => p.a !== p.b && p.n === p.of;
   const matrix = plot({
     width: pairs,
     height: height + 72,
@@ -719,18 +831,27 @@ function features(games: Play[], everyone: Play[], now: number, cut: number | un
     marginTop: 74,
     marginBottom: 20,
     x: { domain: names, axis: "top", tickRotate: -55, tickSize: 0, label: null },
-    y: { domain: names, axis: null, padding: 0.08 },
+    y: { domain: names, axis: null, padding: 0.08, round: false },
     marks: [
       Plot.cell(together, {
         x: "b",
         y: "a",
         inset: 0.5,
         fill: HEAT,
-        fillOpacity: (p: Pair) => (p.a === p.b ? 0.15 : 0.05 + (0.85 * p.n) / p.of),
+        fillOpacity: (p: Pair) => (p.a === p.b ? 0.15 : every(p) ? 0 : 0.05 + (0.85 * p.n) / p.of),
+        stroke: (p: Pair) => (every(p) ? HEAT : "none"),
+        strokeOpacity: 0.6,
         title: (p: Pair) => `${p.n} of the ${p.of} with ${p.a}: ${p.b}`,
         tip: true,
       }),
-      Plot.text(together, { x: "b", y: "a", text: (p: Pair) => (p.n ? String(p.n) : ""), fill: "white", fontSize: 8.5 }),
+      Plot.text(together, {
+        x: "b",
+        y: "a",
+        text: (p: Pair) => (!p.n ? "" : every(p) ? "✓" : p.a === p.b ? String(p.n) : p.n / p.of < 0.005 ? "<1%" : percent(p.n, p.of)),
+        fill: "white",
+        fillOpacity: (p: Pair) => (every(p) ? 0.5 : 1),
+        fontSize: 8,
+      }),
     ],
   });
   const tall = blank();
@@ -743,10 +864,11 @@ function features(games: Play[], everyone: Play[], now: number, cut: number | un
       marginTop: 6,
       marginBottom: 2,
       x: { ...x, axis: null },
-      y: { ticks: 3, label: null },
+      y: { ticks: 3, label: null, grid: true },
       color: LEVEL,
       marks: [Plot.rectY(games, Plot.binX<Plot.RectYOptions>({ y: "count" }, { x: "created", fill: "level", thresholds: range(days * 4 + 1).map((i) => at(0) + (i * DAY) / 4), inset: 0.4, tip: true })), ...cuts],
     }),
+    blank(),
     blank(),
     tall,
     opens(
@@ -757,7 +879,7 @@ function features(games: Play[], everyone: Play[], now: number, cut: number | un
         marginBottom: 20,
         x: axis,
         y: { domain: [-0.5, 0.5], axis: null },
-        fy: { domain: names, label: null, tickSize: 0, axis: "left", padding: 0.08 },
+        fy: { domain: names, label: null, tickSize: 0, axis: "left", padding: 0.08, round: false },
         color: LEVEL,
         marks: [
           lines,
@@ -775,13 +897,24 @@ function features(games: Play[], everyone: Play[], now: number, cut: number | un
       marginRight: 6,
       marginTop: 2,
       marginBottom: 20,
-      x: { domain: ["games", "people", ...stages.map(([k]) => k)], label: null, tickSize: 0 },
-      y: { domain: names, axis: null, padding: 0.08 },
+      x: { domain: ["games", "people", ...stages.map(([k]) => k)], tickFormat: (k: string) => k.replace("the ", ""), label: null, tickSize: 0 },
+      y: { domain: names, axis: null, padding: 0.08, round: false },
       marks: [
         Plot.cell(rows, { x: "k", y: "f", inset: 0.5, fill: (c: Count) => (c.of ? "#1f8f6f" : "white"), fillOpacity: (c: Count) => (c.of ? 0.08 + (0.9 * c.n * Math.min(1, c.of / 8)) / c.of : 0.04) }),
         Plot.text(rows, { x: "k", y: "f", text: (c: Count) => (c.of ? percent(c.n, c.of) : String(c.n)), fill: "white" }),
         Plot.tip(rows, Plot.pointer({ x: "k", y: "f", title: (c: Count) => (c.of ? `${c.f}: ${c.n} of ${c.of} ${c.k === "again" ? "were followed by another game" : `reached ${c.k}`}` : `${c.f}: ${c.n} ${c.k}`) })),
       ],
+    }),
+    plot({
+      width: naming,
+      height,
+      marginLeft: 0,
+      marginRight: 0,
+      marginTop: 2,
+      marginBottom: 20,
+      x: { axis: null },
+      y: { type: "band", domain: names, axis: null, padding: 0.08, round: false },
+      marks: [Plot.text(names, { y: (n: string) => n, text: (n: string) => n })],
     }),
   ];
 }
@@ -845,18 +978,18 @@ export function Progress({ rows, errors, now, quick, single, children }: { rows:
     const kept = quick ? all.games : all.games.filter((g) => !early(g));
     const furthest = (by: (g: Play) => string | undefined) => (single ? [...Map.groupBy(kept, (g) => `${g.who} ${g.campaign} ${by(g)}`).values()].map((gs) => gs.reduce((a, b) => (b.far >= a.far ? b : a))) : kept);
     const none = () => [];
+    const stopped = (width: number) =>
+      stops(
+        furthest((g) => GROUPS[group].of(g, cut ?? 0)),
+        group,
+        cut ?? 0,
+        width,
+      );
     return {
       players: all.games.length ? (width: number) => players({ games: all.games, people }, now, cut, onCut, width) : none,
       returning: (width: number) => returning(all, now, width),
-      stops: kept.length
-        ? (width: number) =>
-            stops(
-              furthest((g) => GROUPS[group].of(g, cut ?? 0)),
-              group,
-              cut ?? 0,
-              width,
-            )
-        : none,
+      lines: kept.length ? (width: number) => stopped(width).lines : none,
+      waits: kept.length ? (width: number) => stopped(width).waits : none,
       features: kept.length ? (width: number) => features(kept, all.games, now, cut, width) : none,
     };
   }, [all, people, now, cut, quick, single, group]); // eslint-disable-line react-hooks/exhaustive-deps -- onCut only changes the URL
@@ -878,7 +1011,7 @@ export function Progress({ rows, errors, now, quick, single, children }: { rows:
       <Section
         title="Players"
         color={LEVEL}
-        note="Everyone but you. A row for each person with 2 games or a shared one, by their first game, the newest at the top. Filled won, tinted finished. ● base, ◆ Leaders & Lore, ▲ campaign. Pink joins people at one table. The totals split by bot: solid won, dimmer lost, faint unfinished. Their lengths are square roots. Above, everyone's games. Below, how many of each day's new people played on each later day. Before Dec 21, people only link up within one table."
+        note="● base, ◆ Leaders & Lore, ▲ campaign. Bars: solid won, dimmer lost, faint unfinished. Bars on the right have square root lengths. Percentages are week over week, today's up to this hour."
         draw={draws.players}
         className="grid-cols-[repeat(5,auto)]"
       />
@@ -886,17 +1019,9 @@ export function Progress({ rows, errors, now, quick, single, children }: { rows:
         title="What brings people back"
         note="Everyone once, by what their first game was like, from 2 days ago and earlier. Bars: the likely range. Dashed: everyone."
         draw={draws.returning}
-        className="grid-cols-[repeat(3,auto)]"
-      >
-        <Legend color={{ domain: ["another game", "another day"], range: ["#f2cf63", "#53c7d8"] }} />
-      </Section>
-      <Section
-        title="Games"
-        color={GROUPS[group].color}
-        note="A line for each game, to where it stopped, then what it stopped at. Hollow: played in the last day. Red: an error near its last pick."
-        draw={draws.stops}
-        className="grid-cols-[repeat(3,auto)]"
-      >
+        className="grid-cols-[repeat(4,auto)]"
+      />
+      <Section title="Games" color={GROUPS[group].color} note="A line for each game, to where it stopped." draw={draws.lines} className="grid-cols-[repeat(2,auto)] justify-start">
         <label className="opacity-75">
           Group by{" "}
           <select className="rounded-lg bg-black/30 pr-8 pl-3" value={group} onChange={(e) => go({ group: e.target.value })}>
@@ -923,7 +1048,19 @@ export function Progress({ rows, errors, now, quick, single, children }: { rows:
           </span>
         )}
       </Section>
-      <Section title="Features" color={LEVEL} note="A dot for each game with the option. Filled: finished." draw={draws.features} className="grid-cols-[repeat(3,auto)]" />
+      <Section
+        title="Where games stop"
+        note="What each unfinished game was waiting on, by round, once nobody has played it for a day. Red: an error near its last pick."
+        draw={draws.waits}
+        className="grid-cols-[repeat(3,auto)] justify-start"
+      />
+      <Section
+        title="Features"
+        color={LEVEL}
+        note="A dot for each game with the option. Filled: finished. Purple: of the row's games, the share that also had the column's option."
+        draw={draws.features}
+        className="grid-cols-[repeat(4,auto)]"
+      />
     </div>
   );
 }
