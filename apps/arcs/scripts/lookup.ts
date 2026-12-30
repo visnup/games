@@ -8,6 +8,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { BLOCKS } from "../src/blocks.ts";
 import { cardTitle } from "../src/describe.ts";
 import { courtName } from "../src/court.ts";
+import { quotes } from "./quotes.ts";
 
 const ROOT = new URL("..", import.meta.url).pathname;
 const read = (path: string) => readFileSync(ROOT + path, "utf8");
@@ -56,6 +57,8 @@ show(
   "What it stops (src/blocks.ts)",
   BLOCKS.filter((b) => ids.includes(b.id) || b.id === asked).map((b) => `- ${b.quote}`),
 );
+
+show("Its record's quotes", [...new Map(ids.flatMap(quotes).map((q) => [q.at + q.says, `${q.at}: ${q.part}: ${q.says}`])).values()]);
 
 const engine = ["src/game.ts", "src/campaign.ts"];
 // a card in a named group, like CARTELS, is in the engine by the group's name
