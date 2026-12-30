@@ -197,28 +197,44 @@ function turns(seed: number, from: number, to: number, t: number): ["x" | "y" | 
 /** `FRONT` and `turns` have y up. CSS has it down, which flips the turns about x and z. */
 const css = (turns: ["x" | "y" | "z", number][]) => turns.map(([axis, d]) => `rotate${axis.toUpperCase()}(${axis === "y" ? d : -d}deg)`).join(" ");
 const INK = "rgb(18 13 31)";
-/** A cube of `kind`'s faces, around a core of ink that shows at its round corners. */
+/** A cube of `kind`'s faces, around a core of ink that shows at its round corners. It's hidden until its picture loads. */
 function cube(kind: Die["kind"]) {
   const body = document.createElement("span");
-  Object.assign(body.style, { position: "absolute", inset: "7%", transformStyle: "preserve-3d" });
-  const sides = FRONT.map(([x, y], face) => {
+  Object.assign(body.style, { position: "absolute", inset: "7%", transformStyle: "preserve-3d", visibility: "hidden" });
+  const sides = FRONT.map(([x, y]) => {
     const out = css([
       ["y", -y],
       ["x", -x],
     ]);
-    const [core, side] = [document.createElement("span"), document.createElement("span")];
+    const [core, side] = [document.createElement("span"), document.createElement("canvas")];
     Object.assign(core.style, { position: "absolute", inset: "3%", borderRadius: "12%", background: INK, transform: `${out} translateZ(calc(var(--die) * 0.4))` });
-    Object.assign(side.style, flat(kind, face), {
+    Object.assign(side.style, {
       position: "absolute",
       inset: "0",
+      width: "100%",
+      height: "100%",
       borderRadius: "18%",
-      boxShadow: `inset 0 0 0 calc(var(--die) * 0.03) ${INK}`,
+      border: `calc(var(--die) * 0.03) solid ${INK}`,
       backfaceVisibility: "hidden",
       transform: `${out} translateZ(calc(var(--die) * 0.43))`,
     });
     body.append(core, side);
     return side;
   });
+  void loadDice().then(
+    (images) => {
+      const image = images[KINDS.indexOf(kind)];
+      const size = image.width / 3;
+      sides.forEach((side, face) => {
+        side.width = side.height = size;
+        const [x, y] = CELLS[face];
+        // the border covers the picture's edge
+        side.getContext("2d")!.drawImage(image, (x + 0.035) * size, (y + 0.035) * size, 0.93 * size, 0.93 * size, 0, 0, size, size);
+      });
+      body.style.visibility = "";
+    },
+    () => {},
+  );
   return { body, sides };
 }
 
