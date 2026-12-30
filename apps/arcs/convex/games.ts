@@ -246,18 +246,6 @@ export const undo = mutation({
   },
 });
 
-// TODO: drop once it has run on production
-/** Notes what games from before 2026-12-30 waited on, as a replay on this computer says. */
-export const stopped = internalMutation({
-  args: { steps: v.array(v.object({ game: v.id("games"), step: v.string() })) },
-  handler: async ({ db }, { steps }) => {
-    for (const { game: id, step } of steps) {
-      const game = await db.get("games", id);
-      if (game && !game.step && game.winner === undefined) await db.patch("games", id, { step });
-    }
-  },
-});
-
 /** Plays any bots that are up, in case one stalled. */
 export const nudge = mutation({
   args: { game: v.id("games") },
