@@ -53,6 +53,8 @@ type Quote = { says: string | string[] };
 export type Secured = Quote & ({ does(g: Campaign, seat: number, card: Court, loyal: number): unknown } | { goes: Goes });
 /** A step of a Crisis. */
 export type Crisis = Quote & ({ does(g: Campaign, card: Court): unknown } | { goes: Goes });
+/** Something a card's holder cannot do: declare `a`, or tax their Loyal cities in `s`. */
+export type Cannot = Quote & ({ declare(g: Campaign, seat: number, a: Ambition): boolean } | { tax(g: Campaign, seat: number, s: number): boolean });
 type Print = {
   /** When Secured, a step at a time. */
   secured?: Secured[];
@@ -62,6 +64,7 @@ type Print = {
 /** A card's rules. */
 export type Rule = Print & {
   store?: Store & Quote;
+  cannot?: Cannot[];
   /** When Drawn, for the Court's slot `i`. */
   drawn?: Quote & { does(g: Campaign, card: Court, i: number): unknown };
   /** "Scrap this if": whether it leaves the Court now. */

@@ -1089,12 +1089,20 @@ export class Campaign extends Game {
     if (d) return hand.map((c) => (c.faithful ? { ...c, suit: d } : c));
     return hand.flatMap((c) => (c.faithful ? [c, { ...c, suit: c.suit === "zeal" ? ("wisdom" as const) : ("zeal" as const) }] : [c]));
   }
-  /** Doctrinal Faith: whether `seat`, who played a Faithful card this round, can't declare `a`. */
+  /** The records of the cards `seat` has: their lore, then their Guild cards. */
+  *records(seat: number) {
+    if (seat >= this.n) return;
+    const p = this.players[seat];
+    for (const id of p.lore) if (RULES[id]) yield RULES[id];
+    for (const c of p.guild) if (RULES[c.id]) yield RULES[c.id];
+  }
+  /** What `seat`'s cards say they cannot do. */
+  *cannot(seat: number) {
+    for (const rule of this.records(seat)) yield* rule.cannot ?? [];
+  }
+  /** Whether a card of `seat`'s, or Doctrinal Faith after a Faithful card this round, keeps them from declaring `a`. */
   barred(seat: number, a: Ambition, leads?: boolean) {
-    // Oath of Peace
-    if (a === "warlord" && this.knows(seat, "F1502")) return true;
-    // Ire of the Keepers, Ire of the Tycoons and Vow of Survival
-    if ((a === "keeper" && this.knows(seat, "F1902")) || (a === "tycoon" && this.knows(seat, "F2003") && !this.laws.includes("F2004")) || (a === "tyrant" && this.knows(seat, "F1802"))) return true;
+    for (const x of this.cannot(seat)) if ("declare" in x && x.declare(this, seat, a)) return true;
     return this.faithless(seat, a, leads) && !(this.undecided(a) && !this.faithless(seat, TILES[a]!, leads));
   }
   /** The Ideal in box `a`. */
@@ -1686,10 +1694,10 @@ export class Campaign extends Game {
     const i = card ? this.court.findIndex((c) => c.card === card) : -1;
     if (i >= 0) this.bury(this.remove(i));
   }
-  /** Ire of the Keepers and Ire of the Tycoons: `seat` can't tax its Loyal cities on these planets without control. */
+  /** Whether a card of `seat`'s keeps them from taxing their Loyal cities in `s`: Ire of the Keepers and Ire of the Tycoons. */
   ire(seat: number, s: number) {
-    const r = TYPE[s];
-    return !this.controls(s, seat) && ((r === "relic" && this.knows(seat, "F1902")) || ((r === "material" || r === "fuel") && this.knows(seat, "F2003")));
+    for (const x of this.cannot(seat)) if ("tax" in x && x.tax(this, seat, s)) return true;
+    return false;
   }
   /** Living Structures' Nurture taxes, so the Ires bar it too. */
   builds(seat: number) {

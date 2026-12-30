@@ -1,7 +1,7 @@
 import type { Campaign, CampaignTask } from "../campaign.ts";
 import { ROGUES } from "../fates.ts";
 import { SHIP, type Target } from "../game.ts";
-import { cluster, name, RESOURCES, SYSTEMS } from "../map.ts";
+import { cluster, name, RESOURCES, SYSTEMS, TYPE } from "../map.ts";
 import { shuffle } from "kit/rng.ts";
 import { ARSENAL, BURY, CAPTIVE, copies, DISCARD, HOARD, LEAGUE, type Rule, TWISTED, TYPED, VAULT, WELL } from "./rule.ts";
 
@@ -51,6 +51,25 @@ export const FATE_RULES: Record<string, Rule> = {
       takes: ["material", "fuel"],
       counts: CAPTIVE,
     },
+  },
+  // Oath of Peace
+  F1502: { cannot: [{ says: "You cannot declare Warlord", declare: (g, seat, a) => a === "warlord" }] },
+  // Vow of Survival
+  F1802: { cannot: [{ says: "You cannot declare the Tyrant ambition.", declare: (g, seat, a) => a === "tyrant" }] },
+  // Ire of the Keepers
+  F1902: {
+    cannot: [
+      { says: "You cannot declare the Keeper ambition.", declare: (g, seat, a) => a === "keeper" },
+      { says: "You cannot tax Loyal cities on Relic planets that you do not control.", tax: (g, seat, s) => TYPE[s] === "relic" && !g.controls(s, seat) },
+    ],
+  },
+  // Ire of the Tycoons
+  F2003: {
+    cannot: [
+      // with Edenguard, they may declare it in Tycoon's place
+      { says: "You cannot declare Tycoon", declare: (g, seat, a) => a === "tycoon" && !g.laws.includes("F2004") },
+      { says: "You cannot tax Loyal cities on Material and Fuel planets that you do not control.", tax: (g, seat, s) => (TYPE[s] === "material" || TYPE[s] === "fuel") && !g.controls(s, seat) },
+    ],
   },
   // Guild Struggle
   F411: {
