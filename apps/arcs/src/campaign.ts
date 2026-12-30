@@ -7587,7 +7587,7 @@ export class Campaign extends Game {
     }
   }
   /** Card `id`'s record, as this game's print has it. */
-  print(id: string) {
+  print(id: string): Rule<this> | undefined {
     const rule = RULES[id];
     return this.kit && rule?.kit ? { ...rule, ...rule.kit } : rule;
   }

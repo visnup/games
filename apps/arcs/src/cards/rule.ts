@@ -1,7 +1,7 @@
 import type { Campaign } from "../campaign.ts";
 import type { Action, Ambition } from "../cards.ts";
 import type { Court } from "../court.ts";
-import type { Box, Choice, Of } from "../game.ts";
+import type { Box, Choice, Game, Of } from "../game.ts";
 import { type Resource, SYSTEMS } from "../map.ts";
 
 /** Where each store's `steal` and `spend` slots start. A player board's slots come first. */
@@ -21,13 +21,13 @@ export const CELLS = 400;
 export const TWISTED = SYSTEMS;
 
 /** A card or tile that holds resources. The engine's verbs do the moving. */
-export type Store = {
+export type Store<G extends Game = Campaign> = {
   /** Its first slot. A pile's resource `i` is at `at + i`. */
   at: number;
   /** Whose play area it's in. A card's store is its holder's unless this says otherwise. */
-  held?(g: Campaign, seat: number): boolean;
+  held?(g: G, seat: number): boolean;
   /** Only Rivals take from it (13.3.1). */
-  frozen?(g: Campaign, seat: number): boolean;
+  frozen?(g: G, seat: number): boolean;
   /** The types its holder may place here as they get them, any number of them. */
   takes?: readonly Resource[];
   /** Outrage doesn't discard what's here. */
@@ -55,29 +55,36 @@ export type Goes = "bury" | "discard" | "shuffle" | "scrap" | "conspire" | "tuck
 /** The card's own words that a part of its record carries out, without their markup. A test holds each to the card's text. */
 type Quote = { says: string | string[] };
 /** A step of a When Secured, for `seat`, who had `loyal` agents on the card. */
-export type Secured = Quote & ({ does(g: Campaign, seat: number, card: Court, loyal: number): unknown } | { goes: Goes });
+export type Secured<G extends Game = Campaign> = Quote & ({ does(g: G, seat: number, card: Court, loyal: number): unknown } | { goes: Goes });
 /** A step of a Crisis: `does` for a card in the Court, `holder` for a card in a play area. A Law's holder is the player with initiative. */
-export type Crisis = Quote & ({ does(g: Campaign, card: Court): unknown } | { goes: Goes } | { holder(g: Campaign, seat: number): unknown });
+export type Crisis<G extends Game = Campaign> = Quote & ({ does(g: G, card: Court): unknown } | { goes: Goes } | { holder(g: G, seat: number): unknown });
 /** Something a card's holder cannot do: declare `a`, or tax their Loyal cities in `s`. */
-export type Cannot = Quote & ({ declare(g: Campaign, seat: number, a: Ambition): boolean } | { tax(g: Campaign, seat: number, s: number): boolean });
+export type Cannot<G extends Game = Campaign> = Quote & ({ declare(g: G, seat: number, a: Ambition): boolean } | { tax(g: G, seat: number, s: number): boolean });
 /** A Guild card's Prelude action. */
-export type Prelude = Quote & {
+export type Prelude<G extends Game = Campaign> = Quote & {
   /** Adds its choices to `out`, for Guild card `i` of `seat`'s. */
-  offers(g: Campaign, seat: number, card: Court, i: number, out: Choice[]): void;
-  does(g: Campaign, seat: number, c: Of<"prelude">): void;
+  offers(g: G, seat: number, card: Court, i: number, out: Choice[]): void;
+  does(g: G, seat: number, c: Of<"prelude">): void;
 };
 /** An action a card adds: its choices for the standard action it's taken as, and what one of them does. */
-export type Act = Quote & {
+export type Act<G extends Game = Campaign, K extends Choice["kind"] = Choice["kind"]> = Quote & {
   as: Action;
   /** The kind of choice it adds. */
-  kind: Choice["kind"];
-  offers(g: Campaign, seat: number, out: Choice[]): unknown;
-  does(g: Campaign, seat: number, c: Choice): unknown;
+  kind: K;
+  offers(g: G, seat: number, out: Choice[]): unknown;
+  does(g: G, seat: number, c: Of<K>): unknown;
 };
-/** An `Act` whose `does` takes its own kind of choice. */
-export const act = <K extends Choice["kind"]>(x: Quote & { as: Action; kind: K; offers(g: Campaign, seat: number, out: Choice[]): unknown; does(g: Campaign, seat: number, c: Of<K>): unknown }) => x as unknown as Act;
+/** An `Act` whose `does` takes its own kind of choice. The engine hands it only choices of its `kind`. */
+const acts =
+  <G extends Game>() =>
+  <K extends Choice["kind"]>(x: Act<G, K>) =>
+    x as Act<G>;
+/** An action of a campaign card. */
+export const act = acts<Campaign>();
+/** An action of a card that the base game plays too. */
+export const play = acts<Game>();
 /** What a card changes for every player while it's in the Court. */
-export type Sitting = Quote & {
+export type Sitting<G extends Game = Campaign> = Quote & {
   /** The ambitions a player may declare with any card number. */
   declare?: readonly Ambition[];
   /** The Available marker a declaring player places. */
@@ -91,47 +98,49 @@ export type Sitting = Quote & {
   /** What infiltrating costs. */
   infiltrate?: "free";
   /** Whether players cannot harm each other in system `s`. */
-  calm?(g: Campaign, s: number): boolean;
+  calm?(g: G, s: number): boolean;
 };
 /** A card's rules as one print has them. */
-type Print = {
-  store?: Store & Quote;
-  cannot?: Cannot[];
+type Print<G extends Game> = {
+  store?: Store<G> & Quote;
+  cannot?: Cannot<G>[];
   /** Null on a print that has none. */
-  prelude?: Prelude | null;
+  prelude?: Prelude<G> | null;
   /** When its holder declares an ambition, in box `a`. A Law's holder is every player. */
-  declared?: Quote & { does(g: Campaign, seat: number, a: Box): unknown };
+  declared?: Quote & { does(g: G, seat: number, a: Box): unknown };
   /** After ambition `a` scores, for its holder: `place` is each seat's place, and `before` each seat's Power before it scored. */
-  scored?: Quote & { does(g: Campaign, seat: number, a: Ambition, place: number[], before: number[]): unknown };
+  scored?: Quote & { does(g: G, seat: number, a: Ambition, place: number[], before: number[]): unknown };
+  /** When Revealed, for the card with `id`: a card on top of the Court deck can be revealed there. */
+  revealed?: Quote & { does(g: G, id: string): unknown };
   /** When Drawn, for the Court's slot `i`. */
-  drawn?: Quote & { does(g: Campaign, card: Court, i: number): unknown };
+  drawn?: Quote & { does(g: G, card: Court, i: number): unknown };
   /** "Scrap this if": whether it leaves the Court now. */
-  moot?: Quote & { if(g: Campaign): boolean };
+  moot?: Quote & { if(g: G): boolean };
   /** When Secured, a step at a time. */
-  secured?: Secured[];
+  secured?: Secured<G>[];
   /** Crisis, a step at a time. */
-  crisis?: Crisis[];
+  crisis?: Crisis<G>[];
   /** While in the Court. */
-  court?: Sitting;
+  court?: Sitting<G>;
   /** When its holder Copies to take the standard action `taken`. */
-  copied?: Quote & { does(g: Campaign, seat: number, taken: Action): unknown };
+  copied?: Quote & { does(g: G, seat: number, taken: Action): unknown };
   /** The actions it adds for its holder. A Law adds them for every player. */
-  actions?: Act[];
+  actions?: Act<G>[];
 };
-/** A card's rules. */
-export type Rule = Print & {
+/** A card's rules, for the game that plays them: `Game` for a card the base game plays, which a campaign plays the same way. */
+export type Rule<G extends Game = Campaign> = Print<G> & {
   /** Campaign Kit One's print, where its words differ. */
-  kit?: Print;
+  kit?: Print<G>;
 };
 /** The same rules for each id a card is printed under. */
-export const copies = (ids: string[], rule: Rule): Record<string, Rule> => Object.fromEntries(ids.map((id) => [id, rule]));
+export const copies = <G extends Game = Campaign>(ids: string[], rule: Rule<G>): Record<string, Rule<G>> => Object.fromEntries(ids.map((id) => [id, rule]));
 export const BURY = { says: "Bury this card.", goes: "bury" } as const;
 /** Tax Riots, in both Court decks that have it. */
-export const RIOTS: Sitting = {
+export const RIOTS: Sitting<Game> = {
   says: ["Tyrant scores negative Power for its ambition markers.", "To tax a Loyal city, you must place a Loyal agent in your own Captives."],
   tax: "agent",
   scores: (a) => (a === "tyrant" ? -1 : 1),
 };
 /** Starport Strikes, in both. */
-export const STRIKES: Sitting = { says: "Starports always build damaged ships.", build: "damaged" };
+export const STRIKES: Sitting<Game> = { says: "Starports always build damaged ships.", build: "damaged" };
 export const DISCARD = { says: "Discard this card.", goes: "discard" } as const;

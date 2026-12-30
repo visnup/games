@@ -1,6 +1,7 @@
 // The Court cards of the base game and the campaign, as the campaign plays them.
 import { AMBITIONS } from "../cards.ts";
 import { cluster, RESOURCES, SYSTEMS, TYPE } from "../map.ts";
+import { BASE_RULES } from "./base.ts";
 import { BURY, type Crisis, DISCARD, type Rule } from "./rule.ts";
 
 /** Blight Looms' Crisis: its repairs, then its new Blight as either print words it. */
@@ -30,6 +31,7 @@ const looms = (says: string): Crisis => ({
 export const COURT_RULES: Record<string, Rule> = {
   // Mass Uprising
   BC26: {
+    ...BASE_RULES.BC26,
     crisis: [
       {
         says: "Destroy every damaged ship.",
@@ -44,10 +46,10 @@ export const COURT_RULES: Record<string, Rule> = {
       },
       BURY,
     ],
-    secured: [{ says: "Choose a cluster on the map. You place 1 ship in each system of that cluster.", does: (g, seat) => g.stack.push({ t: "uprising", seat }) }, DISCARD],
   },
   // Outrage Spreads
   BC28: {
+    ...BASE_RULES.BC28,
     crisis: [
       DISCARD,
       {
@@ -58,10 +60,10 @@ export const COURT_RULES: Record<string, Rule> = {
         },
       },
     ],
-    secured: [{ says: "You may choose an Outrage type. Each player (even you) must Provoke Outrage of that type.", does: (g, seat) => g.stack.push({ t: "spreads", seat }) }, DISCARD],
   },
   // Call to Action
   BC31: {
+    ...BASE_RULES.BC31,
     crisis: [
       {
         says: "The player with the most resources takes the When Secured action.",
@@ -72,10 +74,6 @@ export const COURT_RULES: Record<string, Rule> = {
           g.players[seat].hand.push(...g.facedown(1).splice(0, 1));
         },
       },
-      { says: "Discard Call to Action.", goes: "discard" },
-    ],
-    secured: [
-      { says: "Draw 1 action card from the bottom of the action discard pile.", does: (g, seat) => g.players[seat].hand.push(...g.facedown(1).splice(0, 1)) },
       { says: "Discard Call to Action.", goes: "discard" },
     ],
   },

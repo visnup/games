@@ -3,8 +3,8 @@ import { type Artifact, ARTIFACTS, CREED, type Side, type Trove, VAULTS_LEADERS,
 import type { CampaignChoice, CampaignTask } from "./campaign.ts";
 import { ACTIONS, type Action, AMBITIONS, type Ambition, type Card, declarable, deck, label, MANDATE, type Suit, SUITS } from "./cards.ts";
 import { COURT, type Court } from "./court.ts";
-import type { Rule, Sitting } from "./cards/rule.ts";
-import { RULES } from "./cards/rules.ts";
+import type { Goes, Rule, Sitting } from "./cards/rule.ts";
+import { BASE } from "./cards/rules.ts";
 import { FEATURES } from "./features.ts";
 import { POLITICS } from "./politics.ts";
 import { VAULTS_COURT } from "./vaults.ts";
@@ -1476,14 +1476,12 @@ export class Game {
     this.court.push(this.seated(this.courtDeck.shift()!));
     this.take(seat, this.court.length - 1, as, false);
   }
-  /** The second Court deck's When Revealed. The starting Court comes before any piece is on the map (rule 3.1.1.8). */
+  /** A card's When Revealed. The starting Court comes before any piece is on the map (rule 3.1.1.8). */
   revealed(id: string) {
-    if (id === "KC30") {
-      const m = this.markers.filter((m) => m.box).sort((a, b) => b.first - a.first)[0];
-      if (m) m.box = null;
-    }
-    const kind = id === "KC28" ? "city" : id === "KC29" ? "starport" : null;
-    if (!kind) return;
+    this.print(id)?.revealed?.does(this, id);
+  }
+  /** Card `id` damages every building of `kind`. A damaged one is destroyed, and nobody takes it. */
+  crumble(id: string, kind: "city" | "starport") {
     this.log?.(`${id} damages every ${kind}`);
     for (let s = 0; s < this.buildings.length; s++)
       for (let i = this.buildings[s].length - 1; i >= 0; i--) {
@@ -1498,11 +1496,11 @@ export class Game {
       }
   }
   /** Card `id`'s record. */
-  print(id: string): Rule | undefined {
-    return RULES[id];
+  print(id: string): Rule<this> | undefined {
+    return BASE[id];
   }
   /** What a card in the Court says about `key` while it's there. */
-  sitting<K extends keyof Sitting>(key: K): Sitting[K] | undefined {
+  sitting<K extends keyof Sitting>(key: K): Sitting<this>[K] | undefined {
     for (const { card } of this.court) {
       const said = this.print(card.id)?.court?.[key];
       if (said !== undefined) return said;
@@ -1563,49 +1561,16 @@ export class Game {
     f();
     if (cause) for (const t of this.stack) if (!had.has(t)) t.cause ??= cause;
   }
-  /** A Vox card's When Secured. */
+  /** A Vox card's When Secured. No card of the base game reads how many agents its player had on it. */
   vox(seat: number, card: Court) {
-    const p = this.players[seat];
-    switch (card.id) {
-      case "BC26":
-        this.stack.push({ t: "uprising", seat });
-        break;
-      case "BC27":
-      case "KC30":
-        if (this.placeable(seat)) this.stack.push({ t: "declare", seat, ambitions: AMBITIONS });
-        break;
-      case "BC28":
-        this.stack.push({ t: "spreads", seat });
-        break;
-      case "BC29":
-        this.shuffleIn(card);
-        this.stack.push({ t: "song", seat });
-        return;
-      case "BC30":
-        this.stack.push({ t: "struggle" }, { t: "rob", seat, what: "guild", n: 1, optional: true });
-        return;
-      case "BC31":
-        p.hand.push(...this.facedown(1).splice(0, 1));
-        break;
-      case "KC26":
-        this.stack.push({ t: "propaganda", seat });
-        break;
-      case "KC27":
-        p.power += p.trophies.reduce((x, t) => x + t[0] + t[1] + t[2] + t[3], 0);
-        this.amnesty("warlord");
-        break;
-      case "KC28":
-        this.stack.push({ t: "riots", seat, left: null });
-        break;
-      case "KC29":
-        this.stack.push({ t: "strikes", seat, done: [] });
-        break;
-      case "KC31":
-        p.power += this.count("tyrant", p.seat);
-        this.amnesty("tyrant");
-        break;
-    }
-    this.ditch(card);
+    for (const step of this.print(card.id)?.secured ?? []) "goes" in step ? this.send(card, step.goes) : step.does(this, seat, card, 0);
+  }
+  /** `card` is done, and goes where its words say. */
+  send(card: Court, where: Goes) {
+    if (where === "discard") this.ditch(card);
+    else if (where === "shuffle") this.shuffleIn(card);
+    else if (where === "bury") this.bury(card);
+    else throw new Error(`${card.id} can't ${where}`);
   }
   /** Discards `cards` to the Court discard pile. */
   ditch(...cards: Court[]) {
@@ -3374,7 +3339,6 @@ export class Game {
       }
       case "struggle": {
         this.shuffleIn(...this.dredge((c) => c.kind === "guild"));
-        this.ditch(COURT.find((c) => c.id === "BC30")!);
         return;
       }
       case "muster": {
