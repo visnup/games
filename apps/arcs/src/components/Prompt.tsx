@@ -138,11 +138,11 @@ export function Prompt({
     if (!most || !most.scarce) return null;
     return (
       <span className="w-full px-2 pb-1 text-xs opacity-75">
-        {most.got ? `Only ${most.got} ${most.r} left in the supply.` : `No ${most.r} left in the supply.`}
+        <WithIcons text={`${most.got} ${most.r} in supply.`} />
         {most.safe.map((s) => (
           <Fragment key={s.seat}>
             {" "}
-            <span style={{ color: tint(game, s.seat) }}>{capitalize(who(s.seat))}</span>&apos;s {s.k} {s.k === 1 ? "is" : "are"} safe with <WithIcons text={s.card} />.
+            <span style={{ color: tint(game, s.seat) }}>{capitalize(who(s.seat))}</span>&apos;s <WithIcons text={`${most.r} protected by ${s.card}.`} />
           </Fragment>
         ))}
       </span>

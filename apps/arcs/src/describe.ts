@@ -501,7 +501,7 @@ const ROWS: { [K in Choice["kind"]]?: Split } = {
   plunder: /^(Plunder) (.*)$/,
   policy: /^(Set the policy to) (.*)$/,
   portal: /^(Hide the Portal at) (.*)$/,
-  prelude: /^(Use .*, discarding my|Use .* (?:at|on|by|to declare)|Use .*(?= ×)|Use|Spend|Discard) (.*)$/,
+  prelude: /^(Use .*, discarding my|Use .* (?:at|on|by|to declare)|Use .* to gain(?= \d)|Use .*(?= ×)|Use|Spend|Discard) (.*)$/,
   prepare: /^(Prepare the Planet Hammer at) (.*)$/,
   prophesy: /^(Write down) (.*)$/,
   prune: /^(Prune my .* at) (.*)$/,
@@ -582,7 +582,7 @@ export function interest(g: Game, seat: number, card: string) {
     most - got,
     rivals.reduce((k, p) => k + (open.has(p.seat) ? held(p.seat) : 0), 0),
   );
-  const safe = rivals.filter((p) => !open.has(p.seat)).map((p) => ({ seat: p.seat, k: held(p.seat), card: named(g, g.guarded(p.seat) ? "BC22" : "L21") }));
+  const safe = rivals.filter((p) => !open.has(p.seat)).map((p) => ({ seat: p.seat, card: named(g, g.guarded(p.seat) ? "BC22" : "L21") }));
   return { r, got, stolen, safe, scarce: got + stolen < most };
 }
 /** Whether an Interest's count brings no more than a smaller one. */
@@ -799,8 +799,8 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
       const count = most ? Math.min(c.count!, Math.max(1, most.got + most.stolen)) : c.count;
       const what = [
         c.system !== undefined && `at ${at(c.system)}`,
-        most && count! > most.got && most.stolen
-          ? `×${count}, stealing ${count! - most.got}`
+        most
+          ? `to gain ${count} ${most.r}${most.stolen && count! > most.got ? ` (steal ${count! - most.got})` : ""}`
           : count !== undefined && (c.fuel === undefined ? `×${count}` : `for ${[c.count && `${c.count} material`, c.fuel && `${c.fuel} fuel`].filter(Boolean).join(" and ")}`),
         target,
       ]

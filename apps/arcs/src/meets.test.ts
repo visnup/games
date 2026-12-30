@@ -436,14 +436,14 @@ test("an Interest's counts stop at what the supply and unguarded Rivals have", (
   g.players[0].cities = 0;
   const uses = (count: number): Choice => ({ kind: "prelude", card: "BC09", count });
   const who = (k: number) => `seat ${k}`;
-  assert.deepEqual(interest(g, 0, "BC09"), { r: "fuel", got: 2, stolen: 1, safe: [{ seat: 1, k: 2, card: "Sworn Guardians" }], scarce: true });
+  assert.deepEqual(interest(g, 0, "BC09"), { r: "fuel", got: 2, stolen: 1, safe: [{ seat: 1, card: "Sworn Guardians" }], scarce: true });
   assert.deepEqual(
     [2, 3, 4].map((k) => surplus(g, 0, uses(k))),
     [false, false, true],
   );
   assert.deepEqual(
     [2, 3, 6].map((k) => describe(g, 0, uses(k), who)),
-    ["Use Shipping Interest ×2", "Use Shipping Interest ×3, stealing 1", "Use Shipping Interest ×3, stealing 1"],
+    ["Use Shipping Interest to gain 2 fuel", "Use Shipping Interest to gain 3 fuel (steal 1)", "Use Shipping Interest to gain 3 fuel (steal 1)"],
   );
   g.supply.fuel = 0;
   g.players[2].slots[0] = null;
