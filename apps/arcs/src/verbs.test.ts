@@ -1,7 +1,7 @@
 // Each way a card, resource or piece changes hands sets off the same cards.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { Campaign, HOARD, TWISTED, WELL } from "./campaign.ts";
+import { Campaign, type Deal, HOARD, TWISTED, WELL } from "./campaign.ts";
 import { COURT, type Court } from "./court.ts";
 import { describe } from "./describe.ts";
 import { CAMPAIGN_CARDS } from "./fates.ts";
@@ -778,4 +778,26 @@ test("a raid's steal from a card leaves the rest of its keys to spend", () => {
       card,
     );
   }
+});
+
+test("A steal and a Summit offer one copy of a resource for each raid cost", () => {
+  const g = start();
+  const q = g.players[1];
+  q.guild = [];
+  // raid costs 3, 1, 1, 2, 1, 3
+  q.slots = ["relic", "relic", "relic", null, null, null];
+  const wanted = [0, 1];
+  const slots = (cs: Choice[]) => cs.flatMap((c) => (c.kind === "steal" && c.from === 1 ? [c.slot] : []));
+  const rob: Task = { t: "rob", seat: 0, what: "relic", n: 1, optional: false };
+  g.stack = [rob];
+  assert.deepEqual(slots(g.options(rob)!), wanted);
+  assert.deepEqual(
+    wanted.map((slot) => describe(g, 0, { kind: "steal", from: 1, slot })),
+    ["Steal relic from seat 2 ⚷⚷⚷", "Steal relic from seat 2 ⚷"],
+  );
+  const resources = (parts: { by: number; d: Deal }[]) => g.beside(1, 0, parts).flatMap((d) => (d.a === "resource" ? [d.slot] : []));
+  assert.deepEqual(resources([]), wanted);
+  // the copy in the proposal leaves the next one at its cost
+  assert.deepEqual(resources([{ by: 1, d: { a: "resource", slot: 1 } }]), [0, 2]);
+  assert.deepEqual(resources([1, 2].map((slot) => ({ by: 1, d: { a: "resource", slot } }))), [0]);
 });

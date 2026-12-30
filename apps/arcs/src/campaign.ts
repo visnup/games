@@ -3571,7 +3571,7 @@ export class Campaign extends Game {
     for (const { owner: of, k } of this.jailed(from)) out.push({ a: "captive", of, ...(k === SHIP && { ship: true }) });
     for (const { owner: of, k } of this.taken(from)) out.push({ a: "trophy", of, k });
     this.favors[from].forEach((k, of) => k && out.push({ a: "owed", of }));
-    p.slots.forEach((r, slot) => r && out.push({ a: "resource", slot }));
+    p.slots.forEach((r, slot) => r && this.copies(from, r).includes(slot) && out.push({ a: "resource", slot }));
     for (const slot of this.stores(from)) out.push({ a: "resource", slot });
     if (this.has(p, "F302")) this.league.forEach((r, k) => this.league.indexOf(r) === k && out.push({ a: "league", k }));
     // Campaign Kit One: Becoming a Regent needs no Imperial Trophies
@@ -3633,6 +3633,13 @@ export class Campaign extends Game {
         const k = this.league.findIndex((x, i) => x === r && !mine.some((y) => y.a === "league" && y.k === i));
         if (k < 0) continue;
         d = { a: "league", k };
+      }
+      if (d.a === "resource" && p.slots[d.slot]) {
+        // so is each copy of a resource at one raid cost
+        const { slot } = d;
+        const next = p.slots.findIndex((x, i) => x === p.slots[slot] && RAID[i] === RAID[slot] && !mine.some((y) => y.a === "resource" && y.slot === i));
+        if (next < 0) continue;
+        d = { a: "resource", slot: next };
       }
       if (ONCE.includes(d.a) && parts.some((x) => x.d.a === d.a)) continue;
       const spent = spends(from, d);

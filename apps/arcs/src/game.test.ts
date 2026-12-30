@@ -277,6 +277,19 @@ test("raiding spends keys on resource slots' raid costs and Guild cards", () => 
   assert.deepEqual(g.players[0].slots[0], "fuel");
 });
 
+test("a raid offers one copy of a resource for each raid cost", () => {
+  const g = blank(3);
+  g.rng = dice(0);
+  const x = s("1.1");
+  g.fresh[x][0] = 1;
+  g.players[1].slots = [null, "relic", "relic", "relic", null, null];
+  g.buildings[x][0] = { owner: 1, kind: "starport", damaged: false };
+  turn(g, 0);
+  g.stack = [{ t: "act", seat: 0 }];
+  g.apply({ kind: "battle", system: x, defender: 1, assault: 0, skirmish: 0, raid: 1 });
+  assert.deepEqual(g.decision()!.options, [{ kind: "stop" }, { kind: "steal", from: 1, slot: 1 }, { kind: "steal", from: 1, slot: 3 }]);
+});
+
 test("raiding needs attacking ships that survived the hits, not ships Mass Uprising placed", () => {
   const g = blank(3);
   fleet(g);

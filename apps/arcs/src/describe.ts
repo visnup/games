@@ -750,7 +750,7 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
       if (k && c.slot >= VAULT) return `Steal ${k.vault[c.slot - VAULT]} from ${who(c.from)}'s Green Vault`;
       if (k && c.slot >= HOARD) return `Steal ${k.hoard[c.slot - HOARD]} from ${who(c.from)}'s Hoard${keys(g, 2)}`;
       if (c.slot >= CRATES) return `Steal ${g.loot(c.from, c.slot)} from ${who(c.from)}'s Captives`;
-      return `Steal ${g.players[c.from].slots[c.slot]} from ${who(c.from)}${keys(g, RAID[c.slot])}`;
+      return `Steal ${g.players[c.from].slots[c.slot]} from ${who(c.from)}${keys(g, RAID[c.slot]) || copy(g, c.from, g.players[c.from].slots[c.slot]!, c.slot)}`;
     case "pilfer":
       return `Steal ${cardTitle(c.artifact)} from ${who(c.from)}${keys(g, keysOf(c.artifact))}`;
     case "creed":
@@ -834,7 +834,7 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
         case "KC09":
           return c.system === undefined ? `Discard ${card} to muster at my starports` : `Place ${ships({ fresh: c.fresh!, damaged: c.damaged! })} from ${at(c.system)} at ${at(c.to!)}`;
         case "KC11":
-          return c.target === undefined ? "Hijack: gain 1 weapon" : `Hijack: steal 1 weapon from ${who(c.target)}`;
+          return c.target === undefined ? "Hijack: gain 1 weapon" : `Hijack: steal 1 weapon from ${who(c.target)}${copy(g, c.target, "weapon", c.slot)}`;
         case "KC12":
           return `Return Rival agents from ${courtTitle(g, g.court[c.target!].card)}`;
         case "SP07":

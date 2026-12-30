@@ -2484,7 +2484,7 @@ export class Game {
         const d = this.players[from];
         const guarded = this.guarded(from);
         const out: Choice[] = [];
-        if (!guarded) d.slots.forEach((r, slot) => r && RAID[slot] <= t.keys && out.push({ kind: "steal", from, slot }));
+        if (!guarded) d.slots.forEach((r, slot) => r && RAID[slot] <= t.keys && this.copies(from, r).includes(slot) && out.push({ kind: "steal", from, slot }));
         d.guild.forEach((c, card) => c.keys !== 0 && (c.keys ?? 0) <= t.keys && (!guarded || c.id === "BC22") && out.push({ kind: "take", from, card }));
         for (const a of this.trove?.artifacts ?? []) if (a.seat === from && t.keys >= keysOf(a.id)) out.push({ kind: "pilfer", from, artifact: a.id });
         const legal = d.lore.length ? out.filter((c) => !this.honored(this.battle!.attacker, c)) : out;
@@ -2496,8 +2496,7 @@ export class Game {
           if (from === t.seat) continue;
           const d = this.players[from];
           const guarded = this.guarded(from);
-          if (t.what !== "guild" && !guarded)
-            d.slots.forEach((r, slot) => r && (t.what === "any" || r === t.what) && !d.slots.some((x, i) => i < slot && x === r && RAID[i] === RAID[slot]) && out.push({ kind: "steal", from, slot }));
+          if (t.what !== "guild" && !guarded) d.slots.forEach((r, slot) => r && (t.what === "any" || r === t.what) && this.copies(from, r).includes(slot) && out.push({ kind: "steal", from, slot }));
           const box = this.trove?.crates?.[from] ?? [];
           if (t.what !== "guild" && !guarded) box.forEach((r, i) => (t.what === "any" || r === t.what) && box.indexOf(r) === i && out.push({ kind: "steal", from, slot: CRATES + i }));
           if (t.what === "any" || t.what === "guild" || t.cards) d.guild.forEach((c, card) => c.keys !== 0 && (!t.cards || c.suit === t.what) && (!guarded || c.id === "BC22") && out.push({ kind: "take", from, card }));
