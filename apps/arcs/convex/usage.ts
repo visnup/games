@@ -14,7 +14,7 @@ export const games = query({
     const page = await db
       .query("games")
       .order("desc")
-      .filter((q) => q.neq(q.field("dropped"), true))
+      .filter((q) => q.and(q.neq(q.field("dropped"), true), q.or(q.lt(q.field("table"), "test-"), q.gte(q.field("table"), "test.")))) // the browser tests' tables, "test-…"
       .paginate(paginationOpts);
     const rows = await Promise.all(
       page.page.map(async (g) => {

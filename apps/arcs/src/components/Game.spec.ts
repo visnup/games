@@ -684,8 +684,12 @@ test("a table can change its settings until someone picks", async ({ browser }) 
   await option(first).click();
   await expect(change(a)).toBeHidden();
   await expect(change(b)).toBeHidden();
+  await a.goto(`${url}/2`);
+  await expect(a.getByRole("img", { name: "The map", exact: true })).toBeVisible();
+  // tests' tables stay out of the dashboard
   await a.goto("/-/dashboard");
-  await expect(a.locator(`a[href^="${url}/"]`)).toHaveAttribute("href", `${url}/2`, { timeout: 10e3 });
+  await expect(a.getByRole("columnheader", { name: "Started" })).toBeVisible({ timeout: 10e3 });
+  await expect(a.locator('a[href^="/test-"]')).toHaveCount(0);
 });
 
 test("a new table starts with the last one's settings", async ({ page }) => {

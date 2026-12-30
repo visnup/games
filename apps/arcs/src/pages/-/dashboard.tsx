@@ -107,10 +107,9 @@ const TABS = { games: "Games", errors: "Errors", feedback: "Feedback", progress:
 type Tab = keyof typeof TABS;
 const NONE: Failure[] = [];
 
-/** The loaded games in charts, without the browser tests' tables. */
-function Overview({ rows, errors, now, tab }: { rows: Row[]; errors: Failure[]; now: number; tab: Tab }) {
+/** The loaded games in charts. */
+function Overview({ games, errors, now, tab }: { games: Row[]; errors: Failure[]; now: number; tab: Tab }) {
   const { query } = useRouter();
-  const games = useMemo(() => rows.filter((g) => !g.table.startsWith("test-")), [rows]);
   const panels = {
     quick: query.quick !== undefined,
     single: query.single !== undefined,
@@ -527,7 +526,7 @@ function Dashboard({ who }: { who: string }) {
           <p className="animate-pulse">Loading…</p>
         ) : (
           <>
-            {tab !== "games" && <Overview rows={shown} errors={errors ?? NONE} now={now} tab={tab} />}
+            {tab !== "games" && <Overview games={shown} errors={errors ?? NONE} now={now} tab={tab} />}
             {tab === "games" && (
               <table className={LIST}>
                 <thead>
