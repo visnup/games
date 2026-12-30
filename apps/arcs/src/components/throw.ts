@@ -85,7 +85,7 @@ void main() {
   }
 
   vec3 a = abs(p);
-  // outside the conditional: Edge 159 can drop WebGL compiling sign() inside one, github.com/Batushn/airmode/pull/1
+  // outside the conditional: Edge and Chrome 159 on Windows can't compile sign() inside one, and drop WebGL. github.com/Batushn/airmode/pull/1
   vec3 s = sign(p);
   vec3 face = a.z >= a.x && a.z >= a.y ? vec3(0, 0, s.z) : a.x >= a.y ? vec3(s.x, 0, 0) : vec3(0, s.y, 0);
   vec3 up = abs(face.y) > 0.5 ? vec3(0, 0, -face.y) : vec3(0, 1, 0);
@@ -301,9 +301,8 @@ export function diceTable(host: HTMLElement, still: boolean, plain = false) {
   const drop = (why: string) => {
     const [dice, places, toss = 0, pace = 1]: Lay = laid?.args ?? [[], []];
     const since = laid ? (performance.now() - laid.at) / 1000 : 0;
-    const when = !dice.some((d) => d.fresh) ? "before a throw" : since < toss + THROW * pace ? "during a throw" : "after a throw";
-    // to the Errors tab
-    reportError(new Error(`The dice lost WebGL ${when}: ${why}`));
+    // to the Errors tab, which counts repeats of the same words
+    reportError(new Error(`The dice lost WebGL ${why}`));
     localStorage.setItem(DROPPED, String(Date.now()));
     table.clear();
     table = cssDice(still);
@@ -342,8 +341,8 @@ function cubes(host: HTMLElement, still: boolean, onDrop: (why: string) => void)
   host.append(canvas);
   // a dropped context can't say
   const chip = gl.getParameter(gl.getExtension("WEBGL_debug_renderer_info")?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER);
-  // Chrome never gives a reason. In the first few frames, it's likely the shader.
-  canvas.addEventListener("webglcontextlost", () => !stopped && onDrop(`after ${frames} frames, on ${chip}`));
+  // Chrome never gives a reason. In the first frames, it's likely the shader.
+  canvas.addEventListener("webglcontextlost", () => !stopped && onDrop(`${frames < 10 ? "in its first frames" : "after a while"}, on ${chip}`));
   const at = (name: string) => gl.getUniformLocation(program, name);
   const u = { center: at("center"), view: at("view"), size: at("size"), turn: at("turn"), lift: at("lift"), fade: at("fade"), seed: at("seed"), shadow: at("shadow") };
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
