@@ -172,7 +172,7 @@ export function why(g: Game, seat: number, c: Choice): Note[] {
     const p = g.players[seat];
     const turn = g.turn!;
     if (p.outrage.includes(c.as) && !p.guild.some((x) => LOYAL[x.id] === c.as)) return [{ id: "7.7.4.1.1", text: `${c.as} is Outraged.` }];
-    if (c.as === "relic") return [{ id: "relic", text: "A relic needs you to have the most agents on a Court card." }];
+    if (c.as === "relic") return [{ id: "relic", text: "Secure requires the most agents on a Court card." }];
     if (c.as === "weapon" && turn.weapon) return [{ id: "weapon", text: "You already spent a weapon to battle." }];
     if (c.as === "weapon" && ACTIONS[turn.suit].includes("battle")) return [{ id: "weapon", text: `${SUITS.includes(turn.suit) ? turn.suit[0].toUpperCase() + turn.suit.slice(1) : turn.suit} already lets you battle.` }];
   }
