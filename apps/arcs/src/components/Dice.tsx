@@ -2,7 +2,7 @@ import { capitalize } from "../describe.ts";
 import { type CSSProperties, type ReactNode, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { DICE, type Face } from "../game.ts";
 import { KeyIcon } from "./Resource";
-import { APART, diceTable, type Laid, THROW } from "./throw.ts";
+import { APART, diceTable, flat, type Laid, THROW } from "./throw.ts";
 
 /** The dice's symbols, traced from arcs-ttpg's: each one's viewBox and path. */
 const ART: Record<Exclude<keyof Face, "key">, [string, string]> = {
@@ -43,23 +43,8 @@ export function DieSymbol({ symbol, className }: { symbol: keyof Face; className
   );
 }
 
-/** Where each face is in its die's texture, as `cell` has them in `throw.ts`: a column and a row of three. */
-const CELLS = [
-  [1, 0],
-  [0, 1],
-  [1, 1],
-  [1, 2],
-  [0, 2],
-  [2, 1],
-];
 /** One face of a die, flat. */
-export const DieFace = ({ kind, face }: { kind: keyof typeof DICE; face: number }) => (
-  <span
-    aria-hidden
-    className="inline-block size-6 rounded-[0.3rem] bg-size-[300%] align-middle"
-    style={{ backgroundImage: `url(/dice/${kind}.webp)`, backgroundPosition: CELLS[face].map((k) => `${k * 50}%`).join(" ") }}
-  />
-);
+export const DieFace = ({ kind, face }: { kind: keyof typeof DICE; face: number }) => <span aria-hidden className="inline-block size-6 rounded-[0.3rem] align-middle" style={flat(kind, face)} />;
 
 /** What a face shows: "2 keys, intercept". */
 export const faceName = (kind: keyof typeof DICE, face: number) => {
@@ -113,6 +98,7 @@ export function Roll({
   stays,
   landed,
   pace = 1,
+  plain,
   onDone,
 }: {
   dice: Laid[];
@@ -124,6 +110,7 @@ export function Roll({
   stays?: boolean;
   landed?: boolean;
   pace?: number;
+  /** The dice for browsers without WebGL. */ plain?: boolean;
   onDone?: () => void;
 }) {
   const added = { self: 0, intercept: 0, hit: 0, building: 0, key: 0 };
@@ -160,9 +147,9 @@ export function Roll({
     host.current!.animate({ translate: [`-50% calc(-50% + ${from - host.current!.offsetTop}px)`, "-50% -50%"] }, { duration: 300, easing: "ease-out" });
   }, [landed]);
   useEffect(() => {
-    table.current = diceTable(host.current!, matchMedia("(prefers-reduced-motion: reduce)").matches);
+    table.current = diceTable(host.current!, matchMedia("(prefers-reduced-motion: reduce)").matches, plain);
     return () => table.current!.clear();
-  }, []);
+  }, [plain]);
   const done = useEffectEvent(() => onDone?.());
   const start = useEffectEvent(() => {
     table.current!.lay(landed ? dice.map((d) => ({ ...d, fresh: false })) : dice, [...host.current!.querySelectorAll<HTMLElement>("[data-die]")], wait, pace);

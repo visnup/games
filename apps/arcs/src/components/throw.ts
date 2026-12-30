@@ -165,12 +165,147 @@ type Body = {
   rolled: boolean;
 };
 
-/** A canvas in `host` with dice on it. `lay` puts `dice` at the centers of `places`, descendants of `host`: new dice fade in, missing ones fade out, and the rest slide over. `toss` seconds later it throws the fresh ones. They take `pace` times as long to land. */
-export function diceTable(host: HTMLElement, still: boolean) {
+/** Where each face is in its die's texture, as `cell` has them in the shader: a column and a row of three. */
+const CELLS = [
+  [1, 0],
+  [0, 1],
+  [1, 1],
+  [1, 2],
+  [0, 2],
+  [2, 1],
+];
+/** One face of a die, flat, as CSS. */
+export const flat = (kind: Die["kind"], face: number) => ({ backgroundImage: `url(/dice/${kind}.webp)`, backgroundSize: "300%", backgroundPosition: CELLS[face].map((k) => `${k * 50}%`).join(" ") });
+
+type Lay = [dice: Laid[], places: HTMLElement[], toss?: number, pace?: number];
+
+/** How die `seed` is turned `t` of the way through its throw, from face `from` to `to`: degrees about each axis, the last first. */
+function turns(seed: number, from: number, to: number, t: number): ["x" | "y" | "z", number][] {
+  // whole turns at first, so it leaves the table from how it lay
+  const rest = Math.max(0, 1 - t / BOUNCES[2]) ** 1.5;
+  const way = (k: number) => (vary(seed, k) < 0 ? -360 : 360);
+  const [a, b] = [FRONT[from], FRONT[to]];
+  return [
+    ["x", 2 * way(3) * rest],
+    ["y", way(4) * rest],
+    ["z", way(5) * rest + 14 * vary(seed, 6)],
+    ["x", b[0] + (a[0] - b[0]) * rest],
+    ["y", b[1] + (a[1] - b[1]) * rest],
+  ];
+}
+
+/** `FRONT` and `turns` have y up. CSS has it down, which flips the turns about x and z. */
+const css = (turns: ["x" | "y" | "z", number][]) => turns.map(([axis, d]) => `rotate${axis.toUpperCase()}(${axis === "y" ? d : -d}deg)`).join(" ");
+const INK = "rgb(18 13 31)";
+/** A cube of `kind`'s faces, around a core of ink that shows at its round corners. */
+function cube(kind: Die["kind"]) {
+  const body = document.createElement("span");
+  Object.assign(body.style, { position: "absolute", inset: "7%", transformStyle: "preserve-3d" });
+  const sides = FRONT.map(([x, y], face) => {
+    const out = css([
+      ["y", -y],
+      ["x", -x],
+    ]);
+    const [core, side] = [document.createElement("span"), document.createElement("span")];
+    Object.assign(core.style, { position: "absolute", inset: "3%", borderRadius: "12%", background: INK, transform: `${out} translateZ(calc(var(--die) * 0.4))` });
+    Object.assign(side.style, flat(kind, face), {
+      position: "absolute",
+      inset: "0",
+      borderRadius: "18%",
+      boxShadow: `inset 0 0 0 calc(var(--die) * 0.03) ${INK}`,
+      backfaceVisibility: "hidden",
+      transform: `${out} translateZ(calc(var(--die) * 0.43))`,
+    });
+    body.append(core, side);
+    return side;
+  });
+  return { body, sides };
+}
+
+/** Dice without WebGL: cubes in CSS, thrown the same way. */
+function cssDice(still: boolean) {
+  let shown: { place: HTMLElement; body: HTMLElement; face: number }[] = [];
+  const clear = () => shown.forEach(({ body }) => body.remove());
+  return {
+    lay: (...[dice, places, toss = 0, pace = 1]: Lay) => {
+      const before = new Map(shown.map((s) => [s.place, s.face]));
+      clear();
+      shown = dice.map(({ kind, face, fresh }, i) => {
+        const place = places[i];
+        const lying = [0, 1, 2, 3, 4, 5].filter((f) => !blank(kind, f));
+        const from = before.get(place) ?? lying[(i + 1) % lying.length];
+        const to = face ?? from;
+        const { body, sides } = cube(kind);
+        const at = (t: number) => {
+          const turned = turns(i + 1, from, to, t);
+          return { turn: turned.map(([axis, d]) => about(axis, d)).reduce(times), transform: `perspective(calc(var(--die) * 4)) translateY(calc(var(--die) * ${-1.3 * height(t)})) ${css(turned)}` };
+        };
+        // the shader's tones
+        const tone = (turn: Matrix, f: number) => {
+          const [x, y] = FRONT[f];
+          const [, up, front] = times(turn, times(about("y", -y), about("x", -x))).filter((_, k) => k % 3 === 2);
+          return `brightness(${front > 0.7 ? 1 : 0.9 * up + 0.7 * front > 0.7 ? 1.25 : 0.65})`;
+        };
+        const end = at(1);
+        body.style.transform = end.transform;
+        sides.forEach((side, f) => (side.style.filter = tone(end.turn, f)));
+        Object.assign(place.style, { position: "relative", opacity: face !== undefined && blank(kind, face) ? "0.7" : "1" });
+        place.append(body);
+        if (fresh && !still) {
+          const timing: KeyframeAnimationOptions = { delay: (toss + i * APART * pace) * 1000, duration: THROW * pace * 1000, fill: "backwards" };
+          const poses = Array.from({ length: 41 }, (_, k) => at(k / 40));
+          body.animate(
+            poses.map(({ transform }) => ({ transform })),
+            timing,
+          );
+          sides.forEach((side, f) =>
+            side.animate(
+              poses.map(({ turn }) => ({ filter: tone(turn, f) })),
+              timing,
+            ),
+          );
+          place.animate({ opacity: [1, 1] }, timing);
+        }
+        return { place, body, face: to };
+      });
+    },
+    clear,
+  };
+}
+
+/** How many WebGL contexts this browser has dropped since the page loaded. After two, the dice stay in CSS. */
+let dropped = 0;
+
+/** Dice in `host`: drawn with WebGL, or in CSS where there's none, once the browser drops it, or if `plain`. */
+export function diceTable(host: HTMLElement, still: boolean, plain = false) {
+  let laid: { at: number; args: Lay } | undefined;
+  const drop = (why: string) => {
+    const [dice, places, toss = 0, pace = 1]: Lay = laid?.args ?? [[], []];
+    const since = laid ? (performance.now() - laid.at) / 1000 : 0;
+    const when = !dice.some((d) => d.fresh) ? "before a throw" : since < toss + THROW * pace ? "during a throw" : "after a throw";
+    // to the Errors tab
+    reportError(new Error(`The dice lost WebGL ${when}: ${why}`));
+    dropped++;
+    table.clear();
+    table = cssDice(still);
+    // a throw under way carries on from where it was
+    table.lay(dice, places, toss - since, pace);
+  };
+  let table = (!plain && dropped < 2 && cubes(host, still, drop)) || cssDice(still);
+  return {
+    lay: (...args: Lay) => {
+      laid = { at: performance.now(), args };
+      table.lay(...args);
+    },
+    clear: () => table.clear(),
+  };
+}
+
+/** A canvas in `host` with dice on it, or null without WebGL2. Calls `onDrop` if the browser drops the canvas's context: Chrome then draws it as a white box. `lay` puts `dice` at the centers of `places`, descendants of `host`: new dice fade in, missing ones fade out, and the rest slide over. `toss` seconds later it throws the fresh ones. They take `pace` times as long to land. */
+function cubes(host: HTMLElement, still: boolean, onDrop: (why: string) => void) {
   const canvas = document.createElement("canvas");
   const gl = canvas.getContext("webgl2", { premultipliedAlpha: true });
-  if (!gl) return { lay: () => {}, clear: () => {} };
-  host.append(canvas);
+  if (!gl) return null;
   const program = gl.createProgram();
   for (const [type, source] of [
     [gl.VERTEX_SHADER, VERTEX],
@@ -183,7 +318,12 @@ export function diceTable(host: HTMLElement, still: boolean) {
     gl.attachShader(program, shader);
   }
   gl.linkProgram(program);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return null;
   gl.useProgram(program);
+  host.append(canvas);
+  // a dropped context can't say
+  const chip = gl.getParameter(gl.getExtension("WEBGL_debug_renderer_info")?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER);
+  canvas.addEventListener("webglcontextlost", (e) => !stopped && onDrop(`${(e as WebGLContextEvent).statusMessage || "no reason given"}, on ${chip}`));
   const at = (name: string) => gl.getUniformLocation(program, name);
   const u = { center: at("center"), view: at("view"), size: at("size"), turn: at("turn"), lift: at("lift"), fade: at("fade"), seed: at("seed"), shadow: at("shadow") };
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
@@ -194,6 +334,7 @@ export function diceTable(host: HTMLElement, still: boolean) {
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 
+  let stopped = false;
   let bodies: Body[] = [];
   let made = 0;
   let frame = 0;
@@ -229,17 +370,9 @@ export function diceTable(host: HTMLElement, still: boolean) {
       moving ||= t < 1 || Math.abs(target - b.opacity) > 0.01;
       const i = b.seed;
       const lift = height(t);
-      // whole turns at first, so it leaves the table from how it lay
-      const rest = Math.max(0, 1 - t / BOUNCES[2]) ** 1.5;
-      const way = (k: number) => (vary(i, k) < 0 ? -360 : 360);
-      const [from, to] = [FRONT[b.thrown?.from ?? b.face], FRONT[b.face]];
-      const turn = [
-        about("x", 2 * way(3) * rest),
-        about("y", way(4) * rest),
-        about("z", way(5) * rest + 14 * vary(i, 6)),
-        about("x", to[0] + (from[0] - to[0]) * rest),
-        about("y", to[1] + (from[1] - to[1]) * rest),
-      ].reduce(times);
+      const turn = turns(i, b.thrown?.from ?? b.face, b.face, t)
+        .map(([axis, d]) => about(axis, d))
+        .reduce(times);
       const x = b.x + b.width * 0.06 * vary(i, 7);
       const y = b.y + b.width * 0.08 * vary(i, 8);
       // half a die's side, in pixels
@@ -268,7 +401,6 @@ export function diceTable(host: HTMLElement, still: boolean) {
     last = performance.now() / 1000;
     draw();
   };
-  let stopped = false;
   void loadDice().then(
     (images) => {
       if (stopped) return;
@@ -288,7 +420,7 @@ export function diceTable(host: HTMLElement, still: boolean) {
   const resized = new ResizeObserver(wake);
   resized.observe(host);
 
-  const lay = (dice: Laid[], places: HTMLElement[], toss = 0, pace = 1) => {
+  const lay = (...[dice, places, toss = 0, pace = 1]: Lay) => {
     const now = performance.now() / 1000;
     const free = bodies.filter((b) => b.place);
     for (const b of free) b.place = null;
