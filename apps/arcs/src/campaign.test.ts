@@ -4,9 +4,9 @@ import { ARSENAL, BUNKER, Campaign, type Deal, EDICTS, GOLEMS, HOARD, proposal, 
 import { TRY } from "./fated.ts";
 import { AMBITIONS, deck, FAITHFUL, type Suit } from "./cards.ts";
 import { COURT } from "./court.ts";
-import { ACT_ENDS, asks, describe, ended, faceDown, row, say, SCORED, unsaid } from "./describe.ts";
+import { ACT_ENDS, asks, describe, ended, faceDown, prints, row, say, SCORED, unsaid } from "./describe.ts";
 import { ALL_FATES, CAMPAIGN_CARDS, CAMPAIGN_COURT, dealtIn, FAITH, FATE_CARDS, LIAISONS, LORE_COURT, lores, REFUGEES } from "./fates.ts";
-import { AGENT, CITY, type Choice, face, mulberry32, type Of, PIECE, RAID, randomPolicy, SHIP, STARPORT } from "./game.ts";
+import { AGENT, CITY, type Choice, face, Game, mulberry32, type Of, PIECE, RAID, randomPolicy, SHIP, STARPORT } from "./game.ts";
 import { HALLS_CARDS } from "./halls.ts";
 import { LEADERS, LORE } from "./leaders.ts";
 import { cluster, isGate, type Resource, RESOURCES, SYSTEMS, TYPE } from "./map.ts";
@@ -5316,6 +5316,18 @@ test("describe words every option, and say every log line, of random campaign ga
       if (g.era < 3) g.objective.fill(seed % 2);
       g.apply(d.options[Math.floor(g.rng() * d.options.length)]);
     }
+  }
+});
+
+test("a card's name shows the text of the print in the game", () => {
+  const base = new Game({ players: 3, rng: mulberry32(1) });
+  for (const id of ["KC16", "KC28", "KC29", "BC26", "BC30"]) assert.equal(prints(base).get(court(id).name), court(id));
+  const g = start();
+  assert.equal(prints(g).get("Starport Strikes"), undefined);
+  for (const id of ["F711", "F227", "RA03"]) {
+    const card = CAMPAIGN_CARDS.get(id)!;
+    g.court[1] = { card, agents: [0, 0, 0] };
+    assert.equal(prints(g).get(card.name), card);
   }
 });
 

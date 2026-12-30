@@ -16,7 +16,7 @@ import { asleep, unpaid } from "../blocks.ts";
 import type { Side, Trove } from "../artifacts.ts";
 import { ACTIONS, type Ambition, AMBITIONS, byHand, type Card as CardType, FAITHFUL, SUITS } from "../cards.ts";
 import { dice, type Tally as Rolled, tally } from "../dice.ts";
-import { ACT_ENDS, actName, asks, capitalize, cardName, cardTitle, describe, ended, faceDown, faithTitle, FATE_NAMES, kitCard, place, REGIMES, say, SCORED, systems, unsaid } from "../describe.ts";
+import { ACT_ENDS, actName, asks, capitalize, cardName, cardTitle, describe, ended, faceDown, faithTitle, FATE_NAMES, kitCard, place, prints, REGIMES, say, SCORED, systems, unsaid } from "../describe.ts";
 import { type Box, CARTELS as BASE_CARTELS, type Choice, type Decision, type Face, type Game, RAID, TARGET, TROPHIES } from "../game.ts";
 import { cluster, RESOURCES, type Resource as ResourceType, SYSTEMS, TYPE } from "../map.ts";
 import { FEATURES } from "../features.ts";
@@ -41,7 +41,28 @@ import { useDevice } from "./device";
 import { useSky } from "./Sky";
 import { showing } from "./Errors";
 import { Chat, Rate, Unread, useChats } from "./Feedback";
-import { AmbitionIcon, Building, cardImage, Chevron, Pieces, CourtName, CourtSuit, fateImage, Icon, kitImage, Initiative, KeyIcon, literal, objectiveImage, Piece, Pip, Resource, Token, WithIcons } from "./Resource";
+import {
+  AmbitionIcon,
+  Building,
+  cardImage,
+  Chevron,
+  Pieces,
+  CourtName,
+  CourtSuit,
+  Prints,
+  fateImage,
+  Icon,
+  kitImage,
+  Initiative,
+  KeyIcon,
+  literal,
+  objectiveImage,
+  Piece,
+  Pip,
+  Resource,
+  Token,
+  WithIcons,
+} from "./Resource";
 
 type Saved = Doc<"games"> & { log: number[]; engines: Stretch[] };
 type Told = { out: Pick[]; starts: globalThis.Map<number, number[]>; at: { chapter: number; hand: number }; end: Game };
@@ -514,6 +535,7 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier, onRefuse
   const unseize = useMemo(() => unseized(replayed.game, replayed.decision), [replayed]);
   const early = caught && decision?.seat === seat && seizing !== n ? unseize : null;
   const game = past ?? early?.game ?? replayed.game;
+  const cards = useMemo(() => prints(game), [game]);
   const last = viewing !== null ? picks[viewing] : (latest[0] ?? null);
   const decide = useMutation(api.games.decide);
   const drop = useMutation(api.games.drop);
@@ -660,7 +682,7 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier, onRefuse
     aboard: picking.aboard,
     setAboard: (aboard?: Slot) => setPicking({ at: null, to: null, aboard }),
   };
-  return (
+  const table = (
     <div
       className="mx-auto grid max-w-[max(56rem,calc(42rem+150svh))] grid-cols-[minmax(0,1fr)] gap-3 p-2 min-[640px]:grid-cols-[20rem_minmax(0,1fr)] min-[640px]:gap-2 min-[900px]:grid-cols-[minmax(0,1fr)_calc(17.5rem*var(--right))]"
       style={{ ["--accent" as string]: SEATS[seat], ["--left" as string]: boards.size, ["--right" as string]: others.size }}
@@ -910,6 +932,7 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier, onRefuse
       </div>
     </div>
   );
+  return <Prints value={cards}>{table}</Prints>;
 }
 
 type Scoring = { of: ComponentProps<typeof AmbitionIcon>["a"]; gain: number[]; after?: number[] }[];
