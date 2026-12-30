@@ -25,7 +25,7 @@ import { replay, setup, undoTo, unseized } from "../replay.ts";
 import { ENGINE, type Stretch, UPDATED } from "../stretches.ts";
 import { Canvas } from "./Canvas";
 import { type Flight, Map, MAP_SIZE, MapMenu, Marks, spotsNow } from "./Map";
-import { agentsOn, courtAt, crossing, guildAt, resourceAt, supplyOf } from "./changes.ts";
+import { agentsOn, bankOf, courtAt, type Crossing, crossing, guildAt, resourceAt, spentAt, supplyOf } from "./changes.ts";
 import { type Move, moving } from "./moving.ts";
 import { CAMPAIGN_NAMES, type Level, LEVELS, SEAT_NAMES, SEATS, shape, SUIT_COLORS, tint, VAULTS_NAME } from "./seats";
 import { aboard, type Dice, hitting, how, lit, onward, pick, type Picking, type Pieces as Snapshot, pieces, played, Prompt, type Slot, unpick } from "./Prompt";
@@ -116,12 +116,20 @@ function Rules({ trove }: { trove: Trove }) {
 }
 
 /** Picks that show for a full step. */
-const MAJOR = new Set<Choice["kind"]>(["lead", "play", "pass", "seize", "tax", "build", "repair", "move", "battle", "influence", "secure", "prelude", "declare"]);
+const MAJOR = new Set<Choice["kind"]>(["lead", "play", "pass", "seize", "tax", "build", "repair", "move", "battle", "influence", "secure", "prelude", "declare", "arrange"]);
 
-/** How long a pick shows, in ms. Slow gives small ones that change something, like a hit, longer than Fast's third of a step. */
+/** `SPEEDS`, with a slower Slow: a play here can change more than in the other games. */
+const STEPS = { ...SPEEDS, slow: 2400 };
+/** On Slow, how long each line that followed from a pick, like a crisis or a round's end, holds the next pick, and the most they hold it, in ms. */
+const LINE = 800;
+const LINES = 8000;
+/** How many times as long the motion after others' picks takes on Slow, and the dice. */
+const DRAWN = 2.5;
+
+/** How long to wait before a pick shows, in ms. Slow gives small ones that change something, like a hit, longer than Fast's third of a step. */
 const showFor = ({ kind, card }: { kind: Choice["kind"]; card?: unknown }, speed: Speed) => {
   const idle = kind === "stop" || kind === "done" || (kind === "seize" && !card);
-  return SPEEDS[speed] * (MAJOR.has(kind) && !idle ? 1 : speed === "slow" && !idle ? 2 / 3 : 0.3);
+  return STEPS[speed] * (MAJOR.has(kind) && !idle ? 1 : speed !== "slow" ? 0.3 : idle ? 0.4 : 2 / 3);
 };
 
 /** The most decisions a phone reviews on its own at a game's end. More take a click, since they run hot. */
@@ -164,6 +172,100 @@ const useMedia = (query: string) =>
     () => false,
   );
 
+/** The most a column can grow: twice its size, or less in a narrow window, to leave the map room. */
+const useMost = () =>
+  useSyncExternalStore(
+    (changed) => {
+      addEventListener("resize", changed);
+      return () => removeEventListener("resize", changed);
+    },
+    () => Math.min(2, Math.max(1, innerWidth / 1067)),
+    () => 1,
+  );
+
+/** How large a column is drawn, as this browser remembers under `key`, and the `steps` that make it smaller or bigger. */
+function useSize(key: string) {
+  const [picked, setPicked] = useState(() => Number(typeof window !== "undefined" && localStorage.getItem(key)) || 1);
+  const most = useMost();
+  const size = Math.min(picked, most);
+  const pick = (to: number) => () => {
+    const next = Math.round(Math.max(1, to) * 10) / 10;
+    localStorage.setItem(key, String(next));
+    setPicked(next);
+  };
+  return { size, steps: { less: size > 1 ? pick(size - 0.1) : undefined, more: size < most ? pick(size + 0.1) : undefined } };
+}
+
+/** A bare − and +, or + over − when `stacked`, each faint without its step. Without either, there's nothing. */
+const Steps = ({ less, more, tips, stacked }: { less?: () => void; more?: () => void; tips: [less: string, more: string]; stacked?: boolean }) =>
+  (less || more) && (
+    <div className={`flex shrink-0 ${stacked ? "flex-col-reverse" : ""}`}>
+      {[less, more].map((step, i) => (
+        <button
+          key={i}
+          className="size-5 rounded-sm bg-transparent p-0 text-base leading-none text-white opacity-60 enabled:hover:bg-white/10 enabled:hover:opacity-100 disabled:pointer-events-none disabled:opacity-20"
+          disabled={!step}
+          onClick={step}
+          aria-label={tips[i]}
+          data-tip={tips[i]}
+        >
+          {"−+"[i]}
+        </button>
+      ))}
+    </div>
+  );
+
+/** A column's `Steps`, level with your hand (`spot`) and shown while the mouse is over the column, its `peer`. Once clicked, they hold still until the mouse leaves them. */
+function Sizer({
+  spot,
+  column,
+  size,
+  seat,
+  className,
+  children,
+}: {
+  spot: React.RefObject<HTMLElement | null>;
+  column: React.RefObject<HTMLElement | null>;
+  size: number;
+  seat: number;
+  className: string;
+  children: ReactNode;
+}) {
+  const [top, setTop] = useState(0);
+  const [held, setHeld] = useState<{ left: number; top: number } | null>(null);
+  useLayoutEffect(() => {
+    const el = column.current!;
+    const measure = () => {
+      const r = spot.current!.getBoundingClientRect();
+      setTop(r.top + r.height / 2 - el.getBoundingClientRect().top);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    for (const e of [el, ...el.children]) observer.observe(e);
+    el.addEventListener("scroll", measure);
+    return () => {
+      observer.disconnect();
+      el.removeEventListener("scroll", measure);
+    };
+  }, [spot, column, size, seat]);
+  return (
+    <div
+      className={`pointer-events-auto z-20 hidden px-2 opacity-0 peer-hover/column:opacity-100 hover:opacity-100 has-focus-visible:opacity-100 min-[900px]:[@media(hover:hover)]:block ${held ? "fixed *:rounded-sm *:bg-(--table)/80" : `absolute -translate-y-1/2 ${className}`}`}
+      style={held ?? { top: `min(${top}px, 100% - 1.25rem)` }}
+      onClickCapture={(e) => {
+        const { left, top } = e.currentTarget.getBoundingClientRect();
+        if (e.currentTarget.matches(":hover")) setHeld({ left, top });
+      }}
+      onPointerLeave={() => setHeld(null)}
+    >
+      {children}
+    </div>
+  );
+}
+
+/** How much larger than its own px `e` is drawn, in a column that's sized up. */
+const sized = (e: HTMLElement) => e.getBoundingClientRect().width / e.offsetWidth;
+
 /** Orders chapters across a campaign's Acts. */
 const chapterOf = (g: Game) => (g instanceof Campaign ? g.era : 0) * 100 + g.chapter;
 const keyOf = (p: Pick) => p.act * 100 + p.chapter;
@@ -176,7 +278,7 @@ const same = (a: Pick, b: Pick) =>
 
 /** The width and place across the map that the decision and feedback boxes share. */
 const MIDDLE =
-  "left-1/2 w-[calc(24rem-10px)] max-w-[calc(100vw-1rem)] -translate-x-1/2 min-[640px]:max-[900px]:left-[calc(50%+10.25rem)] min-[640px]:max-[900px]:max-w-[calc(100vw-21.5rem)] min-[900px]:left-[calc(50%+1.25rem)]";
+  "left-1/2 w-[calc(24rem-10px)] max-w-[calc(100vw-1rem)] -translate-x-1/2 min-[640px]:max-[900px]:left-[calc(50%+10.25rem)] min-[640px]:max-[900px]:max-w-[calc(100vw-21.5rem)] min-[900px]:left-[calc(50%+10rem*var(--left)-8.75rem*var(--right))]";
 
 type Props = { game: Saved; me?: Id<"players">; onNewGame?: () => void; at?: number; pace?: Speed };
 
@@ -280,7 +382,7 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier, onRefuse
   }, [people, saved.log, seat, who, saved._id, before]); // eslint-disable-line react-hooks/exhaustive-deps
   // Others' picks show one at a time: `shown` of them so far.
   const [speed] = useState(() => pace ?? stepSpeed());
-  const step = SPEEDS[speed];
+  const step = STEPS[speed];
   const seen = me && saved._id !== "test" ? `seen ${saved._id}` : null;
   /** The pick to resume from: the last this browser showed, else your last. */
   const resume = () => {
@@ -303,9 +405,17 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier, onRefuse
   const viewing = viewed !== null && picks[viewed] ? viewed : null;
   if (viewing !== viewed) setViewing(null);
   // the last pick that showed by itself: the board before it, and where its card and the map's pieces were
-  const [stepped, setStepped] = useState<{ n: number; from: Dealt; hand: Record<string, number>; before: Game; move: Move | null; spots: Record<string, number[]>; pick: Pick; ends: Record<string, DOMRect> } | null>(
-    null,
-  );
+  const [stepped, setStepped] = useState<{
+    n: number;
+    from: Dealt;
+    hand: Record<string, number>;
+    before: Game;
+    move: Move | null;
+    spots: Record<string, number[]>;
+    pick: Pick;
+    ends: Record<string, DOMRect>;
+    pace: number;
+  } | null>(null);
   // back from the log, its motion doesn't play again
   if (viewing !== null && stepped) setStepped(null);
   // the board waits at the pick before a roll until the dice land
@@ -333,24 +443,48 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier, onRefuse
   // a pick's ships fly while it waits to show, and the board follows as they land
   const calm = useMedia("(prefers-reduced-motion: reduce)");
   const pending = at < end ? picks[at] : undefined;
+  /** Whether pick `k` shows together with the rearrange after it. Yours don't: you rearrange once you've seen what you took. */
+  const joined = (k: number) => {
+    const [p, q] = [picks[k], picks[k + 1]];
+    return k + 1 < end && q.choice.kind === "arrange" && p.seat === q.seat && !p.roll && (p.seat !== seat || saved._id === "test");
+  };
   const advance = (p: Pick) => {
-    setStepped(calm ? null : { n: at + 1, from: dealt(p, seat), hand: handNow(), before: replayed.game, move: moving(replayed.game, p.seat, p.choice), spots: spotsNow(), pick: p, ends: endsNow() });
-    setShown(at + 1);
+    const n = at + (joined(at) ? 2 : 1);
+    setStepped(
+      calm
+        ? null
+        : {
+            n,
+            from: dealt(p, seat),
+            hand: handNow(),
+            before: replayed.game,
+            move: moving(replayed.game, p.seat, p.choice),
+            spots: spotsNow(),
+            pick: p,
+            ends: endsNow(),
+            pace: speed === "slow" && (p.seat !== seat || saved._id === "test") ? DRAWN : 1,
+          },
+    );
+    setShown(n);
   };
   const stepOn = useEffectEvent(advance);
+  // a roll already took its time
+  const latest = picks.slice(Math.max(0, at - (at > 1 && joined(at - 2) ? 2 : 1)), at);
+  const news = speed === "slow" ? latest.flatMap((p) => (p.roll ? [] : p.lines)).filter((l) => say(l, who)).length : 0;
+  const hold = Math.min(LINES, news * LINE);
   const own = pending?.seat === seat && saved._id !== "test";
   const flight = useMemo((): Flight | null => {
     const move = pending && !calm && moving(replayed.game, pending.seat, pending.choice);
     if (!move) return null;
-    const wait = own ? 300 : showFor(pending.choice, speed);
-    const duration = Math.min(wait, 600);
+    const wait = own ? 300 : hold + showFor(pending.choice, speed);
+    const duration = Math.min(wait, speed === "slow" ? 1200 : 600);
     return { ...move, duration, delay: wait - duration };
-  }, [pending, calm, own, speed]); // eslint-disable-line react-hooks/exhaustive-deps -- a new replay of the same picks mustn't restart it
+  }, [pending, calm, own, speed, hold]); // eslint-disable-line react-hooks/exhaustive-deps -- a new replay of the same picks mustn't restart it
   useEffect(() => {
     if (!pending || rolling) return;
-    const timeout = setTimeout(() => stepOn(pending), flight ? flight.delay + flight.duration : own ? 0 : showFor(pending.choice, speed));
+    const timeout = setTimeout(() => stepOn(pending), flight ? flight.delay + flight.duration : own ? 0 : hold + showFor(pending.choice, speed));
     return () => clearTimeout(timeout);
-  }, [pending, flight, at, own, speed, rolling]);
+  }, [pending, flight, at, own, speed, rolling, hold]);
   const [feedback, setFeedback] = useState(false);
   const past = useMemo(() => (viewing === null ? null : rerun(people, saved.log.slice(0, viewing + 1), earlier).game), [people, saved.log, viewing, earlier]);
   const { decision, n } = replayed;
@@ -360,7 +494,7 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier, onRefuse
   const unseize = useMemo(() => unseized(replayed.game, replayed.decision), [replayed]);
   const early = caught && decision?.seat === seat && seizing !== n ? unseize : null;
   const game = past ?? early?.game ?? replayed.game;
-  const last = viewing !== null ? picks[viewing] : at ? picks[at - 1] : null;
+  const last = viewing !== null ? picks[viewing] : (latest[0] ?? null);
   const decide = useMutation(api.games.decide);
   const drop = useMutation(api.games.drop);
   const nudge = useMutation(api.games.nudge);
@@ -460,6 +594,9 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier, onRefuse
   const waiting = held !== undefined ? who(held) : decision ? who(decision.seat) : "…";
   const frame = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLElement>(null);
+  const [column, spot] = [useRef<HTMLDivElement>(null), useRef<HTMLDivElement>(null)];
+  const boards = useSize("leftSize");
+  const others = useSize("rightSize");
   const lying = !rolling && laid?.n === at && viewing === null && (mine ? picking.to === null && (picking.at ?? onward(mine)) === laid.at : at < end);
   const stays = useMemo(() => rolling && resting(rerun(people, saved.log.slice(0, at + 1), earlier)), [rolling, people, saved.log, at, earlier]);
   const landed = !rolling && viewing === null && resting(replayed);
@@ -499,13 +636,14 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier, onRefuse
     pass: seizing === n ? -1 : (mine?.options.findIndex((c) => c.kind === "seize" && !c.card) ?? -1),
     choose,
     dealt: arrived?.from ?? null,
+    pace: arrived?.pace ?? 1,
     aboard: picking.aboard,
     setAboard: (aboard?: Slot) => setPicking({ at: null, to: null, aboard }),
   };
   return (
     <div
-      className="mx-auto grid max-w-[max(56rem,calc(42rem+150svh))] grid-cols-[minmax(0,1fr)] gap-3 p-2 min-[640px]:grid-cols-[20rem_minmax(0,1fr)] min-[640px]:gap-2 min-[900px]:grid-cols-[minmax(0,1fr)_17.5rem]"
-      style={seat >= 0 ? { ["--accent" as string]: SEATS[seat] } : undefined}
+      className="mx-auto grid max-w-[max(56rem,calc(42rem+150svh))] grid-cols-[minmax(0,1fr)] gap-3 p-2 min-[640px]:grid-cols-[20rem_minmax(0,1fr)] min-[640px]:gap-2 min-[900px]:grid-cols-[minmax(0,1fr)_calc(17.5rem*var(--right))]"
+      style={{ ["--accent" as string]: SEATS[seat], ["--left" as string]: boards.size, ["--right" as string]: others.size }}
     >
       {me && (
         <Head>
@@ -513,13 +651,21 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier, onRefuse
         </Head>
       )}
       <Tip kit={game instanceof Campaign && game.kit} />
-      <div className="relative flex flex-col gap-3 min-[640px]:max-[900px]:contents min-[900px]:pointer-events-none min-[900px]:gap-2 min-[900px]:sticky min-[900px]:top-2 min-[900px]:grid min-[900px]:h-[calc(100svh-1rem)] min-[900px]:grid-cols-[20rem_minmax(0,1fr)]">
+      <div className="relative flex flex-col gap-3 min-[640px]:max-[900px]:contents min-[900px]:pointer-events-none min-[900px]:gap-2 min-[900px]:sticky min-[900px]:top-2 min-[900px]:grid min-[900px]:h-[calc(100svh-1rem)] min-[900px]:grid-cols-[calc(20rem*var(--left))_minmax(0,1fr)]">
         {/* wider than its grid column: played cards overlap the map. iOS won't scroll a box with pointer-events: none, even from its children */}
-        <div className="relative z-10 flex flex-col gap-2 min-[640px]:w-90 min-[640px]:pointer-events-none min-[640px]:max-[900px]:col-start-1 min-[640px]:max-[900px]:row-start-1 min-[900px]:h-[calc(100svh-1rem)] min-[900px]:overflow-y-auto min-[900px]:pointer-coarse:pointer-events-auto">
+        <div
+          ref={column}
+          className="peer/column relative z-10 flex flex-col gap-2 min-[640px]:w-90 min-[640px]:pointer-events-none min-[640px]:max-[900px]:col-start-1 min-[640px]:max-[900px]:row-start-1 min-[900px]:h-[calc((100svh-1rem)/var(--left))] min-[900px]:origin-top-left min-[900px]:scale-(--left) min-[900px]:overflow-y-auto min-[900px]:pointer-coarse:pointer-events-auto"
+        >
           <Seats {...seats} take={seat < 0 && me && !game.over ? (s) => take({ game: saved._id, player: me, seat: s }) : undefined} only={seat >= 0 ? "others" : undefined} />
-          {hand && <div className="glass pointer-events-auto mt-auto -mb-1 min-[640px]:w-70 min-[640px]:pb-1">{hand}</div>}
+          <div ref={spot} className={`relative mt-auto min-[640px]:w-70 ${hand ? "-mb-1" : "pt-10 max-[900px]:hidden"}`}>
+            {hand && <div className="glass pointer-events-auto min-[640px]:pb-1">{hand}</div>}
+          </div>
           {seat >= 0 && <Seats {...seats} only="you" />}
         </div>
+        <Sizer spot={spot} column={column} size={boards.size} seat={seat} className="left-[calc(17.5rem*var(--left))]">
+          <Steps stacked {...boards.steps} tips={["Smaller boards and hand", "Bigger boards and hand"]} />
+        </Sizer>
         {/* on a phone, the map takes a square under the seats, at most most of the screen's height */}
         <div className="relative -mx-2 h-[min(100vw,75svh)] min-[640px]:contents">
           <div
@@ -551,11 +697,11 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier, onRefuse
               flight={viewing === null ? flight : null}
               step={arrived?.move ? null : arrived}
             />
-            {arrived && <Marks key={at} before={arrived.before} game={replayed.game} move={arrived.move} spots={arrived.spots} />}
+            {arrived && <Marks key={at} before={arrived.before} game={replayed.game} move={arrived.move} spots={arrived.spots} pace={arrived.pace} />}
           </Canvas>
         </div>
       </div>
-      {arrived && <Crossing key={at} before={arrived.before} game={replayed.game} pick={arrived.pick} ends={arrived.ends} />}
+      {arrived && <Crossings key={at} before={arrived.before} game={replayed.game} pick={arrived.pick} ends={arrived.ends} pace={arrived.pace} />}
       {feedback && place && (
         <div className={`panel fixed top-1/2 z-30 ${MIDDLE} -translate-y-1/2 p-4 shadow-2xl`} onKeyDown={(e) => e.key === "Escape" && !e.nativeEvent.isComposing && closeFeedback()}>
           <div className="mb-2 flex items-center justify-between">
@@ -723,17 +869,24 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier, onRefuse
           center={middle}
           stays={stays}
           landed={landed}
-          pace={speed === "slow" ? 1.5 : 1}
+          pace={speed === "slow" ? DRAWN : 1}
           onDone={() => advance(picks[at])}
         />
       )}
       <div
-        className={`glass flex flex-col gap-3 min-[640px]:max-[900px]:relative min-[640px]:max-[900px]:z-10 min-[640px]:max-[900px]:col-start-1 min-[640px]:max-[900px]:row-start-2 min-[640px]:max-[900px]:w-70 min-[900px]:sticky min-[900px]:top-2 min-[900px]:overflow-y-auto ${logFolded ? "min-[900px]:max-h-[calc(100svh-1rem)] min-[900px]:self-start" : "min-[900px]:h-[calc(100svh-1rem)]"}`}
+        className={`min-[640px]:max-[900px]:relative min-[640px]:max-[900px]:z-10 min-[640px]:max-[900px]:col-start-1 min-[640px]:max-[900px]:row-start-2 min-[640px]:max-[900px]:w-70 min-[900px]:sticky min-[900px]:top-2 min-[900px]:h-[calc(100svh-1rem)] ${logFolded ? "min-[900px]:pointer-events-none" : ""}`}
       >
-        <Ambitions game={game} you={seat} />
-        {game instanceof Campaign && <Empire game={game} who={who} />}
-        <Court game={game} decision={mine} choose={choose} were={arrived?.ends ?? null} />
-        {log}
+        <div
+          className={`peer/column glass pointer-events-auto flex flex-col gap-3 min-[900px]:w-70 min-[900px]:origin-top-left min-[900px]:scale-(--right) min-[900px]:overflow-y-auto ${logFolded ? "min-[900px]:max-h-[calc((100svh-1rem)/var(--right))]" : "min-[900px]:h-[calc((100svh-1rem)/var(--right))]"}`}
+        >
+          <Ambitions game={game} you={seat} />
+          {game instanceof Campaign && <Empire game={game} who={who} />}
+          <Court game={game} decision={mine} choose={choose} were={arrived?.ends ?? null} pace={arrived?.pace ?? 1} />
+          {log}
+        </div>
+        <Sizer spot={spot} column={column} size={boards.size} seat={seat} className="right-full">
+          <Steps stacked {...others.steps} tips={["Smaller Court and log", "Bigger Court and log"]} />
+        </Sizer>
       </div>
     </div>
   );
@@ -1155,6 +1308,7 @@ function Seats({
   pass,
   choose,
   dealt,
+  pace,
   aboard,
   setAboard,
   take,
@@ -1172,6 +1326,7 @@ function Seats({
   choose: (i: number) => void;
   /** Where the card just played came from. */
   dealt: Dealt;
+  pace: number;
   /** The slot picked on your Flagship board. */
   aboard?: Slot;
   setAboard: (s?: Slot) => void;
@@ -1319,7 +1474,7 @@ function Seats({
                 </div>
               )}
             </section>
-            <Played game={game} seat={p.seat} who={who} pass={pass} choose={choose} dealt={dealt} />
+            <Played game={game} seat={p.seat} who={who} pass={pass} choose={choose} dealt={dealt} pace={pace} />
           </div>
         ))}
     </div>
@@ -1681,6 +1836,8 @@ function Slots({ game, seat, spend, choose }: { game: Game; seat: number; spend:
       {p.slots.slice(0, 6).map((r, i) =>
         r ? (
           <g key={i} data-end={resourceAt(seat, i)}>
+            {/* the slot's size, for a narrow resource crossing the page */}
+            <rect x={col(i) + 2} y={16} width={20} height={20} fill="none" />
             <Resource r={r} x={col(i) + 2} y={16} width={20} height={20} />
             {spend
               .filter((o) => o.slot === i)
@@ -1832,7 +1989,7 @@ const faceup = (cards: CardType[]) => {
 };
 
 /** The card `seat` played this round, beside its board, or inside its right end on a phone. */
-function Played({ game, seat, who, pass, choose, dealt }: { game: Game; seat: number; who: (s: number) => string; pass: number; choose: (i: number) => void; dealt: Dealt }) {
+function Played({ game, seat, who, pass, choose, dealt, pace }: { game: Game; seat: number; who: (s: number) => string; pass: number; choose: (i: number) => void; dealt: Dealt; pace: number }) {
   // a seizer's extra face-down card follows its played card
   const [x, ...extra] = game.played.filter((y) => y.seat === seat);
   const face = useRef<HTMLDivElement>(null);
@@ -1840,12 +1997,12 @@ function Played({ game, seat, who, pass, choose, dealt }: { game: Game; seat: nu
     if (!dealt || !face.current || game.played.at(-1) !== x) return;
     if (dealt === "board") {
       // clipped where it starts, so it comes out from under the board
-      face.current.animate({ transform: ["translateX(-50%)", "none"], clipPath: ["inset(0 0 0 50%)", "inset(0)"], opacity: [0, 1] }, { duration: 350, easing: "ease-out" });
+      face.current.animate({ transform: ["translateX(-50%)", "none"], clipPath: ["inset(0 0 0 50%)", "inset(0)"], opacity: [0, 1] }, { duration: 350 * pace, easing: "ease-out" });
       return;
     }
     const to = face.current.getBoundingClientRect();
-    const [dx, dy] = [dealt.x + dealt.width / 2 - to.x - to.width / 2, dealt.y + dealt.height / 2 - to.y - to.height / 2];
-    face.current.animate({ transform: [`translate(${dx}px, ${dy}px) scale(${dealt.width / to.width})`, "none"] }, { duration: 350, easing: "ease-out" });
+    const [dx, dy] = [dealt.x + dealt.width / 2 - to.x - to.width / 2, dealt.y + dealt.height / 2 - to.y - to.height / 2].map((v) => v / sized(face.current!));
+    face.current.animate({ transform: [`translate(${dx}px, ${dy}px) scale(${dealt.width / to.width})`, "none"] }, { duration: 350 * pace, easing: "ease-out" });
   });
   const here = !!x;
   useLayoutEffect(() => arrive(), [dealt, here]);
@@ -1891,6 +2048,15 @@ function Played({ game, seat, who, pass, choose, dealt }: { game: Game; seat: nu
               Don’t seize
             </button>
           )}
+          {game.turn?.seat === seat && game.turn.spent.length > 0 && (
+            <div className="pointer-events-none absolute inset-y-1 right-0.5 flex flex-col-reverse">
+              {game.turn.spent.map((r, i) => (
+                <span key={i} className="pointer-events-auto flex min-h-0 items-center" data-end={spentAt(i)} data-tip={`Spent ${r}. It leaves when the Prelude ends.`}>
+                  <Resource r={r} className="size-5" />
+                </span>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </div>
@@ -1931,6 +2097,7 @@ function Ambitions({ game, you }: { game: Game; you: number }) {
             <span
               key={r}
               className={`count ${game.supply[r] ? "" : "opacity-40"}`}
+              data-end={bankOf(r)}
               data-tip={`${game.supply[r]} ${r} in the supply${r === "psionic" && game instanceof Campaign && game.minted ? `. ${game.minted} flipped ${game.minted === 1 ? "Witness is" : "Witnesses are"} Psionic now, for ${5 - game.boxed.filter((x) => x === "psionic").length + game.minted} in play` : ""}`}
             >
               <Resource r={r} className="size-4" />
@@ -2269,7 +2436,7 @@ function Empire({ game, who }: { game: Campaign; who: (s: number) => string }) {
   );
 }
 
-function Court({ game, decision, choose, were }: { game: Game; decision: Decision | null; choose: (i: number) => void; were: Record<string, DOMRect> | null }) {
+function Court({ game, decision, choose, were, pace }: { game: Game; decision: Decision | null; choose: (i: number) => void; were: Record<string, DOMRect> | null; pace: number }) {
   const list = useRef<HTMLUListElement>(null);
   // a card's agents make room for a new seat's, or close up
   useLayoutEffect(() => {
@@ -2279,10 +2446,10 @@ function Court({ game, decision, choose, were }: { game: Game; decision: Decisio
       const [a, from] = [were[endOf(e)], were[endOf(card)]];
       if (!a || !from) continue;
       const [b, to] = [spotOf(e).getBoundingClientRect(), card.getBoundingClientRect()];
-      const [dx, dy] = [a.x - from.x - b.x + to.x, a.y - from.bottom - b.y + to.bottom];
-      if (Math.hypot(dx, dy) > 1) e.animate({ transform: [`translate(${dx}px, ${dy}px)`, "none"] }, { duration: 350, easing: "ease-in-out" });
+      const [dx, dy] = [a.x - from.x - b.x + to.x, a.y - from.bottom - b.y + to.bottom].map((v) => v / sized(e));
+      if (Math.hypot(dx, dy) > 1) e.animate({ transform: [`translate(${dx}px, ${dy}px)`, "none"] }, { duration: 350 * pace, easing: "ease-in-out" });
     }
-  }, [were]);
+  }, [were, pace]);
   const picks = (decision?.options ?? []).flatMap((c, i) => (c.kind === "influence" || (c.kind === "secure" && c.instead === undefined) ? [{ card: c.card, kind: c.kind, i }] : []));
   const extras = [POLITICS.find((x) => x.id === game.politics), FEATURES.find((x) => x.id === game.feature?.id)];
   const row = game.feature?.row ?? [];
@@ -2330,23 +2497,11 @@ function Court({ game, decision, choose, were }: { game: Game; decision: Decisio
           )}
           {game.trove && <Rules trove={game.trove} />}
         </h2>
-        <div className="flex shrink-0">
-          {[
-            { sign: "−", n: columns + 1, tip: "Smaller Court cards, more in a row" },
-            { sign: "+", n: columns - 1, tip: "Bigger Court cards, fewer in a row" },
-          ].map(({ sign, n, tip }) => (
-            <button
-              key={sign}
-              className="size-5 rounded-sm bg-transparent p-0 text-base leading-none text-white opacity-60 enabled:hover:bg-white/10 enabled:hover:opacity-100 disabled:opacity-20"
-              disabled={n < 2 || n > most}
-              onClick={() => wrapAt(n)}
-              aria-label={tip}
-              data-tip={tip}
-            >
-              {sign}
-            </button>
-          ))}
-        </div>
+        <Steps
+          less={columns < most ? () => wrapAt(columns + 1) : undefined}
+          more={columns > 2 ? () => wrapAt(columns - 1) : undefined}
+          tips={["Smaller Court cards, more in a row", "Bigger Court cards, fewer in a row"]}
+        />
       </div>
       {discards && (
         <ul aria-label="Court discard pile" className="m-0 mb-2 flex list-none p-0">
@@ -2459,8 +2614,10 @@ function onScreen(e: Element | null) {
 }
 
 const endOf = (e: HTMLElement | SVGElement) => e.dataset.end ?? e.dataset.spot!;
-/** What a piece crosses to or from: agents' icon, beside their count. */
-const spotOf = (e: HTMLElement | SVGElement) => (e.dataset.end?.startsWith("agents") && e.querySelector("svg")) || e;
+/** Agents and the supply show an icon beside a count. */
+const counted = (end: string) => /^(agents|supply)/.test(end);
+/** What a piece crosses to or from. */
+const spotOf = (e: HTMLElement | SVGElement) => (e.dataset.end && counted(e.dataset.end) && e.querySelector("svg")) || e;
 
 /** Every place on the screen that a piece can cross from. */
 const endsNow = () =>
@@ -2471,28 +2628,31 @@ const endsNow = () =>
     }),
   );
 
-/** The piece a pick carried across the page, over everything else. Its place stays empty until it lands. */
-function Crossing({ before, game, pick, ends }: { before: Game; game: Game; pick: Pick; ends: Record<string, DOMRect> }) {
+/** The pieces a pick carried across the page. */
+function Crossings({ before, game, pick, ends, pace }: { before: Game; game: Game; pick: Pick; ends: Record<string, DOMRect>; pace: number }) {
+  const [crossed] = useState(() => crossing(before, game, pick.seat, pick.choice));
+  return crossed.map((cross, i) => <Crosses key={i} cross={cross} game={game} ends={ends} pace={pace} />);
+}
+
+/** A piece crossing the page, over everything else. Its place stays empty until it lands. */
+function Crosses({ cross, game, ends, pace }: { cross: Crossing; game: Game; ends: Record<string, DOMRect>; pace: number }) {
   const ref = useRef<HTMLDivElement>(null);
-  const [cross] = useState(() => crossing(before, game, pick.seat, pick.choice));
   const fly = useEffectEvent(() => {
-    const from = cross && ends[cross.from];
-    const place = cross && [...document.querySelectorAll<HTMLElement | SVGElement>("[data-end]")].find((e) => endOf(e) === cross.to);
+    const from = ends[cross.from];
+    const place = [...document.querySelectorAll<HTMLElement | SVGElement>("[data-end]")].find((e) => endOf(e) === cross.to);
     const to = onScreen(place ? spotOf(place) : null);
     if (!from || !to || !ref.current) return;
     const own = ref.current.getBoundingClientRect();
     const at = (r: DOMRect, scale: number) => `translate(${r.x + r.width / 2 - own.width / 2}px, ${r.y + r.height / 2 - own.height / 2}px) scale(${scale})`;
     const card = "card" in cross.piece;
-    const timing = { duration: 350, easing: "ease-in-out" };
-    const moves = [
-      ref.current.animate({ transform: [at(from, card ? Math.max(0.3, Math.min(1, from.width / own.width)) : 1), at(to, card ? 0.3 : "agent" in cross.piece ? to.width / own.width : 1)], opacity: [1, 1] }, timing),
-    ];
-    // agents already there only count one more
-    if (!("agent" in cross.piece) || !ends[cross.to]) moves.push(place!.animate({ opacity: [0, 0] }, timing));
+    const fits = (r: DOMRect) => ("agent" in cross.piece ? 1 : Math.min(1, r.width / own.width));
+    const timing = { duration: 350 * pace, easing: "ease-in-out" };
+    const moves = [ref.current.animate({ transform: [at(from, card ? Math.max(0.3, fits(from)) : fits(from)), at(to, card ? 0.3 : counted(cross.to) ? to.width / own.width : fits(to))], opacity: [1, 1] }, timing)];
+    // what's already there only counts one more
+    if (!counted(cross.to) || !ends[cross.to]) moves.push(place!.animate({ opacity: [0, 0] }, timing));
     return () => moves.forEach((m) => m.cancel());
   });
   useLayoutEffect(() => fly(), []);
-  if (!cross) return null;
   const { piece } = cross;
   const image = "card" in piece ? printed(game, piece.card).image : undefined;
   return createPortal(
@@ -2528,7 +2688,7 @@ function Hand({ n, seat, cards, decision, choose, were }: { n: number; seat: num
   useLayoutEffect(() => {
     if (!were) return;
     for (const e of row.current!.querySelectorAll<HTMLElement>("[data-in-hand]")) {
-      const dx = were[e.dataset.inHand!] - e.getBoundingClientRect().x;
+      const dx = (were[e.dataset.inHand!] - e.getBoundingClientRect().x) / sized(e);
       if (Math.abs(dx) > 1) e.animate({ transform: [`translateX(${dx}px)`, "none"] }, { duration: 350, easing: "ease-out" });
     }
   }, [were]);

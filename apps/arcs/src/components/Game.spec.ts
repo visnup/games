@@ -50,6 +50,37 @@ test("starts a game against two bots", async ({ page }) => {
   await expect(page.getByRole("img", { name: "The map", exact: true })).toBeVisible();
 });
 
+/** The left and right columns: something in each, and its +. */
+const columns = (page: Page) => [
+  { key: "leftSize", over: page.locator("section.seat").first(), more: page.getByRole("button", { name: "Bigger boards and hand" }) },
+  { key: "rightSize", over: page.getByRole("heading", { name: /^Court/ }), more: page.getByRole("button", { name: "Bigger Court and log" }) },
+];
+
+test("each column has its own size, set by buttons that show on hover and hold still for more clicks", async ({ page }) => {
+  await page.setViewportSize({ width: 2000, height: 1200 });
+  await page.goto("/-/test/game?seed=3&seat=2&at=20");
+  await expect(yourBoard(page)).toBeVisible();
+  for (const { key, over, more } of columns(page)) {
+    const shown = () => more.evaluate((e) => getComputedStyle(e.parentElement!.parentElement!).opacity);
+    const { height } = (await over.boundingBox())!;
+    await page.mouse.move(1000, 600);
+    expect(await shown()).toBe("0");
+    await over.hover();
+    expect(await shown()).toBe("1");
+    const place = await more.boundingBox();
+    await more.click();
+    await page.mouse.down();
+    await page.mouse.up();
+    expect((await over.boundingBox())!.height).toBeCloseTo(1.2 * height, 0);
+    expect(await more.boundingBox()).toEqual(place);
+    await page.mouse.move(1000, 600);
+    expect(await more.boundingBox()).not.toEqual(place);
+    expect(await page.evaluate((key) => localStorage.getItem(key), key)).toBe("1.2");
+  }
+  const [left, right] = await Promise.all(columns(page).map(({ more }) => more.boundingBox()));
+  expect(right!.y).toBeCloseTo(left!.y, 0);
+});
+
 test("an unsupported browser says so, and one from 2023 plays", async ({ browser }) => {
   const without = async (names: [object: string, name: string][]) => {
     const page = await browser.newPage();

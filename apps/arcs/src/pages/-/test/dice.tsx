@@ -1,12 +1,14 @@
 import Head from "next/head";
+import { useRouter } from "next/router";
 import { useState } from "react";
 import { DieSymbol, Roll, spread, SYMBOLS } from "../../../components/Dice";
 import type { Laid } from "../../../components/throw.ts";
 
 const KINDS = ["assault", "skirmish", "raid"] as const;
 
-/** Any dice, to lay out and roll, against `fresh` defending ships. */
+/** Any dice, to lay out and roll, against `fresh` defending ships. `?css` shows the ones for browsers without WebGL. */
 export default function Dice() {
+  const plain = "css" in useRouter().query;
   const [counts, setCounts] = useState({ assault: 3, skirmish: 2, raid: 1, fresh: 3 });
   const [thrown, setThrown] = useState<{ n: number; dice: Laid[] | null }>({ n: 0, dice: null });
   const roll = () => setThrown(({ n }) => ({ n: n + 1, dice: spread(counts).map(({ kind }) => ({ kind, face: Math.floor(Math.random() * 6), fresh: true })) }));
@@ -43,7 +45,7 @@ export default function Dice() {
           </span>
         ))}
       </div>
-      <Roll dice={thrown.dice ?? spread(counts)} rolled={thrown.dice ? thrown.n : undefined} title={thrown.dice && `Roll ${thrown.n}`} intercept={counts.fresh} />
+      <Roll key={String(plain)} plain={plain} dice={thrown.dice ?? spread(counts)} rolled={thrown.dice ? thrown.n : undefined} title={thrown.dice && `Roll ${thrown.n}`} intercept={counts.fresh} />
     </main>
   );
 }

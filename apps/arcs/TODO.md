@@ -70,7 +70,7 @@ The user asked on 2026-12-23 for what makes a game over days easier or nicer. Se
 
 The user raised their priority on 2026-12-23: clean them up, then get more people using them. The first release is out (`history/online.md`). Few people reach it: 46 of 406 games had finished by 2026-12-22, and 82 at most reached a chapter's end.
 
-- **Watch the count.** The dashboard's Progress tab shows how many finished games had someone open a moment, from 2026-12-24. Read it at about 30 finished games.
+- **Watch the count.** The dashboard's Progress tab shows how many games had someone open a moment (Features, "saw a review"), from 2026-12-24. Read it at about 30 finished games.
 - **Share a moment.** `/<table>/<n>?at=<pick>` opens the board there. Add the seat and the review's words.
 - **Review a game so far.** Offer it from "Your tables" for a game nobody finished. `decisions()` handles an unfinished log. Only for games against bots.
 - **A moment at each chapter's end.** One line on the "Chapter N scored" panel, only for a wide gap, worded as "worth a look".
@@ -107,7 +107,7 @@ The user asked on 2026-12-21. Grow how many people come back and finish a game, 
 - **Stuck games.** None so far: on 2026-12-20 no game in production's whole export had a bot turn nobody took. Three failures stay silent: the action dies past Convex's limits before its `catch` runs, `record` fails after the bot picks, or the scheduled run never comes. Next: list games where a bot has been up over 5 minutes in `pnpm errors`, about 15 lines with no cron.
 - **Rules changes under live games** (`docs/online.md`, Engines). A field of `Game` that keeps its name and changes its meaning would carry over wrong, and nothing catches it. The `fixed` flag on Leaders & Lore games can go, once none of them is unfinished with its starting resources still to place.
 - **More on `/-/dashboard`.** Each needs data the page doesn't load yet.
-  - Progress: the time each game takes to reach each chapter, abandoned games, and time per turn. It needs a timestamp each time `progress` changes. Also when people leave, by hour of day.
+  - Progress: the time each game takes to reach each chapter, and time per turn. It needs a timestamp each time `progress` changes. Also when people leave, by hour of day.
   - Bots: how often people use Replace and Take seat.
   - Devices: portrait against landscape, and how often people resize or rotate. That's a counter on `devices`.
 
