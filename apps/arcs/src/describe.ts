@@ -1548,7 +1548,7 @@ export function say(line: string, who: (seat: number) => string, kit = false, ho
     const parts = (objective[3]?.split("; ") ?? []).map((part) => {
       const [, verb, cards] = part.match(/^(gains|loses|adds to the Court deck|adds to the Laws|removes from the Laws) (.*)$/)!;
       const names = Map.groupBy(cards.split(", "), title);
-      return `${verb} ${[...names].map(([name, { length }]) => (length > 1 ? `${name} ×${length}` : name)).join(", ")}`;
+      return `${verb} ${list([...names].map(([name, { length }]) => (length > 1 ? `${name} ×${length}` : name)))}`;
     });
     return `${who(+objective[1])} ${objective[2]} their objective${parts.length ? `: ${parts.join("; ")}` : ""}`;
   }
