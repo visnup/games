@@ -289,10 +289,11 @@ function cssDice(still: boolean) {
   };
 }
 
-/** How many WebGL contexts this browser has dropped since the page loaded. After two, the dice stay in CSS. */
-let dropped = 0;
+/** When this browser last dropped a WebGL context, in `localStorage`. The dice stay in CSS for a week after. */
+const DROPPED = "webglDropped";
+const WEEK = 7 * 864e5;
 
-/** Dice in `host`: drawn with WebGL, or in CSS where there's none, once the browser drops it, or if `plain`. */
+/** Dice in `host`: drawn with WebGL, or in CSS where there's none, for a week once the browser drops it, or if `plain`. */
 export function diceTable(host: HTMLElement, still: boolean, plain = false) {
   let laid: { at: number; args: Lay } | undefined;
   const drop = (why: string) => {
@@ -301,13 +302,13 @@ export function diceTable(host: HTMLElement, still: boolean, plain = false) {
     const when = !dice.some((d) => d.fresh) ? "before a throw" : since < toss + THROW * pace ? "during a throw" : "after a throw";
     // to the Errors tab
     reportError(new Error(`The dice lost WebGL ${when}: ${why}`));
-    dropped++;
+    localStorage.setItem(DROPPED, String(Date.now()));
     table.clear();
     table = cssDice(still);
     // a throw under way carries on from where it was
     table.lay(dice, places, toss - since, pace);
   };
-  let table = (!plain && dropped < 2 && cubes(host, still, drop)) || cssDice(still);
+  let table = (!plain && Date.now() - Number(localStorage.getItem(DROPPED)) > WEEK && cubes(host, still, drop)) || cssDice(still);
   return {
     lay: (...args: Lay) => {
       laid = { at: performance.now(), args };

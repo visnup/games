@@ -513,6 +513,24 @@ async function play(page: Page, until: Locator, order: Order, bots = 5e3) {
   }
 }
 
+test("the dice stay in CSS for a week after the browser drops WebGL", async ({ page }) => {
+  const canvas = page.locator(".roll > canvas");
+  const cubes = page.locator(".roll [data-die] canvas");
+  await page.goto("/-/test/dice");
+  await expect(canvas).toBeVisible();
+  await expect(cubes).toHaveCount(0);
+  await canvas.evaluate((c: HTMLCanvasElement) => c.getContext("webgl2")!.getExtension("WEBGL_lose_context")!.loseContext());
+  await expect(cubes).not.toHaveCount(0);
+  await expect(canvas).toHaveCount(0);
+  await page.reload();
+  await expect(cubes).not.toHaveCount(0);
+  await expect(canvas).toHaveCount(0);
+  await page.evaluate(() => localStorage.setItem("webglDropped", String(Date.now() - 8 * 864e5)));
+  await page.reload();
+  await expect(canvas).toBeVisible();
+  await expect(cubes).toHaveCount(0);
+});
+
 test("the Warrior may battle with no dice", async ({ page }) => {
   await page.goto("/-/test/game?leaders&seed=18&at=57&seat=0&take=LEAD06");
   await page.locator('g[data-system="1.1"]').dispatchEvent("click");
