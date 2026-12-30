@@ -58,7 +58,6 @@ The user asked on 2026-12-23 for what makes a game over days easier or nicer. Se
 - Steal everything a raid takes in one choice. Each steal can bring an arrange decision, so the batch has to cover those too.
 - **The log.** Let a player maximize the log and search it, maybe as two features. The log is the only record of what left play, like the event rolls and the scrapped Court cards.
 - **A screen reader pass.** The user asked on 2026-12-15. Play a turn with VoiceOver and fix what it can't reach or name: the map's systems and pieces, the hand, the Court, the boards' slots and the log. Announce others' picks as they show.
-- On Fast, your own ships sometimes skip their flight and jump. The test "your ships fly with your decision still up" misses it in about a third of repeated parallel runs, and 1 of 8 with one worker. Hypothesis, untested: a slow render uses up the 300 ms the flight has. Next: start the clock for the step (`Board.tsx`) once the ships are in the air.
 
 ### Campaigns online
 

@@ -204,14 +204,27 @@ export function Prompt({
       .filter(({ items }) => items.length);
     // a turn past its Prelude has only actions
     const named = options.some((o) => o.c.kind === "done") && areas.some(({ a }) => a === "prelude" || a === "idle");
-    return areas.map(({ a, items }, i) => (
-      <Fragment key={a}>
-        {named && (
-          <li className={`label flex shrink-0 items-center gap-2 px-2 text-xs opacity-60 after:h-px after:flex-1 after:bg-current after:opacity-30 ${i ? "mt-1.5" : ""} ${AREAS[a] ? "" : "mb-1.5"}`}>{AREAS[a]}</li>
-        )}
-        {items}
-      </Fragment>
-    ));
+    const rule = "label flex shrink-0 items-center gap-2 px-2 text-xs opacity-60 after:h-px after:flex-1 after:bg-current after:opacity-30";
+    return areas.map(({ a, items }, i) =>
+      named && a === "idle" ? (
+        <li key={a} className={i ? "mt-1.5" : ""}>
+          <details className="group">
+            <summary className={`${rule} cursor-pointer hover:opacity-100 [&::-webkit-details-marker]:hidden`}>
+              <svg viewBox="0 0 10 10" className="size-2 fill-none stroke-current stroke-2 group-open:rotate-90" aria-hidden>
+                <path d="M3 1L7 5L3 9" />
+              </svg>
+              {AREAS[a]}
+            </summary>
+            <ul className="m-0 mt-1 flex list-none flex-col gap-1 p-0">{items}</ul>
+          </details>
+        </li>
+      ) : (
+        <Fragment key={a}>
+          {named && <li className={`${rule} ${i ? "mt-1.5" : ""} ${AREAS[a] ? "" : "mb-1.5"}`}>{AREAS[a]}</li>}
+          {items}
+        </Fragment>
+      ),
+    );
   };
   const header = (title: string) => (
     <>

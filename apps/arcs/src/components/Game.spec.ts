@@ -36,10 +36,13 @@ const testTable = () => `test-${randomTable()}`;
 const yourBoard = (page: Page) => page.locator("section.seat").getByText("you", { exact: true });
 
 /** Sets how fast others' plays show, from the next load, under an id whose account has no speed to put back. */
+/** Sets how fast plays show, for the reload after it. The old account could sync its own speed back if this were written sooner. */
 const speed = (page: Page, step: string) =>
   page.evaluate((step) => {
-    localStorage.setItem("id", crypto.randomUUID());
-    localStorage.setItem("step", step);
+    addEventListener("pagehide", () => {
+      localStorage.setItem("id", crypto.randomUUID());
+      localStorage.setItem("step", step);
+    });
   }, step);
 
 test("starts a game against two bots", async ({ page }) => {
@@ -483,7 +486,7 @@ async function play(page: Page, until: Locator, order: Order, bots = 5e3) {
   const box = page.locator("[data-decision]");
   const k = {
     end: box.getByRole("button", { name: /^(End my turn|Start the next chapter|Continue|Pass|Keep my hand|Don’t seize|Don’t reroll)$/ }).or(box.locator("[data-stop]")),
-    option: box.locator("button.option"),
+    option: box.locator("button.option").filter({ visible: true }),
     confirm: box.getByRole("button", { name: /^(Lead|Surpass|Copy|Pivot|Battle|Move)$/ }),
     lit: page.locator("g[data-system]:has(.animate-pulse)"),
   };
