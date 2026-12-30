@@ -45,11 +45,12 @@ The user asked on 2026-12-23 for what makes a game over days easier or nicer. Se
 
 ### Undo to any point
 
-The user asked on 2026-12-30 for a game setting that allows it. Today you can take back only your own last picks, and only if they drew nothing hidden (`undoTo`). To decide:
+The user asked on 2026-12-30 for a game setting that allows it. Today you can take back only your own last picks, and only if they drew nothing hidden (`undoTo`). The user decided the rest:
 
-- Whether hidden draws and dice come out the same after an undo. The same seed gives the same roll, so you'd know it. A new one lets you roll again.
-- Whose picks you can take back when several people play.
-- Whether these games count in the statistics on bots.
+- It's off unless you turn it on.
+- It's for one person against bots. With a second person at the table, the setting is disabled and undo works as it does today.
+- Dice and hidden draws come out the same after an undo. That lets you cheat, and turning the setting on is how you choose to.
+- These games stay in the statistics.
 
 ### The board
 
