@@ -112,6 +112,8 @@ export function Prompt({
   const { at, to } = picking;
   const groups = useMemo(() => (chooseAll ? batches(game, decision) : null), [chooseAll, game, decision]);
   const turn = game.turn?.seat === seat ? game.turn : null;
+  /** Whether what `c` builds arrives damaged. */
+  const hurt = (c: Choice) => c.kind === "build" && why(game, seat, c).length > 0;
   const button = ({ c, i }: Option) => {
     // an Intermission is its Act's 4th chapter, and its Fates are for the next Act
     const act = game instanceof Campaign ? game.era + +(game.chapter > 3) : 0;
@@ -128,7 +130,7 @@ export function Prompt({
               {aim && `: ${title(aim)}`}
             </>
           ) : (
-            <WithIcons text={describe(game, seat, c, who)} color={SEATS[seat]} />
+            <WithIcons text={describe(game, seat, c, who)} color={SEATS[seat]} damaged={hurt(c)} />
           )}
         </button>
       </li>
@@ -157,7 +159,7 @@ export function Prompt({
             text: shares![1],
             button: (
               <button key={i} className="option px-2 py-1 text-sm" onClick={() => choose(i)} data-tip={c.kind === "upgrade" || c.kind === "outfit" ? ABOARD[c.piece] : undefined}>
-                <WithIcons text={shares![1]} color={SEATS[seat]} />
+                <WithIcons text={shares![1]} color={SEATS[seat]} damaged={hurt(c)} />
               </button>
             ),
           };

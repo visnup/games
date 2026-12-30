@@ -247,8 +247,8 @@ export const WithPips = ({ text }: { text: string }) =>
     ),
   );
 
-/** `text` with each Court card's name hovering its text, each resource's name and a system's "gate" as its icon, and a built piece as its icon in `color`. */
-export function WithIcons({ text, color }: { text: string; color?: string }) {
+/** `text` with each Court card's name hovering its text, each resource's name and a system's "gate" as its icon, and a built piece as its icon in `color`, or its damaged side's. */
+export function WithIcons({ text, color, damaged }: { text: string; color?: string; damaged?: boolean }) {
   const icon = "inline size-[1.1em] align-[-0.2em]";
   return text
     .split(PIECES)
@@ -265,9 +265,9 @@ export function WithIcons({ text, color }: { text: string; color?: string }) {
         <Icon key={i} name={run} color="currentColor" className={icon} />
       ) : i % 5 === 3 ? (
         run === "ship" ? (
-          <Icon key={i} name="ship" color={color ?? "currentColor"} field={color} className={icon} />
+          <Icon key={i} name={damaged ? "broken" : "ship"} color={color ?? "currentColor"} field={color} className={icon} />
         ) : (
-          <Building key={i} kind={run as "city" | "starport"} color={color ?? "#ddd"} className={icon} />
+          <Building key={i} kind={run as "city" | "starport"} color={color ?? "#ddd"} damaged={damaged} className={icon} />
         )
       ) : (
         <WithPips key={i} text={run} />
