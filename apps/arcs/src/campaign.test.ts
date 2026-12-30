@@ -6516,6 +6516,15 @@ test("a step nobody picked says what it changed", () => {
     said((g) => g.stack.push({ t: "vox", seat: 0, card: CAMPAIGN_CARDS.get("F1307")! }) && (g.players[1].trophies[g.B][SHIP] = 2) && g.court.push({ card: CAMPAIGN_CARDS.get("F1307")!, agents: [0, 0, 0] })),
     ["Teal gains 4 Power"],
   );
+  // a Demand for what Red doesn't have
+  assert.deepEqual(
+    said((g) => ((g.players[0].slots[0] = null), g.stack.push({ t: "demand", seat: 1, from: 0 }))),
+    ["Red gives Teal a Favor"],
+  );
+  assert.deepEqual(
+    said((g) => ((g.govern = ["war", "peace", "escalation"]), (g.regent[2] = false), (g.players[0].captives[2] = 1), g.stack.push({ t: "demand", seat: 1, from: 0 }))),
+    ["Red loses 1 Captive", "Teal gains 1 Captive"],
+  );
 });
 
 test("the log counts ships repaired and agents captured", () => {

@@ -504,6 +504,7 @@ const MAX_STEPS = 100_000;
 /** Steps that deal out what an Act or game starts with, which needs no log. */
 const SETUP = new Set<string>(["fill", "fateSetup"]);
 type Holdings = ReturnType<Game["holdings"]>;
+const sum = (xs: number[]) => xs.reduce((x, k) => x + (k ?? 0), 0);
 const tally = (xs: string[]) => xs.reduce((m, x) => m.set(x, (m.get(x) ?? 0) + 1), new Map<string, number>());
 /** The log lines for what changed between `a` and `b`. Seat `free` is the Free States. */
 function changes(a: Holdings, b: Holdings, free: number): string[] {
@@ -520,8 +521,16 @@ function changes(a: Holdings, b: Holdings, free: number): string[] {
         add(d, key === "cards" ? x : `${Math.abs(d)} ${x}`);
       }
     }
+    for (const [key, one, many] of [
+      ["trophies", "Trophy", "Trophies"],
+      ["captives", "Captive", "Captives"],
+    ] as const) {
+      const k = Math.abs(q[key] - p[key]);
+      add(q[key] - p[key], `${k} ${k > 1 ? many : one}`);
+    }
     for (const [verb, what] of Object.entries(lines)) if (what.length) out.push(`${seat} ${verb} ${what.join(", ")}`);
   });
+  b.favors.forEach((from, to) => from.forEach((k, giver) => k > a.favors[to][giver] && out.push(`${giver} gives ${to} ${k - a.favors[to][giver] > 1 ? `${k - a.favors[to][giver]} Favors` : "a Favor"}`)));
   b.buildings.forEach((now, s) => {
     const [was, is] = [a.buildings[s], now].map((bs) => bs.filter((x) => x !== null));
     for (const kind of ["city", "starport"] as const) {
@@ -3167,7 +3176,13 @@ export class Game {
   /** What `unpicked` compares: everything here is public. */
   holdings() {
     const { players, buildings, fresh, damaged } = this;
-    return structuredClone({ players: players.map((p) => ({ power: p.power, resources: [...p.slots.filter((r) => r !== null), ...p.extra], cards: p.guild.map((c) => c.id) })), buildings, fresh, damaged });
+    return structuredClone({
+      players: players.map((p) => ({ power: p.power, resources: [...p.slots.filter((r) => r !== null), ...p.extra], cards: p.guild.map((c) => c.id), trophies: sum(p.trophies.flat()), captives: sum(p.captives) })),
+      favors: [] as number[][],
+      buildings,
+      fresh,
+      damaged,
+    });
   }
 
   /** Plays the game out, or from the next decision after making `choice`. */

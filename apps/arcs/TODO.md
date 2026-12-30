@@ -12,14 +12,15 @@ Prune it whenever you touch it:
 
 ## Next
 
-The user set this order on 2026-12-28.
+The user set this order on 2026-12-28, and put the first item on top on 2026-12-30.
 
-1. **Fewer new bugs** (Rules, Finding bugs). We keep finding some every day. Look where people play: the base game and Leaders & Lore come before Act III's Fates. These are shares of people's picks in production's export of 2026-12-28. A game in the default setup counts half, and a game nobody started counts as 5 picks.
+1. **Step the board through a Crisis.** A player asked on 2026-12-30: "I lost this city during the last Crisis?" The log now says what each step did, but the board jumps to the end result. Land the Blight's hits one system at a time, then resolve each card, and mark the pieces it changes. The engine sends its log lines in order, so this may need no new engine. Nobody has tried it.
+2. **Fewer new bugs** (Rules, Finding bugs). We keep finding some every day. Look where people play: the base game and Leaders & Lore come before Act III's Fates. These are shares of people's picks in production's export of 2026-12-28. A game in the default setup counts half, and a game nobody started counts as 5 picks.
    - The order: first the base game and Leaders & Lore. Next, tied, Campaign Kit One and the Act I Fates (the user, 2026-12-28). Acts II and III come after those.
    - The base game has 35% and Leaders & Lore 28%.
    - Campaigns have 37%: about 23% in Act I, 8% in Act II and 6% in Act III. 73 of 128 campaigns stopped in Act I's first chapter.
    - Outside the default setup, 98% of started games had one person at the table. So a bug a bot sets off matters as much as one a person does.
-2. **The bots.** Each batch of rules fixes makes the baselines stale. The order, reviewed on 2026-12-28:
+3. **The bots.** Each batch of rules fixes makes the baselines stale. The order, reviewed on 2026-12-28:
    - The base game and Leaders & Lore need nothing now. Online, Medium and Hard are both a fair match for people (`history/online.md`). Medium's largest loss at 3 and 4 players is never seizing, and every simple rule for seizing has lost (2026-12-29, `history/medium.md`).
    - The Act I Fates. The Founder's `evict` paid. The Advocate and the Partisan are stopped: their next steps moved completion little or cost wins (2026-12-29, `history/ceiling.md`). The Steward completes as often as people. Stop a Fate after two steps that move completion under 3 points, or any that costs wins. The Magnate, the Believer and the Caretaker wait. Skip the Admiral.
    - Campaign Kit One's bots need nothing of their own. With the kit on, no Fate completes over 4 points less for Medium (2026-12-29, `history/kit.md`). Look again once Hard's kit baseline exists.

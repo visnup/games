@@ -1762,6 +1762,9 @@ export class Campaign extends Game {
     if (of === to) this.restore(to, AGENT);
     else this.favors[to][of]++;
   }
+  holdings() {
+    return { ...super.holdings(), favors: this.favors.map((f) => f.slice()) };
+  }
   /** `giver` gives `to` a Favor, if they have an agent for it. */
   favor(giver: number, to: number) {
     if (!this.players[giver].agents) return;

@@ -1575,6 +1575,8 @@ export function say(line: string, who: (seat: number) => string, kit = false, ho
   }
   const passed = line.match(/^(\d) and (\d) pass each other a card$/);
   if (passed) return `${who(+passed[1])} and ${who(+passed[2])} pass each other a card`;
+  const favor = line.match(/^(\d) gives (\d) (.* Favors?)$/);
+  if (favor) return `${who(+favor[1])} gives ${who(+favor[2])} ${favor[3]}`;
   const given = line.match(/^(\d) gives it to (\d)$/);
   if (given) return `${who(+given[1])} gives it to ${who(+given[2])}`;
   const act = line.match(/^Act (\d) ends/);
