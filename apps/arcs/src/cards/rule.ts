@@ -1,4 +1,5 @@
 import type { Campaign } from "../campaign.ts";
+import type { Court } from "../court.ts";
 import type { Resource } from "../map.ts";
 
 /** Where each store's `steal` and `spend` slots start. A player board's slots come first. */
@@ -32,4 +33,10 @@ export type Store = {
 /** A card's rules. */
 export type Rule = {
   store?: Store;
+  /** When Secured, by `seat`, who had `loyal` agents on it. It says where the card goes. */
+  secured?(g: Campaign, seat: number, card: Court, loyal: number): void;
+  /** Crisis, while the card is in the Court. */
+  crisis?(g: Campaign, card: Court): void;
 };
+/** The same rules for each id a card is printed under. */
+export const copies = (ids: string[], rule: Rule): Record<string, Rule> => Object.fromEntries(ids.map((id) => [id, rule]));

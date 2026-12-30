@@ -2884,6 +2884,20 @@ export class Campaign extends Game {
     if (slides) this.court[i].agents = agents;
     return card;
   }
+  /** Takes `card` out of the Court, or off the card it's attached to. */
+  leave(card: Court) {
+    const i = this.court.findIndex((c) => c.card === card);
+    return i < 0
+      ? this.attachments.splice(
+          this.attachments.findIndex((x) => x.card === card),
+          1,
+        )[0].card
+      : this.remove(i);
+  }
+  /** `seat` gains `r` up to their empty slots. */
+  fill(seat: number, r: Resource) {
+    for (let k = this.empty(this.players[seat]); k > 0; k--) this.gain(seat, r);
+  }
   /** Campaign Kit One's Guild Conspiracy: Court slot `i` refills with the discard pile's topmost Guild card, and `card` is buried in a shuffled Court deck. */
   conspire(i: number, card: Court) {
     const k = this.courtDiscard.findLastIndex((c) => c.kind === "guild");
@@ -7839,6 +7853,8 @@ export class Campaign extends Game {
   }
   /** A campaign Vox card's When Secured. */
   secured(seat: number, card: Court, loyal: number) {
+    const rule = RULES[card.id];
+    if (rule?.secured) return rule.secured(this, seat, card, loyal);
     const order = this.order();
     const kind = UNSTABLE.findIndex((c) => c.id === card.id);
     if (kind >= 0) {
@@ -7958,14 +7974,6 @@ export class Campaign extends Game {
       case "F115":
         this.stack.push({ t: "reprisal", seat, card });
         return;
-      case "F323":
-      case "F324":
-        this.ditch(card);
-        this.stack.push({ t: "rob", seat, what: "any", n: 1, optional: false });
-        return;
-      case "F905":
-        this.stack.push({ t: "pilgrimage", seat, card });
-        return;
       case "F1209":
       case "F1210":
         this.ditch(card);
@@ -8010,56 +8018,10 @@ export class Campaign extends Game {
         this.ditch(card);
         if (seat !== this.herald) this.stack.push({ t: "colors", seat });
         return;
-      case "F909":
-      case "F910":
-      case "F911":
-        this.stack.push({ t: "seek", seat, card });
-        return;
-      case "F620":
-      case "F621":
-        this.terror(seat);
-        this.shuffleIn(card);
-        return;
-      case "F517":
-      case "F518":
-      case "F519":
-        this.ditch(card);
-        this.stack.push({ t: "idol", seat });
-        return;
-      case "F416":
-        // Guild Fair: Rival agents leave the Court's Guild cards
-        this.bury(card);
-        for (const x of this.court) {
-          if (x.card.kind !== "guild") continue;
-          this.disperse(x.agents, (o) => o !== seat);
-        }
-        return this.fair([seat]);
-      case "F422":
-        this.bury(card);
-        this.stack.push(
-          ...order
-            .filter((s) => s !== seat)
-            .reverse()
-            .map((s): Task => ({ t: "withdraw", seat: s })),
-        );
-        return;
-      case "F1406":
-      case "F1407":
-        this.ditch(card);
-        for (let k = this.empty(this.players[seat]); k > 0; k--) this.gain(seat, "psionic");
-        return;
       case "F710":
       case "F711":
         this.stack.push({ t: "defectors", seat, card });
         return;
-      case "F411":
-        this.stack.push({ t: "mend", card }, { t: "rob", seat, what: "guild", n: 1, optional: true });
-        return;
-      case "F205":
-      case "F206":
-      case "F207":
-        this.ditch(card);
-        return this.boons(order.filter((rival) => rival !== seat).map((from) => ({ from, to: seat, by: seat })));
       case "F817": {
         this.discard.push(...this.faceup.splice(0));
         const top = this.discard.reduce((best, x, i) => (x.faithful && (best < 0 || x.number > this.discard[best].number) ? i : best), -1);
@@ -8081,6 +8043,8 @@ export class Campaign extends Game {
     const attached = this.attachments.findIndex((x) => x.card === card);
     if (i < 0 && (attached < 0 || !["F2206", "CC13", "RA05", "RA20"].includes(card.id))) return;
     const bury = () => this.bury(i < 0 ? this.attachments.splice(attached, 1)[0].card : this.remove(i));
+    const rule = RULES[card.id];
+    if (rule?.crisis) return void rule.crisis(this, card);
     const golem = UNSTABLE.findIndex((c) => c.id === card.id);
     if (golem >= 0) return this.unstable(golem);
     // the Radical's cards go back where they were tucked
@@ -8287,71 +8251,6 @@ export class Campaign extends Game {
         if (this.banners.length) bury();
         else this.scrapped.push(this.remove(i));
         return;
-      case "F905":
-        if (this.rolled.symbol === 1)
-          this.stack.push(
-            ...this.order()
-              .reverse()
-              .map((seat): Task => ({ t: "withdraw", seat, discard: true })),
-          );
-        return;
-      case "F909":
-      case "F910":
-      case "F911":
-        this.stack.push(
-          ...this.order()
-            .reverse()
-            .map((seat): Task => ({ t: "scrapShip", seat })),
-        );
-        return;
-      case "F620":
-      case "F621":
-        this.terror(null);
-        this.shuffleIn(this.remove(i));
-        return;
-      case "F517":
-      case "F518":
-      case "F519":
-        bury();
-        this.stack.push(
-          ...this.order()
-            .filter((seat) => this.golems.some((g) => g.seat === seat))
-            .reverse()
-            .map((seat): Task => ({ t: "worship", seat })),
-        );
-        return;
-      case "F416":
-        bury();
-        return this.fair(this.order());
-      case "F422":
-        bury();
-        if (this.rolled.symbol !== 2)
-          this.stack.push(
-            ...this.order()
-              .reverse()
-              .map((seat): Task => ({ t: "withdraw", seat })),
-          );
-        return;
-      case "F323":
-      case "F324":
-        // Extortion: whoever has the most of a type, ties included, discards 1 of it
-        this.ditch(this.remove(i));
-        // "most of it" counts the play area. The player picks the discard off the board, the Hoard or the Well: frozen ones and a Monopoly's supply stay.
-        for (const r of RESOURCES.toReversed()) {
-          const have = this.players.map((_, seat) => this.owned(seat, r));
-          const most = Math.max(...have);
-          if (most) for (const seat of this.order().reverse()) if (have[seat] === most) this.stack.push({ t: "extort", seat, r });
-        }
-        return;
-      case "F1406":
-      case "F1407": {
-        // the least Power, the earliest in turn order among a tie
-        const low = Math.min(...this.players.map((p) => p.power));
-        const seat = this.order().find((s) => this.players[s].power === low)!;
-        this.ditch(this.remove(i));
-        for (let k = this.empty(this.players[seat]); k > 0; k--) this.gain(seat, "psionic");
-        return;
-      }
       case "BC28": {
         const r = TYPE[this.rolled.cluster * 4 + this.rolled.symbol]!;
         this.ditch(this.remove(i));
@@ -8363,23 +8262,6 @@ export class Campaign extends Game {
         this.defect(this.rolled.cluster);
         bury();
         return;
-      case "F411":
-        bury();
-        this.gifts = [];
-        this.stack.push(
-          ...this.order()
-            .reverse()
-            .map((seat): Task => ({ t: "pass", seat })),
-        );
-        return;
-      case "F205":
-      case "F206":
-      case "F207":
-        bury();
-        // the arrow gives left, the moon both ways, and the hex right
-        return this.boons(
-          this.order().flatMap((from) => [...(this.rolled.symbol < 3 ? [{ from, to: (from + 1) % this.n, by: from }] : []), ...(this.rolled.symbol > 1 ? [{ from, to: (from + this.n - 1) % this.n, by: from }] : [])]),
-        );
       case "F817": {
         for (const pile of this.players.map((p) => p.guild)) {
           const k = pile.findIndex((c) => c.id === "F816" || c.id === "F825");

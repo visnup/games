@@ -1227,6 +1227,14 @@ export class Game {
   order(): number[] {
     return Array.from({ length: this.n }, (_, i) => ((this.seized ?? this.initiative) + i) % this.n);
   }
+  /** Queues the task `make` gives for each player, the first in turn order to go first. */
+  each(make: (seat: number) => Task | false) {
+    this.stack.push(
+      ...this.order()
+        .flatMap((seat) => make(seat) || [])
+        .reverse(),
+    );
+  }
   /** The ambitions Galactic Bards lets `turn`'s player declare. */
   bards(turn: Extract<Task, { t: "turn" }>) {
     return (turn.mode === "surpass" || turn.mode === "pivot") && this.has(turn.seat, "BC25") && !this.declared ? this.declarables(turn.card) : [];
