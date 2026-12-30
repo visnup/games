@@ -393,6 +393,15 @@ test("Advocate: a Guild card whose Prelude discards it may be discarded with no 
   const before = g.objective[0];
   g.prelude(0, empty[0] as Of<"prelude">);
   assert.deepEqual([g.objective[0], g.has(0, mining.id), g.courtDiscard.at(-1)?.id], [before - 3, false, mining.id]);
+  // "a Guild card that discards itself" (F401B): a Union does at the round's end, and a Liaison attaches
+  g.played = [{ seat: 0, card: { suit: "construction", number: 4, pips: 3 }, up: true, mode: "lead" } as unknown as (typeof g.played)[number]];
+  g.players[0].guild.push(CAMPAIGN_COURT.find((c) => c.name === "Construction Union")!);
+  g.prelude(0, { kind: "prelude", card: g.players[0].guild.at(-1)!.id, target: 0 });
+  assert.equal(g.objective[0], before - 6);
+  g.players[0].guild.push(CAMPAIGN_CARDS.get("F405")!);
+  g.court[0].agents.fill(0);
+  g.prelude(0, { kind: "prelude", card: "F405", target: 0 });
+  assert.deepEqual([g.objective[0], g.attachments.at(-1)?.card.id], [before - 6, "F405"]);
 });
 
 test("Guild Envoys Depart refills a 2-player Court to 4", () => {
@@ -1514,6 +1523,9 @@ test("Admiral's Resolution and Act II: a completed objective gains Honor Guard a
   f.secured(0, f.courtDeck.pop()!, 0);
   assert.equal(f.options(f.stack.at(-1)!)!.length, 7);
   f.apply({ kind: "stop" });
+  // errata: "Bury or discard this card."
+  assert.equal(f.stack.at(-1)!.t, "inter");
+  f.apply({ kind: "inter", bury: false });
   assert.ok(f.courtDiscard.includes(defectors));
   census(f);
 

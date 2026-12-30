@@ -356,6 +356,17 @@ test("KC19: may discard to provoke no Outrage, once, and still ransacks", () => 
   assert.deepEqual(g.players[1].outrage, ["relic"]);
 });
 
+test("KC19: a second Outrage waiting behind the first can't use it again", () => {
+  const g = start(1, "KC19");
+  g.stack = [];
+  g.outrage(1, "relic", null);
+  g.outrage(1, "fuel", null);
+  const guild = ids(g.players[1]);
+  pick(g, { kind: "use", card: "KC19" });
+  g.decision();
+  assert.deepEqual([g.players[1].outrage, ids(g.players[1])], [["relic"], guild.filter((id) => id !== "KC19")]);
+});
+
 test("KC20: on a seize, may score a declared ambition and return its pieces, without ending the game", () => {
   const g = start(1, "KC20");
   const [five, three] = g.markers;

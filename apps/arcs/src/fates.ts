@@ -176,7 +176,7 @@ const DEFECTORS = (id: string) =>
   vox(
     id,
     "Imperial Defectors",
-    "**Crisis:** In the rolled cluster, replace all Imperial ships with ships of the Outlaw earliest in turn order. Bury this card.\n \n**When Secured:** You may discard this card or resolve the Crisis in a cluster of your choice.",
+    "**Crisis:** In the rolled cluster, replace all Imperial ships with ships of the Outlaw earliest in turn order. Bury this card.\n \n**When Secured:** You may resolve the Crisis in a cluster of your choice. Bury or discard this card.",
   );
 /** The Steward's failed Resolution prints Imperial Defectors with its own When Secured. */
 const STEWARD_DEFECTORS =

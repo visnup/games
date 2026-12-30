@@ -2721,7 +2721,8 @@ export class Game {
         return t.types.length ? t.types.map((as): Choice => ({ kind: "tax", system, slot, as })) : [{ kind: "tax", system, slot }];
       }
       case "spare":
-        return [{ kind: "stop" }, { kind: "use", card: "KC19" }];
+        // an earlier Outrage may have used it
+        return this.has(t.seat, "KC19") ? [{ kind: "stop" }, { kind: "use", card: "KC19" }] : [{ kind: "stop" }];
       case "scoring":
         return [{ kind: "stop" }, { kind: "use", card: "KC22" }];
       case "muster": {

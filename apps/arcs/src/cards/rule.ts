@@ -41,8 +41,8 @@ export type Store = {
 
 /** The ambition a resource's type adds to. */
 export const box = (r: Resource): Ambition => (r === "material" || r === "fuel" ? "tycoon" : r === "weapon" ? "warlord" : r === "relic" ? "keeper" : "empath");
-/** A store whose resources add to the ambitions of their types. */
-export const TYPED: Store["counts"] = (a, r) => box(r) === a;
+/** A store whose resources add to the ambitions of their types. Weapons add to none (6.2.1). */
+export const TYPED: Store["counts"] = (a, r) => r !== "weapon" && box(r) === a;
 /** A store in the Captives box: its resources add to Tyrant and Tycoon. */
 export const CAPTIVE: Store["counts"] = (a) => a === "tyrant" || a === "tycoon";
 

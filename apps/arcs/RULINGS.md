@@ -270,7 +270,7 @@ The user confirmed these campaign readings on 2026-12-09:
 
 The user confirmed this campaign reading on 2026-12-10:
 
-- A Guild card whose Prelude discards it may be discarded in the Prelude with no effect, as HRF allows ("Discard Guild Cards with No Effect", `game-common.scala:1234`). Guild Overseers' first-or-second-place limit applies. An Advocate holding Guild Overseers advances 3 for each.
+- A Guild card whose Prelude discards it may be discarded in the Prelude with no effect, as HRF allows ("Discard Guild Cards with No Effect", `game-common.scala:1234`). Guild Overseers' first-or-second-place limit applies. An Advocate holding Guild Overseers advances 3 for each. A Union counts when it's placed: its Prelude says "discard this card". A Liaison doesn't: it attaches (F401B: "a Guild card that discards itself"; question 194, Sonnet and Opus).
 
 The user confirmed these campaign readings on 2026-12-11:
 
@@ -688,6 +688,9 @@ The 2026-12-15 rules audit added these readings. Nobody has confirmed them:
 - The Elder's and Warrior's Just and Violent: a tie for first is second place (rules, Ties), so a tied Just leader gains nothing.
 - The Warrior's Violent: first place in Empath gains only second place's Power, with no bonus city Power ("gain Power for second place if you get first place"; the user confirmed 2026-12-16).
 - A Loyal card's spend-as and Outrage exemption work in the Prelude that secured it. Neither is a Prelude action.
+- The Psionic on Council Sympathizer can be spent in the Prelude that secured the card. 8.1.2 bars the card's Prelude actions, and 8.1 says those begin with "Prelude:". The spend is the resource's own action (9.1). Question 189, Sonnet and Opus.
+- Weapons on the Pirate Hoard add to no ambition without War Profiteering (6.2.1). The Hoard's "add them to ambitions" is a reminder (22.4.3). Question 190.
+- Every print of Imperial Defectors follows its errata: "You may resolve the Crisis in a cluster of your choice. Bury or discard this card." The player picks bury or discard whether or not they resolve the Crisis. Question 192.
 - Incite Revolt destroys the damaged ships of Imperial and Rival Regents alike, whoever uses it. The Truce Law protects both (14.3.1), and the card ignores it.
 - Guild Overseers' limit covers every action a Guild card prints, Abduct and Incite Revolt included.
 - Ceasefires: each harming action in a cluster at Peace costs 1 Weapon and flips the cluster to War. The Arsenal's Weapons can't pay, since they're frozen (13.3.1). Without a Weapon the harm isn't offered. Harm means battle, hit, damage or destroy. So Galactic Rifles, the Warrior Golem, Break World and Navy Reprisal's hit on Imperial ships pay too. Navy Reprisal's Crisis option doesn't pay. The Terror Strike FAQ says a secure that triggers a Crisis means "you are not harming anyone".

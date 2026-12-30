@@ -52,3 +52,25 @@ test("Content with Your Riches scraps the type from the Arsenal and from the Cap
   h.riches(0, weapon);
   assert.equal(h.arsenal, 2);
 });
+
+const prelude = (g: Campaign, seat: number, secured: string[] = []) =>
+  (g.turn = { seat, suit: "administration", pips: 3, mode: "lead", prelude: true, weapon: false, taxed: [], built: [], spent: [], preludes: 0, secured, fenced: 0, summoned: false });
+
+test("RA12 Spend Psionic: its Psionic can be spent in the Prelude that secured it", () => {
+  const g = start();
+  g.players[1].guild.push(HALLS_CARDS.RA12);
+  g.sympathy = 1;
+  prelude(g, 1, ["RA12"]);
+  g.lead = g.players[0].hand[0];
+  assert.equal(g.preludes(1).filter((c) => c.kind === "spend" && c.as === "psionic").length, 1);
+});
+
+test("F1202 Pirate Hoard: its Weapons add to Warlord only with War Profiteering", () => {
+  const g = start();
+  g.players[0].lore.push("F1202");
+  const [warlord, tycoon] = [g.count("warlord", 0), g.count("tycoon", 0)];
+  g.hoard = ["weapon", "weapon", "fuel"];
+  assert.deepEqual([g.count("warlord", 0), g.count("tycoon", 0)], [warlord, tycoon + 1]);
+  g.laws.push("F320");
+  assert.equal(g.count("warlord", 0), warlord + g.weapons(g.players[0]));
+});

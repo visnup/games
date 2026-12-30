@@ -552,7 +552,7 @@ export const FATE_RULES: Record<string, Rule> = {
   // Imperial Defectors
   ...copies(["F710", "F711"], {
     crisis: [{ says: "In the rolled cluster, replace all Imperial ships with ships of the Outlaw earliest in turn order.", does: (g) => g.defect(g.rolled.cluster) }, BURY],
-    secured: [{ says: "You may discard this card or resolve the Crisis in a cluster of your choice.", does: (g, seat, card) => g.stack.push({ t: "defectors", seat, card }) }],
+    secured: [{ says: "You may resolve the Crisis in a cluster of your choice. Bury or discard this card.", does: (g, seat, card) => g.stack.push({ t: "defectors", seat, card }) }],
   }),
   // Command Chaos
   F713: {

@@ -606,10 +606,6 @@ const shelf = (slot: number) => STORES.reduce((best, s) => (s.at <= slot && s.at
 export const LIGHTS = ["F816", "F818", "F825"];
 const SEEKS = ["F909", "F910", "F911"];
 const ARMS = ["F1505", "F1506"];
-/** The Preludes that write no "uses" line and never advance an Advocate with Guild Overseers. Arms Interest's choices also come ahead of the spends. */
-const UNSUNG = [...ARMS, ...ROGUES, "F1102", ...LIGHTS];
-/** The Steward's prints of Imperial Defectors. */
-const STEWARD = ["F118", "F119"];
 /** Each printing of Sycophants. Both have id `F1102`. */
 const SYCOPHANTS = ["F1102", "F1702"];
 /** Whether `slot` is in a Captives box. */
@@ -1347,13 +1343,11 @@ export class Campaign extends Game {
     // the Weapon Cartel adds nothing to Warlord without War Profiteering, below. The Weapon Monopoly says it does (F317)
     if (a !== "warlord") for (const c of p.guild) if (CARTELS[c.id] && box(CARTELS[c.id]) === a) k += this.supply[CARTELS[c.id]];
     this.monopolies.forEach((seat, i) => seat === p.seat && box(RESOURCES[i]) === a && (k += this.supply[RESOURCES[i]]));
-    let stored = 0;
-    for (const s of this.kept(seat)) if (s.counts) for (const r of this.on(s, seat)) if (s.counts(a, r)) stored++;
-    k += stored;
+    for (const s of this.kept(seat)) if (s.counts) for (const r of this.on(s, seat)) if (s.counts(a, r)) k++;
     // The Mighty Do What they Will
     if (a === "tyrant" && this.halls && this.laws.includes("BO10")) k += this.weapons(p);
-    // War Profiteering: less the Monopoly's supply and the Weapons on cards, which count above
-    if (a === "warlord" && this.laws.includes("F320")) k += this.weapons(p) - (this.monopolies[RESOURCES.indexOf("weapon")] === p.seat ? this.supply.weapon : 0) - stored;
+    // War Profiteering: less the Monopoly's supply, which counts above
+    if (a === "warlord" && this.laws.includes("F320")) k += this.weapons(p) - (this.monopolies[RESOURCES.indexOf("weapon")] === p.seat ? this.supply.weapon : 0);
     if (a === "warlord") {
       k += (this.spoils[p.seat] ?? 0) + (this.wrecks[p.seat] ?? 0);
       for (const c of this.cadres) if (c.by === p.seat) k++;
@@ -6268,10 +6262,8 @@ export class Campaign extends Game {
       case "cluster":
         if (t.t !== "defectors") break;
         this.stack.pop();
+        this.stack.push({ t: "inter", seat: t.seat, card: t.card });
         this.defect(c.cluster);
-        // the Steward's Imperial Defectors: "Bury or discard this card."
-        if (STEWARD.includes(t.card.print!)) this.stack.push({ t: "inter", seat: t.seat, card: t.card });
-        else this.bury(t.card);
         return;
       case "inter":
         this.stack.pop();
@@ -7000,8 +6992,7 @@ export class Campaign extends Game {
         if (t.t === "ships") return void this.stack.pop();
         if (t.t === "defectors") {
           this.stack.pop();
-          if (STEWARD.includes(t.card.print!)) this.stack.push({ t: "inter", seat: t.seat, card: t.card });
-          else this.ditch(t.card);
+          this.stack.push({ t: "inter", seat: t.seat, card: t.card });
           return;
         }
         if (t.t === "feed" && t.lore) {
@@ -7471,10 +7462,6 @@ export class Campaign extends Game {
       this.pilgrims.forEach((from, token) => {
         if (!this.walked[token]) for (const to of this.adj[from]) if (this.controls(to, seat) || this.aboard(to, seat)) out.push({ kind: "pilgrim", token, to });
       });
-    const guild = (which: (id: string) => boolean) => {
-      for (const [i, card] of this.players[seat].guild.entries()) if (which(card.id) && !this.turn!.secured.includes(card.id)) this.print(card.id)?.prelude?.offers(this, seat, card, i, out);
-    };
-    guild((id) => ARMS.includes(id));
     // Witnesses
     if (this.knows(seat, "F1402")) for (const s of new Set(this.witnesses)) if (TYPE[s] === "psionic" && this.controls(s, seat)) out.push({ kind: "flip", system: s });
     // Well of Empathy
@@ -7484,8 +7471,7 @@ export class Campaign extends Game {
       const works = !taboo.has(as) && (as === "weapon" ? !turn.weapon && turn.pips > 0 && !ACTIONS[turn.suit].includes("battle") : this.actions(seat, this.grants(as), true).length);
       out.push({ kind: "spend", slot, as, ...(!works && { empty: true }) });
     };
-    // Council Sympathizer waits when it was secured this Prelude
-    for (const slot of this.stores(seat)) if (slot !== SYMPATHY || !this.turn!.secured.includes("RA12")) spend(slot, this.loot(seat, slot)!);
+    for (const slot of this.stores(seat)) spend(slot, this.loot(seat, slot)!);
     // Planting Banners
     if (f && this.knows(seat, "F1002") && TYPE[f.system] && this.banners.length + this.spoils.reduce((x, k) => x + (k ?? 0), 0) < this.flags && !this.banners.includes(f.system)) {
       const s = f.system;
@@ -7497,7 +7483,7 @@ export class Campaign extends Game {
     this.slips(seat, seat, out);
     if (this.judge(seat) >= 0) this.slips(seat, this.judge(seat), out);
     const p = this.players[seat];
-    guild((id) => !ARMS.includes(id));
+    for (const [i, card] of p.guild.entries()) if (!this.turn!.secured.includes(card.id)) this.print(card.id)?.prelude?.offers(this, seat, card, i, out);
     // Guild Overseers, which spares lore
     const barred = this.has(p.seat, "F403") && !this.placing(seat);
     if (this.laws.includes("SP03") && !this.infiltrated) this.infiltrable(seat, out);
@@ -7512,12 +7498,12 @@ export class Campaign extends Game {
     }
     const own = this.print(c.card)?.prelude;
     if (!own) super.prelude(seat, c);
-    else if (UNSUNG.includes(c.card)) return own.does(this, seat, c);
     else {
       this.log?.(`${seat} uses ${c.card}`);
       own.does(this, seat, c);
     }
-    if (this.plays(seat, "F4") && this.has(seat, "F403") && !this.has(seat, c.card)) this.advance(seat, 3);
+    // "a Guild card that discards itself" (F401B): a Union does at the round's end, and a Liaison attaches
+    if (this.plays(seat, "F4") && this.has(seat, "F403") && !this.has(seat, c.card) && !this.attachments.some((x) => x.card.id === c.card)) this.advance(seat, 3);
   }
   /** The Conspirator declares with a Conspiracy token left. */
   canDeclare(seat: number) {
