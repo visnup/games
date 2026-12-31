@@ -2160,9 +2160,13 @@ export class Game {
     return agents[seat] > 0 && agents.every((k, o) => o === seat || k < agents[seat]);
   }
 
-  /** AutoClerk: whether `turn`'s pips are a Construction card's. A Mandate that Pivots isn't one. */
+  /** Whether `turn`'s pips are a Construction card's. A Mandate that Pivots isn't one. */
+  builds(turn: Turn) {
+    return turn.suit === "construction" && !this.played.some((x) => x.seat === turn.seat && x.up && x.card.mandate);
+  }
+  /** AutoClerk: whether `turn`'s pips may tax. */
   clerk(turn: Turn) {
-    return this.vaults && turn.suit === "construction" && this.has(turn.seat, "KC05") && !this.played.some((x) => x.seat === turn.seat && x.up && x.card.mandate);
+    return this.vaults && this.builds(turn) && this.has(turn.seat, "KC05");
   }
 
   /** The standard actions `turn`'s pips allow. */
@@ -2275,7 +2279,7 @@ export class Game {
         const out: Choice[] = turn.prelude ? this.preludes(t.seat) : [];
         if (turn.pips > 0) {
           const allowed = this.allowed(turn);
-          if (this.is(t.seat, "LEAD19") && turn.suit === "construction") out.push(...this.actions(t.seat, allowed).filter((c) => c.kind !== "repair"));
+          if (this.is(t.seat, "LEAD19") && this.builds(turn)) out.push(...this.actions(t.seat, allowed).filter((c) => c.kind !== "repair"));
           else this.actions(t.seat, allowed, false, out);
           // Tactical and Charismatic, first
           const pair = this.pair(t.seat);

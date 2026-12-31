@@ -648,6 +648,28 @@ test("Scavenger: Construction pips can't repair, and Administration's and Materi
   assert.equal(g.fresh[s("1.1")][1], 1);
 });
 
+test("Scavenger: a Mandate that Pivots on a Construction lead repairs, since its pip is no Construction pip", () => {
+  const g = blank(5);
+  g.leaders = [];
+  g.trove = { artifacts: [], offers: [], stack: [], peeks: [] };
+  fleet(g);
+  leads(g, 1, "LEAD19");
+  g.damaged[s("1.1")][1] = 1;
+  // the Mandate: "If Pivoting, you take actions like the lead card."
+  follow(g, card("construction", 3), [MANDATE, card("aggression", 2)], "pivot");
+  while (options(g).some((c) => c.kind === "seize")) pick(g, { kind: "seize", card: null });
+  // Messy: "You cannot repair by spending Construction pips."
+  pick(g, { kind: "repair" });
+  assert.equal(g.fresh[s("1.1")][1], 1);
+  // a Construction card that Pivots still can't
+  const h = start();
+  leads(h, 1, "LEAD19");
+  h.damaged[s("1.1")][1] = 1;
+  follow(h, card("aggression", 3), [card("construction", 2), card("aggression", 2)], "pivot");
+  while (options(h).some((c) => c.kind === "seize")) pick(h, { kind: "seize", card: null });
+  assert.ok(options(h).some((c) => c.kind === "build") && !options(h).some((c) => c.kind === "repair"));
+});
+
 test("Oracle: asks a Rival for a suit or number, gets a matching card of their choice, and gives any back", () => {
   const g = start();
   leads(g, 1, "LEAD20");
