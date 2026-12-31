@@ -52,6 +52,14 @@ export const LORE_RULES: Record<string, Rule<Game>> = {
   },
   // Hidden Harbors
   L05: { battle: { says: "When defending in battle, the attacker cannot collect raid dice if you have a fresh defending starport.", harbors: (g, seat, s) => g.port(seat, s) } },
+  // Repair Drones
+  L07: {
+    fought: {
+      says: "After you battle as the attacker, repair 1 Loyal attacking ship.",
+      after: (g, seat, c, attacker) => (seat === attacker && !c.cadre ? { t: "drones" } : undefined),
+      drills: (g, seat, s, attacks) => attacks && g.damaged[s][seat] > 0,
+    },
+  },
   // Gate Ports
   L08: { actions: [play({ says: "You may build starports on gates, max 1 per gate.", as: "build", kind: "build", offers: (g, seat, out) => gates(g, seat, "starport", out) })] },
   // Cloud Cities

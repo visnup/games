@@ -40,6 +40,8 @@ export const keysOf = (id: string) => (id === "KA12" ? 1 : 3);
 /** Steal slots from here on are the Material and Fuel in Captives (Evergreen Vaults). */
 export const CRATES = 7;
 /** The order a player's cards reroll in, when they have more than one. */
+/** The cards with a task after a battle. The last card's task runs first. */
+const FOUGHT = ["LEAD16", "LEAD01", "L07"];
 const REROLLS = ["L19", "L14", "F107", "BC13", "LEAD11"];
 /** Assault faces that differ, for Seeker Torpedoes' rerolls. */
 const ASSAULT = [0, 1, 2, 4, 5];
@@ -3902,11 +3904,7 @@ export class Game {
         const s = c.system;
         this.battle = { attacker: seat, defender: c.defender, system: s, roll: face(""), razed: [], fresh: !this.damaged[s][seat], assaults: 0, assault: null };
         this.stack.push({ t: "fought" });
-        const d = this.players[c.defender];
-        // Resilient
-        for (const q of [seat, c.defender]) if (this.is(q, "LEAD16")) this.stack.push({ t: "resilient", seat: q });
-        if (this.is(c.defender, "LEAD01")) this.stack.push({ t: "beloved", seat: c.defender, trophies: this.trophied(p) });
-        if (this.knows(p.seat, "L07")) this.stack.push({ t: "drones" });
+        this.aftermath(seat, c);
         this.brace(c);
         return;
       }
@@ -4049,6 +4047,14 @@ export class Game {
       this.stack.push({ t: "hits", on: "attacker", n: 1 });
     }
   }
+  /** The tasks that both sides' cards add for the end of battle `c`, which `seat` attacks in. */
+  aftermath(seat: number, c: Of<"battle">) {
+    for (const id of FOUGHT)
+      for (const q of [seat, c.defender]) {
+        const t = this.players[q] && this.heeds(q, id) ? this.print(id)?.fought?.after(this, q, c, seat) : undefined;
+        if (t) this.stack.push(t);
+      }
+  }
   /** A tax's resource arrives. */
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   proceeds(seat: number, c: Of<"tax">, r: Resource) {
@@ -4152,8 +4158,7 @@ export class Game {
     const p = this.players[seat];
     const hurt = this.damaged[s][seat] > 0;
     return (
-      (hurt && this.knows(seat, "L07")) ||
-      [seat, def].some((q) => this.is(q, "LEAD16") && this.damaged[s][q] > 0 && this.docks(q) > 0) ||
+      [seat, def].some((q) => [...this.records(q)].some(([, rule]) => rule.fought?.drills?.(this, q, s, q === seat))) ||
       (this.is(p.seat, "LEAD06") && this.tactical()) ||
       (p.guild.length > 0 && ((hurt && this.has(p.seat, "KC04")) || (this.fresh[s][seat] > 0 && this.has(p.seat, "KC10"))))
     );

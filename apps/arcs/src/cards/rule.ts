@@ -186,6 +186,13 @@ type Print<G extends Game> = {
     /** The most of them, for the battle under way. */
     max(g: G, seat: number): number;
   };
+  /** After a battle that its holder is in. */
+  fought?: Quote & {
+    /** The task that waits for the end of battle `c`, for `seat`: the `attacker`, or the defender. */
+    after(g: G, seat: number, c: Of<"battle">, attacker: number): Task | undefined;
+    /** Whether that makes a battle in `s` worth starting with no dice, where `seat` attacks or, with `attacks` false, defends. */
+    drills?(g: G, seat: number, s: number, attacks: boolean): boolean;
+  };
   /** The actions it adds for its holder. A Law adds them for every player. */
   actions?: Act<G>[];
   edict?: Edict<G>;

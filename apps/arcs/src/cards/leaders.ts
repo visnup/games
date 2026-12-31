@@ -4,6 +4,13 @@ import { SLOTS } from "../map.ts";
 import { play, type Rule } from "./rule.ts";
 
 export const LEADER_RULES: Record<string, Rule<Game>> = {
+  // Elder
+  LEAD01: {
+    fought: {
+      says: "After defending in battle, you may influence if the attacker took any Trophies.",
+      after: (g, seat, c, attacker) => (seat === attacker ? undefined : { t: "beloved", seat, trophies: g.trophied(g.players[attacker]) }),
+    },
+  },
   // Upstart
   LEAD04: { cannot: [{ says: "You cannot tax cities that you do not control.", tax: (g, seat, s) => !g.controls(s, seat), any: true }] },
   // Rebel
@@ -15,6 +22,14 @@ export const LEADER_RULES: Record<string, Rule<Game>> = {
       says: "When attacking in battle, you may reroll raid dice up to the number of different resources you have.",
       of: "raid",
       max: (g, seat) => g.varied(seat),
+    },
+  },
+  // Quartermaster
+  LEAD16: {
+    fought: {
+      says: "After any battle with you, repair 1 Loyal ship in the battle system per starport on the map you control.",
+      after: (g, seat) => ({ t: "resilient", seat }),
+      drills: (g, seat, s) => g.damaged[s][seat] > 0 && g.docks(seat) > 0,
     },
   },
   // Anarchist

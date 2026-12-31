@@ -5733,7 +5733,7 @@ export class Campaign extends Game {
         ...(def === this.F && !this.buildings[s].some((x) => x?.owner === this.F) && { lone: true }),
       };
       this.stack.push({ t: "fought" });
-      if (this.knows(seat, "L07") && !c.cadre) this.stack.push({ t: "drones" });
+      this.aftermath(seat, c);
       this.brace(c);
       return;
     }
