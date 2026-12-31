@@ -4,8 +4,11 @@ import { SLOTS } from "../map.ts";
 import { play, type Rule } from "./rule.ts";
 
 export const LEADER_RULES: Record<string, Rule<Game>> = {
+  // Rebel
+  LEAD05: { battle: { says: "In battle, you collect 2 extra dice.", more: () => 2, always: true } },
   // Corsair
   LEAD11: {
+    battle: { says: "When attacking in battle, you cannot collect more assault dice than skirmish dice.", wary: true },
     rerolls: {
       says: "When attacking in battle, you may reroll raid dice up to the number of different resources you have.",
       of: "raid",

@@ -88,6 +88,19 @@ const acts =
 export const act = acts<Campaign>();
 /** An action of a card that the base game plays too. */
 export const play = acts<Game>();
+/** What a card changes about the dice an attacker collects in a battle. */
+export type Dice<G extends Game = Campaign> = Quote & {
+  /** The dice its holder collects beyond one a ship, attacking in `s`. */
+  more?(g: G, seat: number, s: number): number;
+  /** Its holder collects those dice without a "may": their battles roll at least that many. */
+  always?: true;
+  /** Its holder collects no more assault dice than skirmish dice. */
+  wary?: true;
+  /** The raid dice its holder may collect where no building defends. */
+  raid?: number;
+  /** Whether no attacker collects raid dice against its holder, who defends in `s`. */
+  harbors?(g: G, seat: number, s: number): boolean;
+};
 /** What a card changes for every player while it's in the Court. */
 export type Sitting<G extends Game = Campaign> = Quote & {
   /** The ambitions a player may declare with any card number. */
@@ -164,6 +177,8 @@ type Print<G extends Game> = {
     /** Takes the tax's resource `r` its own way, and says whether it did. */
     gain?(g: G, seat: number, c: Of<"tax">, r: Resource): boolean;
   };
+  /** The dice of a battle that its holder attacks or defends in. */
+  battle?: Dice<G>;
   /** After its holder rolls as the attacker in a battle: the dice they may reroll. */
   rerolls?: Quote & {
     /** The kind of die, or every kind. */

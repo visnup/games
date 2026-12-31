@@ -1509,6 +1509,15 @@ export class Game {
   heeds(seat: number, id: string) {
     return this.wields(seat, id);
   }
+  /** The records in play for `seat`: their leader, their lore, then their Guild cards. Two copies of a card are one record. */
+  *records(seat: number): Generator<[string, Rule<this>]> {
+    const p = this.players[seat] as Player | undefined;
+    if (!p) return;
+    for (const id of new Set([...(p.leader ? [p.leader] : []), ...p.lore, ...p.guild.map((c) => c.id)])) {
+      const rule = this.print(id);
+      if (rule) yield [id, rule];
+    }
+  }
   /** Adds the actions that `seat`'s cards `ids` add to `a`, in that order, each once. */
   offer(seat: number, a: Action, out: Choice[], offered: Set<unknown>, ids: readonly string[]) {
     for (const id of ids)
@@ -2111,26 +2120,23 @@ export class Game {
       }
       if (a === "battle") {
         const homeless: boolean[] = [];
-        // Wary and Raider Exosuits
-        const wary = this.is(p.seat, "LEAD11");
+        const dicing = this.dicing(seat);
+        const wary = dicing.some((x) => x.wary);
         const sides = this.n + +!!this.feature?.row;
-        const exo = p.lore.length > 0 && this.knows(p.seat, "L17");
+        const exo = this.boarding(seat);
         // Railgun Arrays may have destroyed the last ship, and Committed's and Gatekeepers' dice need none
         const braced = this.braced();
         for (let s = 0; s < this.systems; s++) {
           const ships = this.ships(s, seat);
           if (!ships && s !== braced) continue;
           const dice = ships + this.extraDice(seat, s);
-          // Committed
-          const extra = this.is(p.seat, "LEAD05") ? 2 : 1;
+          const must = dicing.reduce((k, x) => k + (x.always ? x.more!(this, seat, s) : 0), 0);
           for (let def = 0; def < sides; def++) {
             if (def === seat || !this.defends(s, def)) continue;
-            const least = extra === 1 && this.drills(seat, s, def) ? 0 : extra;
-            // Hidden Harbors
-            const harbor = this.knows(def, "L05") && this.buildings[s].some((b) => b?.owner === def && b.kind === "starport" && !b.damaged);
+            const least = must || (this.drills(seat, s, def) ? 0 : 1);
             const built = this.buildings[s].some((b) => b && (b.owner === def || this.ownerless(b.owner)));
-            const raids = !harbor && (built || (homeless[def] ??= !this.buildings.some((bs) => bs.some((b) => b?.owner === def))));
-            const most = raids ? 6 : exo && !built ? 1 : 0;
+            const raids = !this.harbored(def, s) && (built || (homeless[def] ??= !this.buildings.some((bs) => bs.some((b) => b?.owner === def))));
+            const most = raids ? 6 : built ? 0 : exo;
             for (let x = 0; x <= Math.min(6, dice); x++)
               for (let y = wary ? x : 0; x + y <= dice && y <= 6; y++)
                 for (let z = 0; x + y + z <= dice && z <= most; z++) if (x + y + z >= least) out.push({ kind: "battle", system: s, defender: def, assault: x, skirmish: y, raid: z });
@@ -4188,10 +4194,21 @@ export class Game {
     for (let x = 0; x < this.systems; x++) if (this.controls(x, seat)) for (const b of this.buildings[x]) if (b?.kind === "starport") k++;
     return k;
   }
-  /** Battle dice beyond one a ship: Gatekeepers' at a gate, and Committed's. */
+  /** What `seat`'s cards say of a battle's dice. */
+  dicing(seat: number) {
+    return [...this.records(seat)].flatMap(([, rule]) => rule.battle ?? []);
+  }
+  /** Battle dice beyond one a ship. */
   extraDice(seat: number, s: number) {
-    const p = this.players[seat];
-    return (isGate(s) && this.has(p.seat, "BC08") ? 2 : 0) + (this.is(p.seat, "LEAD05") ? 2 : 0);
+    return this.dicing(seat).reduce((k, x) => k + (x.more?.(this, seat, s) ?? 0), 0);
+  }
+  /** The raid dice `seat` may collect where no building defends. */
+  boarding(seat: number) {
+    return Math.max(0, ...this.dicing(seat).map((x) => x.raid ?? 0));
+  }
+  /** Whether a card of `def`'s keeps an attacker in `s` from collecting raid dice. */
+  harbored(def: number, s: number) {
+    return this.dicing(def).some((x) => x.harbors?.(this, def, s));
   }
   /** Whether a move from `s` may Catapult: from a Loyal starport, any starport with Empath's Bond, or only from gates for the Shaper (Ancient). */
   catapults(seat: number, s: number) {

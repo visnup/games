@@ -1103,7 +1103,7 @@ export class Campaign extends Game {
     return ACTS[this.fate[seat] ?? ""]?.[this.era as 1 | 2 | 3]?.abilities ?? [];
   }
   /** The records in play for `seat`, as this game's print has them: their lore, their Guild cards, the Laws, then their Fate's ability cards. Two copies of a card are one record. */
-  *records(seat: number): Generator<[string, Rule]> {
+  *records(seat: number): Generator<[string, Rule<this>]> {
     if (seat >= this.n) return;
     const p = this.players[seat];
     for (const id of new Set([...p.lore, ...p.guild.map((c) => c.id), ...this.laws, ...this.abilities(seat)])) {
@@ -1558,7 +1558,7 @@ export class Campaign extends Game {
       if (feud.length) b.feud = feud;
       if (this.boards(b.attacker, b.system, b.defender)) {
         const homeless = !this.flagship[b.defender] && !this.buildings.some((bs) => bs.some((x) => x?.owner === b.defender));
-        b.fleet = !homeless && c.raid > (this.knows(b.attacker, "L17") ? 1 : 0);
+        b.fleet = !homeless && c.raid > this.boarding(b.attacker);
       }
     }
     super.roll(c);
@@ -3200,17 +3200,16 @@ export class Campaign extends Game {
       if (!loyal && !imperial && !judged && !on) continue;
       const extra = super.extraDice(seat, s);
       const defenders: [number, number][] = [];
-      const exo = this.knows(seat, "L17");
+      const exo = this.boarding(seat);
       for (let def = 0; def < this.n; def++) {
         if (def === seat || s === TWISTED || !this.defends(s, def) || (truce && this.regent[def] && this.truced(s)) || (armistice && this.members[def])) continue;
         const f = this.aboard(s, def);
-        const harbor = this.knows(def, "L05") && (this.buildings[s].some((b) => b?.owner === def && b.kind === "starport" && !b.damaged) || (f && this.ports(f) > 0));
         homeless ??= this.players.map((_, d) => !this.flagship[d] && !this.buildings.some((bs) => bs.some((b) => b?.owner === d)));
         // a defending Flagship allows raid dice, unless it has a Tractor Beam
         const built = this.buildings[s].some((b) => b?.owner === def);
         const raids = f ? !f.upgrades[TRACTOR] : built || homeless[def];
         // Raider Exosuits: up to 1 raid die with no defending buildings. Pirate Fleet's FAQ: one or the other.
-        defenders.push([def, (!harbor && raids) || this.boards(seat, s, def) ? 6 : exo && !built && !f ? 1 : 0]);
+        defenders.push([def, (raids && !this.harbored(def, s)) || this.boards(seat, s, def) ? 6 : built || f ? 0 : exo]);
       }
       // the Raid Dice Limit: the Empire and the Blight have no Loyal buildings on the map
       if (!truce && fleet) defenders.push([this.E, 6]);

@@ -2,7 +2,7 @@
 import { AMBITIONS, type Suit } from "../cards.ts";
 import { COURT } from "../court.ts";
 import { AGENT, type Choice, CITY, type Game, RAID } from "../game.ts";
-import { type Resource, RESOURCES, TYPE } from "../map.ts";
+import { isGate, type Resource, RESOURCES, TYPE } from "../map.ts";
 import { DISCARD, play, type Prelude, type Rule, type Tasks } from "./rule.ts";
 
 /** Prison Wardens' Captives, one at a time: Pressgang returns one for a resource, and Execute moves one to the Trophies. */
@@ -117,6 +117,7 @@ export const BASE_RULES: Record<string, Rule<Game>> = {
   BC06: { prelude: cartel("fuel", "You may discard this to steal 1 Fuel.") },
   // Gatekeepers
   BC08: {
+    battle: { says: "When you battle in a gate, you may collect 2 more dice.", more: (g, seat, s) => (isGate(s) ? 2 : 0) },
     prelude: {
       says: "You may discard this to place 1 ship in each gate (unless out of play).",
       offers: (g, seat, { id }, i, out) => g.players[seat].ships && out.push({ kind: "prelude", card: id }),

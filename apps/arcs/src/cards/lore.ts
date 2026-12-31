@@ -50,6 +50,8 @@ export const LORE_RULES: Record<string, Rule<Game>> = {
       }),
     ],
   },
+  // Hidden Harbors
+  L05: { battle: { says: "When defending in battle, the attacker cannot collect raid dice if you have a fresh defending starport.", harbors: (g, seat, s) => g.port(seat, s) } },
   // Gate Ports
   L08: { actions: [play({ says: "You may build starports on gates, max 1 per gate.", as: "build", kind: "build", offers: (g, seat, out) => gates(g, seat, "starport", out) })] },
   // Cloud Cities
@@ -193,6 +195,8 @@ export const LORE_RULES: Record<string, Rule<Game>> = {
       },
     },
   },
+  // Raider Exosuits
+  L17: { battle: { says: "When attacking in battle, if there are no defending buildings, you may collect up to 1 raid die.", raid: 1 } },
   // Survival Overrides
   L18: {
     actions: [
