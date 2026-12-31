@@ -504,9 +504,9 @@ test("SP03 Spies: seizing the initiative may expose one Rival's Spies on your ca
   );
 });
 
-test("SP03 Spies: an expose rolls at most the 6 skirmish dice, and a 7th Spy stays", () => {
-  // SP03: "Roll a skirmish die for each Spy of theirs on cards that you hold."
-  // judge 197: "the formula asks for 7 dice, so 6 are rolled. The 7th Spy gets no die and is taken as neither Trophy nor Captive."
+test("SP03 Spies: an expose rolls a skirmish die for each Spy, a 7th Spy included", () => {
+  // SP03: "Roll a skirmish die for each Spy of theirs on cards that you hold. On a hit, take it as a Trophy. Otherwise, take it as a Captive."
+  // The user's ruling of 2026-12-30, over judges 197 and 207: the supply of dice doesn't limit an expose. Each Spy gets its own roll.
   const g = spymaster();
   g.players[1].guild = [];
   for (const id of ["BC13", "BC09", "BC16", "BC01", "BC02", "BC05", "BC11"]) {
@@ -516,7 +516,7 @@ test("SP03 Spies: an expose rolls at most the 6 skirmish dice, and a 7th Spy sta
   const trophies = g.players[1].trophies[0][AGENT];
   rigged(g, HIT, HIT, HIT, HIT, HIT, HIT, HIT);
   g.expose(1, 0);
-  assert.deepEqual([g.players[1].trophies[0][AGENT], g.players[1].guild.filter((c) => c.spy === 0).length], [trophies + 6, 1]);
+  assert.deepEqual([g.players[1].trophies[0][AGENT], g.players[1].guild.filter((c) => c.spy === 0).length], [trophies + 7, 0]);
 });
 
 // "When you seize the initiative, you may expose one Rival"

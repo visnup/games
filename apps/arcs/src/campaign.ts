@@ -2241,18 +2241,17 @@ export class Campaign extends Game {
   /** `seat` rolls for each Spy on their cards, or each of `of`'s. */
   expose(seat: number, of?: number) {
     for (const o of of === undefined ? this.order() : [of]) {
-      const n = Math.min(SKIRMISH, this.players[seat].guild.filter((c) => c.spy === o).length);
+      const n = this.players[seat].guild.filter((c) => c.spy === o).length;
       const hits = this.volley(n);
       if (n && this.visionary(seat)) this.stack.push({ t: "exposed", seat, of: o, hits, blanks: n - hits });
       else this.arrest(seat, o, hits);
     }
   }
-  /** `seat` takes `of`'s Spies on their cards, `hits` of them as Trophies and the rest as Captives. A Spy past the 6 dice stays. */
+  /** `seat` takes `of`'s Spies on their cards, `hits` of them as Trophies and the rest as Captives. */
   arrest(seat: number, of: number, hits: number) {
     const { guild } = this.players[seat];
-    let dice = SKIRMISH;
     guild.forEach((c, i) => {
-      if (c.spy !== of || dice-- <= 0) return;
+      if (c.spy !== of) return;
       const hit = hits-- > 0;
       this.log?.(`${seat} exposes a Spy of ${of} on ${c.id}: a ${hit ? "Trophy" : "Captive"}`);
       this.unmole(guild, i, () => (hit ? this.trophy(seat, of, AGENT) : this.imprison(seat, of)));
