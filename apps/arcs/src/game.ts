@@ -2493,15 +2493,6 @@ export class Game {
       }
       case "declare":
         return this.placeable(t.seat) && this.canDeclare(t.seat) ? [...(t.must ? [] : [{ kind: "stop" } as const]), ...t.ambitions.map((ambition): Choice => ({ kind: "declare", ambition }))] : null;
-      case "farseers": {
-        const p = this.players[t.seat];
-        const { of } = t;
-        // the Feastbringer gave it away to declare
-        if (!this.has(p.seat, "BC17")) return null;
-        if (of !== undefined) return [{ kind: "stop" }, ...this.distinct(p.hand).flatMap((give) => this.distinct(this.players[of].hand).map((take): Choice => ({ kind: "swap", seat: of, give, take })))];
-        const rivals = this.players.filter((q) => q.seat !== t.seat && q.hand.length);
-        return rivals.length ? [...(t.early ? [{ kind: "stop" } as const] : []), ...rivals.map((q): Choice => ({ kind: "look", of: q.seat }))] : null;
-      }
       case "toss":
         return [{ kind: "stop" }, ...this.distinct(this.players[t.seat].hand).map((card): Choice => ({ kind: "toss", card }))];
       case "landing":
@@ -2553,31 +2544,8 @@ export class Game {
         const tax: Of<"tax"> = { kind: "tax", system: t.system, slot: t.slot, ...(t.loyal && { loyal: true }) };
         return t.types.length ? t.types.map((as): Choice => ({ ...tax, as })) : [tax];
       }
-      case "muster": {
-        const ports = this.berths(t.seat);
-        const out: Choice[] = [{ kind: "stop" }];
-        for (let s = 0; s < this.fresh.length && ports.length; s++) {
-          const [, pf, pd] = t.placed.find(([x]) => x === s) ?? [s, 0, 0];
-          const [f, d] = [this.loose(s, t.seat) - pf, this.damaged[s][t.seat] - pd];
-          for (const to of ports)
-            if (to !== s) for (let fresh = 0; fresh <= f; fresh++) for (let damaged = 0; damaged <= d; damaged++) if (fresh + damaged) out.push({ kind: "use", card: "KC09", system: s, to, fresh, damaged });
-        }
-        return out.length > 1 ? out : null;
-      }
       case "hoard":
         return [{ kind: "stop" }, ...RESOURCES.filter((r) => this.supply[r]).map((resource): Choice => ({ kind: "gain", resource }))];
-      case "riots": {
-        if (t.left) {
-          // each tax takes an agent while Tax Riots is in the Court, so a player short of them picks the cities
-          if (!t.left.length || !this.taxable(t.seat)) return null;
-          const short = this.sitting("tax") === "agent" && this.players[t.seat].agents < t.left.length;
-          return t.left.slice(0, short ? undefined : 1).flatMap(([system, slot]): Choice[] => {
-            const types = TYPE[system] ? [] : this.gateTypes(system);
-            return types.length ? types.map((as): Choice => ({ kind: "tax", system, slot, as })) : [{ kind: "tax", system, slot }];
-          });
-        }
-        return this.dues(t.seat).length ? [{ kind: "stop" }, { kind: "use", card: "KC28" }] : null;
-      }
       default:
         return this.trove ? this.offers(t) : null;
     }
@@ -2950,17 +2918,6 @@ export class Game {
         left.forEach((x, i) => this.refill(i, true, x.agents));
         return;
       }
-      case "muster": {
-        const p = this.players[t.seat];
-        const ports = this.berths(t.seat);
-        for (const s of ports) {
-          this.mend(s, t.seat);
-        }
-        const yards = ports.flatMap((s) => Array<number>(this.idle(t.seat, s, [])).fill(s));
-        if (p.ships && p.ships < yards.length) this.stack.push({ t: "landing", seat: t.seat, systems: yards, built: true });
-        else for (const s of yards) this.launch(t.seat, s);
-        return;
-      }
       case "tally": {
         const asks = t.asked ? [] : (this.trove?.artifacts ?? []).flatMap((x) => this.print(x.id)?.scoring?.asks?.(this, x.seat, t.a) ?? []);
         if (asks.length) return void this.stack.push({ t: "tally", a: t.a, asked: true }, ...asks);
@@ -2970,13 +2927,6 @@ export class Game {
         else this.score(t.a);
         return;
       }
-      case "clean":
-        this.log?.(`${t.a} is cleaned up`);
-        this.tallied([t.a]);
-        this.amnesty(t.a);
-        for (const m of this.markers) if (m.box === t.a) m.box = null;
-        if (t.spent !== undefined && this.has(t.spent, "KC20")) this.drop(t.spent, "KC20");
-        return;
       case "wrap":
         return this.wrap();
       case "reveal": {
@@ -3047,30 +2997,12 @@ export class Game {
       this.stack.pop();
       return this.act(t.seat, c, false);
     }
-    if (t.t === "riots" && c.kind !== "stop") {
-      if (c.kind === "use") t.left = this.dues(t.seat);
-      else {
-        const { system, slot } = c as Of<"tax">;
-        t.left = t.left!.filter(([s, i]) => s !== system || i !== slot);
-        this.act(t.seat, c as Of<"tax">, false);
-      }
-      return;
-    }
     if (t.t === "hoard" && c.kind === "gain") {
       this.supply[c.resource]--;
       this.players[t.seat].extra.push(c.resource);
       return;
     }
     if (this.trove && this.settled(t, c)) return;
-    if (t.t === "muster" && c.kind === "use") {
-      this.fresh[c.system!][t.seat] -= c.fresh!;
-      this.damaged[c.system!][t.seat] -= c.damaged!;
-      this.fresh[c.to!][t.seat] += c.fresh!;
-      this.damaged[c.to!][t.seat] += c.damaged!;
-      const [, f, d] = t.placed.find(([x]) => x === c.to) ?? [c.to!, 0, 0];
-      t.placed = [...t.placed.filter(([x]) => x !== c.to), [c.to!, f + c.fresh!, d + c.damaged!]];
-      return;
-    }
     if (t.t === "sensors" && c.kind === "move") {
       t.done = [...t.done, c.from];
       return this.hop(t.seat, c, false, 0, this.drives(t.seat, c));
@@ -3198,10 +3130,6 @@ export class Game {
           // card FAQ, Farseers
           if (t.tossed) this.discard.push(...shuffle(this.discard.splice(-t.tossed), this.rng));
           p.hand.push(...this.facedown(t.k).splice(0, t.k));
-        }
-        if (t.t === "muster") {
-          this.stack.push(t);
-          this.auto(t);
         }
         if (t.t === "hoard" || t.t === "reap") this.stow(t.seat);
         if (t.t === "catapult" && t.sprint) this.sprint(t.seat, t.fresh ? [...t.sprint, [t.at, t.fresh]] : t.sprint);
@@ -3360,23 +3288,6 @@ export class Game {
         const { seat } = t as { seat: number };
         if (t.t !== "seize") this.stack.pop();
         this.declare(seat, c.ambition);
-        return;
-      }
-      case "look":
-        this.stack.pop();
-        if ((t as Extract<Task, { t: "farseers" }>).early)
-          this.stack.splice(
-            this.stack.findLastIndex((x) => x.t === "farseers"),
-            1,
-          );
-        this.stack.push({ t: "farseers", seat: (t as { seat: number }).seat, of: c.of });
-        return;
-      case "swap": {
-        const { seat } = t as { seat: number };
-        this.stack.pop();
-        const [p, o] = [this.players[seat], this.players[c.seat]];
-        p.hand = [...without(p.hand, c.give), c.take];
-        o.hand = [...without(o.hand, c.take), c.give];
         return;
       }
       case "toss": {
@@ -4179,7 +4090,7 @@ export const same = (a: Card, b: Card) => a.suit === b.suit && a.number === b.nu
 /** Whether two cards are one: a Faithful card shows either side. */
 export const twin = (a: Card, b: Card) => (a.faithful && b.faithful ? a.number === b.number : same(a, b));
 /** `hand` less one `card`. Farseers can give a player a second Mandate. */
-const without = (hand: Card[], card: Card) => {
+export const without = (hand: Card[], card: Card) => {
   const i = hand.findIndex((x) => same(x, card));
   return i < 0 ? hand : hand.toSpliced(i, 1);
 };

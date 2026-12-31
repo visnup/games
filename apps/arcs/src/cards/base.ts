@@ -1,7 +1,7 @@
 // The base game's Court cards. A campaign plays them the same way.
 import { AMBITIONS, type Suit } from "../cards.ts";
 import { COURT } from "../court.ts";
-import { AGENT, type Choice, CITY, type Game, RAID } from "../game.ts";
+import { AGENT, type Choice, CITY, type Game, RAID, without } from "../game.ts";
 import { isGate, type Resource, RESOURCES, TYPE } from "../map.ts";
 import { DISCARD, play, type Prelude, type Rule, type Tasks } from "./rule.ts";
 
@@ -222,6 +222,37 @@ export const BASE_RULES: Record<string, Rule<Game>> = {
       does: (g, seat) => g.stack.push({ t: "farseers", seat }),
       // ahead of Ambitious's gain, Bold's influence, and Connected's draw. Generous's gift comes first: Farseers may be the gift
       early: (g, seat) => ["gain", "bold", "connected"].includes(g.stack.at(-1)!.t) && g.stack.push({ t: "farseers", seat, early: true }),
+    },
+    tasks: {
+      farseers: {
+        says: "When you declare an ambition, look at a Rival’s hand. You may swap 1 card with them.",
+        options(g, t) {
+          const p = g.players[t.seat];
+          const { of } = t;
+          // the Feastbringer gave it away to declare
+          if (!g.has(p.seat, "BC17")) return null;
+          if (of !== undefined) return [{ kind: "stop" }, ...g.distinct(p.hand).flatMap((give) => g.distinct(g.players[of].hand).map((take): Choice => ({ kind: "swap", seat: of, give, take })))];
+          const rivals = g.players.filter((q) => q.seat !== t.seat && q.hand.length);
+          return rivals.length ? [...(t.early ? [{ kind: "stop" } as const] : []), ...rivals.map((q): Choice => ({ kind: "look", of: q.seat }))] : null;
+        },
+        apply: {
+          look(g, t, c) {
+            g.stack.pop();
+            if (t.early)
+              g.stack.splice(
+                g.stack.findLastIndex((x) => x.t === "farseers"),
+                1,
+              );
+            g.stack.push({ t: "farseers", seat: t.seat, of: c.of });
+          },
+          swap(g, t, c) {
+            g.stack.pop();
+            const [p, o] = [g.players[t.seat], g.players[c.seat]];
+            p.hand = [...without(p.hand, c.give), c.take];
+            o.hand = [...without(o.hand, c.take), c.give];
+          },
+        },
+      },
     },
     prelude: {
       says: "You may discard this and any number of cards from your hand. Draw the same number of cards (including Farseers) from the bottom of the action discard pile.",

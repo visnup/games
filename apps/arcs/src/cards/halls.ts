@@ -3,7 +3,7 @@ import { label, MACHINES } from "../cards.ts";
 import type { Campaign } from "../campaign.ts";
 import { type Choice, pull, same, twin } from "../game.ts";
 import { MATCHING, REVOLT } from "./court.ts";
-import { PROPAGANDA, whisper } from "./vaults.ts";
+import { LEVY, PROPAGANDA, whisper } from "./vaults.ts";
 import { act, BURY, copies, type Power, prelude, RIOTS, type Rule, STRIKES, SYMPATHY, type Tasks, TWISTED, TYPED } from "./rule.ts";
 
 const BURIED = "Bury this if you declare Tyrant.";
@@ -218,6 +218,7 @@ export const HALLS_RULES: Record<string, Rule> = {
         },
       },
     ],
+    tasks: { riots: { says: "Tax all Loyal cities.", ...LEVY } },
     court: RIOTS,
   },
   // Starport Strikes

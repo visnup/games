@@ -58,6 +58,37 @@ const smuggler = (id: string, r: Resource, gain: string, recruit: string): Rule<
     }),
   ],
 });
+/** Shipwrights, once its ships are placed: the repairs, then the builds. */
+function mustered(g: Game, seat: number) {
+  const ports = g.berths(seat);
+  for (const s of ports) g.mend(s, seat);
+  const yards = ports.flatMap((s) => Array<number>(g.idle(seat, s, [])).fill(s));
+  const { ships } = g.players[seat];
+  if (ships && ships < yards.length) g.stack.push({ t: "landing", seat, systems: yards, built: true });
+  else for (const s of yards) g.launch(seat, s);
+}
+/** Taxing all Loyal cities, for the cards that say so. Tax Riots asks first. */
+export const LEVY: Tasks<Game>["riots"] = {
+  options(g, t) {
+    if (t.left) {
+      // each tax takes an agent while Tax Riots is in the Court, so a player short of them picks the cities
+      if (!t.left.length || !g.taxable(t.seat)) return null;
+      const short = g.sitting("tax") === "agent" && g.players[t.seat].agents < t.left.length;
+      return t.left.slice(0, short ? undefined : 1).flatMap(([system, slot]): Choice[] => {
+        const types = TYPE[system] ? [] : g.gateTypes(system);
+        return types.length ? types.map((as): Choice => ({ kind: "tax", system, slot, as })) : [{ kind: "tax", system, slot }];
+      });
+    }
+    return g.dues(t.seat).length ? [{ kind: "stop" }, { kind: "use", card: "KC28" }] : null;
+  },
+  apply: {
+    use: (g, t) => (t.left = g.dues(t.seat)),
+    tax(g, t, c) {
+      t.left = t.left!.filter(([s, i]) => s !== c.system || i !== c.slot);
+      g.act(t.seat, c, false);
+    },
+  },
+};
 /** Whisper, on the two cards that have it. */
 export const whisper = (id: string) =>
   play({
@@ -140,6 +171,37 @@ export const VAULTS_RULES: Record<string, Rule<Game>> = {
         },
       },
     ],
+    tasks: {
+      muster: {
+        says: "place any Loyal ships on the map at Loyal starports, repair all Loyal ships at Loyal starport, then build a ship at each Loyal starport.",
+        options(g, t) {
+          const ports = g.berths(t.seat);
+          const out: Choice[] = [{ kind: "stop" }];
+          for (let s = 0; s < g.fresh.length && ports.length; s++) {
+            const [, pf, pd] = t.placed.find(([x]) => x === s) ?? [s, 0, 0];
+            const [f, d] = [g.loose(s, t.seat) - pf, g.damaged[s][t.seat] - pd];
+            for (const to of ports)
+              if (to !== s) for (let fresh = 0; fresh <= f; fresh++) for (let damaged = 0; damaged <= d; damaged++) if (fresh + damaged) out.push({ kind: "use", card: "KC09", system: s, to, fresh, damaged });
+          }
+          return out.length > 1 ? out : null;
+        },
+        apply: {
+          use(g, t, c) {
+            g.fresh[c.system!][t.seat] -= c.fresh!;
+            g.damaged[c.system!][t.seat] -= c.damaged!;
+            g.fresh[c.to!][t.seat] += c.fresh!;
+            g.damaged[c.to!][t.seat] += c.damaged!;
+            const [, f, d] = t.placed.find(([x]) => x === c.to) ?? [c.to!, 0, 0];
+            t.placed = [...t.placed.filter(([x]) => x !== c.to), [c.to!, f + c.fresh!, d + c.damaged!]];
+          },
+          stop(g, t) {
+            g.stack.pop();
+            mustered(g, t.seat);
+          },
+        },
+        auto: (g, t) => mustered(g, t.seat),
+      },
+    },
   },
   // Elite Pilots
   KC10: {
@@ -217,6 +279,18 @@ export const VAULTS_RULES: Record<string, Rule<Game>> = {
         does: (g, t, c) => g.stack.push({ t: "clean", a: c.ambition!, spent: t.seat }, { t: "tally", a: c.ambition! }),
       },
     ],
+    tasks: {
+      clean: {
+        says: "you may score and clean up a declared ambition, then discard this card.",
+        auto(g, t) {
+          g.log?.(`${t.a} is cleaned up`);
+          g.tallied([t.a]);
+          g.amnesty(t.a);
+          for (const m of g.markers) if (m.box === t.a) m.box = null;
+          if (t.spent !== undefined && g.has(t.spent, "KC20")) g.drop(t.spent, "KC20");
+        },
+      },
+    },
   },
   // Parade-Masters
   KC22: {
@@ -398,6 +472,7 @@ export const VAULTS_RULES: Record<string, Rule<Game>> = {
     revealed: { says: "Damage all cities. (Don't take Trophies or provoke Outrage.)", does: (g, id) => g.crumble(id, "city") },
     court: RIOTS,
     secured: [{ says: "You may tax all Loyal cities (ignore above power).", does: (g, seat) => g.stack.push({ t: "riots", seat, left: null }) }, DISCARD],
+    tasks: { riots: { says: "You may tax all Loyal cities (ignore above power).", ...LEVY } },
   },
   // Starport Strikes
   KC29: {

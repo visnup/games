@@ -4266,11 +4266,6 @@ export class Campaign extends Game {
         t.agents.forEach((k, of) => k && this.players[of].agents && out.push({ kind: "claim", what: "captive", of, k: AGENT }));
         return out.length ? [{ kind: "stop" }, ...out] : null;
       }
-      case "precede":
-        return [
-          { kind: "precede", cartel: true },
-          { kind: "precede", cartel: false },
-        ];
       case "vow": {
         const out = [
           ...(t.ships ?? []).flatMap((k, of): Choice[] => (k ? [{ kind: "claim", what: "captive", of, k: SHIP }] : [])),
@@ -4712,9 +4707,6 @@ export class Campaign extends Game {
         this.stack.pop();
         this.talking = false;
         return;
-      case "cartel":
-        this.stack.pop();
-        return this.cartel(t.seat, "relic", "F311");
       case "scatter":
         this.stack.pop();
         this.disperse(t.agents);
@@ -4990,15 +4982,6 @@ export class Campaign extends Game {
         const { seat, system, owner = seat } = t as Extract<Task, { t: "break" }>;
         this.stack.pop();
         return this.smash(owner, system, c.slot);
-      }
-      case "precede": {
-        const { redeemer } = t as Extract<Task, { t: "precede" }>;
-        this.stack.pop();
-        const holder = this.players.findIndex((p) => this.has(p.seat, "F311"));
-        if (c.cartel) this.cartel(holder, "relic", "F311");
-        else this.stack.push({ t: "cartel", seat: holder });
-        if (this.owned(redeemer, "relic")) this.stack.push({ t: "relics", seat: redeemer });
-        return;
       }
       case "lodge": {
         const { golem } = t as Extract<Task, { t: "lodge" }>;
