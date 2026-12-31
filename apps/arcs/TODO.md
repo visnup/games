@@ -30,25 +30,11 @@ Turn notifications are a good idea and not urgent. Flagship totals and the map's
 
 ## The engine redesign
 
-It's on `next-engine`, and it lands in one freeze (the user, 2026-12-30). Each card's rules moved into a record beside the card's own words. `game.ts` and `campaign.ts` named cards 1,025 times. On 2026-12-31 they name them 77 times: tables of data, parts of two Fates woven into a core step (F124, F327), and cards whose record would only rename an `if`.
+It landed on 2026-12-31. What's left:
 
-Before it lands, in order:
-
-1. Merge `main` in. Rerun the rules tests and the side-by-side games against the old engine. Only the differences we meant to make may show.
-2. Audit the records: read each quote against the code beside it. The side-by-side games only prove that the new engine matches the old one, so old misreadings are still there. Fix what the audit finds in the same freeze.
-3. Fuzz on new seeds: 3,000 campaigns, then 6,000 base and Leaders & Lore games.
-4. Measure the speed of a game and of a playout, and win back what the redesign lost.
-5. Run `node scripts/carry.ts --n 60` and `--n 400 --base`. It hands the live engine's boards to this one in the middle of every kind of moment.
-6. Play paired games on the old and new engines with Easy, Medium and Hard. Some choices are listed in a new order, which can change how a bot breaks a tie. Retrain only if Hard got weaker.
-7. Bring the user every open ruling that could change the engine.
-8. Run the browser tests, freeze, then run the preflight on live games.
-
-After it lands:
-
-1. Run `npm run -s smoke`, then `node scripts/errors.ts` for new errors and stuck games.
-2. Queue the full bot baselines overnight. The rule fixes in the same freeze change play a little.
-3. Rebuild `rules/corpus.md` from this checkout, and check that `docs/engine.md` says how to add a card.
-4. Tell hprabowo076 on [visnup/games issue 1](https://github.com/visnup/games/issues/1) once all their fixes are live, then close it and [their pull request](https://github.com/visnup/games/pull/2). Passage Storms and Lords Gain Power after a seize are left. The user replied on 2026-12-30.
+1. Queue the full bot baselines overnight. The rule fixes in the same freeze change play a little.
+2. Rebuild `rules/corpus.md` from this checkout, and check that `docs/engine.md` says how to add a card.
+3. Tell hprabowo076 on [visnup/games issue 1](https://github.com/visnup/games/issues/1) once all their fixes are live, then close it and [their pull request](https://github.com/visnup/games/pull/2). Passage Storms and Lords Gain Power after a seize are left. The user replied on 2026-12-30.
 
 ## Online play
 
