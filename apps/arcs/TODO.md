@@ -55,6 +55,7 @@ The user asked on 2026-12-23 for what makes a game over days easier or nicer. Se
 ### The board
 
 - **Flagship totals.** Show what a Flagship board adds up to, in a small line like "2 attack dice · 1 ship left to build this turn". The dice are its fresh starports. The Ship Crane raises its ships a turn from 1 to 2 (`craned`).
+- **Rearranging resources.** Someone found it confusing (2026-12-31). The box lists every arrangement as a sentence, up to 24 of them. Instead, let a player tap two slots on their board to swap what they hold, Golems too. The box then holds one button, "Keep this arrangement". It still sends one `arrange` pick, so the engine doesn't change.
 - **Auto-zoom.** When a decision lights systems, fit them. When it lights none, fit the whole map.
 - **The keyboard.** I audited it on 2026-12-31, in Chrome at 1500×900. The map, the decision box, and undo have keys since (`docs/online.md`). What's left:
   - Later: a key for each action, at the system under the mouse. B builds, R repairs, T taxes, M moves from there and then to there, and F opens a battle's dice. With one way to do it, the key does it. With several, it opens that system's options. The user liked these on 2026-12-31.
