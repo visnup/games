@@ -188,6 +188,13 @@ type Print<G extends Game> = {
     /** The most of them, for the battle under way. */
     max(g: G, seat: number): number;
   };
+  /** What it changes about what counts for an ambition. A Law changes it for every player. */
+  counts?: Quote & {
+    /** What it adds to what `seat` has for ambition `a`. */
+    adds?(g: G, seat: number, a: Ambition): number;
+    /** Whether a Guild card of `suit` counts for `a`. */
+    icon?(g: G, a: Ambition, suit: Resource): boolean;
+  };
   /** The Negotiation actions it adds to a Summit. */
   deals?: Quote & {
     /** Its holder is the player who gets what the action gives. Without this, its holder gives. */

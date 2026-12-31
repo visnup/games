@@ -294,6 +294,22 @@ const requisition = (g: Campaign, seat: number, c: Of<"foundry">) => {
 
 /** The Fate cards' rules, by id. */
 export const FATE_RULES: Record<string, Rule> = {
+  // War Profiteering
+  F320: {
+    counts: {
+      says: "The Warlord ambition now counts the total of Trophies and Weapons icons from resources and cards.",
+      // less the Weapon Monopoly's supply, which the engine counts already
+      adds: (g, seat, a) => (a === "warlord" ? g.weapons(g.players[seat]) - (g.monopolies[RESOURCES.indexOf("weapon")] === seat ? g.supply.weapon : 0) : 0),
+      icon: (g, a, suit) => a === "warlord" && suit === "weapon",
+    },
+  },
+  // Guild Supremacy
+  F425: {
+    counts: {
+      says: "When scoring, Guild cards count twice.",
+      adds: (g, seat, a) => (g.scoring ? g.players[seat].guild.filter((c) => g.icon(seat, a, c.suit!)).length : 0),
+    },
+  },
   // Guild Negotiations
   F414: {
     deals: {

@@ -548,6 +548,14 @@ export const HALLS_RULES: Record<string, Rule> = {
       },
     },
   },
+  // The Mighty Do What they Will
+  BO10: {
+    counts: {
+      says: "The Tyrant ambition now also counts Weapon icons.",
+      adds: (g, seat, a) => (a === "tyrant" && g.halls ? g.weapons(g.players[seat]) : 0),
+      icon: (g, a, suit) => a === "tyrant" && suit === "weapon" && g.halls,
+    },
+  },
   // Council Seat, High Council Seat, and Prime Council Seat
   CO02: {
     deals: {

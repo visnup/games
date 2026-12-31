@@ -1354,19 +1354,19 @@ export class Campaign extends Game {
     if (a !== "warlord") for (const c of p.guild) if (CARTELS[c.id] && box(CARTELS[c.id]) === a) k += this.supply[CARTELS[c.id]];
     this.monopolies.forEach((seat, i) => seat === p.seat && box(RESOURCES[i]) === a && (k += this.supply[RESOURCES[i]]));
     for (const s of this.kept(seat)) if (s.counts) for (const r of this.on(s, seat)) if (s.counts(a, r)) k++;
-    // The Mighty Do What they Will
-    if (a === "tyrant" && this.halls && this.laws.includes("BO10")) k += this.weapons(p);
-    // War Profiteering: less the Monopoly's supply, which counts above
-    if (a === "warlord" && this.laws.includes("F320")) k += this.weapons(p) - (this.monopolies[RESOURCES.indexOf("weapon")] === p.seat ? this.supply.weapon : 0);
+    for (const [, rule] of this.records(seat)) k += rule.counts?.adds?.(this, seat, a) ?? 0;
     if (a === "warlord") {
       k += (this.spoils[p.seat] ?? 0) + (this.wrecks[p.seat] ?? 0);
       for (const c of this.cadres) if (c.by === p.seat) k++;
     }
     if (a === "tyrant" && this.hosts[p.seat]) for (const x of this.hosts[p.seat]) k += x;
-    // Guild Supremacy
-    if (this.scoring && this.laws.includes("F425") && (a !== "warlord" || this.laws.includes("F320")))
-      k += p.guild.filter((c) => COUNTS[a as Ambition]?.includes(c.suit!) || (a === "tyrant" && c.suit === "weapon" && this.halls && this.laws.includes("BO10"))).length;
     return k;
+  }
+  /** Whether a Guild card of `suit` counts for `seat`'s ambition `a`. A Weapon card counts for none unless a Law says so. */
+  icon(seat: number, a: Ambition, suit: Resource) {
+    if (a !== "warlord" && COUNTS[a].includes(suit)) return true;
+    for (const [, rule] of this.records(seat)) if (rule.counts?.icon?.(this, a, suit)) return true;
+    return false;
   }
   /** The stores in `seat`'s play area. A card's store is its holder's. */
   kept(seat: number) {
