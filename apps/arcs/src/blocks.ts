@@ -1,6 +1,6 @@
 import { type Action, ACTIONS, type Ambition, SUITS } from "./cards.ts";
 import { courtTitle, interest, list, named, place } from "./describe.ts";
-import { CARTELS, type Choice, type Game, LOYAL, type Task } from "./game.ts";
+import { CARTELS, type Choice, type Game, type Task } from "./game.ts";
 import { LORE } from "./leaders.ts";
 
 /** Why an option is gone: the card or rule, and a line for the board where `{1}` is seat 1's name. `before` has the kinds of option the ones it took would come before. */
@@ -106,7 +106,7 @@ export const BLOCKS: Block[] = [
   },
   {
     id: "LEAD04",
-    quote: "You can only **tax** Loyal cities if you control them.",
+    quote: "You cannot **tax** cities that you do not control.",
     off: unled("LEAD04"),
     takes: taxes,
     note: "Callow: you can't tax your city at {where} without control.",
@@ -122,7 +122,7 @@ function idle(g: Game, seat: number, task: Task): Note[] {
   const notes: Note[] = [];
   const allowed = task.t === "free" && !task.bare && !task.paired ? task.allowed : task.t === "act" && turn.pips > 0 ? g.allowed(turn) : [];
   const after = (a: Action) => allowed.slice(allowed.indexOf(a) + 1);
-  if (g.has(p, "BC25") && task.t === "act" && (turn.mode === "surpass" || turn.mode === "pivot") && turn.prelude && !turn.spent.length && !turn.preludes && !turn.secured.length) {
+  if (g.has(p.seat, "BC25") && task.t === "act" && (turn.mode === "surpass" || turn.mode === "pivot") && turn.prelude && !turn.spent.length && !turn.preludes && !turn.secured.length) {
     const card = g.played.findLast((x) => x.seat === seat && x.up)?.card;
     // a declaration from the Bards themselves leaves the lead card's number alone
     const text = g.declared
@@ -132,14 +132,14 @@ function idle(g: Game, seat: number, task: Task): Note[] {
         : !g.placeable(seat) && "no ambition markers left to declare with.";
     if (text) notes.push({ id: "BC25", text: `Galactic Bards: ${text}`, before: (g.options(task) ?? []).map((c) => c.kind) });
   }
-  if (g.has(p, "BC14") && allowed.includes("battle")) {
+  if (g.has(p.seat, "BC14") && allowed.includes("battle")) {
     const weapons = g.weapons(p);
     const short = g.court.map(({ card, agents }) => ({ card, rivals: agents.reduce((k, x, o) => (o === seat ? k : k + x), 0) })).filter(({ rivals }) => rivals && rivals >= weapons);
     const least = Math.min(...short.map(({ rivals }) => rivals));
     const cards = each(short.flatMap(({ card, rivals }) => (rivals === least ? [courtTitle(g, card)] : [])));
     if (short.length) notes.push({ id: "BC14", text: `Court Enforcers: you need ${least + 1} weapon to capture agents from ${cards}. You have ${weapons}.`, before: after("battle") });
   }
-  if (g.has(p, "BC23") && allowed.includes("tax")) {
+  if (g.has(p.seat, "BC23") && allowed.includes("tax")) {
     const trades = (g.options(task) ?? []).filter((c) => c.kind === "trade");
     g.buildings.forEach((bs, system) => {
       const r = g.planet(system);
@@ -172,7 +172,7 @@ export function blocked(g: Game, seat: number, task: Task): Note[] {
 
 const rob = (seat: number, what: Extract<Task, { t: "rob" }>["what"]): Task => ({ t: "rob", seat, what, n: 1, optional: false });
 
-/** Whether discarding `card` steals nothing, and why. The engine offers it whenever a Rival has something. */
+/** Whether discarding `card` steals nothing, and why. Engines until 2026-12-29 offer it whenever a Rival has something. */
 function robbed(g: Game, seat: number, card: string): Note[] | null {
   const what = card === "BC20" ? "any" : CARTELS[card];
   if (!what) return null;
@@ -217,7 +217,7 @@ export function why(g: Game, seat: number, c: Choice): Note[] {
   if (c.kind === "spend" && c.empty) {
     const p = g.players[seat];
     const turn = g.turn!;
-    if (p.outrage.includes(c.as) && !p.guild.some((x) => LOYAL[x.id] === c.as)) return [{ id: "7.7.4.1.1", text: `${c.as} is Outraged.` }];
+    if (p.outrage.includes(c.as) && !g.loyal(seat, c.as)) return [{ id: "7.7.4.1.1", text: `${c.as} is Outraged.` }];
     if (c.as === "relic") return [{ id: "relic", text: "Secure requires the most agents on a Court card." }];
     if (c.as === "weapon" && turn.weapon) return [{ id: "weapon", text: "You already spent a weapon to battle." }];
     if (c.as === "weapon" && ACTIONS[turn.suit].includes("battle")) return [{ id: "weapon", text: `${SUITS.includes(turn.suit) ? turn.suit[0].toUpperCase() + turn.suit.slice(1) : turn.suit} already lets you battle.` }];

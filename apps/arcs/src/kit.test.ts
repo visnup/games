@@ -5,7 +5,7 @@ import { test } from "node:test";
 process.env.KIT = "1";
 const { Campaign } = await import("./campaign.ts");
 const { describe } = await import("./describe.ts");
-const { COUNCIL, FATE_CARDS } = await import("./fates.ts");
+const { CAMPAIGN_CARDS, CAMPAIGN_COURT, COUNCIL, FATE_CARDS } = await import("./fates.ts");
 const { AGENT, face, mulberry32, SHIP } = await import("./game.ts");
 
 test("Campaign Kit One: random campaigns play all three Acts, and every piece stays accounted for", () => {
@@ -101,7 +101,7 @@ test("Campaign Kit One: Judge's Chosen takes first place on a tie for first only
   const g = start();
   g.chosen = 1;
   g.markers.forEach((m, i) => (m.box = i ? null : "tycoon"));
-  g.count = (_, p) => (p === g.players[0] ? 0 : 3);
+  g.count = (_, seat) => (seat === 0 ? 0 : 3);
   assert.deepEqual(g.places("tycoon").slice(0, 3), [0, 2, 2]);
   assert.equal(g.winning(1), false);
   const before = g.players.map((p) => p.power);
@@ -117,7 +117,7 @@ test("Campaign Kit One: F2404 Judge's Chosen tied for first in Tyrant has won it
     g.fate = ["F10", "F3", "F24"];
     g.chosen = chosen;
     g.markers.forEach((m, i) => (m.box = i ? null : "tyrant"));
-    g.count = (_, p) => (p === g.players[0] ? 0 : 3);
+    g.count = (_, seat) => (seat === 0 ? 0 : 3);
     const power = g.players[0].power;
     g.endChapter();
     assert.equal(g.players[0].power > power, chosen === null);
@@ -218,7 +218,7 @@ test("Edicts resolve by their printed numbers, and each checks its condition whe
   // Requisition Ships, 55: "If you're winning a declared ambition"
   const g = start();
   g.laws.push("F703");
-  g.has = (p, id) => id === "F702" && p === g.players[0];
+  g.has = (seat, id) => id === "F702" && seat === 0;
   let wins = false;
   g.winning = () => wins;
   const from = EDICTS.indexOf(45);
@@ -614,4 +614,55 @@ test("Campaign Kit One: with too few Imperial ships for Requisition Ships, the i
   assert.deepEqual(g.stack.at(-1), { t: "ships", seat: 0, regents: [2] });
   g.imperial = 5;
   assert.equal(g.edict(55).length, 1);
+});
+
+test("Campaign Kit One: Rogue Admirals' Crisis has its holder bury a Guild card they hold", () => {
+  // F706, Campaign Kit One: "Crisis: Bury any Guild card you hold."
+  const g = start();
+  const rogue = CAMPAIGN_CARDS.get("F706")!;
+  const other = g.courtDeck.find((c) => c.kind === "guild" && c.keys !== 0)!;
+  g.courtDeck = g.courtDeck.filter((c) => c !== other);
+  const before = [...g.players[1].guild, rogue];
+  g.players[1].guild.push(rogue, other);
+  g.stack = [{ t: "lead" }, ...g.fateCrises().toReversed()];
+  const d = g.decision()!;
+  assert.equal(d.seat, 1);
+  g.apply(d.options.find((c) => c.kind === "drop" && g.players[1].guild[c.card] === other)!);
+  assert.deepEqual([g.players[1].guild, g.courtDeck.at(-1)], [before, other]);
+});
+
+test("Campaign Kit One: Blight Panic and the Blight Speaker's Blight Looms keep their printed When Secured", () => {
+  const set = () => {
+    const g = start();
+    const s = 4 * [0, 1, 2, 3, 4, 5].find((c) => !g.blocked[4 * c])! + 1;
+    g.fresh[s][0]++;
+    g.players[0].ships--;
+    g.damaged[s][g.B]++;
+    g.blight--;
+    g.stack = [{ t: "lead" }];
+    return [g, s] as const;
+  };
+  const looms = CAMPAIGN_COURT.find((c) => c.id === "CC15")!;
+  const kinds = (g: ReturnType<typeof start>) => [...new Set(g.options(g.stack.at(-1)!)!.map((c) => c.kind))];
+  // F1310: "When Secured: Destroy all damaged Blight in a cluster with Loyal pieces, taking them as Trophies. Bury this card." The kit has no Blight Panic
+  {
+    const [g, s] = set();
+    const trophies = g.players[0].trophies[g.B][SHIP] + [0, 1, 2, 3].reduce((x, k) => x + g.damaged[(s & ~3) + k][g.B], 0) - 1;
+    g.secured(0, FATE_CARDS.F1310, 1);
+    assert.deepEqual(kinds(g), ["purge"]);
+    g.apply({ kind: "purge", cluster: s >> 2 });
+    assert.deepEqual([g.damaged[s][g.B], g.players[0].trophies[g.B][SHIP]], [0, trophies + 1]);
+  }
+  // judge 203: "They resolve the words printed on F1311: destroy all damaged Blight in a cluster with Loyal pieces, then bury it. The kit's Blight Looms replaces only the starting Vox (CC15)"
+  {
+    const [g] = set();
+    g.secured(0, { ...looms, print: "F1311" }, 1);
+    assert.deepEqual(kinds(g), ["stop", "purge"]);
+  }
+  // CC Vox 05: "Choose a system. Place 1 fresh ship there for each Blight in its cluster."
+  {
+    const [g] = set();
+    g.secured(0, looms, 1);
+    assert.deepEqual(kinds(g), ["parade"]);
+  }
 });

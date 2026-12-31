@@ -47,7 +47,7 @@ export default {
   "F17|3": [
     {
       name: "Rule by Fear Alone: 1 a resource type held matching Outrage",
-      at: "thirdEnd",
+      at: "chapterEnd",
       part: "held",
       trigger: { task: "endChapter" },
       links: [outraged, stocked],
@@ -55,7 +55,7 @@ export default {
     },
     {
       name: "Control by Fear Alone: 2 a planet type controlled matching Outrage",
-      at: "thirdEnd",
+      at: "chapterEnd",
       part: "controlled",
       trigger: { task: "endChapter" },
       links: [outraged, ruling],

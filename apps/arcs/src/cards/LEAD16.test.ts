@@ -50,3 +50,53 @@ test("LEAD16 Resilient: also repairs after a battle where the Quartermaster defe
   // "After any battle with you"
   assert.deepEqual([g.damaged[x][0], g.fresh[x][0]], [0, 3]);
 });
+
+// 22.1.2: "If multiple things happen at the same time but must be resolved in order, the player taking their turn chooses their order."
+// Its FAQ: "After a battle: Repair Drones and the Quartermaster’s Resilient ability"
+const tactical = () => {
+  const g = blank(3);
+  fleet(g);
+  leads(g, 0, "LEAD06");
+  leads(g, 1, "LEAD16");
+  const [x, y] = [s("1.1"), s("1.2")];
+  g.fresh[x][0] = 3;
+  g.damaged[x][1] = 2;
+  g.fresh[y][1] = 1;
+  g.buildings[y][0] = { owner: 1, kind: "starport", damaged: false };
+  turn(g, 0, "aggression", 1);
+  g.turn!.mode = "copy";
+  g.stack = [{ t: "act", seat: 0 }];
+  g.rng = dice(5);
+  g.apply({ kind: "battle", system: x, defender: 1, assault: 0, skirmish: 1, raid: 0 });
+  return { g, x, y };
+};
+
+test("LEAD16 Resilient: the Warrior's Tactical move comes first when the Warrior says so, and Resilient counts starports after it", () => {
+  const { g, x, y } = tactical();
+  const d = g.decision()!;
+  assert.equal(d.seat, 0);
+  assert.deepEqual(d.options, [{ kind: "use", card: "LEAD16" }, { kind: "stop" }]);
+  g.apply({ kind: "stop" });
+  // "When you Copy or Pivot to battle, you may move before or after you battle."
+  g.apply(g.decision()!.options.find((c) => c.kind === "move" && c.from === x && c.to === y && c.fresh === 2)!);
+  g.decision();
+  // LEAD16's FAQ: "Resilient checks the number of starports after battle."
+  assert.equal(g.controls(y, 1), false);
+  assert.deepEqual([g.damaged[x][1], g.fresh[x][1]], [2, 0]);
+});
+
+test("LEAD16 Resilient: the Warrior may let it repair before the Tactical move", () => {
+  const { g, x, y } = tactical();
+  g.decision();
+  g.apply({ kind: "use", card: "LEAD16" });
+  assert.deepEqual([g.damaged[x][1], g.fresh[x][1]], [1, 1]);
+  assert.ok(g.decision()!.options.some((c) => c.kind === "move" && c.from === x && c.to === y));
+});
+
+test("LEAD16 Resilient: nobody orders it when the attacker has nothing else after the battle", () => {
+  const { g, x } = tactical();
+  g.turn!.mode = "lead";
+  g.stack = g.stack.filter((t) => t.t !== "extra");
+  assert.ok(!g.decision()?.options.some((c) => c.kind === "use"));
+  assert.deepEqual([g.damaged[x][1], g.fresh[x][1]], [1, 1]);
+});

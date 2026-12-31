@@ -50,8 +50,8 @@ export function features(g: Game, seat: number): number[] {
     p.guild.length,
     Math.max(...rivals.map((q) => q.guild.length)),
     p.outrage.length,
-    ...RESOURCES.map((r) => g.holding(p, r)),
-    ...AMBITIONS.map((a) => g.count(a, p) - Math.max(g.neutral?.[a] ?? 0, ...rivals.map((q) => g.count(a, q)))),
+    ...RESOURCES.map((r) => g.holding(p.seat, r)),
+    ...AMBITIONS.map((a) => g.count(a, p.seat) - Math.max(g.neutral?.[a] ?? 0, ...rivals.map((q) => g.count(a, q.seat)))),
   ];
 }
 

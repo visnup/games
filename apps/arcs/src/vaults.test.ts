@@ -198,6 +198,51 @@ test("KC09: on passing the initiative, may discard to move ships to starports, r
   assert.deepEqual([g.fresh[a][0], g.damaged[a][0], g.fresh[b][0], g.damaged[b][0], g.initiative], [3, 0, 0, 1, 1]);
 });
 
+for (const [id, r, suit] of [
+  ["KC01", "material", "mobilization"],
+  ["KC06", "fuel", "mobilization"],
+  ["KC11", "weapon", "aggression"],
+] as const)
+  test(`${id}: its gain finds the last ${r}, which the Prelude spent`, () => {
+    const g = start(1, id);
+    g.players[1].slots[0] = r;
+    g.supply[r] = 0;
+    prelude(g, 1, suit, 1);
+    g.lead = card(suit, 3);
+    pick(g, { kind: "spend", slot: 0 });
+    while (options(g).some((c) => c.kind === "stop")) g.apply({ kind: "stop" });
+    // 8.1.1: "Your Prelude begins once you play an action card and ends once you spend an action pip from your played card."
+    // 8.1.2: "Resources spent in Prelude return to the supply at the end of your Prelude, so you cannot regain them until then."
+    pick(g, { kind: "use", card: id, system: undefined, target: undefined });
+    assert.deepEqual([held(g.players[1], r), g.supply[r]], [1, 0]);
+  });
+
+test("KC09 Logistics Chief: places ships from any system at each step, and never the ones it placed", () => {
+  const g = start(0, "KC09");
+  const [a, b, x, y] = [s("2.1"), s("3.1"), s("1.1"), s("4.1")];
+  g.buildings[a][0] = port(0);
+  g.buildings[b][0] = port(0);
+  g.fresh[s("6.0")][0] = 0;
+  g.fresh[x][0] = 2;
+  g.fresh[y][0] = 2;
+  g.players[1].hand = [card("aggression", 2)];
+  g.players[0].hand = [card("aggression", 3)];
+  g.stack = [{ t: "lead" }];
+  pick(g, { kind: "pass" });
+  pick(g, { kind: "use", card: "KC09" });
+  const from = () => [...new Set(options(g).flatMap((c) => (c.kind === "use" ? [c.system] : [])))];
+  // "place any Loyal ships on the map at Loyal starports"
+  assert.deepEqual(from(), [x, y]);
+  pick(g, { kind: "use", card: "KC09", system: y, to: a, fresh: 1, damaged: 0 });
+  assert.deepEqual(from(), [x, y]);
+  pick(g, { kind: "use", card: "KC09", system: x, to: a, fresh: 2, damaged: 0 });
+  assert.deepEqual(from(), [y]);
+  pick(g, { kind: "use", card: "KC09", system: y, to: b, fresh: 1, damaged: 0 });
+  // the last ship is placed, so the repairs and the builds follow
+  g.decision();
+  assert.deepEqual([g.fresh[a][0], g.fresh[b][0], g.initiative], [4, 2, 1]);
+});
+
 test("KC09: a holder with no cards left passes the initiative too", () => {
   const g = start(0, "KC09");
   g.players[1].hand = [card("aggression", 2)];
@@ -238,6 +283,17 @@ test("KC10: after attacking, may move fresh ships once from the battle system, b
     pick(g, { kind: "move", fresh: 2 });
     assert.deepEqual([g.fresh[x][1], options(g)[0].kind], [0, "lead"]);
   }
+});
+
+test("KC11: Hijack hides no battle from a check that one is left", () => {
+  // KC11: "Hijack (Battle): Gain or steal 1 Weapon." A Hijack is no battle, so a battle in a later system still counts.
+  const g = start(1, "KC11");
+  g.fresh = g.fresh.map((r) => r.map(() => 0));
+  g.fresh[0][1] = 1;
+  g.fresh[5][1] = g.fresh[5][2] = 1;
+  turn(g, 1);
+  g.stack = [{ t: "act", seat: 1 }];
+  assert.ok(g.actions(1, ["battle"], true).some((c) => c.kind === "battle"));
 });
 
 test("KC11: gains or steals 1 Weapon for a Battle, with no ship or battle needed", () => {
@@ -299,6 +355,23 @@ test("KC15: once a turn, may damage a fresh city it taxed to tax it again, takin
   assert.ok(!options(g).some((c) => c.kind === "tax"));
 });
 
+test("KC15 Pillager Gang: the second tax of a city taxed with Empath's Bond takes no Captive either", () => {
+  const g = start(1, "KC15");
+  g.players[1].lore = ["L20"];
+  g.markers[0].box = "empath";
+  g.buildings[material][0] = city(2);
+  g.fresh[material][2] = 2;
+  turn(g, 1, "administration");
+  g.stack = [{ t: "act", seat: 1 }];
+  pick(g, { kind: "tax", loyal: true });
+  while (options(g).some((c) => c.kind === "arrange")) g.apply(options(g)[0]);
+  // KC15: "when you tax a fresh city, you may damage it to tax it again."
+  pick(g, { kind: "use", card: "KC15" });
+  g.decision();
+  // L20: "you may tax any cities ... like they are Loyal. (Don't take Captives.)"
+  assert.deepEqual([held(g.players[1], "material"), g.players[1].captives[2], g.buildings[material][0]!.damaged], [2, 0, true]);
+});
+
 test("KC16: for a Secure, captures from a Rival who holds your agents as Captives, and goes when its player declares Tyrant", () => {
   const g = start(1, "KC16");
   g.players[2].captives[1] = 1;
@@ -354,6 +427,17 @@ test("KC19: may discard to provoke no Outrage, once, and still ransacks", () => 
   assert.deepEqual([g.players[1].outrage, g.players[1].trophies[2][AGENT], ids(g.players[1])], [[], 1, ["KC16"]]);
   g.outrage(1, "relic", null);
   assert.deepEqual(g.players[1].outrage, ["relic"]);
+});
+
+test("KC19: a second Outrage waiting behind the first can't use it again", () => {
+  const g = start(1, "KC19");
+  g.stack = [];
+  g.outrage(1, "relic", null);
+  g.outrage(1, "fuel", null);
+  const guild = ids(g.players[1]);
+  pick(g, { kind: "use", card: "KC19" });
+  g.decision();
+  assert.deepEqual([g.players[1].outrage, ids(g.players[1])], [["relic"], guild.filter((id) => id !== "KC19")]);
 });
 
 test("KC20: on a seize, may score a declared ambition and return its pieces, without ending the game", () => {
@@ -449,6 +533,40 @@ for (const [id, ambition] of [
     pick(g, { kind: "lead", declare: ambition });
     assert.deepEqual([g.live(ambition), g.leadNumber], [true, 0]);
   });
+
+/** Seat 0 has destroyed both of seat 1's cities at 1.1 in a battle, with seat 1's agent on the Court's first card, `id`. Returns the cities' type. */
+function sacks(g: Game, id: string) {
+  const x = s("1.1");
+  g.buildings[x] = [city(1, true), city(1, true)];
+  g.fresh[x][0] = 4;
+  g.court[0] = { card: court(id), agents: [0, 1, 0] };
+  turn(g, 0);
+  g.battle = { attacker: 0, defender: 1, system: x, roll: { self: 0, intercept: 0, hit: 2, building: 0, key: 0 }, razed: [], fresh: true, assaults: 0, assault: null };
+  g.stack = [{ t: "act", seat: 0 }, { t: "fought" }, { t: "outrage" }, { t: "hits", on: "ships", n: 2 }];
+  return TYPE[x]!;
+}
+// FAQ on 7.7.4: "To be clear, does Provoking Outrage discard anything I take from Ransacking the Court or raiding in the same battle?" "Nope!"
+test("KC26 War Propaganda, ransacked: the card it takes survives that battle's second Outrage", () => {
+  const g = start(2);
+  const r = sacks(g, "KC26");
+  const taken = VAULTS_COURT.find((c) => c.suit === r && c.kind === "guild")!;
+  assert.equal(r, "weapon");
+  g.courtDiscard = [taken];
+  g.courtDeck = g.courtDeck.filter((c) => c.suit !== "weapon");
+  g.decision();
+  assert.deepEqual([ids(g.players[0]), g.players[0].outrage], [[taken.id], ["weapon"]]);
+});
+
+test("KC18 Brainwasher, ransacked: it survives that battle's second Outrage, and goes on a later one", () => {
+  const g = start(2);
+  sacks(g, "KC18");
+  g.decision();
+  // judge 216: "The second Outrage happens after the Ransack in the same battle, and the 7.7.4 FAQ says that Outrage discards nothing taken from Ransacking."
+  assert.deepEqual(ids(g.players[0]), ["KC18"]);
+  // "Discard this if you provoke Outrage of any suit."
+  g.outrage(0, "fuel", null);
+  assert.deepEqual(ids(g.players[0]), []);
+});
 
 test("KC26 secured: steals a Weapon card or takes one from the discard pile, and searches the deck only with neither", () => {
   const g = start(2, "KC15", "KC08");
@@ -620,7 +738,8 @@ test("KC09 Logistics Chief: a player short of ships picks the starports", () => 
   g.buildings[s("2.1")][0] = port(0);
   g.buildings[s("3.1")][0] = port(0);
   g.players[0].ships = 1;
-  g.stack = [{ t: "lead" }, { t: "muster", seat: 0, from: 24 }];
+  g.stack = [{ t: "lead" }, { t: "muster", seat: 0, placed: [] }];
+  pick(g, { kind: "stop" });
   assert.deepEqual(options(g), [
     { kind: "land", system: s("2.1") },
     { kind: "land", system: s("3.1") },
@@ -677,3 +796,30 @@ test("KC22 Parade-Masters with LEAD12 Noble: alone in first, they score second p
   g.score("tycoon", 1);
   assert.deepEqual([g.players[1].power, g.players[2].power], [first + second, 0]);
 });
+
+test("KC08: its Prelude gains Material and Fuel in any mixture up to the empty resource slots", () => {
+  const g = start(1, "KC08");
+  g.supply.material = 1;
+  prelude(g, 1);
+  const mixes = options(g).flatMap((c) => (c.kind === "prelude" && c.card === "KC08" && !c.empty ? [[c.count, c.fuel]] : []));
+  assert.deepEqual(mixes, [
+    [0, 1],
+    [0, 2],
+    [1, 0],
+    [1, 1],
+  ]);
+  pick(g, { kind: "prelude", card: "KC08", count: 1, fuel: 1 });
+  assert.deepEqual([held(g.players[1], "material"), held(g.players[1], "fuel"), ids(g.players[1])], [1, 1, []]);
+});
+
+for (const id of ["KC11", "KC12", "KC13", "KC14", "KC15"])
+  test(`${id}: its Prelude places 3 ships in a system its holder controls`, () => {
+    const g = start(1, id);
+    g.fresh[s("1.1")][1] = 1;
+    g.fresh[s("2.1")][2] = 1;
+    prelude(g, 1);
+    const systems = options(g).flatMap((c) => (c.kind === "prelude" && c.card === id && !c.empty ? [c.system] : []));
+    assert.deepEqual(systems, [s("1.1")]);
+    pick(g, { kind: "prelude", card: id, system: s("1.1") });
+    assert.deepEqual([g.fresh[s("1.1")][1], g.players[1].ships, ids(g.players[1])], [4, 12, []]);
+  });

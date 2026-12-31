@@ -131,7 +131,7 @@ for (const section of readFileSync(`${ARCS}rules/kit-one.md`, "utf8").split(/^##
   const [heading, ...lines] = section.split(/\n(?:##? [^]*)?/);
   const name = heading.replace(/ \([^()]*\)$/, "").replace("\\*R\\* ", "");
   const text = lines
-    .filter((x) => x.trim() && !/^(Replaces |Its back |Back of |A note on |The sheets print |\*\*\[objective\]|2 players: |\(Icons)/.test(x))
+    .filter((x) => x.trim() && !/^(Replaces |Its back |Back of |The footer on this back |A note on |The sheets print |\*\*\[objective\]|2 players: |\(Icons)/.test(x))
     .map((x) =>
       x
         .replace(/^- (?:» )?|^» /, "• ")

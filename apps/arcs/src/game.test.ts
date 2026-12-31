@@ -277,6 +277,19 @@ test("raiding spends keys on resource slots' raid costs and Guild cards", () => 
   assert.deepEqual(g.players[0].slots[0], "fuel");
 });
 
+test("a raid offers one copy of a resource for each raid cost", () => {
+  const g = blank(3);
+  g.rng = dice(0);
+  const x = s("1.1");
+  g.fresh[x][0] = 1;
+  g.players[1].slots = [null, "relic", "relic", "relic", null, null];
+  g.buildings[x][0] = { owner: 1, kind: "starport", damaged: false };
+  turn(g, 0);
+  g.stack = [{ t: "act", seat: 0 }];
+  g.apply({ kind: "battle", system: x, defender: 1, assault: 0, skirmish: 0, raid: 1 });
+  assert.deepEqual(g.decision()!.options, [{ kind: "stop" }, { kind: "steal", from: 1, slot: 1 }, { kind: "steal", from: 1, slot: 3 }]);
+});
+
 test("raiding needs attacking ships that survived the hits, not ships Mass Uprising placed", () => {
   const g = blank(3);
   fleet(g);
@@ -688,9 +701,9 @@ test("Material Cartel: its supply counts for Tycoon and goes with the card, Riva
   g.supply.material = 3;
   g.players[0].slots = ["material", null, null, null, null, null];
   g.players[1].slots = ["material", "fuel", null, null, null, null];
-  assert.equal(g.count("tycoon", g.players[0]), 5, "a resource, the card and 3 in supply");
+  assert.equal(g.count("tycoon", 0), 5, "a resource, the card and 3 in supply");
   g.pinch(2, 0, 0);
-  assert.equal(g.count("tycoon", g.players[2]), 4, "the supply goes with a stolen Cartel");
+  assert.equal(g.count("tycoon", 2), 4, "the supply goes with a stolen Cartel");
   g.pinch(0, 2, 0);
   g.endChapter();
   assert.deepEqual(g.players[1].slots.slice(0, 2), [null, "fuel"]);
@@ -1812,8 +1825,10 @@ test("LEAD10 Overseer: Ruthless hits the taxed city or the building starport to 
   g.apply({ kind: "tax", system: x, slot: 0 });
   g.apply({ kind: "tax", system: x, slot: 0 });
   // rule 7.1.1.3: "If you tax a Rival city, you also capture 1 agent of that Rival from their supply, even if you didn't gain the resource."
-  assert.deepEqual([g.buildings[x][0], g.players[0].trophies[1][CITY], g.players[0].captives[1]], [null, 1, 2], "a Captive from each tax, the second of the destroyed city");
+  assert.deepEqual([g.buildings[x][0], g.players[0].trophies[1][CITY]], [null, 1]);
   assert.ok(g.stack.some((t) => t.t === "ransack"));
+  g.decision();
+  assert.equal(g.players[0].captives[1], 2, "a Captive from each tax, the second of the destroyed city");
 
   // "In setup, scrap 2 Loyal ships and 3 Loyal agents."
   const h = blank(3);
@@ -2397,7 +2412,7 @@ test("the log says what a card gave, whom it came from and what a leader discard
   assert.deepEqual(lines.splice(0), ["1 provokes relic outrage", "1 provokes relic outrage again"]);
   leads(g, 2, "LEAD03");
   g.players[2].slots = ["fuel", "fuel", "relic", null, null, null];
-  g.clean("tycoon");
+  g.tallied(["tycoon"]);
   assert.deepEqual([lines.splice(0), g.supply.fuel], [["2 discards 2 fuel to LEAD03"], 2]);
   turn(g, 2);
   g.turn!.mode = "copy";

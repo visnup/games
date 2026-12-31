@@ -20,7 +20,7 @@ export default {
   "F19|3": [
     {
       name: "Subdue the Keepers: 3 if it wins Keeper or Keeper isn't declared",
-      at: "thirdEnd",
+      at: "chapterEnd",
       trigger: { task: "endChapter" },
       links: [{ name: "Keeper isn't declared, or it leads Keeper", holds: (g, seat) => !g.markers.some((m) => m.box === "keeper") || g.places("keeper")[seat] === 1 }],
       per: () => 3,

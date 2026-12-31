@@ -54,6 +54,7 @@ Leaders & Lore follows Leder's FAQ and errata, in `../../../buriedgiantstudios/c
 - Tactical and Charismatic: the engine offers only a move or influence that leaves a legal battle or secure. The FAQ undoes any other. The Tactical move may catapult.
 - Committed's 2 dice are mandatory.
 - Sprinter Drives moves any group of the fresh ships that just moved, from a gate they were dropped in too. It catapults from a Loyal starport. It isn't recursive.
+- Sprinter Drives follows a Catapult move from a Seeker or a Slipstream Drive: "When you **move** fresh Loyal ships". It also follows a gate the ships broke. F2203 says they "end their Catapult move", and Sprinter Drives comes "after all Catapult moves". It follows each of Passage Storms' moves too (the user ruled 2026-12-30). A judge had said no, since "Move" isn't bold there. But most cards that give a move don't bold it, like Tactical and Predictive Sensors, and that card's FAQ says you "take moves".
 - Gate Stations: a gate city with no other city in its cluster has no type. Taxing it gains nothing but still takes a Captive. Destroying it Provokes no Outrage.
 - A gate holds at most one starport and one city. Cloud Cities holds one per planet, and is offered even when a slot is free.
 - Signal Breaker ignores a rolled intercept. Mirror Plating's added intercept still counts.
@@ -85,7 +86,7 @@ The user confirmed these Leaders & Lore readings on 2026-12-07:
 
 The Leaders & Lore pack's cards follow these FAQ answers:
 
-- Overseer: Ruthless works once a turn, on a tax or a build. The hit and its Outrage come before the action again. The action again needs no pip, and it may yield nothing.
+- Overseer: Ruthless works once a turn, on a tax or a build. The hit, its Outrage and its ransack come before the action again (7.7.4). The action again needs no pip, and it may yield nothing.
 - Corsair: Tricky rerolls once.
 - Noble: Connected triggers again on Populist Demands' declaration. No card drawn by Connected triggers on that declaration.
 - Shaper: Mythic may place a Cartel's resource. The Shaper catapults from any gate, a gate with a Gate Ports starport too.
@@ -114,7 +115,7 @@ Readings of the pack. A judge that saw only the published texts ruled on each on
 - Force Beams: any number of any owner's ships, none included. The player who guides picks whether a Flagship is one of them. Survival Overrides and Force Beams act on players' and Imperial ships, not Blight (Blight isn't a ship). The Movement Law limits the Imperial ships a Regent guides (Josh Yearsley, LederCards/cards#123; the user took his answer 2026-12-28, in place of a ruling of 2026-12-17). Each Loyal ship in the Guide brings one, damaged ships and the Flagship included. Rivals' ships bring none. An Outlaw guides any number, since the law binds Regents. So does a Regent who ignores the law. One under Martial Law guides none.
 - Raider Exosuits: "no defending buildings" means none of the defender's in the battle system (rule 7.7.1.2: "defending pieces").
 - Empath's Vision: one reroll of any subset of the battle's dice, assault, skirmish and raid together (rule 7.7.1.4: a battle rolls once). The player picks each kind's dice, then the engine rerolls them all. It rerolls Galactic Rifles too.
-- Empath's Bond taxes like a Loyal city only a Rival city the player doesn't control. A Rival city the player controls taxes as usual, with a Captive. The judge ruled that Empath's Bond removes the Captive there too. The engine disagrees: "like they are Loyal" only widens what's legal (rule 23.1.15 FAQ), and rule 7.1.1 already lets the player tax a Rival city they control. The engine offers one tax per city (rule 7.1.2).
+- Empath's Bond taxes like a Loyal city only a Rival city the player doesn't control. A Rival city the player controls taxes as usual, with a Captive. The judge ruled that Empath's Bond removes the Captive there too. The engine disagrees: "like they are Loyal" only widens what's legal (rule 23.1.15 FAQ), and rule 7.1.1 already lets the player tax a Rival city they control. The user agreed on 2026-12-30. The engine offers one tax per city (rule 7.1.2).
 - Warlord's Terror and Tyrant's Ego spend one Trophy or Captive per Prelude action. They're offered only when an influence or secure is possible. Terror isn't offered with no agent in supply: rule 22.3.1 limits pieces to the box (the user ruled 2026-12-17).
 - Tycoon's Ambition: "before taking any other actions" means before any other Prelude action this turn. Declaring Tycoon and seizing the initiative aren't actions.
 - Tycoon's Charm: one exchange per Material or Fuel held when it starts. A gain may match the resource discarded, even from an empty supply, since the discard returns first.
@@ -241,7 +242,7 @@ Campaign readings no ruling covers, not yet confirmed by the user:
 - A Favor given may be the giver's own agent, or a Rival's Favor the giver holds. Political Intrigue and Advocate's Demand both allow it (the designer, LederCards/cards#147). The player the verb names picks: the giver for "give", the taker for "take".
 - Book of Liberation builds a Free building where the Founder could build a Loyal one, outside Empire-controlled systems. It takes the Free States out of the Founder's battles.
 - Commonwealth Membership: a Member taxes Free cities on planets, builds ships at Free starports, builds beside Free buildings, repairs them and Catapults from Free starports, wherever no fresh Imperial ship is. Those pieces are fresh.
-- The Armistice stops a Member's battles against Members and the Free States, and their other harm. Securing it scatters the card's agents one at a time, the securer's own included (F216: "You must place _**all**_ agents from here"). The securer places every agent and may split them in any way. Any other Court card takes them, Court-token cards included, since placing isn't influence. A Decided Council doesn't, and neither does it take Empire Falls' agents (the designer, LederCards/cards#85 and #185). The refill card comes later and isn't a destination. The secured card's When Secured sees no Loyal agents. Any Member may hold the least Power alone, a lone Member included.
+- The Armistice stops a Member's battles against Members and the Free States, and their other harm. An Armistice on its own in the Court does the same, and securing it there scatters its agents and tucks it (F216: "While this is in the Court", and its FAQ: "When it is secured in a future Act, it will again return to behind Edict 25."). Securing it scatters the card's agents one at a time, the securer's own included (F216: "You must place _**all**_ agents from here"). The securer places every agent and may split them in any way. Any other Court card takes them, Court-token cards included, since placing isn't influence. A Decided Council doesn't, and neither does it take Empire Falls' agents (the designer, LederCards/cards#85 and #185). The refill card comes later and isn't a destination. The secured card's When Secured sees no Loyal agents. Any Member may hold the least Power alone, a lone Member included.
 - The Commonwealth Ambition: the Founder places the marker on the ambition they just declared, once a chapter. A winning non-Member gains double first and second place plus their city bonus. A neutral win at 2 players gains nothing. The Founder's "win an ambition" still reads individual places.
 - The player to the Pathfinder's right picks the Portal's planet (`hide`), any planet on the map, as the card says. Medium makes the Pathfinder's way there long: each hop costs 1, a hop into Blight or a Rival's system 1 more, and a cluster where the Pathfinder can't pay for a Clue 3 more. Players only see what a Clue's X or Check says, and the search's redeals draw the Portal from the planets the Clues allow. Clues stay on the map until all 6 are out. A seventh comes off the map, and the player to the Pathfinder's right picks which (F903: "If you have none in your supply, take it from the map.").
 - The Pirate picks its Haven, then places its 2 True and 2 False Rumors, each on a different planet on the map (`rumors`). Medium hides the Haven farthest from Rivals' ships. It spreads the Rumors over as many clusters and symbols as it can, so they point at as many planets as can be. The search's redeals draw the Haven from the planets the Rumors a seat has seen allow.
@@ -269,7 +270,7 @@ The user confirmed these campaign readings on 2026-12-09:
 
 The user confirmed this campaign reading on 2026-12-10:
 
-- A Guild card whose Prelude discards it may be discarded in the Prelude with no effect, as HRF allows ("Discard Guild Cards with No Effect", `game-common.scala:1234`). Guild Overseers' first-or-second-place limit applies. An Advocate holding Guild Overseers advances 3 for each.
+- A Guild card whose Prelude discards it may be discarded in the Prelude with no effect, as HRF allows ("Discard Guild Cards with No Effect", `game-common.scala:1234`). Guild Overseers' first-or-second-place limit applies. An Advocate holding Guild Overseers advances 3 for each. A Union counts when it's placed: its Prelude says "discard this card". A Liaison doesn't: it attaches (F401B: "a Guild card that discards itself"; question 194, Sonnet and Opus).
 
 The user confirmed these campaign readings on 2026-12-11:
 
@@ -295,13 +296,15 @@ Act III readings no ruling covers, not yet confirmed by the user:
 
 - Blight Society and Blight Fury: "Blight you control" is the Blight in a system you control. A Blight move is the move action's, one hop with any of the Blight there. Loyal ships can go along in the same move: the bold "**move**" modifies the standard action (8.3). A Catapult move leaves the Blight behind. Blight Society's agent scrap counts each action (a pip, a Guild card's action), so one battle scraps one agent. Blight Looms, Blight Panic, Harvest and Spawn scrap one too (F2102: "if you **damage** or **destroy** Blight"). Its Psionic spares the systems with any of the Naturalist's Loyal ships, damaged ones too.
 - Vow of Fairness offers each Trophy and Captive as its own steal for 1 key, beside the raid's other steals. The attacker takes them one at a time in any order (7.7.5: "one at a time"). The Arbiter's limit is the Rival's empty slots when scoring starts.
-- Feudal Courts (`courts`): a Court token goes on the card just influenced, if it had no agents. The limit covers the influence and secure actions and Dealmakers' Bargain. A ransack takes a card with a token only when the ransacker is the Fief's Lord or a Vassal and destroyed the city in that Fief (F1618: "they can secure a card that has a Court token only if they destroyed a city in the respective Fief"). That sentence adds a condition. It doesn't lift the Lord-or-Vassal limit.
+- Vow of Fairness covers Material and Fuel in the Judge's Captives: they're Captives, so a raid steals each for 1 key, frozen or not (13.3.1 binds only the holder). The Material or Fuel goes to the thief's Captives, never a resource slot. Only a thief with a Green Vault of their own freezes it (judge 208).
+- Sworn Guardians stops that steal: Material and Fuel in the Judge's Captives are still the Judge's resources, and "cannot" is absolute unless a card says "ignore" (22.4.2). It doesn't cover Captive pieces or Trophies. A Rival who steals Sworn Guardians first then steals the Material for 1 key (judge 210).
+- Feudal Courts (`courts`): a Court token goes on the card just influenced, if it had no agents. The limit covers the influence and secure actions. For Dealmakers' Bargain, it covers the Rival who secures the card, and not the player who takes the Bargain (judge 228). An influence of any card's counts, Bargain's and Command Chaos' included. A ransack takes a card with a token only when the ransacker is the Fief's Lord or a Vassal and destroyed the city in that Fief (F1618: "they can secure a card that has a Court token only if they destroyed a city in the respective Fief"). That sentence adds a condition. It doesn't lift the Lord-or-Vassal limit.
 - The Caretaker's grand ambitions always scrap: their last lore card other than the Golem Hearth, and a Golem they have.
 - Warden's Levy ships take 2 hits each, like ships. The first hit damages a fresh one, and once all are damaged the next destroys one (`scarred`).
 - A single hit left over on a Bunker at the end of a battle does nothing. Bunkers are Tough, and rule 15.1.2 says of Tough: "One hit does nothing."
-- A Bunker's destroyer picks which of the Survivalist's Captives to scrap. No color comes first (F1803: "they scrap 1 Captive that you have"). A repair clears all its hits. Blight Crises hit only ships, so they never harm a Bunker.
+- A Bunker's destroyer picks which of the Survivalist's Captives to scrap. No color comes first (F1803: "they scrap 1 Captive that you have"). Material and Fuel in the Survivalist's Captives are Captives: the destroyer may scrap one, and Vow of Survival may keep one for a Bunker. A scrapped one leaves the game. A repair clears all its hits. Blight Crises hit only ships, so they never harm a Bunker.
 - Sower of Division: "get the initiative marker from Surpassing" means it changes hands. A Partisan who keeps it by Surpassing places nothing. The Rival's slot counts as their Outrage, without discards. When the Rival clears it, the agent goes back to the Partisan.
-- Conspiracies: the secure's refill offers each of the Conspirator's unprotected Guild cards and each ambition box with no marker. A protected card can't go (13.1.1: "Protected Guild cards cannot be removed from the holder's play area"). A Council secure doesn't refill, so it offers nothing.
+- Conspiracies: the secure's refill offers each of the Conspirator's unprotected Guild cards and each ambition box with no marker. A protected card can't go (13.1.1: "Protected Guild cards cannot be removed from the holder's play area"). A Council secure doesn't refill, so it offers nothing. Neither does a secure of Passage Storms, which stays in its space.
 - A Rival who secures a Vox card with another Vox card attached guesses once for each, as HRF does.
 - The Overlord's setup Outrage goes on any planet type, and its 2 ships on any planet of that type.
 - A Psionic Monopoly holder who must consent to the forced Forgive and hasn't been forced blocks it.
@@ -351,7 +354,7 @@ Rulings from the texts, 2026-12-25 (the `ruling` skill):
 Rulings from the texts, 2026-12-26, after an audit of Kit One (the `ruling` skill). These hold with the kit or without it:
 
 - Edicts resolve by the number printed on each card, and each checks its condition when it comes up: "Resolve all Edicts in order from lowest number to highest" (rule 19). The Imperial Quorum's Action and Policy go to the Regents with the most built after the Demand.
-- War's Imperial Action with too few Weapons: the player with initiative picks the order the Regents gain them (22.1.2).
+- War's Imperial Action with too few Weapons: the First Regent picks who gets them. The campaign rulebook of April 2024, p. 21: "In War, if there aren't enough Weapons to give out, you choose which Regents get them." Campaign Kit One's War card says only "Each Regent gains 1 Weapon". There the player with initiative picks (22.1.2; the user ruled 2026-12-30). All gain at once, so a Weapon one Regent discards isn't the next one's.
 - The Pirate may declare either statement, both or neither: "You **choose** to declare truthfully". Each one declared is a grand ambition.
 - Control of a gate counts before the ships move in. So an Outlaw's gate ends a Catapult that brings Imperial ships, and Gate Ports captures nothing where the Empire has control.
 - Fire Rifles needs 2 hits to damage a Blight, and 2 to destroy a damaged one. An odd hit is lost (15.1.1: "One hit does nothing").
@@ -389,6 +392,7 @@ The engine departs from the judge on two:
 **Seizing and passing**
 
 - Any seize triggers "when you seize the initiative", a card's included. A seize that can't happen triggers nothing (rule 23.1.25: "You cannot do this if you have the initiative marker or if someone has already seized the initiative this round").
+- A seizer has the marker at once (5.2.3.1: "take the initiative marker and lay it down to show it is seized"). In the round, the player who led still leads it, and a card that asks "the player with initiative" asks the seizer, as Passage Storms does when it's drawn. Between rounds no round is left to finish: a Lord who secures Song of Freedom in Lords Gain Power and seizes leads the next round, and a Rival may seize in that round. "While you have the initiative" still means leading (the Socialite, below).
 - Both ways of passing trigger "when you pass the initiative": by choice, and with no cards left (rule 5.1.2). A skipped turn isn't a pass.
 - Labor Boss seizes at the end of a Pivot's turn, if no pip was spent. The Prelude's resource actions spend no pips. A Mandate isn't a Construction card.
 - Mercenary Outfit and Data Eater may be discarded for all the pips after someone has seized. They don't seize then.
@@ -496,7 +500,7 @@ The user ruled on two on 2026-12-26:
 - The kit names an "Edenguard marker" and prints none. We take it for the Evergreen Vaults card, the one the leader's icon names.
 - Evergreen Vaults is for every player, on any declaration, in any mix, each time. It takes from resource slots, Ancient Holdings' included. It doesn't take from a Cartel's supply or Jade Box.
 - Material and Fuel in Captives count for Tycoon and Tyrant. Tyrant's cleanup returns them to the supply. Tycoon's doesn't.
-- A raid can't take them. "Steal 1 Material" and "discard all Material" can.
+- A raid can't take them, except from a Judge with Vow of Fairness (below). "Steal 1 Material" and "discard all Material" can.
 - Righteous Fury skips the Outrage, in battle or out. The Trophy and the ransack stay. Other ways to provoke that Outrage still work.
 
 **The Profiteer**
@@ -538,7 +542,7 @@ A game made with `feature` plays with one of Lost Vaults & Fated Leaders' Reach 
 - **The Void is one gate.** All its covered planets are one system. It borders what those planets bordered, and it gains no other gate ("Shares a thin border"). Gate rules reach it: Catapult moves, Gatekeepers, and one starport and one city from Gate Ports and Gate Stations. It has no cluster, so its city has no type, and Mass Uprising places nothing there.
 - **A covered planet is no longer a planet.** It has no type and no building slots. At 2 players it doesn't add to the ambitions, since a Void marker isn't an out-of-play marker.
 - **Mythic under a Void marker.** The Shaper's resource on a covered planet stays under the marker, out of the supply. No text returns it.
-- **The Void's setup.** The marker goes on a random planet in play where no player starts.
+- **The Void's setup.** The marker goes on a random planet in play where no player starts. The number and event dice name the planet ("To determine a random planet, roll the number and event dice."). From a planet out of play or one where a player starts, it goes clockwise to the next that fits. So a planet after such ones comes up more often.
 - **The Void's tax.** It costs a Tax. Only the controller may take it, once on each of their turns, for any of the 5 resources. They may name one the supply lacks and gain nothing. It isn't a city: it captures nobody, and Warlord's Cruelty doesn't lift its limit.
 - **Ships destroyed in the Void.** They all go to the card, whoever owned them and whatever destroyed them ("Ships destroyed in the Void go here"). That covers self-hits, intercepts, Survival Overrides and Void Key. Buildings are still Trophies. Nobody can build the ships on the card.
 - **The Void's cleanup.** One roll serves everyone. A player with fewer ships on the card than the roll places all of them, and the rest wait for a later chapter. With all five markers down, only the ships move.
@@ -571,7 +575,7 @@ The Boss:
 
 The Spymaster:
 
-- **A card with a Spy** keeps its powers and its raid cost. It counts for no ambition, no suit, and no Outrage. It can't pay for a Prelude or a power that discards it. It can still be buried, scrapped, or stolen.
+- **A card with a Spy** keeps its powers and its raid cost. It counts for no ambition, no suit, and no Outrage. It can't pay for a Prelude or a power that discards it. A power that discards nothing still works, like an Auditor's gain when its holder declares. A second copy with no Spy keeps every power, and that copy is the one discarded. It can still be buried, scrapped, or stolen.
 - **Infiltrate.** The player spends a resource of the card's suit and places their own agent from their supply. A card holds one Spy, and a Rival can have Spies on several cards. The user ruled on 2026-12-26 that "with no Spy" means the card.
 - **Secret War in the Court.** A free Spy may go on a card of any suit. Infiltrate is still once a Prelude.
 - **Expose.** It follows any seize, a card's included. Taking the initiative by Surpassing isn't a seize (rule 5.3.1: "give the initiative"). Each holder rolls for the Spies on their own cards. A Regent may take a Regent's Spy as a Trophy.
@@ -579,11 +583,11 @@ The Spymaster:
 - **The Resolution** steals one card at a time, and the Spymaster steals Sworn Guardians first. It's buried, and the holder's other cards are bare (the user ruled 2026-12-28, because the theme fits it better). By 22.1.2 the player with initiative would pick the order, since nobody takes a turn in the Intermission. The engine takes the best order without asking.
 - **A Spy whose card leaves.** It goes home when its owner takes the card, and when the card is buried or scrapped. When someone else takes the card, the Spy stays on it. A Spy whose card returns to the Court goes home too. Players on Buried Giant's Discord read both the same way (#arcs-discussion, 2026-11-25). They argued it from the words. Nobody official has ruled. The Act II Resolution's steal sends the Spy home too. That one is our reading: a Spy is a Rival's agent, and the card is now its owner's. The words don't settle it, and the user had no view (2026-12-26).
 - **Protected cards.** Neither the Crisis nor the Resolution steals them (rule 13.1.1).
-- **Comms Jamming.** "Resolve a Crisis" is the whole Crises step, with a new roll. The engine doesn't offer it when passing ends the chapter. A player with only event cards sits the round out. The one answer on Discord agrees: "forced to pass" (#arcs-discussion, 2026-11-21). Another player there noted that the rules only let the lead player pass.
+- **Comms Jamming.** "Resolve a Crisis" is the whole Crises step, with a new roll. The engine doesn't offer it when passing ends the chapter. When the next player passes too, that pass ends the jammed round (5.1.2: "then immediately end the round"): the card returns and the Crisis resolves, before the chapter ends if that was the last pass. A player with only event cards sits the round out. The one answer on Discord agrees: "forced to pass" (#arcs-discussion, 2026-11-21). Another player there noted that the rules only let the lead player pass.
 - **The objective.** A tie for first isn't a win (rule 12.5.2). Two wins count the Spies twice.
 - **Whisperers.** The Rival needs an agent in their supply. The judge would allow a Whisper that captures nothing. The user ruled the other way on Abduct.
 - **Finder.** Its own Relic counts as a suit its holder has. A card with a Spy doesn't.
-- **Info Dealer.** Spies pay in place of Favors of the Rival whose cards they're on, and one deal can take both. The Spies go back to the caller's supply. They count as Favors for nothing else.
+- **Info Dealer.** Spies pay in place of Favors of the Rival whose cards they're on, and one deal can take both. The Spies go back to the caller's supply. They count as Favors for nothing else. They pay the same way for what the caller forces later in the Summit, and for Broker Peace.
 
 The Herald:
 
@@ -687,6 +691,9 @@ The 2026-12-15 rules audit added these readings. Nobody has confirmed them:
 - The Elder's and Warrior's Just and Violent: a tie for first is second place (rules, Ties), so a tied Just leader gains nothing.
 - The Warrior's Violent: first place in Empath gains only second place's Power, with no bonus city Power ("gain Power for second place if you get first place"; the user confirmed 2026-12-16).
 - A Loyal card's spend-as and Outrage exemption work in the Prelude that secured it. Neither is a Prelude action.
+- The Psionic on Council Sympathizer can be spent in the Prelude that secured the card. 8.1.2 bars the card's Prelude actions, and 8.1 says those begin with "Prelude:". The spend is the resource's own action (9.1). Question 189, Sonnet and Opus.
+- Weapons on the Pirate Hoard add to no ambition without War Profiteering (6.2.1). The Hoard's "add them to ambitions" is a reminder (22.4.3). Question 190.
+- Every print of Imperial Defectors follows its errata: "You may resolve the Crisis in a cluster of your choice. Bury or discard this card." The player picks bury or discard whether or not they resolve the Crisis. Question 192.
 - Incite Revolt destroys the damaged ships of Imperial and Rival Regents alike, whoever uses it. The Truce Law protects both (14.3.1), and the card ignores it.
 - Guild Overseers' limit covers every action a Guild card prints, Abduct and Incite Revolt included.
 - Ceasefires: each harming action in a cluster at Peace costs 1 Weapon and flips the cluster to War. The Arsenal's Weapons can't pay, since they're frozen (13.3.1). Without a Weapon the harm isn't offered. Harm means battle, hit, damage or destroy. So Galactic Rifles, the Warrior Golem, Break World and Navy Reprisal's hit on Imperial ships pay too. Navy Reprisal's Crisis option doesn't pay. The Terror Strike FAQ says a secure that triggers a Crisis means "you are not harming anyone".
@@ -717,6 +724,7 @@ The second audit added these readings. Nobody has confirmed them:
 - Call to Action's Crisis: on a tie for the most resources, the first tied player in turn order draws (rule 22.1.1). Taking the When Secured action discards the card.
 - Mass Uprising's Crisis destroys damaged ships only, not Flagship pieces or Blight. Blight isn't a ship.
 - The Arbiter gives from the board, the Well and the Hoard. It doesn't give frozen resources: the Arsenal's, the Green Vault's or Merchant League's (rules FAQ on 17.2.1.4: "Can I give away frozen resources or protected Guild cards? No."). It doesn't give the Trust's or a Cartel's or Monopoly's supply.
+- The Arbiter gives unfrozen Material and Fuel in the Judge's Captives as Captives. Each goes to the Rival's Captives, never a resource slot, and the Rival's empty slots don't limit it (card FAQ: "the limit of resource slots refers only to giving resources"; judge 209). Only a Rival with a Green Vault of their own freezes it.
 - Breaking Gates counts the Slipstream Drive as used only on the Drive's own Prelude move. A pip's Move uses a starport (20.3.4.3: "Once per turn, in your Prelude, you may Catapult move"). Where a starport could also have launched the Drive's move, the Wraith picks one.
 - An agent on a Rumor, True or False, is a Loyal piece in the Rumor's system, for building and for the Pirate's Haven alike (F1211's FAQ: "Do my agents on Rumor tokens count as Loyal pieces for things like building in the system?" "Yes!").
 - Happy Hosts' holder may keep fewer Captives than the Banners allow.
@@ -734,9 +742,10 @@ The second audit added these readings. Nobody has confirmed them:
 
 ## Readings from the texts, 2026-12-21
 
-- A card can attach to the Council on its Decided side, even while it's tucked under a played card. The FAQ on 13.2 says "It's technically still there". So Recover may use the Council either way when it has no agents and no attached card (judges, 2026-12-28 and 2026-12-29).
+- A card can attach to the Council on its Decided side, even while it's tucked under a played card. The FAQ on 13.2 says "It's technically still there". So Recover and the Liaisons' Prelude may use the Council either way when it has no agents and no attached card (judges, 2026-12-28 and 2026-12-29).
 - Frozen resources and protected Guild cards can't be given, even when a returned Favor forces it (rule 17.2.1.4). Merchant League is the exception above. A forced deal offers only board-slot resources and Merchant League's, and a protected card's price is 0.
 - Judge's Chosen uses the Judge's Flagship's Upgrades on their own turn: building ships there (Ship Crane), Slipstream Drive and Control Array (F2404 FAQ: "You could use their Flagship to build ships, Catapult move, tax using Control Array, etc."). An attack with the Flagship collects its starports' dice (the user ruled 2026-12-21). The Chosen builds their own ships at the Judge's Flagship, up to 2 a turn there, apart from their own Ship Crane. With Control Array the Chosen taxes any city in the cluster and gains the resource. The Judge's Slipstream Drive has its own reading, 2026-12-27. The Chosen assigns the attacker's hits, and they may land on the Flagship's Armor and Upgrades (20.4: "When attacking with a Flagship, its Armor and Upgrades are hit like ships").
+- Judge's Chosen may repair a damaged Upgrade or Armor on the Judge's Flagship with a Repair action, one piece an action, their pick (judge 205: 14.1.2 calls repairing a ship an action taken with it, and 20.3.2 "When you **repair** your Flagship, repair an Upgrade or Armor.").
 - The Green Vault's resources, once the card changes hands or is scrapped, stay in the old holder's Captives unfrozen (card FAQ: "still Captives, but they are no longer frozen"). They still count toward Tyrant, and toward Tycoon as resources (6.2.1). A steal outside battle can take them. A raid can't: the Captives box has no raid cost (7.7.5). Discards like Outrage reach them, and Transfer Asset can give them. They return to the supply when Tyrant scores (6.2.2.1). The Vault comes out only in the third act, so no Intermission follows. Their holder may spend them in a Prelude (the user ruled 2026-12-21).
 
 ## Readings from the texts, 2026-12-24
@@ -813,10 +822,12 @@ Two judges agree on these too:
 - **A Commonwealth win** gives the Survivalist the same share as every Member. Vow of Survival doesn't cut it. Keep the People Safe advances only if the Survivalist's own count is first with no tie.
 - **Judge's Chosen against the Commonwealth.** With Campaign Kit One, a Chosen who isn't a Member wins the tie.
 - **Conspiracies** count Guild Supremacy.
+- **Conspiracies with all 8 placed.** The Conspirator may still declare (judge 226). "You cannot declare an ambition if there are no Available markers" is the card's only limit, and 22.3.4 says to "do the maximum possible". The zero marker goes on the lead card. Cards like Farseers work.
+- **Actions on a player's own consent** in a Summit don't count against the engine's cap on proposals (judge 225): Broker Peace, Shape Policy, Forgive, and Honor. "All players may take any number of Negotiation actions" (17.2).
 - **Captive Release.** The First Regent controls Empire-controlled systems for events (14.1.3), so they can choose a Bunker there.
 - **Shatter the Relics.** The Redeemer picks which Relics to scrap.
 - **Broker Peace and Forgive** are open to every player. A player who controls 2 systems Brokers Peace alone. They can return a Favor in place of a Rival's consent without having called the Summit. Any caller can force a Forgive with a Psionic.
-- **Pirate Fleet** limits a raid to resources only when the raid dice needed the card.
+- **Pirate Fleet** limits a raid to resources only when the raid dice needed the card. Its "damaged defending ship" counts the damaged Imperial ships that defend with a Regent (14.3.3).
 - **Feudal Law** looks at the Fief when the attacker chooses a defender. So razing the Seat's city still Provokes Outrage of all three types.
 - **Harvest** works with an empty supply, and gains nothing.
 - **Rumors of the Haven** gives one agent a battle.
@@ -904,7 +915,7 @@ Leaders & Lore:
 
 Act I and Campaign Kit One:
 
-- With the kit, starting placements follow the initiative the Steward or the Admiral took in setup. 3.2.2.3 comes before 3.2.2.7.
+- With the kit, starting placements follow the initiative the Steward or the Admiral took in setup. 3.2.2.3 comes before 3.2.2.7. The same goes for the Regent the Councilor chooses.
 - When Imperial ships run short for the kit's Escalation, the player with initiative picks which Regents' starports get them (22.1.2). The same goes for Requisition Ships.
 - An Event card doesn't resolve once the Council was secured that round, even if the Council flipped back (16.2.2).
 - A Vox card drawn during the Court Crises waits for the next Crises. Its space has already been passed (18.3, 18.3.3).
@@ -926,9 +937,57 @@ Judges ruled on these from the texts, after a comparison with [open-arcs](https:
 - A Cartel discarded to steal loses its supply first (9.3.1). So Keeper's Trust doesn't count that supply against the steal.
 - A Peacekeeper who is First Regent collects War's Demand under Imperial Quorum. Oath of Peace bars "enforce", and the Quorum says "collects the Demand". They return the Trophies and keep the Captives.
 - The Doctrine flips in Act III's setup without a Believer. F822 says so with no condition.
-- Empath's Vision can't reroll the Twisted Passage's die. F2205 names no roller, as in the FAQ on Planet-Eater Loose. This one is close.
+- Empath's Vision can't reroll the Twisted Passage's die. F2205 names no roller, as in the FAQ on Planet-Eater Loose. This one is close. The user kept it for now on 2026-12-30.
 - The Judge's Chosen can't build a city where only the Judge's ships are. The ships aren't Loyal to them (7.2.1, 23.1.15).
 - War's Demand can take the Green Vault's Material and Fuel, since they're Captives. They go to the First Regent's Captives box (19.2.2), and they aren't frozen there.
+
+## Readings from the records audit, 2026-12-30
+
+The audit read every card record against the card's printed words. Judges ruled on questions 195 to 204.
+
+- A Resolution card's choices come in step A of the Intermission, before the Court and the pieces are cleared (21: "Resolve all of the following steps in order."). Players answer in turn order. That covers the Pathfinder's Upgrade, the Pirate's Hoard, and the Radical's Vox card. An Upgrade the Pathfinder builds in a system they don't control is damaged, and step D destroys it.
+- [Guilds Decry Terror](https://buriedgiant.visnup.com/arcs/c/ARCS-F619) with Diplomatic Fiasco in neither the Court nor its deck still flips the Council to In Session and shuffles the Court deck (judge 201: "nothing makes it depend on the attach"). With Diplomatic Fiasco in the Court, or attached to a card there, it only shuffles the deck: "Shuffle the Court deck." is a sentence of its own (judge 227), and "all the attached cards are considered to be in the Court" (LederCards/cards#61).
+- In a game with Campaign Kit One, [Blight Panic](https://buriedgiant.visnup.com/arcs/c/ARCS-F1310) keeps its printed When Secured: the kit has no Blight Panic. The Blight Speaker's [Blight Looms](https://buriedgiant.visnup.com/arcs/c/ARCS-F1311) keeps its own too (judge 203: "The kit's Blight Looms replaces only the starting Vox (CC15)").
+- Founder of the Commonwealth (F213) and the Commonwealth Ambition marker stay with a Founder who completes Act II and takes a new Fate (judge 198: "Only the failed branch of F223 scraps F213 and the marker."). `founder` holds the seat.
+- The Founder may place the Commonwealth Ambition marker on Edenguard or Blightkin (judge 199: "Declaring Edenguard or Blightkin is declaring an ambition"). The tile then scores as F214 says.
+- [Pilgrims](https://buriedgiant.visnup.com/arcs/c/ARCS-F908)' moves are one Prelude action, once a turn ("You cannot interrupt this Prelude action with other ones, like spending Fuel."). After the first Pilgrim moves, the player moves others or ends the action. No Pilgrim moves later that turn.
+- [Galactic Bards](https://buriedgiant.visnup.com/arcs/c/ARCS-F610)' declaration may come before the choice to seize by Provoking Outrage too (F610 FAQ: "Either order."). Relic Outrage discards the Bards, so the order matters.
+- A secured card and its attached card with a When Secured each resolve in the order the player picks (13.2.2: "If both have When Secured actions, resolve them in either order."). The Council's own When Secured and the Armistice's keep their fixed place.
+- [Stone-Speakers](https://buriedgiant.visnup.com/arcs/c/ARCS-F504) on a declaration made before the choice to seize ends that choice too ("you may end your turn immediately").
+- [Dealmakers](https://buriedgiant.visnup.com/arcs/c/ARCS-F103)' Bargain may choose a card that a Rival could secure only on a tie with Spirit of Freedom (judge 202: "Spirit of Freedom gives the Rival that capability"). The tied Rival's agents return to their supply.
+- [Claims of Nobility](https://buriedgiant.visnup.com/arcs/c/ARCS-F1602)' Crisis is an event. So its "city you control" counts a First Regent's city in an Empire-controlled system (14.1.3). The Claim Fief action on a turn goes by ordinary control.
+- [Spore Guides](https://buriedgiant.visnup.com/arcs/c/ARCS-F2103)' Seed lets the Naturalist return more agents than the roll needs ("For each Loyal agent you choose to return"). Each agent changes the roll by 1 either way, so the extra ones come 2 at a time.
+- [Vow of Survival](https://buriedgiant.visnup.com/arcs/c/ARCS-F1802) with Tax Riots in the Court: a Survivalist who wins Tyrant loses second place's Power (judge 195: "Vow picks which marker value pays out (second place). Tax Riots sets that value's sign (negative).").
+- Monopoly Consent (F319) and Guild Negotiations (F414): a Favor returned to force the holder's consent covers one Transfer (judge 200: "One returned Favor forces consent for one Transfer, the one the caller is forcing in the Call to Order. It does not carry into Negotiations").
+- A Witness or a Pilgrim alone makes its player no defender (judge 204: "That leaves no legal defender, so the battle can't be taken."). With a ship or a building there too, the player defends and the token takes no hit. A lone Bunker or Banner still defends: those are harmed like buildings.
+- A Clash rolls at most 6 skirmish dice for each player (judge 197: "the formula asks for 1 + 7 = 8 skirmish dice, so the player rolls 6"). Each player rolls their own full count, up to 6, and the players reuse the same dice (judge 206: "Each player rolls their own full count in turn, reusing the same 6 dice, and nobody shares or splits them.").
+- An expose rolls a skirmish die for each Spy, however many there are. The user ruled it on 2026-12-30, over judges 197 and 207: "you're not really limited by the supply. you're just using a skirmish die per each spy to get a 50/50 coin flip result." Every Spy becomes a Trophy or a Captive.
+- Each Act shuffles its new Fates in with its old ones (the user's ruling, 2026-12-30). Nobody's seat is favored.
+- The Psionic on Council Sympathizer (RA12) returns to the supply once the card is gone, and Growing Discontent doesn't take it (9.3.2: "the resources on it return to the supply").
+
+## Readings from the audit of leaders, lore, and Kit Three, 2026-12-31
+
+The audit read the base game's, the leaders', the lore's, and Lost Vaults & Fated Leaders' records against the cards' words. Judges ruled on questions 211 to 223.
+
+- The Quartermaster's Resilient and what the attacker may still do after a battle happen at the same time, so the attacker orders them (22.1.2, judge 211: "Both are after-battle effects, so either order is legal."). The engine asks the attacker when Resilient has a ship to repair and the attacker has Tactical's move, [Elite Pilots](https://buriedgiant.visnup.com/arcs/c/ARCS-KC10)' move, or [Repair Crews](https://buriedgiant.visnup.com/arcs/c/ARCS-KC04) left. Resilient counts starports when it resolves. Repair Drones always goes before Resilient and before the attacker's move: the repair first never costs the attacker. Beloved's influence changes no ship, so its place doesn't matter.
+- Just, Violent, and Academic leave third place's Power alone with 5 players (judge 212: "Each ability names only second place (nothing) and first place (second-place Power), so third place falls under neither.").
+- [Logistics Chief](https://buriedgiant.visnup.com/arcs/c/ARCS-KC09) places ships from any systems, in any order ("place any Loyal ships on the map at Loyal starports"). A ship it placed stays where it went.
+- The Imperator rearranges their resources when a starport returns and covers a slot ("Starports leave and return to your board exactly like cities."; 9.2.1.1). Living Structures' Prune of a starport into a city returns the starport, so it asks too.
+- Smuggle, Siphon, and Hijack's gain take the last resource of their type when the same Prelude spent it (8.1.1: the Prelude "ends once you spend an action pip", and 8.1.2 returns what it spent then). Manufacture and Synthesize already did.
+- The Oracle orders Prescient among their other powers on a declaration: Seeker, the Auditors, their artifacts, and Evergreen Vaults (22.1.2, and "A declaration by any means" above). Its questions are choices in the same list. [Farseers](https://buriedgiant.visnup.com/arcs/c/ARCS-BC17) still comes before that list.
+- Hijack's gain and its steal are one action for Efficient ("Hijack (Battle): Gain or steal 1 Weapon."; Efficient: "a second action that is the same as the first"). A Brainbox who gains may then steal, and the other way round.
+- [Pillager Gang](https://buriedgiant.visnup.com/arcs/c/ARCS-KC15)'s second tax is the same tax again. After a tax through Empath's Bond it takes no Captive either ("tax it again"; L20: "Don't take Captives.").
+- A Guild card taken in a battle survives that battle's later Outrage, however it came: ransacked, raided, or taken by a ransacked Vox like [War Propaganda](https://buriedgiant.visnup.com/arcs/c/ARCS-KC26) (FAQ on 7.7.4: "does Provoking Outrage discard anything I take from Ransacking the Court or raiding in the same battle?" "Nope!"). That covers a ransacked [Brainwasher](https://buriedgiant.visnup.com/arcs/c/ARCS-KC18) too (judge 216: "the 7.7.4 FAQ says that Outrage discards nothing taken from Ransacking"). A later battle's Outrage discards it.
+- After a Mandate lead, the Schemer's Crafty may reveal any card but a Mandate ("a card from your hand that you could have played to Surpass"; the Mandate: "any card may Surpass it").
+- [Herald's Trumpet](https://buriedgiant.visnup.com/arcs/c/ARCS-KA09)'s scoring is a scoring. The Cartels' Rivals discard right after it, and again at the chapter's end (judge 214: "Each Trumpet scoring is a scoring (6.2.1), so "After scoring" triggers right after it. The end-of-chapter scoring is a second scoring, so it triggers again."). Lavish discards Fuel after the Trumpet when it scored Tycoon. At the chapter's end Lavish acts only if Tycoon scores then, by a marker in its box or by Emperor's Writ. The Trumpet's ambitions still count as scored in cleanup, as above: Captives and Trophies go home.
+- Emperor's Writ scores again an ambition that the Trumpet scored that chapter (judge 215: "at end-of-chapter scoring that ambition has no marker in its box and counts as undeclared").
+- Messy doesn't stop a Mandate that Pivots on a Construction lead from repairing (judge 217: "the pip is a Mandate pip, not a Construction pip"). A Copy of a Construction card still spends a Construction pip, as above.
+- Under Cordial Politics a Rival may give a matching Material or Fuel from their Captives (judge 219: "Evergreen Vaults restricts only spending and Outrage discards. Give and spend are different terms"). The securer takes it into a resource slot.
+- Chaotic Politics' cleanup refills the Court to its size, one fewer card than the game's, as far as the deck goes (judge 220: ""Refill the Court" is addressed to the Court as a whole, not to each removed slot"). A Court left short by an empty deck fills up again once cards are back in the deck.
+- The Anarchist with Empath's Bond has two taxes of a Rival city they don't control in a system with Loyal ships (judge 221: "Two independent permissions apply, and the player may tax under either one."). Inspiring's tax takes a Captive (rule 7.1.1.3). Empath's Bond's tax takes none (FAQ on 23.1.15). The city still taxes once a turn. This is the one city with two taxes: a Rival city the player controls keeps its one tax, as above. The user agreed on 2026-12-31.
+- A Refugees card with a Spy is scrapped when its holder has the Planet Hammer (judge 222: "Spies blocks only discarding and scrapping is a different action."). The Spy goes home to its owner's supply (rule 22.3.3).
+- Planting Banners is scrapped as soon as its holder has no Flagship (judge 223: "a standing condition that applies as soon as it becomes true"). Changing Fates keeps the card (21.6.2.1). Resettling in a C Fate's setup takes the Flagship away (20.7.1), and the card goes then. The Banners on the map stay there. They stay that player's Loyal pieces (the user ruled 2026-12-31). No text says so: only the scrapped card calls them Loyal, and the judge left it open. No text gives a Banner that is nobody's a defender either. The question is open at [buriedgiantstudios/cards#16](https://github.com/buriedgiantstudios/cards/issues/16). Players on Discord mostly play them as Loyal (Woodland Warriors #arcs-rules, 2025-10-24), and Haunt Roll Fail does too.
+- Glass Diadem returns any mix of one Rival's Trophies and Captives (judge 218: "The card sets one total, the Chapter number"). The engine already asked piece by piece.
 
 ## Not in the engine yet
 

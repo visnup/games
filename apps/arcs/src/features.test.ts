@@ -4,8 +4,8 @@ import { load, save } from "./board.ts";
 import { describe, row, say } from "./describe.ts";
 import { FEATURES } from "./features.ts";
 import { AGENT, type Choice, CITY, DICE, Game, mulberry32, SHIP } from "./game.ts";
-import { adjacency, cluster, isGate, SYSTEMS, TYPE, VOID } from "./map.ts";
-import { blank, fleet, give, has, held, ids, prelude, s, secure, turn } from "./test.ts";
+import { adjacency, cluster, isGate, SETUPS, SYSTEMS, TYPE, VOID } from "./map.ts";
+import { blank, dice, fleet, give, has, held, ids, prelude, s, secure, turn } from "./test.ts";
 
 // Each card's expected values come from its ruling (RULINGS.md, "Reach Features").
 
@@ -227,10 +227,10 @@ test("Lost Vaults (no id) Battle: the Vaults defend alone, raid dice allowed, an
   g.rng = strike(true);
   g.apply({ kind: "battle", system: s("1.2"), defender: 3, assault: 0, skirmish: 1, raid: 0 });
   g.decision();
-  assert.deepEqual([g.players[0].trophies[3][CITY], g.count("warlord", g.players[0]), g.players[0].outrage, g.court[0].agents[1], g.buildings[s("1.2")][0]], [1, 1, ["fuel"], 1, null]);
+  assert.deepEqual([g.players[0].trophies[3][CITY], g.count("warlord", 0), g.players[0].outrage, g.court[0].agents[1], g.buildings[s("1.2")][0]], [1, 1, ["fuel"], 1, null]);
   // scoring Warlord returns it
   g.amnesty("warlord");
-  assert.equal(g.count("warlord", g.players[0]), 0);
+  assert.equal(g.count("warlord", 0), 0);
 });
 
 test("Lost Vaults (no id) Battle: a player's defending pieces take in the Vault, so it allows raid dice, and destroying it ransacks them", () => {
@@ -278,7 +278,7 @@ test("L26 Annex, L01 Summon, L20 Empath's Bond: 'any city' takes in a Vault", ()
   const annex: Choice = { kind: "annex", system: s("1.2"), slot: 0 };
   assert.ok(acts(g, 0, "construction").some((c) => c.kind === "build" && c.summon && c.system === s("1.2")));
   g.apply(annex);
-  assert.deepEqual([g.buildings[s("1.2")][0], g.players[0].cities, g.players[0].outrage, g.count("warlord", g.players[0])], [{ owner: 0, kind: "city", damaged: true }, 4, [], 0]);
+  assert.deepEqual([g.buildings[s("1.2")][0], g.players[0].cities, g.players[0].outrage, g.count("warlord", 0)], [{ owner: 0, kind: "city", damaged: true }, 4, [], 0]);
   const bond = dig(["1.2"]);
   bond.players[0].lore.push("L20");
   bond.markers[0].box = "empath";
@@ -310,7 +310,7 @@ test("LEAD10 Ruthless: a Vault it destroys provokes Outrage and is no Trophy", (
   g.apply({ kind: "tax", system: s("1.2"), slot: 0 });
   g.apply(options(g).find((c) => c.kind === "tax")!);
   g.decision();
-  assert.deepEqual([g.buildings[s("1.2")][0], g.players[0].outrage, held(g.players[0], "fuel"), g.count("warlord", g.players[0])], [null, ["fuel"], 1, 0]);
+  assert.deepEqual([g.buildings[s("1.2")][0], g.players[0].outrage, held(g.players[0], "fuel"), g.count("warlord", 0)], [null, ["fuel"], 1, 0]);
 });
 
 test("LEAD10 Ruthless: taxing the Storm hits no building", () => {
@@ -388,6 +388,50 @@ test("The Void setup: one planet in play that no player starts on, and 2-player 
       assert.ok(TYPE[at] && !g.setup.blocked.includes(cluster(at)) && !g.setup.seats.flat().includes(at) && !rest.length);
       assert.deepEqual([g.neutral, g.supply, g.feature!.lost], [plain.neutral, plain.supply, Array(players).fill(0)]);
     }
+});
+
+test("a random planet comes from the number and event dice, then clockwise to one that fits", () => {
+  const g = blank();
+  const roll = (number: number, event: number) => dice(number - 1, event - 1);
+  // "To determine a random planet, roll the number and event dice."
+  assert.equal(
+    g.somewhere(roll(3, 2), () => true),
+    s("3.2"),
+  );
+  // an event die has each planet ID symbol twice
+  assert.equal(
+    g.somewhere(roll(3, 5), () => true),
+    s("3.2"),
+  );
+  // "If the Feature must go at one with no players and it has a player, go clockwise until you find an appropriate planet."
+  assert.equal(
+    g.somewhere(roll(3, 2), (x) => ![s("3.2"), s("3.3")].includes(x)),
+    s("4.1"),
+  );
+  assert.equal(
+    g.somewhere(roll(6, 3), (x) => x !== s("6.3")),
+    s("1.1"),
+  );
+});
+
+test("The Void setup: its planet has the dice's odds, so one after taken planets comes up more often", () => {
+  const setup = SETUPS[0];
+  const taken = setup.seats.flat();
+  const fits = (x: number) => !setup.blocked.includes(cluster(x)) && !taken.includes(x);
+  const planets = TYPE.flatMap((r, x) => (r ? [x] : []));
+  const want = new Map<number, number>();
+  for (let x of planets) {
+    while (!fits(x)) x = planets[(planets.indexOf(x) + 1) % planets.length];
+    want.set(x, (want.get(x) ?? 0) + 1 / planets.length);
+  }
+  const n = 4000;
+  const got = new Map<number, number>();
+  for (let i = 0; i < n; i++) {
+    const [x] = new Game({ players: 2, rng: mulberry32(i), first: 0, setup, feature: "void" }).feature!.covered!;
+    got.set(x, (got.get(x) ?? 0) + 1 / n);
+  }
+  assert.ok(Math.max(...want.values()) > 2 * Math.min(...want.values()));
+  for (const x of planets) assert.ok(Math.abs((got.get(x) ?? 0) - (want.get(x) ?? 0)) < 0.025, `${x}: ${got.get(x)} for ${want.get(x)}`);
 });
 
 test("The Void adjacency: what the covered planets bordered, and no other gate", () => {

@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { MANDATE } from "./cards.ts";
 import { surplus } from "./blocks.ts";
 import { describe, interest } from "./describe.ts";
+import { COURT } from "./court.ts";
 import { AGENT, type Choice, Game, mulberry32 } from "./game.ts";
 import { blank, card, city, dice, fleet, give, ids, leads, learns, prelude, s, turn, settle } from "./test.ts";
 
@@ -118,6 +119,7 @@ test("LEAD10 Ruthless: hits the city it taxed, not another like it", () => {
   g.apply({ kind: "tax", system: x, slot: 1 });
   while (g.stack.at(-1)!.t !== "ruthless") g.apply(offered(g)[0]);
   pick(g, "tax");
+  g.decision();
   assert.deepEqual([g.buildings[x][0]?.owner, g.buildings[x][1], g.players[0].captives[1]], [1, null, 2]);
 });
 
@@ -451,5 +453,29 @@ test("an Interest's counts stop at what the supply and unguarded Rivals have", (
   assert.deepEqual(
     [1, 2].map((k) => surplus(g, 0, uses(k))),
     [true, true],
+  );
+});
+
+test("L21 Keeper's Trust: a Cartel and Silver-Tongues with nothing left to steal aren't offered", () => {
+  // L21: "Rivals cannot steal resources from you that are the same as resources they have already"
+  const g = blank(3);
+  const p = g.players[0];
+  p.guild = ["BC03", "BC20"].map((id) => COURT.find((c) => c.id === id)!);
+  learns(g, 1, "L21");
+  g.players[1].slots[0] = "material";
+  g.markers[0].box = "keeper";
+  turn(g, 0, "administration");
+  g.stack = [{ t: "act", seat: 0 }];
+  g.turn!.prelude = true;
+  const uses = () => g.preludes(0).flatMap((c) => (c.kind === "prelude" && !c.empty ? [c.card] : []));
+  // the Cartel's own supply goes before it steals (rule 9.3.1), so seat 0 has no Material by then
+  assert.deepEqual(uses(), ["BC03"]);
+  p.slots[0] = "material";
+  assert.deepEqual(uses(), []);
+  g.players[2].slots[0] = "material";
+  assert.deepEqual(uses(), ["BC03", "BC20"]);
+  assert.deepEqual(
+    p.guild.map((c) => c.id),
+    ["BC03", "BC20"],
   );
 });

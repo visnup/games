@@ -72,7 +72,7 @@ export default {
     },
     {
       name: "Build the Largest Collection: 1 a Rival with fewer lore cards, at a chapter's end",
-      at: "secondEnd",
+      at: "chapterEnd",
       trigger: { task: "endChapter" },
       links: [
         { name: "has a lore card", holds: (g, seat) => lore(g.players[seat]) > 0 },

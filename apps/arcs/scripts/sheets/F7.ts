@@ -71,7 +71,7 @@ export default {
   "F7|2": [
     {
       name: "Expand the Navy's Holdings: 1 a planet the Empire controls, at a chapter's end",
-      at: "secondEnd",
+      at: "chapterEnd",
       trigger: { task: "endChapter" },
       links: [made, { name: "the Empire controls a planet", holds: (g) => empire(g) > 0 }],
       per: (g) => empire(g),

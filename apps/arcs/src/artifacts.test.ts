@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { type Artifact, ARTIFACTS, VAULTS_LEADERS } from "./artifacts.ts";
 import { load, save } from "./board.ts";
-import type { Ambition } from "./cards.ts";
+import { type Ambition, MANDATE } from "./cards.ts";
 import type { Choice } from "./game.ts";
 import { AGENT, face, Game, mulberry32, SHIP } from "./game.ts";
 import { LEADERS } from "./leaders.ts";
@@ -169,12 +169,12 @@ test("Jade Box: declaring must add a resource, which counts for ambitions and ca
   );
   pick(g, { kind: "use", card: "KA01", resource: "relic" });
   assert.equal(g.supply.relic, 4);
-  assert.equal(g.count("keeper", g.players[1]), 1);
+  assert.equal(g.count("keeper", 1), 1);
   prelude(g, 1);
   assert.ok(!options(g).some((c) => c.kind === "spend"));
   assert.ok(!g.stealable(1, "relic"));
   g.outrage(1, "relic", null);
-  assert.equal(g.count("keeper", g.players[1]), 1);
+  assert.equal(g.count("keeper", 1), 1);
 });
 
 test("Jade Box: a thief keeps one of its resources and scraps the rest", () => {
@@ -188,7 +188,7 @@ test("Jade Box: a thief keeps one of its resources and scraps the rest", () => {
   pick(g, { resource: "relic" });
   assert.deepEqual(g.artifact("KA01")!.resources, ["relic"]);
   assert.deepEqual([g.supply.relic, g.supply.fuel], [5, 5]);
-  assert.equal(g.count("keeper", g.players[0]), 1);
+  assert.equal(g.count("keeper", 0), 1);
 });
 
 test("Hegemon's Scepter: clears all Outrage, then influences up to the chapter's number, on any cards", () => {
@@ -257,8 +257,8 @@ test("The Monolith: declaring must tuck the Court deck's bottom Guild card, or s
     ["BC01"],
   );
   // its suit counts, and its ability does nothing
-  assert.equal(g.count("tycoon", g.players[1]), 1);
-  assert.ok(!g.has(g.players[1], "BC01"));
+  assert.equal(g.count("tycoon", 1), 1);
+  assert.ok(!g.has(1, "BC01"));
   declare(g, 1, "keeper");
   g.apply(options(g)[1]);
   assert.deepEqual(ids(g.players[1]), ["BC01"]);
@@ -423,6 +423,31 @@ test("Herald's Trumpet: declares any ambition, scores every declared one, and ke
   );
 });
 
+test("Herald's Trumpet: its scoring is a scoring, so a Cartel and Lavish act after it, and Lavish not again for it at the chapter's end", () => {
+  // judge 214: "Each Trumpet scoring is a scoring (6.2.1), so \"After scoring\" triggers right after it. The end-of-chapter scoring is a second scoring, so it triggers again."
+  const g = start(artifact("KA09", 0));
+  g.chapter = 2;
+  g.markers[0].box = "tycoon";
+  leads(g, 1, "LEAD03");
+  give(g, 2, "KC32");
+  g.players[0].slots = ["weapon", "weapon", null, null, null, null];
+  g.players[1].slots = ["fuel", "fuel", "fuel", null, null, null];
+  g.players[1].cities = 2;
+  prelude(g, 0);
+  pick(g, { kind: "prelude", card: "KA09", ambition: undefined });
+  g.decision();
+  // LEAD03: "After scoring, you must discard all of your Fuel if the Tycoon ambition was scored."
+  // The Weapon Cartel: "After scoring, Rivals discard all Weapons."
+  assert.deepEqual([held(g.players[1], "fuel"), held(g.players[0], "weapon"), g.markers[0].on], [0, 0, "KA09"]);
+  g.players[1].slots = ["fuel", "fuel", null, null, null, null];
+  g.players[0].slots = ["weapon", null, null, null, null, null];
+  g.turn = null;
+  g.stack = [{ t: "endChapter" }];
+  g.decision();
+  // "Lavish acts after each one only if Tycoon scored in that particular scoring." The Cartel's FAQ: "Do rivals discard even if Tycoon wasn't scored? Yes."
+  assert.deepEqual([held(g.players[1], "fuel"), held(g.players[0], "weapon")], [2, 0]);
+});
+
 test("Herald's Trumpet: wins at once with the most Power in Chapter 4 or 5, a tie going to the earlier in turn order", () => {
   const play = (chapter: number, power: number[]) => {
     const g = start(artifact("KA09", 1));
@@ -512,6 +537,21 @@ test("Imperator: starports open resource slots and Power bonuses, and cities don
   g.restore(1, 2, 3);
   assert.equal(g.open(p), 3);
   assert.equal(options(g)[0].kind, "discard");
+});
+
+test("Imperator: a starport that returns and covers a slot lets them rearrange their resources", () => {
+  const g = start();
+  leads(g, 1, "LEAD17");
+  const p = g.players[1];
+  p.starports = 3;
+  p.slots = ["fuel", null, "relic", "psionic", null, null];
+  g.stack = [{ t: "act", seat: 1 }];
+  g.restore(1, 2);
+  // "Starports leave and return to your board exactly like cities."
+  // 9.2.1.1: "If a city returns to your player board and covers a resource slot, rearrange and discard resources"
+  assert.equal(g.open(p), 3);
+  const d = g.decision()!;
+  assert.deepEqual([d.seat, d.options[0].kind], [1, "arrange"]);
 });
 
 test("Imperator: building a city taxes every Loyal city not taxed this turn, the new one included", () => {
@@ -608,6 +648,28 @@ test("Scavenger: Construction pips can't repair, and Administration's and Materi
   assert.equal(g.fresh[s("1.1")][1], 1);
 });
 
+test("Scavenger: a Mandate that Pivots on a Construction lead repairs, since its pip is no Construction pip", () => {
+  const g = blank(5);
+  g.leaders = [];
+  g.trove = { artifacts: [], offers: [], stack: [], peeks: [] };
+  fleet(g);
+  leads(g, 1, "LEAD19");
+  g.damaged[s("1.1")][1] = 1;
+  // the Mandate: "If Pivoting, you take actions like the lead card."
+  follow(g, card("construction", 3), [MANDATE, card("aggression", 2)], "pivot");
+  while (options(g).some((c) => c.kind === "seize")) pick(g, { kind: "seize", card: null });
+  // Messy: "You cannot repair by spending Construction pips."
+  pick(g, { kind: "repair" });
+  assert.equal(g.fresh[s("1.1")][1], 1);
+  // a Construction card that Pivots still can't
+  const h = start();
+  leads(h, 1, "LEAD19");
+  h.damaged[s("1.1")][1] = 1;
+  follow(h, card("aggression", 3), [card("construction", 2), card("aggression", 2)], "pivot");
+  while (options(h).some((c) => c.kind === "seize")) pick(h, { kind: "seize", card: null });
+  assert.ok(options(h).some((c) => c.kind === "build") && !options(h).some((c) => c.kind === "repair"));
+});
+
 test("Oracle: asks a Rival for a suit or number, gets a matching card of their choice, and gives any back", () => {
   const g = start();
   leads(g, 1, "LEAD20");
@@ -627,6 +689,35 @@ test("Oracle: asks a Rival for a suit or number, gets a matching card of their c
   // declaring with the last card, the Oracle gives the same one back
   assert.deepEqual([g.players[0].hand.length, g.players[1].hand.length], [3, 0]);
   assert.ok(g.trove!.peeks.some((x) => x.by === 1 && x.of === 0 && x.cards[0] === b));
+});
+
+test("Oracle: its player orders Prescient among their other powers on a declaration", () => {
+  // 22.1.2: "If multiple things happen at the same time but must be resolved in order, the player taking their turn chooses their order."
+  for (const first of ["LEAD20", "KC17"]) {
+    const g = start();
+    g.vaults = true;
+    leads(g, 1, "LEAD20");
+    give(g, 1, "KC17");
+    g.players[0].hand = [card("aggression", 2), card("aggression", 5)];
+    g.players[1].hand = [card("mobilization", 3)];
+    declare(g, 1, "tycoon");
+    // KC17: "When you declare an ambition, you may gain 1 Psionic."
+    assert.equal(uses(g, "KC17").length, 1);
+    assert.ok(options(g).some((c) => c.kind === "inquire"));
+    if (first === "KC17") {
+      pick(g, { kind: "use", card: "KC17" });
+      assert.equal(held(g.players[1], "psionic"), 1);
+      assert.equal(uses(g, "KC17").length, 0);
+      pick(g, { kind: "inquire", of: 0, suit: "aggression" });
+      assert.equal(g.decision()!.seat, 0);
+    } else {
+      pick(g, { kind: "inquire", of: 0, suit: "aggression" });
+      while (g.decision() && g.stack.at(-1)!.t !== "when") g.apply(options(g)[0]);
+      assert.ok(!options(g).some((c) => c.kind === "inquire"));
+      pick(g, { kind: "use", card: "KC17" });
+      assert.equal(held(g.players[1], "psionic"), 1);
+    }
+  }
 });
 
 test("Oracle: with no such card, discards a resource and peeks at the hand", () => {
@@ -655,6 +746,21 @@ test("Brainbox: a Copy may take its action again, with other details, once", () 
   assert.ok(options(g).every((c) => c.kind !== "tax"));
 });
 
+test("Brainbox: Hijack's gain and its steal are one action, so either repeats the other", () => {
+  const g = start();
+  g.vaults = true;
+  leads(g, 1, "LEAD21");
+  give(g, 1, "KC11");
+  g.players[2].slots[0] = "weapon";
+  follow(g, card("aggression", 3), [card("aggression", 2), card("mobilization", 4)], "copy");
+  pick(g, { kind: "seize", card: null });
+  // KC11: "Hijack (Battle): Gain or steal 1 Weapon."
+  pick(g, { kind: "use", card: "KC11", target: undefined });
+  while (options(g)[0]?.kind === "arrange") g.apply(options(g)[0]);
+  // Efficient: "When you Copy, you may take a second action that is the same as the first."
+  assert.deepEqual(options(g), [{ kind: "stop" }, { kind: "use", card: "KC11" }, { kind: "use", card: "KC11", target: 2, slot: 0 }]);
+});
+
 test("Brainbox: a card's action repeats as itself: Smuggle, then only Smuggle", () => {
   const g = start();
   g.vaults = true;
@@ -664,6 +770,22 @@ test("Brainbox: a card's action repeats as itself: Smuggle, then only Smuggle", 
   pick(g, { kind: "seize", card: null });
   pick(g, { kind: "use", card: "KC01" });
   assert.deepEqual(options(g), [{ kind: "stop" }, { kind: "use", card: "KC01" }]);
+});
+
+test("Schemer: after a Mandate lead, Crafty reveals any card but a Mandate", () => {
+  const g = blank(5);
+  g.leaders = [];
+  g.trove = { artifacts: [], offers: [], stack: [], peeks: [] };
+  fleet(g);
+  leads(g, 1, "LEAD22");
+  const high = card("aggression", 5);
+  // the Mandate: "If you lead with this card, any card may Surpass it."
+  follow(g, MANDATE, [card("mobilization", 2), high, MANDATE], "copy");
+  // Crafty: "reveal a card from your hand that you could have played to Surpass"
+  assert.deepEqual(
+    options(g).filter((c) => c.kind === "seize" && c.reveal),
+    [{ kind: "seize", card: high, reveal: true }],
+  );
 });
 
 test("Schemer: on a Copy or Pivot, seizes by revealing a card that could have Surpassed, and keeps it", () => {

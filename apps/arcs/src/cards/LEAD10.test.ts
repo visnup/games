@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { isDeepStrictEqual } from "node:util";
+import { COURT } from "../court.ts";
 import { blank, fleet, leads, s, turn } from "../test.ts";
 
 const weapons = (g: ReturnType<typeof blank>) => [...g.players[0].slots, ...g.players[0].extra].filter((r) => r === "weapon").length;
@@ -53,4 +54,29 @@ test("LEAD10 Ruthless: destroying your own city Provokes Outrage first, then you
   assert.ok(g.players[0].outrage.includes("weapon"));
   assert.equal(weapons(g), 1);
   assert.equal(g.buildings[s("1.1")][0], null);
+});
+
+test("LEAD10 Ruthless: a destroyed Rival city ransacks the Court before the tax again", () => {
+  // 7.7.4: "If you destroy a city—even outside battle", Provoke Outrage, then Ransack the Court. Card FAQ: "you first provoke outrage, then gain the resource from taxing"
+  const g = blank(3);
+  leads(g, 0, "LEAD10");
+  const at = s("1.2");
+  g.fresh[at][0] = 2;
+  g.buildings[at][0] = { owner: 1, kind: "city", damaged: true };
+  g.court[0].card = COURT.find((c) => c.id === "BC28")!;
+  g.court[0].agents[1] = 1;
+  turn(g, 0, "administration", 2);
+  g.stack = [{ t: "act", seat: 0 }];
+  g.apply({ kind: "tax", system: at, slot: 0 });
+  const r = g.planet(at)!;
+  const held = () => g.players[0].slots.filter((x) => x === r).length;
+  assert.equal(held(), 1);
+  g.apply(g.decision()!.options.find((c) => c.kind === "tax")!);
+  // the ransack is next, with the first tax's resource already lost and the second's Captive still to come
+  assert.equal(g.players[0].captives[1], 1);
+  assert.ok(g.decision()!.options.every((c) => c.kind === "ransack" || c.kind === "outrage" || c.kind === "stop"));
+  assert.equal(held(), 0);
+  while (g.stack.some((t) => t.t === "retake")) g.apply(g.decision()!.options.find((c) => c.kind === "outrage" && c.resource === r) ?? g.decision()!.options[0]);
+  assert.equal(held(), 1);
+  assert.equal(g.players[0].captives[1], 2);
 });

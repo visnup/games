@@ -12,14 +12,15 @@ Prune it whenever you touch it:
 
 ## Next
 
-The user set this order on 2026-12-28.
+The user set this order on 2026-12-28, and put the first item on top on 2026-12-30.
 
-1. **Fewer new bugs** (Rules, Finding bugs). We keep finding some every day. Look where people play: the base game and Leaders & Lore come before Act III's Fates. These are shares of people's picks in production's export of 2026-12-28. A game in the default setup counts half, and a game nobody started counts as 5 picks.
+1. **Step the board through a Crisis.** A player asked on 2026-12-30: "I lost this city during the last Crisis?" The log now says what each step did, but the board jumps to the end result. Land the Blight's hits one system at a time, then resolve each card, and mark the pieces it changes. The engine sends its log lines in order, so this may need no new engine. Nobody has tried it.
+2. **Fewer new bugs** (Rules, Finding bugs). We keep finding some every day. Look where people play: the base game and Leaders & Lore come before Act III's Fates. These are shares of people's picks in production's export of 2026-12-28. A game in the default setup counts half, and a game nobody started counts as 5 picks.
    - The order: first the base game and Leaders & Lore. Next, tied, Campaign Kit One and the Act I Fates (the user, 2026-12-28). Acts II and III come after those.
    - The base game has 35% and Leaders & Lore 28%.
    - Campaigns have 37%: about 23% in Act I, 8% in Act II and 6% in Act III. 73 of 128 campaigns stopped in Act I's first chapter.
    - Outside the default setup, 98% of started games had one person at the table. So a bug a bot sets off matters as much as one a person does.
-2. **The bots.** Each batch of rules fixes makes the baselines stale. The order, reviewed on 2026-12-28:
+3. **The bots.** Each batch of rules fixes makes the baselines stale. The order, reviewed on 2026-12-28:
    - The base game and Leaders & Lore need nothing now. Online, Medium and Hard are both a fair match for people (`history/online.md`). Medium's largest loss at 3 and 4 players is never seizing, and every simple rule for seizing has lost (2026-12-29, `history/medium.md`).
    - The Act I Fates. The Founder's `evict` paid. The Advocate and the Partisan are stopped: their next steps moved completion little or cost wins (2026-12-29, `history/ceiling.md`). The Steward completes as often as people. Stop a Fate after two steps that move completion under 3 points, or any that costs wins. The Magnate, the Believer and the Caretaker wait. Skip the Admiral.
    - Campaign Kit One's bots need nothing of their own. With the kit on, no Fate completes over 4 points less for Medium (2026-12-29, `history/kit.md`). Look again once Hard's kit baseline exists.
@@ -29,7 +30,7 @@ Turn notifications are a good idea and not urgent. Flagship totals and the map's
 
 ## The engine redesign
 
-It's on `next-engine`, and it lands in one freeze (the user, 2026-12-30). Each card's rules move into a record beside the card's own words. The user wants it complete: the engine names a card only where a record can't hold the rule. On 2026-12-30 `game.ts` and `campaign.ts` still named cards 707 times, down from 1,025.
+It's on `next-engine`, and it lands in one freeze (the user, 2026-12-30). Each card's rules moved into a record beside the card's own words. `game.ts` and `campaign.ts` named cards 1,025 times. On 2026-12-31 they name them 77 times: tables of data, parts of two Fates woven into a core step (F124, F327), and cards whose record would only rename an `if`.
 
 Before it lands, in order:
 
@@ -37,9 +38,10 @@ Before it lands, in order:
 2. Audit the records: read each quote against the code beside it. The side-by-side games only prove that the new engine matches the old one, so old misreadings are still there. Fix what the audit finds in the same freeze.
 3. Fuzz on new seeds: 3,000 campaigns, then 6,000 base and Leaders & Lore games.
 4. Measure the speed of a game and of a playout, and win back what the redesign lost.
-5. Play paired games on the old and new engines with Easy, Medium and Hard. Some choices are listed in a new order, which can change how a bot breaks a tie. Retrain only if Hard got weaker.
-6. Bring the user every open ruling that could change the engine.
-7. Run the browser tests, freeze, then run the preflight on live games.
+5. Run `node scripts/carry.ts --n 60` and `--n 400 --base`. It hands the live engine's boards to this one in the middle of every kind of moment.
+6. Play paired games on the old and new engines with Easy, Medium and Hard. Some choices are listed in a new order, which can change how a bot breaks a tie. Retrain only if Hard got weaker.
+7. Bring the user every open ruling that could change the engine.
+8. Run the browser tests, freeze, then run the preflight on live games.
 
 After it lands:
 
@@ -137,9 +139,7 @@ Each fix gets a test first, and goes out after `pnpm preflight`. Fix them in one
 
 ### Missing rules
 
-- Material and Fuel Cartels and Silver-Tongues are offered when Keeper's Trust or Keeper's Solidarity protects everything they could steal. The board hides the offer (`surplus` in `src/blocks.ts`). A bot can still discard one for nothing: 20 turns in 600 Leaders & Lore games between Medium bots. Fix `preludes` with the next engine.
-- Building a ship with none in supply (FAQ on 7.2.1). It places nothing.
-- War with Campaign Kit One, when a Regent discards the Weapon they gain. All Regents gain at once, so the next one may take the Trust's Weapon when the supply has one again.
+- Building a ship with none in supply (FAQ on 7.2.1). It places nothing. We leave it out on purpose: a pip for nothing helps nobody.
 - Relic Fence with Growing Discontent out and no Relic in supply. A discarded Relic gains nothing, and the label doesn't say so.
 - The order of two "when you declare an ambition" cards in a campaign, like Faithful Disciples and Merchant League (22.1.2). The engine fixes it (`follow`). No seat held two of them in 8,009 random Act I games.
 
@@ -310,6 +310,7 @@ The kits are four zips, 190 MB, outside the repo. Their Dropbox links are in the
   - Next, measure what leading costs at a table that gangs up on the leader: how often the leader after each chapter goes on to win, there and among selfish Hards. That's nearer to how people play.
   - It could give a "You against the table" setting, a harder level with no stronger bot, teams of people and bots, and advice for the guide on not looking like the leader. The guide says the bots can't read when a table will gang up.
   - To decide: whether partners see each other's hands. Say so in the lobby, and never do it unasked. Leave these games out of the bots' usual win rates.
+- **The order of what a declaration sets off.** Farseers and a leader's ability always come before the artifacts' and the second Court deck's (Upstart with Evergreen Vaults, for one), and Farseers before the Oracle's Prescient. Rule 22.1.2 lets the player pick. All of these are rare (the second records audit, 2026-12-31). `cards/order.ts` lists the orders the engine picks.
 - **The base game's league may cycle.** A table that raids unguarded systems could beat "move everything, guard nothing".
 - **Blanket "never" rules in the cheat sheet.** Find the case where each pays (`decisions.ts`).
 - **"Arcs has few written guides."** Check it, and say which guides the bots have seen.

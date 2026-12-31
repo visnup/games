@@ -15,7 +15,7 @@ const fewer = (g: Campaign, seat: number) => g.players.filter((p) => p.guild.len
 const moves = (g: Campaign, seat: number) => {
   const t = g.turn;
   const p = g.players[seat];
-  return (t?.seat === seat && t.suit && ACTIONS[t.suit].includes("move") ? t.pips : 0) + g.holding(p, "fuel");
+  return (t?.seat === seat && t.suit && ACTIONS[t.suit].includes("move") ? t.pips : 0) + g.holding(p.seat, "fuel");
 };
 
 /** A Court card with one attached, by its index in the row. */
@@ -98,7 +98,7 @@ export default {
   "F4|2": [
     {
       name: "Connect with the Guilds, at a chapter's end: 1 a suit of Guild card held (spaces of both sources)",
-      at: "secondEnd",
+      at: "chapterEnd",
       trigger: { task: "endChapter" },
       links: [
         { name: "has a Guild card", holds: (g, seat) => suits(g, seat) > 0 },
@@ -119,7 +119,7 @@ export default {
     },
     {
       name: "Improve Your Standing, at a chapter's end: 1 a Rival with fewer Guild cards (counted above)",
-      at: "secondEnd",
+      at: "chapterEnd",
       trigger: { task: "endChapter" },
       links: [{ name: "has more Guild cards than a Rival", holds: (g, seat) => fewer(g, seat) > 0 }],
       per: fewer,

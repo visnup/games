@@ -156,10 +156,10 @@ test("F309 Weapon Cartel: its Weapons count toward Warlord only with War Profite
   clear(g);
   const p = g.players[0];
   p.guild = [CAMPAIGN_CARDS.get("F309")!];
-  assert.equal(g.count("warlord", p), 0);
+  assert.equal(g.count("warlord", p.seat), 0);
   g.laws.push("F320");
   // the 5 it holds and the card's own icon
-  assert.equal(g.count("warlord", p), 6);
+  assert.equal(g.count("warlord", p.seat), 6);
 });
 
 test("BC19 Loyal Empaths and BC15 Loyal Marines pay for Blight Society, Anger and Ceasefires with any resource", () => {
@@ -443,7 +443,7 @@ test("F2001B Give Back to the Land: the Guardian counts only their own Captives"
     [g.keeper, g.vault, g.cells] = [keeper, ["fuel", "material", "fuel"], [Array(cells).fill("fuel")]];
     g.eden = [true, 2];
     [g.called, g.champions] = [[], []];
-    g.thirdEnd();
+    g.chapterEnd();
     return 20 - g.objective[0];
   };
   assert.deepEqual([advances(0, 0), advances(1, 0), advances(1, 1), advances(0, 1)], [3, 0, 1, 4]);
@@ -568,7 +568,7 @@ test("Frozen resources: the Imperial Demand takes them, but not the First Regent
   assert.deepEqual(demand(1), [{ kind: "demand", resource: "fuel", slot: VAULT }]);
   g.stack = [{ t: "demand", seat: 0, from: 1 }];
   g.apply(demand(1)[0]);
-  assert.deepEqual([g.vault, g.trust, g.count("tyrant", g.players[0]), g.owned(0, "fuel")], [[], [], 1, 1]);
+  assert.deepEqual([g.vault, g.trust, g.count("tyrant", 0), g.owned(0, "fuel")], [[], [], 1, 1]);
   census(g);
   g.stack = [{ t: "act", seat: 0 }];
   g.turn!.prelude = true;

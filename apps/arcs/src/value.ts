@@ -50,7 +50,7 @@ export function features(c: Campaign, seat: number): number[] {
     ...RESOURCES.map((r) => p.slots.filter((x) => x === r).length),
     c.favors[seat].reduce((x, k) => x + k, 0),
     c.favors.reduce((x, row) => x + row[seat], 0),
-    ...AMBITIONS.map((a) => c.count(a, p) - Math.max(...rivals.map((q) => c.count(a, q)))),
+    ...AMBITIONS.map((a) => c.count(a, p.seat) - Math.max(...rivals.map((q) => c.count(a, q.seat)))),
     Math.min(...left),
     left.reduce((x, k) => x + k, 0) / left.length,
   ];

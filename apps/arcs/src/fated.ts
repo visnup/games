@@ -185,7 +185,7 @@ export const FATED: Record<string, Step> = {
     const c = g as Campaign;
     const pick = best(d, "agenda", (o) => {
       if (c.markers.some((m) => m.box === o.ambition)) return null;
-      const counts = c.players.map((p) => c.count(o.ambition, p)).sort((x, y) => y - x);
+      const counts = c.players.map((p) => c.count(o.ambition, p.seat)).sort((x, y) => y - x);
       return counts[0] && counts[0] === counts[1] ? -c.markers[o.marker].second : null;
     });
     return pick ?? first(d, "stop");
@@ -560,13 +560,13 @@ export const FATED: Record<string, Step> = {
    */
   recover(g, d) {
     const c = g as Campaign;
-    return c.era === 1 && c.objective[d.seat] > 0 && c.has(c.players[d.seat], "F403") ? first(d, "recover") : undefined;
+    return c.era === 1 && c.objective[d.seat] > 0 && c.has(d.seat, "F403") ? first(d, "recover") : undefined;
   },
   /** The Advocate holding Guild Overseers discards a Guild card with no effect whenever it can in Act I. */
   shed: Object.assign(
     (g: Game, d: Decision) => {
       const c = g as Campaign;
-      if (c.era !== 1 || c.objective[d.seat] <= 0 || !c.has(c.players[d.seat], "F403")) return;
+      if (c.era !== 1 || c.objective[d.seat] <= 0 || !c.has(d.seat, "F403")) return;
       return first(d, "prelude", (o) => !!o.empty);
     },
     { empty: true },
@@ -910,7 +910,7 @@ export const TRY: Record<string, Step> = {
    */
   merchant(g, d) {
     const c = g as Campaign;
-    if (c.era !== 2 || c.fate[d.seat] !== "F3" || c.objective[d.seat] <= 0 || !c.has(c.players[d.seat], "F302")) return;
+    if (c.era !== 2 || c.fate[d.seat] !== "F3" || c.objective[d.seat] <= 0 || !c.has(d.seat, "F302")) return;
     if (c.stack.at(-1)?.t === "league") return best(d, "gain", (o) => (c.monopolies[RESOURCES.indexOf(o.resource)] === d.seat ? null : c.owned(d.seat, o.resource)));
     const ready = RESOURCES.some((r, i) => c.monopolies[i] !== d.seat && !c.retired.includes(i) && 2 * c.owned(d.seat, r) > 5 - c.boxed.filter((x) => x === r).length);
     if (ready) {
@@ -931,7 +931,7 @@ export const TRY: Record<string, Step> = {
     return best(d, "lead", (o) => {
       if (!o.declare) return null;
       const a = o.declare;
-      const k = (member: boolean) => c.players.filter((_, s) => c.members[s] === member).map((q) => c.count(a, q));
+      const k = (member: boolean) => c.players.filter((_, s) => c.members[s] === member).map((q) => c.count(a, q.seat));
       const lead = k(true).reduce((x, y) => x + y, 0) - Math.max(0, c.neutral?.[a] ?? 0, ...k(false));
       return 10 * lead + o.card.pips;
     });
@@ -1115,7 +1115,7 @@ export const TRY: Record<string, Step> = {
    */
   recover2(g, d) {
     const c = g as Campaign;
-    if (c.era !== 1 || c.objective[d.seat] <= 0 || !c.has(c.players[d.seat], "F403")) return;
+    if (c.era !== 1 || c.objective[d.seat] <= 0 || !c.has(d.seat, "F403")) return;
     return best(d, "recover", (o) => {
       const card = c.court[o.card]?.card;
       return card?.kind !== "guild" ? 0 : /Prelude:\**\s*You may discard this/.test(card.text) ? 2 : 1;
@@ -1185,7 +1185,7 @@ export const TRY: Record<string, Step> = {
     const ties = (x: Campaign) =>
       x.markers.filter((m) => {
         if (!m.box) return false;
-        const k = x.players.map((p) => x.count(m.box!, p));
+        const k = x.players.map((p) => x.count(m.box!, p.seat));
         const top = Math.max(...k);
         return top > 0 && k.filter((v) => v === top).length > 1;
       }).length;
@@ -1380,7 +1380,7 @@ function plan(c0: Campaign, d: Decision): number | undefined {
 }
 
 /** The Advocate holding Guild Overseers in Act I, its objective not done. */
-const advocating = (c: Campaign, seat: number) => c.era === 1 && c.fate[seat] === "F4" && c.objective[seat] > 0 && c.has(c.players[seat], "F403");
+const advocating = (c: Campaign, seat: number) => c.era === 1 && c.fate[seat] === "F4" && c.objective[seat] > 0 && c.has(seat, "F403");
 
 /** Each system's cheapest way from any of `from`, paying `cost(t)` to enter `t`. */
 function reach(c: Campaign, from: number[], cost: (s: number) => number): number[] {
@@ -1525,7 +1525,7 @@ const halls: Step = (g, d) => {
     (mine && c.players[d.seat].agents > 1 ? best(d, "infiltrate", (o) => threat(o.from) - (c.players[o.from].guild[o.card].keys ?? 0)) : undefined) ??
     best(d, "expose", (o) => threat(o.of)) ??
     // the Herald gives a card that lists an ambition its new holder leads in
-    best(d, "entrust", (o) => (c.places(HERALDS[o.card])[o.to] === 1 ? 10 : 0) + c.count(HERALDS[o.card], c.players[o.to]) + (o.to === d.seat ? 0.5 : 0)) ??
+    best(d, "entrust", (o) => (c.places(HERALDS[o.card])[o.to] === 1 ? 10 : 0) + c.count(HERALDS[o.card], o.to) + (o.to === d.seat ? 0.5 : 0)) ??
     best(d, "proclaim", (o) => ["HE02", "HE03", "HE06", "HE04", "HE05"].indexOf(o.edict)) ??
     first(d, "heed") ??
     first(d, "ready") ??
@@ -1555,7 +1555,7 @@ const halls: Step = (g, d) => {
     // every lead declares: the ambition it's furthest ahead in
     (d.options.every((o) => o.kind === "lead" && o.declare)
       ? best(d, "lead", (o) => {
-          const [mine, ...theirs] = [d.seat, ...c.players.map((p) => p.seat).filter((s) => s !== d.seat)].map((s) => c.count(o.declare!, c.players[s]));
+          const [mine, ...theirs] = [d.seat, ...c.players.map((p) => p.seat).filter((s) => s !== d.seat)].map((s) => c.count(o.declare!, s));
           return mine - Math.max(...theirs) + o.card.pips / 10;
         })
       : undefined) ??

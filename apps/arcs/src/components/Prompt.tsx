@@ -1,6 +1,6 @@
 import { byHand } from "../cards.ts";
 import { Fragment, type ReactNode, useEffect, useEffectEvent, useMemo, useState } from "react";
-import { asks, capitalize, cardName, cardTitle, describe, FATE_NAMES, place, row, starts, wasted } from "../describe.ts";
+import { asks, capitalize, cardName, cardTitle, cause, describe, FATE_NAMES, place, row, starts, wasted } from "../describe.ts";
 import { blocked, noRaid, type Note, surplus, why } from "../blocks.ts";
 import { objective, title } from "./goals.ts";
 import { type Choice, type Decision, type Game, mulberry32, type Of } from "../game.ts";
@@ -217,7 +217,6 @@ export function Prompt({
       .filter(({ items }) => items.length);
     // a turn past its Prelude has only actions
     const named = options.some((o) => o.c.kind === "done") && areas.some(({ a }) => a === "prelude" || a === "idle");
-    const rule = "label flex shrink-0 items-center gap-2 px-2 text-xs opacity-60 after:h-px after:flex-1 after:bg-current after:opacity-30";
     return areas.map(({ a, items }, i) =>
       named && a === "idle" ? (
         <li key={a} className={`has-[details:not([open])]:mb-1.5 ${i ? "mt-1.5" : ""}`}>
@@ -239,6 +238,7 @@ export function Prompt({
       ),
     );
   };
+  const source = cause(game, who);
   const header = (title: string) => (
     <>
       <div className="relative mb-2 flex min-h-[1.9rem] items-baseline justify-between gap-2 pr-14">
@@ -254,6 +254,11 @@ export function Prompt({
         {hints && decision.options.length > 1 && <Hint game={game} seat={seat} who={who} decision={decision} />}
       </div>
       {battle}
+      {source && (
+        <div className={`${rule} -mx-2 mb-1`}>
+          <CourtName {...source} />
+        </div>
+      )}
     </>
   );
   if (groups && chooseAll)
@@ -484,6 +489,8 @@ function Notes({ game, who, notes, className = "px-2 pb-1" }: { game: Game; who:
   );
 }
 
+/** A small label with a line after it. */
+const rule = "label flex shrink-0 items-center gap-2 px-2 text-xs opacity-60 after:h-px after:flex-1 after:bg-current after:opacity-30";
 const AREAS = { prelude: "Prelude", action: "Actions", idle: "No effect", end: null };
 /** What only a Prelude offers in a turn. */
 const PRELUDE = new Set<Choice["kind"]>(["spend", "prelude", "golem", "banner", "flip", "pilgrim"]);

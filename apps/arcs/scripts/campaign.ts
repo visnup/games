@@ -77,7 +77,7 @@ function seats(g: Campaign) {
 }
 
 function standing(g: Campaign) {
-  return { declared: g.markers.flatMap((m) => (m.box ? [m.box] : [])), counts: g.players.map((p) => AMBITIONS.map((a) => g.count(a, p))) };
+  return { declared: g.markers.flatMap((m) => (m.box ? [m.box] : [])), counts: g.players.map((p) => AMBITIONS.map((a) => g.count(a, p.seat))) };
 }
 
 /** `Row`'s `chapters` for `g`. Call `see` before each decision, and `end` after the last one. */

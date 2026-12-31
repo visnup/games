@@ -9,7 +9,7 @@ export default {
   "F24|3": [
     {
       name: "Balance the Reach: 1 each declared ambition tied for first",
-      at: "thirdEnd",
+      at: "chapterEnd",
       trigger: { task: "endChapter" },
       links: [
         { name: "an ambition is declared", holds: (g) => declared(g).length > 0 },

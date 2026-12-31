@@ -1,7 +1,7 @@
 // Each way a card, resource or piece changes hands sets off the same cards.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { Campaign, HOARD, TWISTED, WELL } from "./campaign.ts";
+import { Campaign, type Deal, HOARD, TWISTED, WELL } from "./campaign.ts";
 import { COURT, type Court } from "./court.ts";
 import { describe } from "./describe.ts";
 import { CAMPAIGN_CARDS } from "./fates.ts";
@@ -23,6 +23,13 @@ function start(options: { kit?: boolean; halls?: boolean } = {}) {
     p.slots = p.slots.map(() => null);
   }
   return g;
+}
+/** Card `id`'s Crisis, as if it were in the Court. */
+function crisis(g: Campaign, id: string) {
+  const c = card(id);
+  g.court.push({ card: c, agents: g.players.map(() => 0) });
+  g.crisis(c);
+  if (g.court.at(-1)!.card === c) g.court.pop();
 }
 /** Runs the engine to its next choice. */
 const run = (g: Campaign) => g.decision();
@@ -81,6 +88,20 @@ test("Refugees are scrapped when the Planet Hammer's holder steals one", () => {
   assert.deepEqual([ids(g, 0), g.scrapped.map((c) => c.id)], [["BC09"], ["F1105"]]);
 });
 
+test("Refugees with a Spy are scrapped when their holder has the Planet Hammer, and the Spy goes home", () => {
+  // Refugees: "Scrap this if you have the Planet Hammer."
+  // Spies: "Cards with a spy have no suit and cannot be discarded." Judge 222: "Spies blocks only discarding and scrapping is a different action."
+  const g = start();
+  g.players[0].guild = [{ ...card("F1105"), spy: 1, bare: card("F1105") }, card("BC09")];
+  g.spies = 1;
+  g.players[1].agents--;
+  const agents = g.players[1].agents;
+  g.players[0].lore = ["F1104"];
+  g.recall();
+  // 22.3.3: "Pieces that you place and return come from and go to their original supply by default."
+  assert.deepEqual([ids(g, 0), g.scrapped.map((c) => [c.id, c.spy]), g.spies, g.players[1].agents], [["BC09"], [["F1105", undefined]], 0, agents + 1]);
+});
+
 test("Oath of Peace is scrapped once its holder isn't the Peacekeeper", () => {
   for (const fate of ["F15", "F17"]) {
     const g = start();
@@ -107,8 +128,10 @@ test("a Guild card secured under another card triggers what any secured Guild ca
   g.court[0] = { card: card("BC26"), agents: [1, 0, 0] };
   g.attachments = [{ under: g.court[0].card, card: card("F403") }];
   g.take(0, 0, "captives");
-  const tasks = g.stack.map((t) => t.t);
-  assert.ok(tasks.includes("search") && tasks.includes("insiders"));
+  // BC26 is a Vox card. 13.2.2: "If both have When Secured actions, resolve them in either order." So Guild Overseers' search waits for the pick
+  assert.ok(g.stack.some((t) => t.t === "whens") && g.stack.some((t) => t.t === "insiders"));
+  g.apply({ kind: "resolve", what: "secured", card: "F403" });
+  assert.ok(g.stack.some((t) => t.t === "search"));
   // "Nope!" (FAQ on 7.7.4): Outrage doesn't discard what the same battle ransacked
   const h = start();
   h.court[0] = { card: card("BC26"), agents: [0, 1, 0] };
@@ -190,7 +213,7 @@ test('"All" resources reaches the Hoard and the Well', () => {
   g.well = 1;
   g.players[0].slots[0] = "weapon";
   g.golems = [{ kind: 3, system: null, awake: true, seat: 0, slot: 1 } as never];
-  g.unstable(3);
+  crisis(g, "F508");
   assert.deepEqual([g.hoard, g.well, g.players[0].slots[0]], [[], 0, null]);
 });
 
@@ -263,7 +286,7 @@ test("destroyed ships go to The Dead Live, on the Twisted Passage too", () => {
   g.damaged[TWISTED][0] = 2;
   const { ships } = g.players[0];
   g.golems = [{ kind: 0, system: null, awake: true, seat: 0, slot: 1 } as never];
-  g.unstable(0);
+  crisis(g, "F511");
   assert.deepEqual([g.damaged[TWISTED][0], g.dead[0], g.players[0].ships], [0, 2, ships]);
 });
 
@@ -413,7 +436,7 @@ test("a city that turns Free as its owner gains a Flagship returns its Seat", ()
 test("discarding every Material reaches a thawed Green Vault", () => {
   const g = start();
   [g.keeper, g.vault] = [0, ["material", "fuel"]];
-  assert.equal(g.strip(g.players[0], "material"), 1);
+  assert.equal(g.strip(0, "material"), 1);
   assert.deepEqual(g.vault, ["fuel"]);
 });
 
@@ -533,6 +556,28 @@ test("F508 Unstable Harvester leaves the Court as soon as the Harvester is out o
   assert.equal(g.court[i].agents[1], 0);
   assert.notEqual(g.court[i].card.id, "F508");
   assert.deepEqual([g.scrapped.at(-1)!.id, g.players[1].agents], ["F508", agents + 1]);
+});
+
+test("An Unstable card takes its Golem off the map, and its Crisis does nothing with the Golem there", () => {
+  // F511: "Flip the Warrior to Awake and take it. Discard this card." Its Crisis names "the player with the Warrior".
+  const g = start();
+  g.golems = [{ kind: 0, system: 4, seat: null, slot: null, awake: false }] as typeof g.golems;
+  g.damaged[4][1] = 2;
+  g.court[1] = { card: card("F511"), agents: [0, 0, 0] };
+  g.crisis(card("F511"));
+  assert.equal(g.damaged[4][1], 2);
+  g.secured(1, card("F511"), 1);
+  assert.deepEqual([g.golems[0].seat, g.golems[0].system, g.golems[0].awake, g.courtDiscard.at(-1)!.id], [1, null, true, "F511"]);
+});
+
+test("F508 Unstable Harvester discards a resource waiting for a slot", () => {
+  // "The player with the Harvester discards all of their resources."
+  const g = start();
+  g.golems = [{ kind: 3, system: null, awake: true, seat: 0, slot: 1 }] as typeof g.golems;
+  g.players[0].extra = ["fuel"];
+  const { fuel } = g.supply;
+  crisis(g, "F508");
+  assert.deepEqual([g.players[0].extra, g.supply.fuel], [[], fuel + 1]);
 });
 
 test("F2204 The Dead Live: ships on Blight Hunger go fresh to the Twisted Passage after scoring", () => {
@@ -778,4 +823,26 @@ test("a raid's steal from a card leaves the rest of its keys to spend", () => {
       card,
     );
   }
+});
+
+test("A steal and a Summit offer one copy of a resource for each raid cost", () => {
+  const g = start();
+  const q = g.players[1];
+  q.guild = [];
+  // raid costs 3, 1, 1, 2, 1, 3
+  q.slots = ["relic", "relic", "relic", null, null, null];
+  const wanted = [0, 1];
+  const slots = (cs: Choice[]) => cs.flatMap((c) => (c.kind === "steal" && c.from === 1 ? [c.slot] : []));
+  const rob: Task = { t: "rob", seat: 0, what: "relic", n: 1, optional: false };
+  g.stack = [rob];
+  assert.deepEqual(slots(g.options(rob)!), wanted);
+  assert.deepEqual(
+    wanted.map((slot) => describe(g, 0, { kind: "steal", from: 1, slot })),
+    ["Steal relic from seat 2 ⚷⚷⚷", "Steal relic from seat 2 ⚷"],
+  );
+  const resources = (parts: { by: number; d: Deal }[]) => g.beside(1, 0, parts).flatMap((d) => (d.a === "resource" ? [d.slot] : []));
+  assert.deepEqual(resources([]), wanted);
+  // the copy in the proposal leaves the next one at its cost
+  assert.deepEqual(resources([{ by: 1, d: { a: "resource", slot: 1 } }]), [0, 2]);
+  assert.deepEqual(resources([1, 2].map((slot) => ({ by: 1, d: { a: "resource", slot } }))), [0]);
 });

@@ -30,10 +30,10 @@ test("BC03 supply: counts for Tycoon, can't be stolen, and goes with the card wh
   give(g, 0, "BC03");
   g.supply.material = 3;
   // "You keep the Material supply on here. (You add it to Tycoon but can't spend it.)"
-  assert.equal(g.count("tycoon", g.players[0]), 4);
+  assert.equal(g.count("tycoon", 0), 4);
   // FAQ: the resources cannot be stolen
   assert.equal(g.stealable(0, "material"), false);
   g.pinch(1, 0, 0);
   // "If a card holding resources is stolen, the resources on the card stay on it."
-  assert.deepEqual([g.count("tycoon", g.players[1]), g.count("tycoon", g.players[0])], [4, 0]);
+  assert.deepEqual([g.count("tycoon", 1), g.count("tycoon", 0)], [4, 0]);
 });

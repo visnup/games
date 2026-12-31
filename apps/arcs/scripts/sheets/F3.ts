@@ -77,7 +77,7 @@ export default {
     },
     {
       name: "...And Hold It: 1 a Monopoly held at a chapter's end",
-      at: "secondEnd",
+      at: "chapterEnd",
       trigger: { task: "endChapter" },
       links: [{ name: "holds a Monopoly", holds: (g, seat) => monopolies(g, seat) > 0 }],
       per: monopolies,

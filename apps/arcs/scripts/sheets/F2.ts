@@ -8,8 +8,8 @@ const controlled = (g: Campaign, seat: number) => {
   for (let s = 0; s < g.fresh.length; s++) if (g.holds(s, seat)) k++;
   return k;
 };
-const common = (g: Campaign) => (g.commonwealth ? g.players.reduce((x, p, s) => x + (g.members[s] ? g.count(g.commonwealth!, p) : 0), 0) : 0);
-const rest = (g: Campaign) => (g.commonwealth ? [...g.players.flatMap((p, s) => (g.members[s] ? [] : [g.count(g.commonwealth!, p)])), g.neutral?.[g.commonwealth] ?? 0] : []);
+const common = (g: Campaign) => (g.commonwealth ? g.players.reduce((x, p, s) => x + (g.members[s] ? g.count(g.commonwealth!, p.seat) : 0), 0) : 0);
+const rest = (g: Campaign) => (g.commonwealth ? [...g.players.flatMap((p, s) => (g.members[s] ? [] : [g.count(g.commonwealth!, p.seat)])), g.neutral?.[g.commonwealth as keyof typeof g.neutral] ?? 0] : []);
 const free = (g: Campaign) => {
   let k = 0;
   for (let s = 0; s < SYSTEMS; s++) if (!g.fresh[s][g.E]) for (const b of g.buildings[s]) if (b?.owner === g.F && b.kind === "city") k++;
@@ -48,7 +48,7 @@ export default {
     },
     {
       name: "Free cities at a chapter's end outside Empire-controlled systems: 1 each",
-      at: "secondEnd",
+      at: "chapterEnd",
       trigger: { task: "endChapter" },
       links: [{ name: "a Free city stands outside Empire-controlled systems", holds: (g) => free(g) > 0 }],
       per: free,

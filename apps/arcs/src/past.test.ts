@@ -58,8 +58,10 @@ for (const [name, setup, id] of setups.flatMap(([name, setup]) => [...new Set([F
 
     // and any earlier board still shows
     for (const n of [0, 1, 60, 119]) {
-      const now = JSON.parse(save(rerun(setup, more.slice(0, n), later).game));
-      const then = JSON.parse(play(setup, more.slice(0, n)).leave().board);
+      // a card shows its errata's words from the engine that adds them
+      const read = (board: string) => JSON.parse(board, (k, v) => (k === "text" ? undefined : v));
+      const now = read(save(rerun(setup, more.slice(0, n), later).game));
+      const then = read(play(setup, more.slice(0, n)).leave().board);
       for (const added of [
         "kit",
         "laughs",
@@ -97,6 +99,7 @@ for (const [name, setup, id] of setups.flatMap(([name, setup]) => [...new Set([F
         "sympathy",
         "pledges",
         "cells",
+        "founder",
       ])
         if (!(added in then.o)) delete now.o[added]; // since 2026-12-26
       // changed on 2026-12-28

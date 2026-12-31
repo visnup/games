@@ -10,8 +10,8 @@ test("L13 Ancient Holdings: a resource held in its slot adds to ambitions", () =
   g.players[0].slots = [null, null, null, null, null, null, "material"];
   g.players[1].slots = ["relic", null, null, null, null, null];
   // "It adds to your ambitions."
-  assert.equal(g.count("tycoon", g.players[0]), 1);
-  assert.equal(g.count("keeper", g.players[1]), 1);
+  assert.equal(g.count("tycoon", 0), 1);
+  assert.equal(g.count("keeper", 1), 1);
 });
 
 test("L13 Ancient Holdings: a resource held in its slot can be spent in the Prelude", () => {

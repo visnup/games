@@ -2268,10 +2268,10 @@ function Ambitions({ game, you }: { game: Game; you: number }) {
                   </td>
                 )}
                 {game.players
-                  .toSorted((p, q) => game.count(a, q) - game.count(a, p))
+                  .toSorted((p, q) => game.count(a, q.seat) - game.count(a, p.seat))
                   .map((p, i) => (
                     <td key={p.seat} className="font-numbers text-right last:pr-3" style={{ color: SEATS[p.seat] }}>
-                      <div className={i || game.neutral?.[a] ? "pl-4" : LINE_BEFORE}>{game.count(a, p) > 0 && <span className={UNDERLINES[place[p.seat]]}>{game.count(a, p)}</span>}</div>
+                      <div className={i || game.neutral?.[a] ? "pl-4" : LINE_BEFORE}>{game.count(a, p.seat) > 0 && <span className={UNDERLINES[place[p.seat]]}>{game.count(a, p.seat)}</span>}</div>
                     </td>
                   ))}
               </tr>

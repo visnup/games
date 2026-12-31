@@ -71,6 +71,7 @@ const ADDED = [
   "sympathy",
   "pledges",
   "cells",
+  "founder",
 ];
 /** Fields only an earlier engine has. */
 const DROPPED = ["vaulted"];
@@ -118,6 +119,17 @@ export function load<G extends Game>(game: G, board: string): G {
   // until 2026-12-29 Breaking Gates left a Pilgrim on the broken gate, and the Twisted Passage is system `SYSTEMS`
   const broken = fields as { passages?: number[]; pilgrims?: number[] };
   if (broken.passages?.length) broken.pilgrims = broken.pilgrims?.map((s) => (broken.passages!.includes(s) ? SYSTEMS : s));
+  // until 2026-12-29 the Weapons War ran short of went out one at a time
+  for (const t of (fields as { stack: { t: string; picked?: number[] }[] }).stack) if (t.t === "arms") t.picked ??= [];
+  // until 2026-12-31 Resilient named only who repairs, and Logistics Chief how far down the map it was
+  const { stack, battle } = fields as { stack: { t: string; seat: number; of?: number; system?: number; placed?: unknown[] }[]; battle?: { attacker: number; system: number } | null };
+  for (const t of stack) {
+    if (t.t === "resilient" && t.of === undefined) Object.assign(t, { seat: battle!.attacker, of: t.seat, system: battle!.system });
+    if (t.t === "muster") t.placed ??= [];
+  }
+  // until 2026-12-30 the Founder's Fate stood for the Founder of the Commonwealth title
+  const titled = fields as { founder?: number | null; laws?: string[]; fate?: (string | null)[] };
+  if (!("founder" in titled) && titled.laws?.includes("F214") && titled.fate?.includes("F2")) titled.founder = titled.fate.indexOf("F2");
   const lacks = Object.keys(game).filter((k) => !(k in fields) && !MADE.includes(k) && !ADDED.includes(k));
   const extra = Object.keys(fields).filter((k) => !(k in game) && !DROPPED.includes(k));
   if (lacks.length + extra.length) throw new Error(`the board lacks [${lacks}] and this engine lacks [${extra}]: list them in ADDED or DROPPED, or convert them`);

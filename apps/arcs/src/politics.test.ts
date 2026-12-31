@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { load, save } from "./board.ts";
 import { COURT } from "./court.ts";
-import { type Choice, AGENT, Game, mulberry32 } from "./game.ts";
+import { type Choice, AGENT, CRATES, Game, mulberry32 } from "./game.ts";
 import { RESOURCES, TYPE } from "./map.ts";
 import { POLITICS } from "./politics.ts";
 import { blank, city, court, fleet, give, has, held, ids, prelude, s, turn } from "./test.ts";
@@ -165,6 +165,25 @@ test("Chaotic Politics: cleanup shuffles Court cards with no agents into the dec
   assert.deepEqual([g.court.length, g.court[0].card.id, g.court[0].agents, g.courtDeck.length], [3, "BC01", [0, 1, 0], size]);
 });
 
+test("Chaotic Politics: cleanup refills a short Court to its size, one fewer than the game's, as far as the deck goes", () => {
+  const short = (...deck: string[]) => {
+    const g = start("chaotic", [
+      ["BC02", 0, 0, 0],
+      ["BC01", 0, 1, 0],
+    ]);
+    g.courtDeck = deck.map(court);
+    g.wrap();
+    return g;
+  };
+  // "This game, the Court has one fewer card."
+  // "In cleanup, place all Court cards with no agents back in the Court deck, shuffle the Court deck, and refill the Court."
+  // judge 220: "\"Refill the Court\" is addressed to the Court as a whole, not to each removed slot, so it fills to the Court's size."
+  const g = short("BC05", "BC09", "BC10");
+  assert.deepEqual([g.court.length, g.court[0].card.id, g.court[0].agents, g.courtDeck.length], [3, "BC01", [0, 1, 0], 2]);
+  // the deck holds only the card that went back
+  assert.equal(short().court.length, 2);
+});
+
 test("Conniving Politics Shift, adjacency: from a card to the one beside it, with every Loyal agent", () => {
   const g = start("conniving", [
     ["BC01", 2, 1, 0],
@@ -221,6 +240,20 @@ test("Cordial Politics: a Rival gives the resource and keeps its agents on the c
   pick(g, { kind: "bribe", slot: 0 });
   g.decision();
   assert.deepEqual([row(g)[0], g.court[0].agents, g.players[0].captives, held(g.players[0], "fuel"), held(g.players[1])], ["BC02", [0, 2, 0], [0, 0, 1], 1, 0]);
+});
+
+test("Cordial Politics: a Rival may give a matching Material or Fuel from their Captives under Evergreen Vaults", () => {
+  const g = cordial([]);
+  g.trove = { artifacts: [], offers: [], stack: [], peeks: [], crates: [[], ["fuel", "material"], []] };
+  g.apply({ kind: "secure", card: 0 });
+  // "that Rival may give you a matching resource to prevent you from taking their agents as Captives"
+  // Evergreen Vaults: "Material and Fuel in Captives cannot be spent and are not discarded when provoking Outrage."
+  assert.equal(g.decision()!.seat, 1);
+  assert.deepEqual(options(g), [{ kind: "stop" }, { kind: "bribe", slot: CRATES }]);
+  g.apply({ kind: "bribe", slot: CRATES });
+  g.decision();
+  // judge 219: "Once given, the resource is no longer a Captive. It goes to the securing player's resource slots"
+  assert.deepEqual([g.court[0].agents, g.players[0].captives, held(g.players[0], "fuel"), g.trove.crates], [[0, 2, 0], [0, 0, 1], 1, [[], ["material"], []]]);
 });
 
 test("Cordial Politics: a Rival may decline, and the securer orders several", () => {
@@ -365,8 +398,8 @@ test("Pragmatic Politics / Tax Riots: revealed once on top of the deck, and in t
   acts(g, 0);
   g.apply({ kind: "secure", card: 0 });
   g.decision();
-  assert.deepEqual([g.shown, g.buildings[at][0]!.damaged, g.sits("KC28")], ["KC28", true, false]);
+  assert.deepEqual([g.shown, g.buildings[at][0]!.damaged, g.court.some((c) => c.card.id === "KC28")], ["KC28", true, false]);
   g.apply({ kind: "secure", card: 1 });
   g.decision();
-  assert.deepEqual([g.buildings[at][0], g.sits("KC28")], [city(1, true), true]);
+  assert.deepEqual([g.buildings[at][0], g.court.some((c) => c.card.id === "KC28")], [city(1, true), true]);
 });

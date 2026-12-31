@@ -1,5 +1,5 @@
 import { type Ambition, AMBITIONS, type Card, declarable } from "./cards.ts";
-import { type Choice, CLEARS, type Decision, Game, type Of, type Policy, RAID, randomPolicy, type Target } from "./game.ts";
+import { type Choice, type Decision, Game, type Of, type Policy, RAID, randomPolicy, type Target } from "./game.ts";
 import { isGate, type Resource, RESOURCES, SLOTS } from "./map.ts";
 
 /** Picks an option by index, or passes the decision on with undefined. */
@@ -25,8 +25,8 @@ const declared = (g: Game) => g.markers.flatMap((m) => (m.box && AMBITIONS.inclu
 
 /** Whether `seat` alone has the most of `a`, the 2-player neutral count included. */
 export function ahead(g: Game, seat: number, a: Ambition) {
-  const mine = g.count(a, g.players[seat]);
-  return mine > 0 && mine > (g.neutral?.[a] ?? 0) && g.players.every((q) => q.seat === seat || g.count(a, q) < mine);
+  const mine = g.count(a, seat);
+  return mine > 0 && mine > (g.neutral?.[a] ?? 0) && g.players.every((q) => q.seat === seat || g.count(a, q.seat) < mine);
 }
 
 /** How much `seat` wants one more `r`: twice as much when its ambition is declared. */
@@ -83,7 +83,7 @@ export function margin(g: Game, seat: number, more: Partial<Record<Ambition, num
     let [first, second] = [0, 0];
     for (const m of g.markers) if (m.box === a) [first, second] = [first + m.first, second + m.second];
     if (!first) continue;
-    const counts = g.players.map((p) => g.count(a, p) + (p.seat === seat ? (more[a] ?? 0) : 0));
+    const counts = g.players.map((p) => g.count(a, p.seat) + (p.seat === seat ? (more[a] ?? 0) : 0));
     if (g.neutral) counts.push(g.neutral[a]);
     const most = Math.max(...counts);
     if (!most) continue;
@@ -354,8 +354,8 @@ export const STEPS = {
   declare(g, d) {
     return best(d, "lead", (c) => {
       if (!c.declare || inverted(g, d.seat, c.declare)) return null;
-      const mine = g.count(c.declare, g.players[d.seat]);
-      const tied = mine > 0 && mine >= (g.neutral?.[c.declare] ?? 0) && g.players.every((q) => g.count(c.declare!, q) <= mine);
+      const mine = g.count(c.declare, d.seat);
+      const tied = mine > 0 && mine >= (g.neutral?.[c.declare] ?? 0) && g.players.every((q) => g.count(c.declare!, q.seat) <= mine);
       return ahead(g, d.seat, c.declare) || (tied && g.players[d.seat].hand.length >= 5) ? c.card.pips : null;
     });
   },
@@ -636,9 +636,9 @@ export const STEPS = {
           case "KC18":
             return want(g, g.planet(c.system!) ?? "weapon");
           case "KC20":
-            return ahead(g, d.seat, c.ambition!) && !(c.ambition === "tyrant" && g.sits("KC28")) ? 1 : null;
+            return ahead(g, d.seat, c.ambition!) && (g.sitting("scores")?.(c.ambition!) ?? 1) > 0 ? 1 : null;
           case "KC22":
-            return t.t === "scoring" && second(t.a) > 0 && !(t.a === "tyrant" && g.sits("KC28")) ? 1 : null;
+            return t.t === "scoring" && second(t.a) > 0 && (g.sitting("scores")?.(t.a) ?? 1) > 0 ? 1 : null;
           case "KC23":
             return null;
           default:
@@ -963,7 +963,7 @@ export function idle(g: Game, seat: number, c: Choice) {
     if (task.t === "catapult" && task.hops > 1 && isGate(c.to)) return !w || hops(g, (s) => s === w.to)[c.to] < task.hops;
     return !!w && c.from === w.to && c.to === w.from && c.damaged === w.damaged && !c.imperial && !c.judged && !c.flagship;
   }
-  if (c.kind === "prelude") return !!c.clear && !CLEARS[c.card].some((r) => p.outrage.includes(r));
+  if (c.kind === "prelude") return !!c.clear && !g.print(c.card)!.clears!.outrage.some((r) => p.outrage.includes(r));
   // a leader, the second Court deck or a Liaison can make an empty tax pay
   if (c.kind !== "tax" || p.leader || g.vaults || ("fate" in g && turn?.mode === "copy") || g.buildings[c.system][c.slot]?.owner !== seat) return false;
   const r = c.as ?? g.planet(c.system);

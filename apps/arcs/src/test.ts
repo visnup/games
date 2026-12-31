@@ -110,7 +110,8 @@ export function campaignCensus(g: Campaign) {
     const captive = g.players.reduce((x, q) => x + q.captives[seat], 0);
     const favors = g.favors.reduce((x, f) => x + f[seat], 0);
     const moving = g.stack.reduce((x, t) => x + (t.t === "scatter" ? t.agents[seat] : 0), 0);
-    const agents = p.agents + court + captive + favors + held(seat, AGENT) + g.rumors.reduce((x, r) => x + r.agents[seat], 0) + g.moles(seat) + g.unions.filter((u) => u.card.spy === seat).length + moving;
+    const agents =
+      p.agents + court + captive + favors + held(seat, AGENT) + g.rumors.reduce((x, r) => x + r.agents[seat], 0) + g.moles(seat) + +(g.truce?.spy === seat) + g.unions.filter((u) => u.card.spy === seat).length + moving;
     const sown = g.sown.filter((x) => x.seat === seat).length;
     // a placeholder someone Forgave is a Favor until its agent comes home
     assert.ok(agents + sown <= 10 + p.owed && agents + sown + p.outrage.length + (g.eaten[seat] ?? 0) >= 10, `agents of ${seat}: ${agents}`);
@@ -164,6 +165,7 @@ export function campaignCensus(g: Campaign) {
       lore +
       (g.tucked === null ? 0 : 1) +
       waiting.length +
+      g.stack.reduce((x, t) => x + (t.t === "whens" ? t.cards.filter((c) => c.card.kind !== "guild").length : 0), 0) +
       (g.truce ? 1 : 0),
     16 + n + g.issued,
     "Court cards",

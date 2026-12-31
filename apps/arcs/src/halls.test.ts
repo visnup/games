@@ -7,7 +7,7 @@ import { RESOURCES, type Resource, SLOTS, TYPE } from "./map.ts";
 
 process.env.KIT = "1";
 process.env.HALLS = "1";
-const { Campaign } = await import("./campaign.ts");
+const { Campaign, TWISTED } = await import("./campaign.ts");
 const { VAULTS_COURT } = await import("./vaults.ts");
 const { CAMPAIGN_CARDS } = await import("./fates.ts");
 const { describe } = await import("./describe.ts");
@@ -46,18 +46,41 @@ const pick = <K extends string>(g: G, kind: K, test: (c: Kind<K>) => boolean = (
 };
 const card = (id: string) => VAULTS_COURT.find((c) => c.id === id) ?? CAMPAIGN_CARDS.get(id)!;
 
-test("the new Fates: a table that asks for them is dealt them first, and no other table meets them", () => {
-  const act = (halls: boolean) => {
-    const g = new Campaign({ players: 3, rng: mulberry32(3), first: 0, halls });
+// The user ruled on 2026-12-30: each Act's new Fates are shuffled in with that Act's old ones, in place of going on top. On top, the first seat always got both of Act I's.
+test("the new Fates: a table that asks for them shuffles them in with the Act's old ones, and no other table meets them", () => {
+  const deal = (halls: boolean, seed: number) => new Campaign({ players: 3, rng: mulberry32(seed), first: 0, halls }).offered;
+  const act = (halls: boolean, seed: number) => {
+    const g = new Campaign({ players: 3, rng: mulberry32(seed), first: 0, halls });
     g.stack = [];
     g.objective.fill(1);
     g.fate = ["F1", "F2", "F3"];
     g.intermission();
-    return g.offered.flat();
+    return g.order().map((seat) => g.offered[seat]);
   };
-  const news = NEW_FATES.filter((f) => f.act === 2).map((f) => f.id);
-  assert.deepEqual(act(true).slice(0, news.length).toSorted(), news.toSorted());
-  assert.ok(!act(false).some((f) => news.includes(f)));
+  const seeds = Array.from({ length: 40 }, (_, i) => i + 1);
+  for (const [n, offers] of [
+    [1, deal],
+    [2, act],
+  ] as const) {
+    const news = NEW_FATES.filter((f) => f.act === n).map((f) => f.id);
+    const first = seeds.map((seed) => offers(true, seed)[0].filter((f) => news.includes(f)).length);
+    const later = seeds.map(
+      (seed) =>
+        offers(true, seed)
+          .slice(1)
+          .flat()
+          .filter((f) => news.includes(f)).length,
+    );
+    assert.ok(first.some((k) => k === 0) && later.some(Boolean), `Act ${n}`);
+    assert.ok(
+      !seeds.some((seed) =>
+        offers(false, seed)
+          .flat()
+          .some((f) => news.includes(f)),
+      ),
+      `Act ${n}`,
+    );
+  }
 });
 
 test("BO03 Clashes: each hit takes a Rival agent the Clasher picks, and each Rival's hit takes one of the Clasher's", () => {
@@ -77,6 +100,30 @@ test("BO03 Clashes: each hit takes a Rival agent the Clasher picks, and each Riv
   assert.equal(g.players[0].trophies[2][AGENT], before[0][2] + 1);
   assert.equal(g.players[1].trophies[0][AGENT], before[1][0] + 1);
   assert.equal(g.players[2].trophies[0][AGENT], before[2][0] + 1);
+});
+
+test("RA12 Council Sympathizer: its Psionic returns to the supply once the card is gone, past Growing Discontent", () => {
+  // 9.3.2: "If it is buried, discarded or scrapped, the resources on it return to the supply."
+  const g = start("F26", 2);
+  for (const p of g.players) p.guild = p.guild.filter((c) => c.id !== "RA12");
+  g.discontent = [];
+  g.sympathy = 2;
+  const { psionic } = g.supply;
+  g.recall();
+  assert.deepEqual([g.sympathy, g.discontent, g.supply.psionic], [0, [], psionic + 2]);
+});
+
+test("BO03 Clashes: a player rolls at most the 6 skirmish dice", () => {
+  // BO03: "You roll 1 skirmish die plus one per Loyal agent there, and Rivals roll 1 skirmish die per agent of theirs there."
+  // 2.5.2: "There are 18 battle dice, 6 each of Assault, Skirmish, and Raid." judge 197: "the formula asks for 1 + 7 = 8 skirmish dice, so the player rolls 6."
+  const g = start("F28", 2);
+  g.court[1].agents = [7, 1, 0];
+  turn(g, 0);
+  rigged(g, HIT, HIT, HIT, HIT, HIT, HIT, HIT, MISS);
+  pick(g, "clash", (c) => (c as { card: number }).card === 1);
+  const mug = g.stack.find((t) => t.t === "mug")!;
+  const surrender = g.stack.find((t) => t.t === "surrender")!;
+  assert.deepEqual([mug.hits, surrender.hits[1]], [6, 1]);
 });
 
 test("BO03 Clashes: any player may Clash with a Loyal agent on the card, the Council included, and a Regent takes Regent Trophies there", () => {
@@ -205,7 +252,7 @@ test("BO10 The Mighty Do What they Will: every player's Weapon icons count for T
   g.players[1].slots[0] = "weapon";
   g.players[1].guild = [card("KC13")];
   assert.deepEqual(
-    g.players.map((p) => g.count("tyrant", p)),
+    g.players.map((p) => g.count("tyrant", p.seat)),
     [2, 3, 0],
   );
 });
@@ -265,16 +312,16 @@ test("SP01 the Spymaster's setup: the Spies law, Comms Jamming and 18 spaces, th
 test("SP03 Spies: a card with a Spy keeps its powers and raid cost, loses its suit, and can't be discarded", () => {
   const g = spymaster();
   const q = g.players[1];
-  const [weapons, agents] = [g.holding(q, "weapon"), g.players[0].agents];
+  const [weapons, agents] = [g.holding(q.seat, "weapon"), g.players[0].agents];
   spy(g, 0, 1, "BC13");
   const [spied] = q.guild;
   assert.equal(g.players[0].agents, agents - 1);
-  assert.equal(g.holding(q, "weapon"), weapons - 1);
+  assert.equal(g.holding(q.seat, "weapon"), weapons - 1);
   assert.equal(spied.keys, card("BC13").keys);
-  assert.ok(g.has(q, "BC13"));
+  assert.ok(g.has(q.seat, "BC13"));
   // Outrage discards the suit's cards
   g.outrage(1, "weapon", null);
-  assert.ok(g.has(q, "BC13"));
+  assert.ok(g.has(q.seat, "BC13"));
   // "you may discard this"
   q.guild = [card("BC08")];
   q.ships = 5;
@@ -283,6 +330,51 @@ test("SP03 Spies: a card with a Spy keeps its powers and raid cost, loses its su
   assert.ok(g.decision()!.options.some((c) => c.kind === "prelude"));
   spy(g, 0, 1, "BC08");
   assert.ok(!g.decision()!.options.some((c) => c.kind === "prelude"));
+});
+
+test("SP03 Spies: a Spy leaves a power that discards nothing, and a clean copy keeps every power", () => {
+  // RULINGS.md, the Spymaster: "A card with a Spy keeps its powers and its raid cost. ... It can't pay for a Prelude or a power that discards it."
+  const uses = (id: string, on: "declare" | "seize", spied: boolean) => {
+    const g = spymaster();
+    g.players[1].guild = [card(id)];
+    g.court[1].agents[2] = 1;
+    g.players[2].agents--;
+    if (spied) g.infiltrate(0, 1, 0);
+    return (g.powers({ t: "when", seat: 1, on, done: [] }) ?? []).some((c) => c.kind === "use" && c.card === id);
+  };
+  // KC17: "When you declare an ambition, you may gain 1 Psionic." KC12: "When you seize the initiative, you may return all Rival agents from a card in the Court."
+  for (const [id, on] of [
+    ["KC17", "declare"],
+    ["KC25", "declare"],
+    ["KC12", "seize"],
+  ] as const)
+    assert.deepEqual([id, uses(id, on, false), uses(id, on, true)], [id, true, true]);
+  // KC20: "you may score and clean up a declared ambition, then discard this card."
+  {
+    const g = spymaster();
+    g.players[1].guild = [card("KC20")];
+    g.markers[0].box = "tycoon";
+    const voice = () => (g.powers({ t: "when", seat: 1, on: "seize", done: [] }) ?? []).some((c) => c.kind === "use");
+    assert.ok(voice());
+    g.infiltrate(0, 1, 0);
+    assert.ok(!voice());
+  }
+  // KC17: "Prelude: You may discard this to steal a Psionic or Psionic card."
+  const g = spymaster();
+  g.players[1].guild = [card("KC17"), { ...card("KC17") }];
+  g.players[2].slots[0] = "psionic";
+  g.infiltrate(0, 1, 0);
+  g.infiltrated = true;
+  g.lead = { suit: "aggression", number: 2, pips: 2 };
+  prelude(g, 1);
+  const options = g.decision()!.options;
+  assert.ok(options.some((c) => c.kind === "prelude" && c.card === "KC17"));
+  g.apply(options.find((c) => c.kind === "prelude" && c.card === "KC17")!);
+  g.decision();
+  assert.deepEqual(
+    g.players[1].guild.map((c) => [c.id, c.spy]),
+    [["KC17", 0]],
+  );
 });
 
 test("SP03 Spies: once a Prelude, any player spends a resource to place a Spy on a Rival's Guild card of its suit", () => {
@@ -368,7 +460,7 @@ test("SP03 Spies' Crisis: with a Spy on Sworn Guardians, the player with initiat
     assert.equal(g.decision()!.seat, 2);
     pick(g, "heist", (c) => c.first === first);
     g.decision();
-    assert.deepEqual([g.has(g.players[0], "BC13"), g.has(g.players[1], "BC22"), g.courtDeck.at(-1)!.id], [first, false, "BC22"]);
+    assert.deepEqual([g.has(0, "BC13"), g.has(1, "BC22"), g.courtDeck.at(-1)!.id], [first, false, "BC22"]);
   }
 });
 
@@ -381,7 +473,7 @@ test("SP04 the Spymaster's Resolution steals Sworn Guardians first, which bares 
     spy(g, 0, 1, "BC13");
     g.initiative = 1;
     g.heist(0);
-    assert.deepEqual([g.has(g.players[0], "BC13"), g.has(g.players[1], "BC22"), g.has(g.players[0], "BC22")], [both, !both, false]);
+    assert.deepEqual([g.has(0, "BC13"), g.has(1, "BC22"), g.has(0, "BC22")], [both, !both, false]);
     assert.equal(g.courtDeck.at(-1)!.id === "BC22", both);
   }
 });
@@ -410,6 +502,21 @@ test("SP03 Spies: seizing the initiative may expose one Rival's Spies on your ca
       [undefined, 2],
     ],
   );
+});
+
+test("SP03 Spies: an expose rolls a skirmish die for each Spy, a 7th Spy included", () => {
+  // SP03: "Roll a skirmish die for each Spy of theirs on cards that you hold. On a hit, take it as a Trophy. Otherwise, take it as a Captive."
+  // The user's ruling of 2026-12-30, over judges 197 and 207: the supply of dice doesn't limit an expose. Each Spy gets its own roll.
+  const g = spymaster();
+  g.players[1].guild = [];
+  for (const id of ["BC13", "BC09", "BC16", "BC01", "BC02", "BC05", "BC11"]) {
+    g.players[1].guild.push(card(id));
+    spy(g, 0, 1, id);
+  }
+  const trophies = g.players[1].trophies[0][AGENT];
+  rigged(g, HIT, HIT, HIT, HIT, HIT, HIT, HIT);
+  g.expose(1, 0);
+  assert.deepEqual([g.players[1].trophies[0][AGENT], g.players[1].guild.filter((c) => c.spy === 0).length], [trophies + 7, 0]);
 });
 
 // "When you seize the initiative, you may expose one Rival"
@@ -516,6 +623,27 @@ test("SP02 Comms Jamming: passing the initiative may bar the Council and event c
   assert.ok(g.actions(1, ["influence"]).some((c) => c.kind === "influence" && c.card === council));
 });
 
+test("SP02 Comms Jamming: a pass ends the jammed round, so the card returns and a Crisis resolves", () => {
+  // SP02: "This round, players cannot influence or secure the Imperial Council and cannot play event cards. At the end of the round, return this card and resolve a Crisis."
+  // 5.1.2: "give the initiative marker to the next clockwise player who has any cards in their hand, then immediately end the round."
+  const g = spymaster();
+  g.initiative = 0;
+  g.passes = 0;
+  g.passers = [];
+  g.played = [];
+  g.players.forEach((p, i) => (p.hand = [{ suit: "aggression", number: 2 + i, pips: 2 }]));
+  g.stack = [{ t: "lead" }];
+  pick(g, "pass");
+  pick(g, "jam");
+  assert.deepEqual([g.jammed, g.initiative], [true, 1]);
+  pick(g, "pass");
+  assert.deepEqual([g.jammed, g.initiative], [false, 2]);
+  assert.deepEqual(
+    g.stack.filter((t) => t.t === "crises"),
+    [{ t: "crises", seat: 2, rolled: false }],
+  );
+});
+
 test("SP01 Create a Spy Network: 1 for each Spy placed, and 1 for each Loyal Spy each time the Spymaster wins outright", () => {
   const g = spymaster();
   spy(g, 0, 1, "BC13");
@@ -535,11 +663,11 @@ test("SP01 Corner Guild Support: 2 for each suit the Spymaster has that no Rival
   const g = spymaster();
   g.players[0].guild = [card("BC13"), card("BC16"), card("BC22")];
   g.players[1].guild = [card("BC23")];
-  g.secondEnd();
+  g.chapterEnd();
   assert.equal(g.objective[0], 14);
   spy(g, 0, 1, "BC23");
   g.objective[0] = 18;
-  g.secondEnd();
+  g.chapterEnd();
   assert.equal(g.objective[0], 12);
 });
 
@@ -561,6 +689,20 @@ test("SP04 the Spymaster's Act II Resolution: a completed objective adds the Sec
   [f.courtDeck, f.objective[0]] = [[], 3];
   f.conclude(0);
   assert.deepEqual([added(f), f.players[0].guild], [["SP07", "SP08"], []]);
+});
+
+test("SP07 Whisperers: declaring Tyrant buries both copies, the Councilor's and the Spymaster's", () => {
+  // SP07, on each copy: "Bury this if you declare Tyrant."
+  for (const finder of [false, true]) {
+    const g = spymaster(3);
+    g.players[1].guild = [card("SP07"), { ...card("SP07") }, ...(finder ? [card("SP08")] : [])];
+    const deck = g.courtDeck.length;
+    g.stack = [{ t: "endChapter" }];
+    g.declares(1, "tyrant");
+    for (let d = g.decision(); d && g.stack.at(-1)!.t !== "endChapter"; d = g.decision()) g.apply(d.options.find((c) => c.kind === "use" && c.card === "SP07") ?? d.options[0]);
+    g.decision();
+    assert.deepEqual([g.players[1].guild.filter((c) => c.id === "SP07"), g.courtDeck.length], [[], deck + 2]);
+  }
 });
 
 test("SP07 Whisperers: captures from the supply of a Rival who holds your agent, and declaring Tyrant buries it, Spy or no", () => {
@@ -593,8 +735,8 @@ test("SP08 Finder: declaring may secure the deck's bottom Guild card, and a suit
     g.stack = [{ t: "endChapter" }];
     g.declares(0, "keeper");
     pick(g, "use", (c) => c.card === "SP08");
-    assert.ok(g.has(g.players[0], bottom));
-    assert.equal(g.has(g.players[0], "SP08"), !buried);
+    assert.ok(g.has(0, bottom));
+    assert.equal(g.has(0, "SP08"), !buried);
     assert.equal(g.courtDeck.at(-1)!.id, buried ? "SP08" : "SP05");
   }
   // a card with a Spy has no suit
@@ -605,7 +747,7 @@ test("SP08 Finder: declaring may secure the deck's bottom Guild card, and a suit
   g.stack = [{ t: "endChapter" }];
   g.declares(0, "keeper");
   pick(g, "use", (c) => c.card === "SP08");
-  assert.ok(g.has(g.players[0], "SP08"));
+  assert.ok(g.has(0, "SP08"));
 });
 
 test("SP11 Info Dealer: a Summit's caller spends Loyal Spies on a Rival's cards like that Rival's Favors", () => {
@@ -632,6 +774,41 @@ test("SP11 Info Dealer: a Summit's caller spends Loyal Spies on a Rival's cards 
   // no Spy forces a Rival whose cards it isn't on, or Promise Favor
   spy(g, 0, 1, "BC13");
   assert.ok(summit().every((c) => c.from === 1 && c.deal.a !== "favor" && c.deal.a !== "owed"));
+});
+
+test("SP11 Info Dealer: a Spy pays like a Favor after the Call to Order too, and for Broker Peace", () => {
+  // SP11: "If you call a Summit, you may spend Loyal spies on Rival cards like Favors of that Rival."
+  // RULINGS.md: "The Summit's caller may force Petition Council, Becoming a Regent, Broker Peace and Share Rumor any time in the Summit."
+  const g = spymaster(3);
+  g.first = 1;
+  g.session = false;
+  spy(g, 0, 1, "BC13");
+  const talks = (caller: number) => {
+    g.stack = [{ t: "endChapter" }, { t: "talks", seat: 0, passes: 0, made: [0, 0, 0], caller, had: g.favors[caller].slice() }];
+    return g.options(g.stack.at(-1)!)!;
+  };
+  const petition = (caller: number) => talks(caller).filter((c) => c.kind === "force" && c.deal.a === "petition");
+  assert.deepEqual(petition(0), [{ kind: "force", from: 1, deal: { a: "petition" }, spies: [0] }]);
+  assert.deepEqual(petition(1), []);
+  // F1511: "by returning a Favor of each Rival whose systems it takes" (RULINGS.md)
+  g.laws.push("F1511");
+  g.peace = Array(6).fill(false);
+  const cluster = [0, 1, 2, 3, 4, 5].find((c) => !g.blocked[4 * c])!;
+  for (let s = 4 * cluster; s < 4 * cluster + 4; s++) {
+    g.fresh[s].fill(0);
+    g.damaged[s].fill(0);
+    g.buildings[s] = g.buildings[s].map(() => null);
+  }
+  g.fresh[4 * cluster + 1][0] = 1;
+  g.fresh[4 * cluster + 2][1] = 1;
+  const broker = (caller: number) => talks(caller).filter((c) => c.kind === "broker" && c.cluster === cluster);
+  assert.deepEqual(broker(0), [{ kind: "broker", cluster, favors: [1], spies: [0] }]);
+  assert.deepEqual(broker(1), []);
+  const agents = g.players[0].agents;
+  talks(0);
+  assert.match(describe(g, 0, broker(0)[0]), /returning the Spy on Skirmishers$/);
+  g.apply(broker(0)[0]);
+  assert.deepEqual([g.peace[cluster], g.players[1].guild[0].spy, g.players[0].agents], [true, undefined, agents + 1]);
 });
 
 test("SP11 Info Dealer: with Campaign Kit One, a Spy returned to force Delegate Authority replaces an agent", () => {
@@ -757,7 +934,7 @@ test("HE06 Herald of the Founders: the Herald takes the card, and its When taken
   assert.deepEqual(heirs(g), [0]);
   g.stack.pop();
   proclaim(g, "HE12", 0);
-  assert.ok(g.has(g.players[0], "HE12"));
+  assert.ok(g.has(0, "HE12"));
   assert.equal(g.supply.relic, had - 1);
 });
 
@@ -1148,7 +1325,7 @@ function deal(g: G) {
 
 test("SO01 Socialite Act II setup: Dance Caller, the Grand Ball, one more Event card, and 12 to go", () => {
   const g = start("F27", 2);
-  assert.deepEqual([g.objective[0], g.has(g.players[0], "SO02"), g.laws.includes("SO03"), g.ball], [12, true, true, []]);
+  assert.deepEqual([g.objective[0], g.has(0, "SO02"), g.laws.includes("SO03"), g.ball], [12, true, true, []]);
   assert.equal(g.cards().filter((c) => c.event).length, 3);
   const two = new Campaign({ players: 2, rng: mulberry32(1), first: 0, halls: true });
   assert.ok(!two.arrivals(2).includes("F27"), "not for 2 players");
@@ -1305,7 +1482,7 @@ test("SO05 the Socialite's Act II Resolution: what it adds, and Dance Caller and
     g.conclude(0);
     const ids = ["SO06", "SO07", "KC17", "KC24", "KC25"].filter((id) => g.courtDeck.some((c) => c.id === id));
     assert.deepEqual(ids, done ? ["SO06", "SO07", "KC24"] : ["SO06", "KC17", "KC25"]);
-    assert.ok(g.has(g.players[0], "SO02") && g.laws.includes("SO03") && g.ball);
+    assert.ok(g.has(0, "SO02") && g.laws.includes("SO03") && g.ball);
   }
 });
 
@@ -1521,7 +1698,7 @@ test("CO01 Councilor Act I setup: a Senior Regent with both cards picks the Firs
   const d = g.decision()!;
   assert.deepEqual([d.seat, d.options], [0, [1, 2].map((to) => ({ kind: "endorse", to }))]);
   pick(g, "endorse", (c) => c.to === 2);
-  assert.deepEqual([g.first, g.initiative, g.senior[0], g.has(g.players[0], "CO03"), g.knows(0, "CO02"), g.agreed, g.objective[0]], [2, 2, true, true, true, false, 18]);
+  assert.deepEqual([g.first, g.initiative, g.senior[0], g.has(0, "CO03"), g.knows(0, "CO02"), g.agreed, g.objective[0]], [2, 2, true, true, true, false, 18]);
   for (const x of ["F1", "F7"]) {
     const h = council(["F25", x, "F6"]);
     assert.notEqual(h.decision()!.options[0].kind, "endorse");
@@ -1648,6 +1825,18 @@ test("CO03 Council Inquisitor: once a Summit it steals from the Trust with any R
   ]);
 });
 
+test("CO01 Councilor Act I setup: the starting placements follow the initiative the Councilor gave", () => {
+  // 3.2.2.3 comes before 3.2.2.7: "In turn order, each player places 3 ships and 1 building". RULINGS.md has the same for the Steward and the Admiral
+  const g = council();
+  pick(g, "endorse", (c) => c.to === 2);
+  const seats: number[] = [];
+  for (let d = g.decision()!; g.stack.some((t) => t.t === "settle"); d = g.decision()!) {
+    if (g.stack.at(-1)!.t === "settle") seats.push(d.seat);
+    g.apply(d.options[0]);
+  }
+  assert.deepEqual(seats, [2, 0, 1, 1, 0, 2]);
+});
+
 test("CO04 the Councilor's Act I Resolution: both Auditors either way, and a failure scraps Council Seat", () => {
   for (const done of [true, false]) {
     const g = seated();
@@ -1740,6 +1929,15 @@ test("CO09 Council Privilege: Forgive, then Honor in a later Summit, on their ow
   assert.ok(forced().includes("pardon"));
   g.probate[2] = false;
   assert.ok(!forced().includes("honor"));
+});
+
+test("CO08 and CO09: an action on a player's own consent isn't a proposal, so it outlasts them", () => {
+  // 17.2: "all players may take any number of Negotiation actions." Only the engine caps proposals (judge 225).
+  const g = start("F25", 2);
+  g.first = 0;
+  g.stack = [{ t: "talks", seat: 0, passes: 0, made: [99, 0, 0], caller: 1, had: [0, 0, 0] }];
+  const kinds = new Set(g.decision()!.options.map((c) => c.kind));
+  assert.deepEqual([kinds.has("offer"), kinds.has("shape"), kinds.has("honor")], [false, true, true]);
 });
 
 test("a tradeless Summit lists everything but offers, and copies stay tradeless", () => {
@@ -1986,7 +2184,7 @@ test("RA02 Free Cadres: 2 hits damage one and 2 more destroy it, one alone does 
   assert.deepEqual([g.cadres[0].worn, g.buildings[s][0]!.damaged], [2, false]);
   attack(2);
   assert.deepEqual(g.cadres[0], { at: null, worn: 0, by: 1 });
-  assert.equal(g.count("warlord", g.players[1]), 1);
+  assert.equal(g.count("warlord", 1), 1);
   assert.deepEqual(g.players[1].outrage, []);
   // Rally can't place a Trophy
   assert.ok(!g.actions(0, ["influence"]).some((c) => c.kind === "rally" && c.system === s));
@@ -2190,6 +2388,17 @@ test("RA05 Crisis: Solidarity's holder frees a Regent's city, their own included
   assert.deepEqual([h.damaged[PLANET("relic")][h.E], h.fresh[to][h.E]], [2, 1], "a Cadre is a Free piece");
 });
 
+test("RA05 Crisis: the Imperial ships at a Free piece on the Twisted Passage are damaged too", () => {
+  // RA05: "or damages each Imperial ship at a Free piece"
+  const g = start("F22", 3);
+  assert.ok(g.fresh.length > TWISTED);
+  g.buildings[TWISTED] = [{ owner: g.F, kind: "city", damaged: false }];
+  g.fresh[TWISTED][g.E] = 2;
+  g.stack = [{ t: "freeing", seat: 0 }];
+  g.apply({ kind: "mutiny" });
+  assert.deepEqual([g.fresh[TWISTED][g.E], g.damaged[TWISTED][g.E]], [0, 2]);
+});
+
 test("RA05 When Secured: whoever secures the Council may free any city they control, Free ones aside, for its resources", () => {
   const at = PLANET("material");
   const g = radical();
@@ -2245,7 +2454,7 @@ test("RA07 and RA08 Crises: every city or starport at a Cadre is damaged, and a 
     g.buildings[s][1] = { owner: 0, kind, damaged: false };
     g.crisis(g.court[1].card);
     assert.equal(g.buildings[s][1]!.damaged, false);
-    assert.ok(g.sits(id === "RA07" ? "KC28" : "KC29"));
+    assert.ok(g.court.some((c) => c.card.id === id));
   }
 });
 
@@ -2282,6 +2491,19 @@ test("RA08 When Secured: Loyal ships at Loyal starports are repaired, Rivals' at
   g.fresh[b][g.E] = 1;
   g.secured(0, card("RA08"), 0);
   assert.deepEqual([g.fresh[a][0], g.damaged[b][1], g.fresh[b][g.E], g.courtDeck.at(-1)!.id], [2, 2, 1, "RA08"]);
+});
+
+test("RA08 When Secured counts a starport on a Flagship, as an Upgrade or as Armor", () => {
+  // RULINGS.md: "When Starport Strikes is secured, damaged starports count, and so does a starport on a Flagship." (rule 20.6.1)
+  const [a, b] = [PLANET("fuel"), PLANET("weapon")];
+  const g = radical();
+  const slots = (...xs: ("starport" | null)[]) => Array.from({ length: 6 }, (_, i) => (xs[i] ? { kind: xs[i], damaged: false } : null));
+  g.flagship[0] = { system: a, upgrades: slots("starport"), armor: slots() } as (typeof g.flagship)[number];
+  g.flagship[1] = { system: b, upgrades: slots(null), armor: slots("starport") } as (typeof g.flagship)[number];
+  [g.fresh[a][0], g.damaged[a][0]] = [1, 2];
+  g.fresh[b][1] = 3;
+  g.secured(0, card("RA08"), 0);
+  assert.deepEqual([g.damaged[a][0], g.damaged[b][1]], [0, 2]);
 });
 
 test("RA06: a completed objective repairs Cadres and picks a Vox card, a failed one destroys damaged Cadres, and a new Fate scraps the rest", () => {
@@ -2425,7 +2647,7 @@ test("RA12 Council Sympathizer: War and Escalation add a Psionic, Peace returns 
   assert.equal(g.sympathy, 0);
   enforce("war");
   enforce("escalation");
-  assert.deepEqual([g.sympathy, g.supply.psionic, g.owned(0, "psionic"), g.count("empath", g.players[0])], [2, psionic - 2, 2, 3], "the card is Psionic too");
+  assert.deepEqual([g.sympathy, g.supply.psionic, g.owned(0, "psionic"), g.count("empath", 0)], [2, psionic - 2, 2, 3], "the card is Psionic too");
   enforce("peace");
   assert.deepEqual([g.sympathy, g.supply.psionic], [1, psionic - 1]);
   // the card keeps them when it's stolen
@@ -2522,7 +2744,7 @@ test("RA21 Reach Congress: declaring an ambition they're winning, untied, puts r
   );
   pick(g, "pledge", (c) => c.slot === 0);
   pick(g, "stop");
-  assert.deepEqual([g.count("tycoon", g.players[0]), g.pledged("tycoon")], [2, ["fuel"]]);
+  assert.deepEqual([g.count("tycoon", 0), g.pledged("tycoon")], [2, ["fuel"]]);
   assert.deepEqual(g.places("tycoon").slice(0, 2), [2, 2]);
 });
 
@@ -2609,7 +2831,7 @@ test("KC04 and KC10: a Strike isn't the player attacking, so neither works after
   const s = PLANET("weapon");
   const g = radical(1, ["weapon", s]);
   g.players[0].guild.push(card("KC04"), card("KC10"));
-  if (!g.has(g.players[0], "RA03")) g.players[0].guild.push(card("RA03"));
+  if (!g.has(0, "RA03")) g.players[0].guild.push(card("RA03"));
   [g.fresh[s][0], g.damaged[s][0], g.fresh[s][1]] = [2, 1, 3];
   turn(g, 0);
   const uses: string[] = [];
