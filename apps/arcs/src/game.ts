@@ -4,7 +4,7 @@ import type { CampaignChoice, CampaignTask } from "./campaign.ts";
 import { ACTIONS, type Action, AMBITIONS, type Ambition, type Card, declarable, deck, label, MANDATE, type Suit, SUITS } from "./cards.ts";
 import { COURT, type Court } from "./court.ts";
 import { box, type Goes, type Rule, type Sitting } from "./cards/rule.ts";
-import { forbidden, held, inOrder, NOBODY, saying, type Sources } from "./cards/held.ts";
+import { adding, forbidden, held, inOrder, NOBODY, saying, type Sources } from "./cards/held.ts";
 import { ordered } from "./cards/order.ts";
 import { ADDED, BASE, owned, type Printing, SHARED } from "./cards/rules.ts";
 import { FEATURES } from "./features.ts";
@@ -2085,7 +2085,7 @@ export class Game {
       if (any && out.length) return out;
       const start = out.length;
       if (this.standard(seat, a, out, any)) return out;
-      for (const x of this.says(seat, "actions").flat()) if (x.as === a) x.offers(this, seat, out);
+      for (const x of adding(this.inPlay(seat), a)) x.offers(this, seat, out);
       this.bars(seat, a, out, start);
     }
     return out;
@@ -2178,7 +2178,8 @@ export class Game {
         const ships = this.ships(s, seat);
         if (!ships && s !== braced) continue;
         const dice = ships + this.extraDice(seat, s);
-        const must = dicing.reduce((k, x) => k + (x.always ? x.more!(this, seat, s) : 0), 0);
+        let must = 0;
+        for (const x of dicing) if (x.always) must += x.more!(this, seat, s);
         for (let def = 0; def < sides; def++) {
           if (def === seat || !this.defends(s, def)) continue;
           const least = must || (this.drills(seat, s, def) ? 0 : 1);
@@ -3758,7 +3759,8 @@ export class Game {
   }
   /** Moves of up to `fresh` and `damaged` ships from `from` to each neighbor, 2 at most for the Rebel (Disorganized). */
   moves(seat: number, from: number, fresh: number, damaged: number, out: Choice[]) {
-    const most = Math.min(Infinity, ...this.travels(seat).map((x) => x.most ?? Infinity));
+    let most = Infinity;
+    for (const x of this.travels(seat)) if (x.most !== undefined && x.most < most) most = x.most;
     for (const to of this.adj[from]) for (let i = 0; i <= fresh; i++) for (let j = 0; j <= damaged && i + j <= most; j++) if (i || j) out.push({ kind: "move", from, to, fresh: i, damaged: j });
   }
   /** Fire Rifles from `s`, with every die, then with fewer. */
@@ -3772,7 +3774,9 @@ export class Game {
   }
   /** Whether something works after `seat` battles `def` at `s`, even with no dice. */
   drills(seat: number, s: number, def: number) {
-    return [seat, def].some((q) => this.says(q, "fought").some((x) => x.drills?.(this, q, s, q === seat)));
+    for (const x of this.says(seat, "fought")) if (x.drills?.(this, seat, s, true)) return true;
+    for (const x of this.says(def, "fought")) if (x.drills?.(this, def, s, false)) return true;
+    return false;
   }
   /** Whether Tactical's move follows a battle: one a pip pays for, on a Copy or Pivot. */
   tactical() {
