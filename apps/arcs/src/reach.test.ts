@@ -568,3 +568,16 @@ test("Campaign Kit One: Requisition Ships with too few Imperial ships asks the p
   g.apply({ kind: "anoint", seat: 0 });
   assert.deepEqual(g.stack, [{ t: "ships", seat: -1, regents: [2, 0] }]);
 });
+
+// 9.3.2: "If it is buried, discarded or scrapped, the resources on it return to the supply."
+test("The Caretaker scraps Ancient Holdings: its resource returns to the supply, and the Golem in its slot leaves play", () => {
+  const { g } = begin(["F2", "F3", "F5"]);
+  const p = g.players[2];
+  p.lore = ["F503", "L13"];
+  p.slots = [...p.slots.slice(0, 6), "relic"];
+  g.golems = [{ kind: 0, system: null, seat: 2, slot: 6, awake: true }];
+  const [had, issued] = [g.supply.relic, g.issued];
+  g.stack = [{ t: "feed", seat: 2, lore: true }];
+  g.apply({ kind: "feed", lore: "L13" });
+  assert.deepEqual([g.supply.relic, p.slots.length, p.lore, g.golems, g.issued], [had + 1, 6, ["F503"], [{ kind: 0, system: null, seat: null, slot: null, awake: true }], issued - 1]);
+});
