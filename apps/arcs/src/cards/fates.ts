@@ -2338,12 +2338,13 @@ export const FATE_RULES: Record<string, Rule> = {
   F619: {
     edict: {
       no: 75,
-      says: "If Diplomatic Fiasco is not in the Court, search the Court deck for it, attach it to the Imperial Council card, and flip the Imperial Council to its In Session side.",
+      says: ["If Diplomatic Fiasco is not in the Court, search the Court deck for it, attach it to the Imperial Council card, and flip the Imperial Council to its In Session side.", "Shuffle the Court deck."],
       does(g) {
-        const fiasco = g.court.some((c) => c.card.id === "CC13") ? -1 : g.courtDeck.findIndex((c) => c.id === "CC13");
-        if (fiasco < 0) return;
+        if (g.court.some((c) => c.card.id === "CC13")) return;
+        const fiasco = g.courtDeck.findIndex((c) => c.id === "CC13");
         g.convene();
-        g.attachments.push({ under: g.court.find((c) => c.card.kind === "council")!.card, card: g.courtDeck.splice(fiasco, 1)[0] });
+        if (fiasco >= 0) g.attachments.push({ under: g.court.find((c) => c.card.kind === "council")!.card, card: g.courtDeck.splice(fiasco, 1)[0] });
+        g.shuffleIn();
       },
     },
   },

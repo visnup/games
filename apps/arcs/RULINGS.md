@@ -939,6 +939,7 @@ Judges ruled on these from the texts, after a comparison with [open-arcs](https:
 The audit read every card record against the card's printed words. Judges ruled on questions 195 to 204.
 
 - A Resolution card's choices come in step A of the Intermission, before the Court and the pieces are cleared (21: "Resolve all of the following steps in order."). Players answer in turn order. That covers the Pathfinder's Upgrade, the Pirate's Hoard, and the Radical's Vox card. An Upgrade the Pathfinder builds in a system they don't control is damaged, and step D destroys it.
+- [Guilds Decry Terror](https://buriedgiant.visnup.com/arcs/c/ARCS-F619) with Diplomatic Fiasco in neither the Court nor its deck still flips the Council to In Session and shuffles the Court deck (judge 201: "nothing makes it depend on the attach"). With Diplomatic Fiasco in the Court, it does nothing.
 ## Not in the engine yet
 
 `TODO.md` has the work each needs.

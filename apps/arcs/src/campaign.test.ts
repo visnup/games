@@ -3400,6 +3400,39 @@ test("Partisan's Act II Resolution cards: Terror Strike destroys damaged pieces 
   assert.deepEqual([g.session, g.attachments.some((x) => x.under === council.card && x.card.id === "CC13"), g.courtDeck.some((c) => c.id === "CC13")], [true, true, false]);
 });
 
+test("F619 Guilds Decry Terror: the Court deck is shuffled, and with no Diplomatic Fiasco to find the Council still flips", () => {
+  // F619, as corrected by the errata: "If Diplomatic Fiasco is not in the Court, search the Court deck for it, attach it to the Imperial Council card, and flip the Imperial Council to its In Session side. Shuffle the Court deck."
+  const fiasco = CAMPAIGN_COURT.find((c) => c.id === "CC13")!;
+  const law = (where: "deck" | "discard" | "court") => {
+    const g = fated("F6");
+    g.laws.push("F619");
+    g.court = g.court.filter((c) => c.card.id !== "CC13");
+    g.courtDiscard = g.courtDiscard.filter((c) => c.id !== "CC13");
+    g.courtDeck = g.courtDeck.filter((c) => c.id !== "CC13");
+    if (where === "deck") g.courtDeck.splice(3, 0, fiasco);
+    if (where === "discard") g.courtDiscard.push(fiasco);
+    if (where === "court") g.court.push({ card: fiasco, agents: g.players.map(() => 0) });
+    g.session = false;
+    const deck = g.courtDeck.filter((c) => c !== fiasco).map((c) => c.id);
+    fateEdicts(g);
+    return {
+      g,
+      shuffled:
+        g.courtDeck
+          .filter((c) => c !== fiasco)
+          .map((c) => c.id)
+          .join() !== deck.join(),
+    };
+  };
+  const found = law("deck");
+  assert.deepEqual([found.g.session, found.g.attachments.some((x) => x.card === fiasco), found.shuffled], [true, true, true]);
+  // judge 201: "Nothing attaches, but the Imperial Council still flips to In Session (returning to the Court if it was tucked), and the Court deck is shuffled."
+  const none = law("discard");
+  assert.deepEqual([none.g.session, none.g.attachments.length, none.g.courtDiscard.includes(fiasco), none.shuffled], [true, 0, true, true]);
+  const there = law("court");
+  assert.deepEqual([there.g.session, there.shuffled], [false, false]);
+});
+
 test("Admiral's Act III: Martial Law takes the Imperial Fleet from Regents without Imperial Officers or Rogue Admirals", () => {
   const g = fated("F7");
   g.era = 3;
