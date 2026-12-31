@@ -358,6 +358,7 @@ const STOPS: { [K in Task["t"]]?: Ask<K> } = {
   guildmaster: ["Guildmasters", "Steal nothing"],
   pilgrimage: ["Pilgrimage", "Choose no suit"],
   stash: ["The Pirate Hoard", "Return the rest to the supply"],
+  pilgrims: ["Pilgrims", "Move no more Pilgrims"],
   freeze: ["Green Vault", "Don't freeze it"],
   colors: ["Banners", "Take no more Banners"],
   agenda: ["Judge Sets Agenda", "Declare nothing"],

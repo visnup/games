@@ -5825,6 +5825,30 @@ test("F2204 a ship Trophy handed to its owner goes to The Dead Live", () => {
   assert.deepEqual([g.players[1].ships, g.dead[1]], [ships, 1]);
 });
 
+test("F908 Pilgrims: no other Prelude action comes between two Pilgrims' moves, and the action is once a turn", () => {
+  // F908: "Prelude: Once per turn, you may move each Pilgrim token once into a system that you control or has your Flagship."
+  // "You cannot interrupt this Prelude action with other ones, like spending Fuel."
+  const g = fated("F9");
+  g.era = 3;
+  g.thirdSetup(0);
+  for (let s = 0; s < 24; s++) for (let o = 0; o <= g.E; o++) g.fresh[s][o] = g.damaged[s][o] = 0;
+  g.pilgrims = [1, 5];
+  g.fresh[2][0] = g.fresh[6][0] = 1;
+  g.players[0].slots[0] = "fuel";
+  g.turn!.prelude = true;
+  g.stack = [{ t: "act", seat: 0 }];
+  const kinds = () => [...new Set(g.decision()!.options.map((c) => c.kind))];
+  assert.ok(kinds().includes("spend") && kinds().includes("pilgrim"));
+  g.apply({ kind: "pilgrim", token: 0, to: 2 });
+  assert.deepEqual(kinds(), ["stop", "pilgrim"]);
+  assert.deepEqual(
+    g.decision()!.options.filter((c) => c.kind === "pilgrim"),
+    [{ kind: "pilgrim", token: 1, to: 6 }],
+  );
+  g.apply({ kind: "stop" });
+  assert.ok(kinds().includes("spend") && !kinds().includes("pilgrim"));
+});
+
 test("Pilgrims are the Pathfinder's Loyal pieces", () => {
   const g = fated("F9");
   const s = 5;

@@ -347,6 +347,7 @@ export type CampaignTask =
   | { t: "choose"; seat: number }
   | { t: "anoint"; seat: number }
   | { t: "stash"; seat: number }
+  | { t: "pilgrims"; seat: number }
   | { t: "outfit"; seat: number }
   | { t: "colors"; seat: number }
   | { t: "freeze"; seat: number; r: Resource; trust?: boolean }
@@ -5497,6 +5498,8 @@ export class Campaign extends Game {
       case "pilgrim":
         this.pilgrims[c.token] = c.to;
         this.walked[c.token] = true;
+        // the rest move before any other Prelude action
+        if (t?.t !== "pilgrims") this.stack.push({ t: "pilgrims", seat: this.turn!.seat });
         return;
       case "stipend":
         this.stack.pop();
@@ -5835,16 +5838,21 @@ export class Campaign extends Game {
       for (const judged of fleets) out.push({ kind: "slipstream", to, fresh: 0, damaged: 0, flagship: false, judged, ...by });
     }
   }
+  /** The moves left to the Pilgrims that haven't moved this turn. */
+  walks(seat: number) {
+    const out: Choice[] = [];
+    this.pilgrims.forEach((from, token) => {
+      if (!this.walked[token]) for (const to of this.adj[from]) if (this.controls(to, seat) || this.aboard(to, seat)) out.push({ kind: "pilgrim", token, to });
+    });
+    return out;
+  }
   preludes(seat: number): Choice[] {
     const out = super.preludes(seat);
     // Golem Actions
     this.golems.forEach((g, golem) => g.seat === seat && g.awake && out.push({ kind: "golem", golem }));
     const f = this.flagship[seat];
     // Pilgrims: each moves once a turn, into a system the Pathfinder controls or their Flagship is in
-    if (this.era === 3 && this.plays(seat, "F9"))
-      this.pilgrims.forEach((from, token) => {
-        if (!this.walked[token]) for (const to of this.adj[from]) if (this.controls(to, seat) || this.aboard(to, seat)) out.push({ kind: "pilgrim", token, to });
-      });
+    if (this.era === 3 && this.plays(seat, "F9") && !this.walked.length) out.push(...this.walks(seat));
     // Witnesses
     if (this.knows(seat, "F1402")) for (const s of new Set(this.witnesses)) if (TYPE[s] === "psionic" && this.controls(s, seat)) out.push({ kind: "flip", system: s });
     // Well of Empathy

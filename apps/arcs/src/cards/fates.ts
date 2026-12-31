@@ -334,6 +334,16 @@ export const FATE_RULES: Record<string, Rule> = {
   },
   // Pilgrims
   F908: {
+    tasks: {
+      pilgrims: {
+        says: ["Once per turn, you may move each Pilgrim token once into a system that you control or has your Flagship.", "You cannot interrupt this Prelude action with other ones, like spending Fuel."],
+        options(g, t) {
+          const out = g.walks(t.seat);
+          return out.length ? [{ kind: "stop" }, ...out] : null;
+        },
+        apply: { stop: (g) => g.stack.pop() },
+      },
+    },
     actions: [
       act({
         says: ["Use the Portal (Move): If you control the Portal token, take all Pilgrims from its system onto your objective card.", "Untuck a Seek the Portal card from here and place it on top of the Court deck."],
