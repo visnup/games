@@ -130,7 +130,7 @@ Each fix gets a test first, and goes out after `pnpm preflight`. Fix them in one
 
 ### Missing rules
 
-- Building a ship with none in supply (FAQ on 7.2.1). It places nothing. We leave it out on purpose: a pip for nothing helps nobody.
+- Building a ship with none in supply (FAQ on 7.2.1). It places nothing. Only an Overseer who can still use Ruthless is offered it. We leave it out for everyone else on purpose: a pip for nothing helps nobody.
 - Relic Fence with Growing Discontent out and no Relic in supply. A discarded Relic gains nothing, and the label doesn't say so.
 - The order of two "when you declare an ambition" cards in a campaign, like Faithful Disciples and Merchant League (22.1.2). The engine fixes it (`follow`). No seat held two of them in 8,009 random Act I games.
 
