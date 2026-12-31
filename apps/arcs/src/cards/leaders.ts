@@ -179,7 +179,17 @@ export const LEADER_RULES: Record<string, Rule<Game>> = {
   },
   // Oracle
   LEAD20: {
-    declared: { says: "When you declare an ambition, you may choose a player and declare an action card suit or number.", placed: true, does: (g, seat) => g.stack.push({ t: "inquire", seat }) },
+    powers: [
+      {
+        says: "When you declare an ambition, you may choose a player and declare an action card suit or number.",
+        on: "declare",
+        offers: (g, t, id, out) => out.push(...g.inquiries(t.seat)),
+        picked(g, t, c) {
+          g.stack.push({ t: "inquire", seat: t.seat });
+          g.settled(g.stack.at(-1)!, c);
+        },
+      },
+    ],
   },
   // Rebel
   LEAD05: {

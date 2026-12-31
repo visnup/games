@@ -1560,7 +1560,7 @@ export class Game {
   when(seat: number, on: Extract<Task, { t: "when" }>["on"], more: { system?: number; slot?: number; lead?: true; marker?: number; done?: string[]; held?: string[] } = {}) {
     const guild = this.players[seat].guild.length > 0;
     const { trove } = this;
-    if ((this.vaults && guild) || trove?.artifacts.some((a) => a.seat === seat) || (on === "declare" ? trove?.crates : guild && this.print(this.players[seat].leader ?? "")?.powers?.some((x) => x.on === on)))
+    if ((this.vaults && guild) || trove?.artifacts.some((a) => a.seat === seat) || (on === "declare" && trove?.crates) || this.print(this.players[seat].leader ?? "")?.powers?.some((x) => x.on === on))
       this.stack.push({ t: "when", seat, on, done: [], ...more });
   }
   /** Takes court card `i`: Loyal agents go home, Rival agents become captives (or trophies when ransacking). Then its When Secured, then a refill. */
@@ -2585,16 +2585,8 @@ export class Game {
         const held = this.tender(t.seat);
         return held.length ? held.map(({ r, slot }) => ({ kind: "discard", resource: r, ...((slot >= CRATES || this.copies(t.seat, r).length > 1) && { slot }) })) : null;
       }
-      case "inquire": {
-        const rivals = this.order().filter((of) => of !== t.seat);
-        return [
-          { kind: "stop" },
-          ...rivals.flatMap((of): Choice[] => [
-            ...[...SUITS, ...(trove.creed ? (["zeal"] as const) : [])].map((suit): Choice => ({ kind: "inquire", of, suit })),
-            ...[1, 2, 3, 4, 5, 6, 7].map((number): Choice => ({ kind: "inquire", of, number })),
-          ]),
-        ];
-      }
+      case "inquire":
+        return [{ kind: "stop" }, ...this.inquiries(t.seat)];
       case "yield":
         return this.players[t.seat].hand.filter((c) => asked(c, t)).map((card) => ({ kind: "slip", card }));
       case "return":
@@ -2688,18 +2680,26 @@ export class Game {
     if (must) return out.slice(1);
     return out.length > 1 ? out : null;
   }
+  /** Prescient: each Rival, with each suit and number `seat` may ask them for. */
+  inquiries(seat: number): Choice[] {
+    const suits = [...SUITS, ...(this.trove?.creed ? (["zeal"] as const) : [])];
+    return this.order()
+      .filter((of) => of !== seat)
+      .flatMap((of): Choice[] => [...suits.map((suit): Choice => ({ kind: "inquire", of, suit })), ...[1, 2, 3, 4, 5, 6, 7].map((number): Choice => ({ kind: "inquire", of, number }))]);
+  }
   /** A power chosen from `powers`. */
   power(t: Extract<Task, { t: "when" }>, c: Choice): void {
     const { seat } = t;
-    if (c.kind === "move") {
-      for (const { id } of this.players[seat].guild) {
-        const power = this.print(id)?.powers?.find((x) => x.on === t.on && x.moved);
+    if (c.kind !== "use") {
+      const p = this.players[seat];
+      for (const id of [...p.guild.map((x) => x.id), ...(p.leader ? [p.leader] : [])]) {
+        const power = this.print(id)?.powers?.find((x) => x.on === t.on && (c.kind === "move" ? x.moved : x.picked));
         if (!power) continue;
         t.done = [...t.done, id];
-        return void power.moved!(this, t, c);
+        return void (c.kind === "move" ? power.moved!(this, t, c) : power.picked!(this, t, c));
       }
+      return;
     }
-    if (c.kind !== "use") return;
     t.done = [...t.done, c.card];
     this.log?.(`${seat} uses ${c.card}`);
     this.wonder(t, c);

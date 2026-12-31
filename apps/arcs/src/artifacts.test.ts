@@ -644,6 +644,35 @@ test("Oracle: asks a Rival for a suit or number, gets a matching card of their c
   assert.ok(g.trove!.peeks.some((x) => x.by === 1 && x.of === 0 && x.cards[0] === b));
 });
 
+test("Oracle: its player orders Prescient among their other powers on a declaration", () => {
+  // 22.1.2: "If multiple things happen at the same time but must be resolved in order, the player taking their turn chooses their order."
+  for (const first of ["LEAD20", "KC17"]) {
+    const g = start();
+    g.vaults = true;
+    leads(g, 1, "LEAD20");
+    give(g, 1, "KC17");
+    g.players[0].hand = [card("aggression", 2), card("aggression", 5)];
+    g.players[1].hand = [card("mobilization", 3)];
+    declare(g, 1, "tycoon");
+    // KC17: "When you declare an ambition, you may gain 1 Psionic."
+    assert.equal(uses(g, "KC17").length, 1);
+    assert.ok(options(g).some((c) => c.kind === "inquire"));
+    if (first === "KC17") {
+      pick(g, { kind: "use", card: "KC17" });
+      assert.equal(held(g.players[1], "psionic"), 1);
+      assert.equal(uses(g, "KC17").length, 0);
+      pick(g, { kind: "inquire", of: 0, suit: "aggression" });
+      assert.equal(g.decision()!.seat, 0);
+    } else {
+      pick(g, { kind: "inquire", of: 0, suit: "aggression" });
+      while (g.decision() && g.stack.at(-1)!.t !== "when") g.apply(options(g)[0]);
+      assert.ok(!options(g).some((c) => c.kind === "inquire"));
+      pick(g, { kind: "use", card: "KC17" });
+      assert.equal(held(g.players[1], "psionic"), 1);
+    }
+  }
+});
+
 test("Oracle: with no such card, discards a resource and peeks at the hand", () => {
   const g = start();
   leads(g, 1, "LEAD20");

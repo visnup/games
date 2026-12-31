@@ -972,6 +972,7 @@ The audit read the base game's, the leaders', the lore's, and Lost Vaults & Fate
 - [Logistics Chief](https://buriedgiant.visnup.com/arcs/c/ARCS-KC09) places ships from any systems, in any order ("place any Loyal ships on the map at Loyal starports"). A ship it placed stays where it went.
 - The Imperator rearranges their resources when a starport returns and covers a slot ("Starports leave and return to your board exactly like cities."; 9.2.1.1). Living Structures' Prune of a starport into a city returns the starport, so it asks too.
 - Smuggle, Siphon, and Hijack's gain take the last resource of their type when the same Prelude spent it (8.1.1: the Prelude "ends once you spend an action pip", and 8.1.2 returns what it spent then). Manufacture and Synthesize already did.
+- The Oracle orders Prescient among their other powers on a declaration: Seeker, the Auditors, their artifacts, and Evergreen Vaults (22.1.2, and "A declaration by any means" above). Its questions are choices in the same list. [Farseers](https://buriedgiant.visnup.com/arcs/c/ARCS-BC17) still comes before that list.
 
 ## Not in the engine yet
 

@@ -97,13 +97,15 @@ export const play = acts<Game>();
 /** A power that a card's holder may use at a moment the engine names: as they seize, pass, play a card, or declare, or after they battle or tax. */
 export type Power<G extends Game = Campaign> = Quote & {
   on: Doing<"when">["on"];
-  /** Adds its choices for the card `id`: "use" choices that name the card, or moves. */
+  /** Adds its choices for the card `id`: "use" choices that name the card, moves, or choices of its own. */
   offers(g: G, t: Doing<"when">, id: string, out: Choice[]): unknown;
   /** Its holder must make one of its choices. */
   must?: true;
   does?(g: G, t: Doing<"when">, c: Of<"use">): unknown;
   /** What a move among its choices does. */
   moved?(g: G, t: Doing<"when">, c: Of<"move">): unknown;
+  /** What a choice of its own among them does, one that is neither a "use" nor a move. */
+  picked?(g: G, t: Doing<"when">, c: Choice): unknown;
 };
 /** What a card changes about the dice an attacker collects in a battle. */
 export type Dice<G extends Game = Campaign> = Quote & {
