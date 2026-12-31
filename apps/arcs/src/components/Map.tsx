@@ -1241,9 +1241,9 @@ function Seat({ c }: { c: number }) {
   return (
     <g>
       <path d="M-6.1 12.8A14.2 14.2 0 1 1 6.1 12.8L2.2 5.2Q0 1.6 -2.2 5.2Z" fill="#c98374" stroke="#d2a63f" strokeWidth={1.2} strokeLinejoin="round" />
-      <text x={-1} y={1} textAnchor="middle" fill="black" className="font-display text-[15px] font-bold">
+      <text x={-0.5} y={0.5} textAnchor="middle" fill="black" className="font-display text-[12.5px] font-bold">
         {c + 1}
-        <tspan dy={-4} className="text-[7px]">
+        <tspan dy={-3.4} className="text-[6px]">
           {["ST", "ND", "RD", "TH", "TH", "TH"][c]}
         </tspan>
       </text>
