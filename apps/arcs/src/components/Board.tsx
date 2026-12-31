@@ -2161,7 +2161,7 @@ const LINE_AROUND = `${LINE_AFTER} has-[*]:before:h-px has-[*]:before:w-2 group-
 function Ambitions({ game, you }: { game: Game; you: number }) {
   const chapters = game instanceof Campaign ? (game.era < 3 ? 3 : 4) : 5;
   return (
-    <section>
+    <section className="[--font-numbers:var(--font-sans)]">
       <div className="mb-3 grid grid-cols-[1fr_auto_1fr] items-center gap-3 text-sm" aria-label="Supply">
         <h2 className="label m-0">Supply</h2>
         <div className="flex gap-2">
@@ -2215,7 +2215,7 @@ function Ambitions({ game, you }: { game: Game; you: number }) {
               </span>
             ))}
         </span>
-        {game.chapter <= chapters && <span className="ml-auto text-xs whitespace-nowrap opacity-75">{`Chapter ${game.chapter} of ${chapters}`}</span>}
+        {game.chapter <= chapters && <span className="label ml-auto whitespace-nowrap">{`Chapter ${game.chapter} of ${chapters}`}</span>}
       </div>
       <table className="-mx-1 w-[calc(100%+0.5rem)] text-sm">
         {AMBITIONS.map((a) => {
@@ -2541,14 +2541,18 @@ function Court({ game, decision, choose, were, pace }: { game: Game; decision: D
       <div className="mb-2 flex items-start justify-between gap-2">
         <h2 className="label m-0">
           Court ·{" "}
-          <span className="count align-bottom" data-tip={`${game.courtDeck.length} card${game.courtDeck.length === 1 ? "" : "s"} in the Court deck`}>
+          <span className="count font-sans font-normal tracking-normal align-bottom [font-variant-caps:normal]" data-tip={`${game.courtDeck.length} card${game.courtDeck.length === 1 ? "" : "s"} in the Court deck`}>
             <CourtBack />
             {game.courtDeck.length}
           </span>
           {game.courtDiscard.length > 0 && (
             <>
               {" · "}
-              <button className="bg-transparent p-0 text-inherit [font-variant-caps:small-caps] underline decoration-dotted underline-offset-2" aria-expanded={discards} onClick={() => setDiscards(!discards)}>
+              <button
+                className="bg-transparent p-0 font-sans font-normal tracking-normal text-inherit [font-variant-caps:normal] underline decoration-dotted underline-offset-2"
+                aria-expanded={discards}
+                onClick={() => setDiscards(!discards)}
+              >
                 {game.courtDiscard.length} discarded
               </button>
             </>
