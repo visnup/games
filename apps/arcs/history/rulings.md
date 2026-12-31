@@ -318,3 +318,4 @@ The audits found most of them. The second audit's 36 counts bullets, so it's low
 - 2026-12-31, the Scavenger's Messy (judge 217). A Mandate that Pivoted on a Construction lead couldn't repair. Its pip isn't a Construction pip. Messy and AutoClerk now ask one `builds`.
 - 2026-12-31, Cordial Politics with Evergreen Vaults (judge 219). A Rival could give only from their resource slots. A matching Material or Fuel in their Captives is now a choice too.
 - 2026-12-31, Chaotic Politics' cleanup (judge 220). It refilled the Court to the size it had before cleanup, so a Court left short by an empty deck stayed short. It now refills to its full size, as far as the deck goes.
+- 2026-12-31, the Anarchist with Empath's Bond (judge 221). A city both reached had one tax, Inspiring's, with a Captive. Each card is its own "may", so the engine now offers Empath's Bond's tax beside it, with no Captive. `LEAD13.test.ts` expected the one tax and now expects both.

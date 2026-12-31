@@ -261,8 +261,6 @@ export const LEADER_RULES: Record<string, Rule<Game>> = {
             if (!g.ships(s, seat)) return;
             bs.forEach((b, slot) => {
               if (b?.kind !== "city" || b.owner === seat || g.ownerless(b.owner) || g.controls(s, seat) || g.tapped(seat, s, slot)) return;
-              // Empath's Bond taxes the same city like a Loyal one: only this tax of it is offered
-              out.splice(0, out.length, ...out.filter((c) => c.kind !== "tax" || c.system !== s || c.slot !== slot));
               g.assess(s, slot, out);
             });
             for (let slot = 0; slot < Math.min(bs.length, SLOTS[s]); slot++) if (!bs[slot] && !g.tapped(seat, s, slot)) out.push({ kind: "tax", system: s, slot });

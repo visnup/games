@@ -982,6 +982,7 @@ The audit read the base game's, the leaders', the lore's, and Lost Vaults & Fate
 - Messy doesn't stop a Mandate that Pivots on a Construction lead from repairing (judge 217: "the pip is a Mandate pip, not a Construction pip"). A Copy of a Construction card still spends a Construction pip, as above.
 - Under Cordial Politics a Rival may give a matching Material or Fuel from their Captives (judge 219: "Evergreen Vaults restricts only spending and Outrage discards. Give and spend are different terms"). The securer takes it into a resource slot.
 - Chaotic Politics' cleanup refills the Court to its size, one fewer card than the game's, as far as the deck goes (judge 220: "\"Refill the Court\" is addressed to the Court as a whole, not to each removed slot"). A Court left short by an empty deck fills up again once cards are back in the deck.
+- The Anarchist with Empath's Bond has two taxes of a Rival city they don't control in a system with Loyal ships (judge 221: "Two independent permissions apply, and the player may tax under either one."). Inspiring's tax takes a Captive (rule 7.1.1.3). Empath's Bond's tax takes none (FAQ on 23.1.15). The city still taxes once a turn. This is the one city with two taxes: a Rival city the player controls keeps its one tax, as above.
 
 ## Not in the engine yet
 
