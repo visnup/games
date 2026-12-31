@@ -41,7 +41,7 @@ export const LEADERS: readonly Leader[] = [
   {
     id: "LEAD04",
     name: "Upstart",
-    text: "*Ambitious*. When you **declare an ambition**, you may gain any resource. *(You must declare the ambition before taking any actions, including Prelude actions from resources.)*\n \n*Callow*. You can only **tax** Loyal cities if you control them.",
+    text: "*Ambitious*. When you **declare an ambition**, you may gain any resource. *(You must declare the ambition before taking any actions, including Prelude actions from resources.)*\n \n*Callow*. You cannot **tax** cities that you do not control.",
     place: [at(4, "city"), at(3, "starport"), at(2)],
     resources: ["psionic", "material"],
   },

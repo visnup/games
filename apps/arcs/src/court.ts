@@ -187,7 +187,7 @@ export const COURT: readonly Court[] = [
     text: "When you **Surpass** or **Pivot**, before taking ***any*** actions, you may declare the ambition on your played card if an ambition has not been declared yet this round. Do not place the zero marker.",
   },
   { id: "BC26", name: "Mass Uprising", kind: "vox", text: "**When Secured:** Choose a cluster on the map. You place 1 ship in each system of that cluster. Discard this card." },
-  { id: "BC27", name: "Populist Demands", kind: "vox", text: "**When Secured:** You may declare any ambition. *(An ambition marker must be Available.)* Discard this card." },
+  { id: "BC27", name: "Populist Demands", kind: "vox", text: "**When Secured:** You may declare any ambition. *(An ambition marker must be Available.)* Don't place the zero marker. Discard this card." },
   { id: "BC28", name: "Outrage Spreads", kind: "vox", text: "**When Secured:** You may choose an Outrage type. Each player *(even you)* must Provoke Outrage of that type. Discard this card." },
   {
     id: "BC29",

@@ -1,6 +1,10 @@
 // Each quote in a card's record is on the card, as the repo holds its words.
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { parse } from "yaml";
+import { COURT } from "../court.ts";
+import { LEADERS, LORE } from "../leaders.ts";
 import { ACTS, type Step } from "./acts.ts";
 import { RULES } from "./rules.ts";
 import { corpus, plain, section, words } from "./text.ts";
@@ -88,4 +92,11 @@ test("every step of a Fate's card is in the card's text", () => {
       check(resolution.card, failed, resolution.failed);
     }
   assert.deepEqual(missing, []);
+});
+
+test("each leader, lore, and base Court card shows the words the errata give it", () => {
+  const errata = parse(readFileSync(new URL("../../rules/errata.yml", import.meta.url), "utf8")) as { ids: string[]; kind: string; source: string; text?: string }[];
+  const shown = new Map([...COURT, ...LEADERS, ...LORE].map((c) => [c.id, c.text]));
+  const stale = errata.flatMap((e) => (e.kind === "rewrite" && e.source.includes("errata") ? e.ids.filter((id) => shown.has(id) && plain(shown.get(id)!) !== plain(e.text!)) : []));
+  assert.deepEqual(stale, []);
 });

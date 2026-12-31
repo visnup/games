@@ -106,7 +106,7 @@ export const BLOCKS: Block[] = [
   },
   {
     id: "LEAD04",
-    quote: "You can only **tax** Loyal cities if you control them.",
+    quote: "You cannot **tax** cities that you do not control.",
     off: unled("LEAD04"),
     takes: taxes,
     note: "Callow: you can't tax your city at {where} without control.",
