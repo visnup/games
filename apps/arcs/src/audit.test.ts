@@ -1530,3 +1530,39 @@ test("F816 The Young Light: beside any face-up Faithful card, and only its playe
   const targets = g.preludes(0).flatMap((c) => (c.kind === "prelude" && c.card === "F816" ? [c.target] : []));
   assert.deepEqual(targets, [0, 2]);
 });
+
+test("L17 Raider Exosuits and L05 Hidden Harbors in a campaign: the raid dice an attacker may collect", () => {
+  // L17: "if there are no defending buildings, you may collect up to 1 raid die."
+  // L05: "the attacker cannot collect raid dice if you have a fresh defending starport."
+  const most = (set: (g: G, s: number) => void, raid?: number) => {
+    const g = start("F12", 3);
+    outlaws(g);
+    const s = PLANET("fuel");
+    SHIP(g, s, 0, 3);
+    SHIP(g, s, 1, 1);
+    g.buildings[PLANET("relic")][0] = CITY(1);
+    set(g, s);
+    turn(g, 0);
+    const raids = g.decision()!.options.flatMap((c) => (c.kind === "battle" && c.system === s && c.defender === 1 ? [c.raid] : []));
+    if (raid === undefined) return Math.max(...raids);
+    pick(g, "battle", (c) => c.system === s && c.defender === 1 && c.raid === raid && !c.assault && c.skirmish === 3 - raid);
+    return g.battle!.fleet;
+  };
+  const port = (g: G, s: number) => (g.buildings[s][0] = { owner: 1, kind: "starport", damaged: false });
+  const exo = (g: G) => g.players[0].lore.push("L17");
+  const harbor = (g: G) => g.players[1].lore.push("L05");
+  assert.deepEqual(
+    [
+      most(() => {}),
+      most(exo),
+      most(port),
+      most((g, s) => (port(g, s), harbor(g))),
+      most((g, s) => (port(g, s), harbor(g), exo(g))),
+      most((g, s) => ((g.buildings[s][0] = { owner: 1, kind: "starport", damaged: true }), harbor(g))),
+    ],
+    [0, 1, 3, 0, 0, 3],
+  );
+  // Pirate Fleet's limit binds past the die that Raider Exosuits allows
+  const pirate = (g: G) => (exo(g), g.players[0].guild.push(card("F1203")));
+  assert.deepEqual([most(pirate), most(pirate, 1), most(pirate, 2)], [3, false, true]);
+});
