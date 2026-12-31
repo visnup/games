@@ -6684,13 +6684,13 @@ export class Campaign extends Game {
           { t: "scrapShip", seat, supply: true },
         ]),
       ...order.filter((seat) => this.era === 3 && this.role("Pirate") === seat).map((seat): Task => ({ t: "rumors", seat })),
-      ...order.filter((seat) => this.era === 3 && this.role("Overlord") === seat && !this.players[seat].outrage.length).map((seat): Task => ({ t: "dread", seat })),
       // these change each other's control, so they go in turn order (3.3.6)
       ...order
         .filter(() => this.era === 3)
         .flatMap((seat): Task[] => [
           ...(this.role("Gate Wraith") === seat ? [{ t: "passage", seat } as const] : []),
           ...(this.role("Peacekeeper") === seat ? [{ t: "ceasefires", seat } as const] : []),
+          ...(this.role("Overlord") === seat && !this.players[seat].outrage.length ? [{ t: "dread", seat } as const] : []),
           ...(this.flagship[seat] && dealtIn(this.fate[seat]!) === 3 ? [{ t: "resettle", seat } as const] : []),
         ]),
     );

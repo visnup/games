@@ -424,6 +424,23 @@ test("Peacekeeper Act III: the Ceasefires come in turn order with the C Fates' R
     assert.equal(g.peace[cluster(at)], first === 1);
   }
 });
+test("Overlord Act III: the ships they place for Outrage come in turn order with the Ceasefires", () => {
+  // 3.3.6: "If player setups affect each other, resolve them in turn order."
+  for (const first of [0, 1]) {
+    const g = start();
+    [g.era, g.fate, g.initiative, g.regent, g.first] = [2, ["F17", "F15", "F16"], first, [false, false, false], null];
+    for (const m of [g.fresh, g.damaged]) for (const row of m) row.fill(0);
+    g.buildings = g.buildings.map((bs) => bs.map(() => null));
+    for (const p of g.players) [p.ships, p.cities, p.starports, p.outrage] = [15, 5, 5, []];
+    const at = 4 * g.blocked.findIndex((_, c) => !g.blocked[4 * c]) + 1;
+    [g.fresh[at][1], g.players[1].ships] = [1, 14];
+    g.stack = [];
+    g.next();
+    for (let d = g.decision()!; g.stack.at(-1)!.t !== "lead"; d = g.decision()!) g.apply(d.options.find((c) => c.kind === "dread" && c.system === at) ?? d.options[0]);
+    assert.ok(g.holds(at, 0), "the Overlord took it");
+    assert.equal(g.peace[cluster(at)], first === 1);
+  }
+});
 
 test("Guild Envoys Depart refills a 2-player Court to 4", () => {
   const g = new Campaign({ players: 2, rng: mulberry32(3), first: 0, fates: ["F2", "F3"] });

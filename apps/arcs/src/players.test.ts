@@ -103,6 +103,24 @@ test("the site's bots skip taxing their own city for nothing, and clearing Outra
   assert.ok(!idle(g, 0, clear));
 });
 
+test("Medium doesn't build a ship with none in supply", () => {
+  // Only an Overseer who can still use Ruthless is offered it
+  const g = blank();
+  const x = s("1.1");
+  g.players[0].leader = "LEAD10";
+  g.buildings[x][0] = { owner: 0, kind: "starport", damaged: false };
+  const build = (ships: number) => {
+    g.players[0].ships = ships;
+    turn(g, 0, "construction", 1);
+    g.stack = [{ t: "act", seat: 0 }];
+    const options = g.decision()!.options.filter((c) => c.kind === "done" || (c.kind === "build" && c.piece === "ship"));
+    assert.equal(options.length, 2);
+    const c = options[defaultPolicy.choose(g, { seat: 0, options })];
+    return c.kind === "build" && c.piece === "ship";
+  };
+  assert.deepEqual([build(1), build(0)], [true, false]);
+});
+
 test("a site bot takes the one option left once the idle ones are gone", () => {
   // aspen-nfv, 2026-12-28: a Psionic spent to tax with the supply out left only "Take no action"
   const g = blank();

@@ -683,6 +683,7 @@ export const STEPS = {
   },
   /** Build ships where Rivals are. */
   ship(g, d) {
+    if (!g.players[d.seat].ships) return;
     return best(d, "build", (c) => (c.piece === "ship" ? g.players.reduce((x, q) => x + (q.seat !== d.seat ? g.ships(c.system, q.seat) : 0), 0) : null));
   },
   /**
