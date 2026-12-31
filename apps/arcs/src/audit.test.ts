@@ -319,6 +319,21 @@ test("RA05 Free States Revolt: a city at the Twisted Passage gives Psionic, and 
   assert.deepEqual([h.owned(1, "material"), h.owned(1, "fuel")], [1, 1]);
 });
 
+test("F1602 Claims of Nobility: its Crisis places the Seat in an Empire-controlled system the First Regent holds", () => {
+  // F1602: "Crisis: The player holding this card must take the Claim Fief action." and "place a Seat token above a Loyal city you control in a cluster with no Seat."
+  // 14.1.3: "The First Regent controls all Empire-controlled systems for the purpose of ambitions, objectives, and events"
+  const g = start("F16", 2);
+  g.regent = [true, true, false];
+  g.first = 0;
+  const s = PLANET("fuel");
+  g.buildings[s][0] = CITY(0);
+  SHIP(g, s, g.E, 1);
+  g.turn = null;
+  assert.ok(g.knows(0, "F1602") && g.holds(s, 0) && !g.controls(s, 0));
+  assert.ok(g.fiefs(0, true).some((c) => c.kind === "fief" && c.system === s));
+  assert.ok(!g.fiefs(0).some((c) => c.kind === "fief" && c.system === s));
+});
+
 test("RA18 Ensure Freestate Hegemony: a Rival who wins Edenguard stops it", () => {
   // F2004 calls Edenguard "a new ambition".
   const g = radical(3);

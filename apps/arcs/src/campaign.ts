@@ -1485,7 +1485,9 @@ export class Campaign extends Game {
   /** Claim Fief: above a card with no attached card, and a Seat whenever there's a city for one. A forced claim with no such card ignores that requirement. */
   fiefs(seat: number, forced = false): Choice[] {
     const cities: [number, number][] = [];
-    for (let s = 0; s < SYSTEMS; s++) if (this.lord(cluster(s)) === null && this.controls(s, seat)) this.buildings[s].forEach((b, slot) => b?.owner === seat && b.kind === "city" && cities.push([s, slot]));
+    // the Crisis is an event, where the First Regent controls the Empire's systems (14.1.3)
+    for (let s = 0; s < SYSTEMS; s++)
+      if (this.lord(cluster(s)) === null && (forced ? this.holds(s, seat) : this.controls(s, seat))) this.buildings[s].forEach((b, slot) => b?.owner === seat && b.kind === "city" && cities.push([s, slot]));
     const free = this.court.flatMap(({ card: under }, card) => (this.attachments.some((x) => x.under === under) ? [] : [card]));
     const out: Choice[] = [];
     for (const card of free.length || !forced ? free : this.court.map((_, card) => card)) {
