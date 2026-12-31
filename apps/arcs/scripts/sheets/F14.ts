@@ -9,7 +9,7 @@ export default {
   "F14|2": [
     {
       name: "Commit to Pacifism: 2 for no Trophies, 1 for no Captives, at a chapter's end",
-      at: "secondEnd",
+      at: "chapterEnd",
       trigger: { task: "endChapter" },
       links: [
         {

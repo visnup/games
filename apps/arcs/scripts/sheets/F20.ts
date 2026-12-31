@@ -33,14 +33,14 @@ export default {
   "F20|3": [
     {
       name: "Give Back to the Land: 1 a Material or Fuel Captive, if it wins Tyrant or Tyrant isn't declared (spaces include Guard below)",
-      at: "thirdEnd",
+      at: "chapterEnd",
       trigger: { task: "endChapter" },
       links: [vaulted, { name: "Tyrant isn't declared, or it leads Tyrant", holds: (g, seat) => !g.markers.some((m) => m.box === "tyrant") || g.places("tyrant")[seat] === 1 }],
       per: (g) => g.vault.length,
     },
     {
       name: "Guard the Reach's Splendor: 1 a Material or Fuel planet controlled, if it wins Edenguard or Edenguard isn't declared (spaces counted above)",
-      at: "thirdEnd",
+      at: "chapterEnd",
       trigger: { task: "endChapter" },
       links: [
         green,

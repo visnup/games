@@ -6,7 +6,7 @@ export default {
   "F10|2": [
     {
       name: "Banners at a chapter's end: 1 each, again if it won an ambition",
-      at: "secondEnd",
+      at: "chapterEnd",
       trigger: { task: "endChapter" },
       links: [
         { name: "has a Flagship", holds: (g, seat) => !!g.flagship[seat] },

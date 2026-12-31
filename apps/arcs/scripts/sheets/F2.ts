@@ -48,7 +48,7 @@ export default {
     },
     {
       name: "Free cities at a chapter's end outside Empire-controlled systems: 1 each",
-      at: "secondEnd",
+      at: "chapterEnd",
       trigger: { task: "endChapter" },
       links: [{ name: "a Free city stands outside Empire-controlled systems", holds: (g) => free(g) > 0 }],
       per: free,

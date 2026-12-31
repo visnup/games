@@ -33,14 +33,14 @@ export default {
   "F1|2": [
     {
       name: "Expand the Empire, at a chapter's end as First Regent: 1 a cluster with an Imperial system (spaces of both sources)",
-      at: "secondEnd",
+      at: "chapterEnd",
       trigger: { task: "endChapter" },
       links: [first, { name: "the Empire controls a system", holds: (g) => clusters(g) > 0 }],
       per: clusters,
     },
     {
       name: "Emperor's Tribute, at a chapter's end: 1 a resource in the Imperial Trust (counted above)",
-      at: "secondEnd",
+      at: "chapterEnd",
       trigger: { task: "endChapter" },
       links: [
         {

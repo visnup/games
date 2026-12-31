@@ -15,7 +15,7 @@ export default {
   "F21|3": [
     {
       name: "Live in the Garden: 1 a controlled system with fresh Blight, if Blightkin is won or undeclared",
-      at: "thirdEnd",
+      at: "chapterEnd",
       trigger: { task: "endChapter" },
       links: [
         { name: "has ships in a system with Blight", holds: (g, seat) => systems(g, (s) => g.ships(s, g.B) > 0 && g.ships(s, seat) > 0) > 0 },

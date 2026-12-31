@@ -39,7 +39,7 @@ export default {
   "F16|2": [
     {
       name: "Control the Fiefs' Seats: 2 a Seat controlled",
-      at: "secondEnd",
+      at: "chapterEnd",
       part: "seats",
       trigger: { task: "endChapter" },
       links: [{ name: "a Seat is on the map", holds: (g) => placed(g).length > 0 }, lord, seated],
@@ -47,7 +47,7 @@ export default {
     },
     {
       name: "Lord Over the Fiefs: 1 a city in its Fiefs",
-      at: "secondEnd",
+      at: "chapterEnd",
       part: "cities",
       trigger: { task: "endChapter" },
       links: [lord],

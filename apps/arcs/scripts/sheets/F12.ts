@@ -11,7 +11,7 @@ export default {
   "F12|2": [
     {
       name: "Hoard and riches at a chapter's end: 1 a resource in the Hoard, 2 a type it has more of than each Rival",
-      at: "secondEnd",
+      at: "chapterEnd",
       trigger: { task: "endChapter" },
       links: [
         {
