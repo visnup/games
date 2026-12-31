@@ -1376,7 +1376,7 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
     case "compel":
       return `Spend ${c.spies ? `the Spy on ${g.players[c.holder].guild[c.spies[0]].name}` : "a Favor"} to compel ${who(c.holder)}`;
     case "broker":
-      return `Broker peace in ${ordinal(c.cluster)}${c.favors.length ? `, returning a Favor of ${list(c.favors.map(who))}` : ""}`;
+      return `Broker peace in ${ordinal(c.cluster)}${c.favors.length ? `, returning ${list(c.favors.map((o, k) => ((c.spies?.[k] ?? -1) >= 0 ? `the Spy on ${g.players[o].guild[c.spies![k]].name}` : `a Favor of ${who(o)}`)))}` : ""}`;
     case "absolve":
       return `Give ${who(c.from)} psionic${from(g, seat, c.slot)} to forgive my ${c.r} Outrage`;
     case "shelve":

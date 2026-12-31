@@ -240,7 +240,7 @@ export type CampaignChoice =
   | { kind: "calm"; resource: Resource }
   | { kind: "enlist" }
   | { kind: "compel"; holder: number; spies?: number[] }
-  | { kind: "broker"; cluster: number; favors: number[] }
+  | { kind: "broker"; cluster: number; favors: number[]; /** Info Dealer: for each of `favors`, the spied card that pays in the Favor's place, or -1. */ spies?: number[] }
   | { kind: "absolve"; from: number; r: Resource; slot: number }
   | { kind: "shelve" }
   | { kind: "shelf"; card: number }
@@ -4194,7 +4194,17 @@ export class Campaign extends Game {
           // Campaign Kit One: the First Regent may Petition on their own consent, and the caller may return a Favor any time for an action that gives and replaces no piece
           if (this.first === t.seat && !this.session) out.push({ kind: "petition" });
           if (t.caller === t.seat)
-            for (let from = 0; from < n; from++) if (from !== t.seat && this.returnable(t.seat, from)) for (const deal of this.deals(from, t.seat)) if (PIECELESS.includes(deal.a)) out.push({ kind: "force", from, deal });
+            for (let from = 0; from < n; from++) {
+              const favors = from === t.seat ? 0 : this.returnable(t.seat, from);
+              // Info Dealer's Spies pay like Favors, here too
+              for (const spies of from === t.seat ? [] : this.bribes(t.seat, from)) {
+                if (!favors && !spies.length) continue;
+                for (const deal of this.deals(from, t.seat)) {
+                  const cost = this.price(from, deal);
+                  if (PIECELESS.includes(deal.a) && (!spies.length || (spies.length <= cost && cost - spies.length <= favors))) out.push({ kind: "force", from, deal, ...(spies.length && { spies }) });
+                }
+              }
+            }
         }
         // Peace Accords: Broker Peace alone, or by returning a Favor of each Rival whose systems it takes
         if (this.laws.includes("F1511"))
@@ -4203,10 +4213,16 @@ export class Campaign extends Game {
             const held = (seat: number) => [0, 1, 2, 3].filter((k) => this.holds(4 * cluster + k, seat)).length;
             const own = held(t.seat);
             if (own >= 2) return void out.push({ kind: "broker", cluster, favors: [] });
-            const rivals = this.players.flatMap((_, o) => (o !== t.seat && this.favors[t.seat][o] && held(o) ? [o] : []));
+            // a Favor is -1, and an Info Dealer's Spy is its card
+            const pays = (o: number) => [...(this.favors[t.seat][o] ? [-1] : []), ...(t.caller === t.seat ? this.bribes(t.seat, o).flatMap((x) => (x.length === 1 ? x : [])) : [])];
+            const rivals = this.players.flatMap((_, o) => (o !== t.seat && pays(o).length && held(o) ? [o] : []));
+            const broker = (...favors: number[]) => {
+              for (const spies of favors.reduce<number[][]>((sets, o) => sets.flatMap((x) => pays(o).map((i) => [...x, i])), [[]]))
+                out.push({ kind: "broker", cluster, favors, ...(spies.some((i) => i >= 0) && { spies }) });
+            };
             for (const [i, a] of rivals.entries())
-              if (own + held(a) >= 2) out.push({ kind: "broker", cluster, favors: [a] });
-              else for (const b of rivals.slice(i + 1)) if (own + held(a) + held(b) >= 2 && own + held(b) < 2) out.push({ kind: "broker", cluster, favors: [a, b] });
+              if (own + held(a) >= 2) broker(a);
+              else for (const b of rivals.slice(i + 1)) if (own + held(a) + held(b) >= 2 && own + held(b) < 2) broker(a, b);
           });
         if (t.made[t.seat] >= PROPOSALS) return out;
         if (this.host() === t.seat) out.push(...this.waltzes(t.seat));
@@ -5292,8 +5308,13 @@ export class Campaign extends Game {
         return;
       }
       case "broker":
-        for (const o of c.favors) {
+        for (const [k, o] of c.favors.entries()) {
           const { seat } = t as { seat: number };
+          const spy = c.spies?.[k] ?? -1;
+          if (spy >= 0) {
+            this.unmole(this.players[o].guild, spy);
+            continue;
+          }
           this.favors[seat][o]--;
           this.restore(o, AGENT);
           this.outlay(seat, o);

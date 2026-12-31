@@ -700,6 +700,41 @@ test("SP11 Info Dealer: a Summit's caller spends Loyal Spies on a Rival's cards 
   assert.ok(summit().every((c) => c.from === 1 && c.deal.a !== "favor" && c.deal.a !== "owed"));
 });
 
+test("SP11 Info Dealer: a Spy pays like a Favor after the Call to Order too, and for Broker Peace", () => {
+  // SP11: "If you call a Summit, you may spend Loyal spies on Rival cards like Favors of that Rival."
+  // RULINGS.md: "The Summit's caller may force Petition Council, Becoming a Regent, Broker Peace and Share Rumor any time in the Summit."
+  const g = spymaster(3);
+  g.first = 1;
+  g.session = false;
+  spy(g, 0, 1, "BC13");
+  const talks = (caller: number) => {
+    g.stack = [{ t: "endChapter" }, { t: "talks", seat: 0, passes: 0, made: [0, 0, 0], caller, had: g.favors[caller].slice() }];
+    return g.options(g.stack.at(-1)!)!;
+  };
+  const petition = (caller: number) => talks(caller).filter((c) => c.kind === "force" && c.deal.a === "petition");
+  assert.deepEqual(petition(0), [{ kind: "force", from: 1, deal: { a: "petition" }, spies: [0] }]);
+  assert.deepEqual(petition(1), []);
+  // F1511: "by returning a Favor of each Rival whose systems it takes" (RULINGS.md)
+  g.laws.push("F1511");
+  g.peace = Array(6).fill(false);
+  const cluster = [0, 1, 2, 3, 4, 5].find((c) => !g.blocked[4 * c])!;
+  for (let s = 4 * cluster; s < 4 * cluster + 4; s++) {
+    g.fresh[s].fill(0);
+    g.damaged[s].fill(0);
+    g.buildings[s] = g.buildings[s].map(() => null);
+  }
+  g.fresh[4 * cluster + 1][0] = 1;
+  g.fresh[4 * cluster + 2][1] = 1;
+  const broker = (caller: number) => talks(caller).filter((c) => c.kind === "broker" && c.cluster === cluster);
+  assert.deepEqual(broker(0), [{ kind: "broker", cluster, favors: [1], spies: [0] }]);
+  assert.deepEqual(broker(1), []);
+  const agents = g.players[0].agents;
+  talks(0);
+  assert.match(describe(g, 0, broker(0)[0]), /returning the Spy on Skirmishers$/);
+  g.apply(broker(0)[0]);
+  assert.deepEqual([g.peace[cluster], g.players[1].guild[0].spy, g.players[0].agents], [true, undefined, agents + 1]);
+});
+
 test("SP11 Info Dealer: with Campaign Kit One, a Spy returned to force Delegate Authority replaces an agent", () => {
   const g = spymaster(3);
   spy(g, 0, 1, "BC13");

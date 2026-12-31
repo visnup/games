@@ -584,7 +584,7 @@ The Spymaster:
 - **The objective.** A tie for first isn't a win (rule 12.5.2). Two wins count the Spies twice.
 - **Whisperers.** The Rival needs an agent in their supply. The judge would allow a Whisper that captures nothing. The user ruled the other way on Abduct.
 - **Finder.** Its own Relic counts as a suit its holder has. A card with a Spy doesn't.
-- **Info Dealer.** Spies pay in place of Favors of the Rival whose cards they're on, and one deal can take both. The Spies go back to the caller's supply. They count as Favors for nothing else.
+- **Info Dealer.** Spies pay in place of Favors of the Rival whose cards they're on, and one deal can take both. The Spies go back to the caller's supply. They count as Favors for nothing else. They pay the same way for what the caller forces later in the Summit, and for Broker Peace.
 
 The Herald:
 
