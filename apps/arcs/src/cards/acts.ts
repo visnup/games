@@ -3,7 +3,7 @@ import { shuffle } from "kit/rng.ts";
 import type { Campaign } from "../campaign.ts";
 import type { Court } from "../court.ts";
 import { AMBITIONS, type Ambition, FAITHFUL } from "../cards.ts";
-import { DEFENSE, FAITH, FATE_CARDS, HULL, LIAISONS, lores, RESOLUTION, RESOLUTION2, SLIPSTREAM, TRACTOR, UNSTABLE } from "../fates.ts";
+import { DEFENSE, FAITH, FATE_CARDS, HULL, LIAISONS, lores, RESOLUTION, RESOLUTION2, SLIPSTREAM, SYCOPHANTS, TRACTOR, UNSTABLE } from "../fates.ts";
 import { HALLS_CARDS, HALLS_RESOLUTION, HALLS_RESOLUTION2, HERALD_EDICTS, HERALDS } from "../halls.ts";
 import { AGENT, type Choice, PIECE, type Player } from "../game.ts";
 import { cluster, isGate, type Resource, RESOURCES, SYSTEMS, TYPE } from "../map.ts";
@@ -1493,7 +1493,29 @@ export const ACTS: Record<string, { 1?: Stage; 2?: Stage; 3?: Stage }> = {
           gains("Gain Sycophants (02).", [], ["F1702"]),
           law("Add Reach Rejects Overlord (03) to the rules booklet.", "F1703"),
           // `next` asks
-          { says: "If you have no Outrage, you may Provoke Outrage once to place 2 ships at a planet of that Outrage type." },
+          {
+            says: "If you have no Outrage, you may Provoke Outrage once to place 2 ships at a planet of that Outrage type.",
+            tasks: {
+              dread: {
+                options(g) {
+                  const out: Choice[] = [{ kind: "stop" }];
+                  for (let s = 0; s < SYSTEMS; s++) if (TYPE[s] && !g.blocked[s]) out.push({ kind: "dread", resource: TYPE[s]!, system: s });
+                  return out;
+                },
+                apply: {
+                  dread(g, t, c) {
+                    g.stack.pop();
+                    // Sycophants gets no answer to it
+                    const fawned = g.fawned;
+                    g.fawned = SYCOPHANTS;
+                    g.outrage(t.seat, c.resource, null);
+                    g.fawned = fawned;
+                    g.place(t.seat, c.system, 2);
+                  },
+                },
+              },
+            },
+          },
         ],
       },
     },
@@ -1618,7 +1640,24 @@ export const ACTS: Record<string, { 1?: Stage; 2?: Stage; 3?: Stage }> = {
           RESETTLE,
           gains("Gain Catapult Overdrive (02) and Breaking Gates & Placing Passages (03).", ["F2202"], []),
           // `next` asks which gate
-          { says: ["Collect the 6 Passage tokens.", "Place one on any gate.", "Resolve step 3 of Breaking Gates & Placing Passages (03)."] },
+          {
+            says: ["Collect the 6 Passage tokens.", "Place one on any gate.", "Resolve step 3 of Breaking Gates & Placing Passages (03)."],
+            tasks: {
+              passage: {
+                options(g) {
+                  const out: Choice[] = [];
+                  for (let s = 0; s < SYSTEMS; s += 4) if (!g.blocked[s]) out.push({ kind: "passage", system: s });
+                  return out.length ? out : null;
+                },
+                apply: {
+                  passage(g, t, c) {
+                    g.stack.pop();
+                    g.breach(c.system);
+                  },
+                },
+              },
+            },
+          },
           { says: "Roll the event die and place it in the central map area.", does: (g) => g.twirl() },
           { says: "Place The Dead Live (04) near the map by the chapter track." },
           {
@@ -1886,7 +1925,24 @@ export const ACTS: Record<string, { 1?: Stage; 2?: Stage; 3?: Stage }> = {
             },
           },
           // `next` asks which Rivals
-          { says: ["Collect the two Partner tokens.", 'Give one on the "Current" side to one Rival and one on the "Future" side to a different Rival.'] },
+          {
+            says: ["Collect the two Partner tokens.", 'Give one on the "Current" side to one Rival and one on the "Future" side to a different Rival.'],
+            tasks: {
+              couple: {
+                options(g, t) {
+                  const rivals = g.order().filter((s) => s !== t.seat);
+                  return rivals.flatMap((current) => rivals.filter((s) => s !== current).map((future): Choice => ({ kind: "couple", current, future })));
+                },
+                apply: {
+                  couple(g, t, c) {
+                    g.stack.pop();
+                    g.partners = [c.current, c.future];
+                    g.log?.(`${t.seat} takes ${c.current} as Current Partner and ${c.future} as Future Partner`);
+                  },
+                },
+              },
+            },
+          },
         ],
       },
     },
@@ -1979,8 +2035,23 @@ export const ACTS: Record<string, { 1?: Stage; 2?: Stage; 3?: Stage }> = {
             },
           },
           { says: "Add the five Herald edicts to the rules booklet.", does: (g) => (g.crier = [...HERALD_EDICTS]) },
-          // `next` asks
-          { says: "Choose one to put on top, and tuck the others under it." },
+          // `next` asks, and each cleanup after it
+          {
+            says: "Choose one to put on top, and tuck the others under it.",
+            tasks: {
+              proclaim: {
+                options: (g) => g.crier.map((edict): Choice => ({ kind: "proclaim", edict })),
+                apply: {
+                  proclaim(g, t, c) {
+                    g.stack.pop();
+                    g.log?.(`${t.seat} proclaims ${c.edict}`);
+                    g.crier = g.crier.filter((id) => id !== c.edict);
+                    g.laws.push(c.edict);
+                  },
+                },
+              },
+            },
+          },
         ],
       },
     },

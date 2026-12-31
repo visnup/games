@@ -4673,6 +4673,8 @@ const alike = (a: Choice, b: Choice) =>
 const asked = (c: Card, by: { suit?: Suit; number?: number }) => (by.suit === "zeal" ? !!c.faithful : c.suit === by.suit) || c.number === by.number;
 
 export const same = (a: Card, b: Card) => a.suit === b.suit && a.number === b.number;
+/** Whether two cards are one: a Faithful card shows either side. */
+export const twin = (a: Card, b: Card) => (a.faithful && b.faithful ? a.number === b.number : same(a, b));
 /** `hand` less one `card`. Farseers can give a player a second Mandate. */
 const without = (hand: Card[], card: Card) => {
   const i = hand.findIndex((x) => same(x, card));

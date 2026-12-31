@@ -2,7 +2,7 @@ import type { Campaign, CampaignTask } from "../campaign.ts";
 import { COUNCIL, FAITH, ROGUES } from "../fates.ts";
 import { type Action, AMBITIONS, type Ambition, highest } from "../cards.ts";
 import { type Choice, pull, same, SHIP, type Target, type Task } from "../game.ts";
-import { cluster, name, type Resource, RESOURCES, SYSTEMS, TYPE } from "../map.ts";
+import { cluster, isGate, name, type Resource, RESOURCES, SYSTEMS, TYPE } from "../map.ts";
 import { shuffle } from "kit/rng.ts";
 import { act, ARSENAL, box, BURY, CAPTIVE, copies, DISCARD, HOARD, LEAGUE, type Rule, type Tasks, TWISTED, TYPED, VAULT, WELL } from "./rule.ts";
 
@@ -638,7 +638,21 @@ export const FATE_RULES: Record<string, Rule> = {
     ],
   },
   // Guild Librarians
-  F513: { crisis: [{ says: "The player holding this card must attach it to a card in the Court.", holder: (g, seat) => g.stack.push({ t: "shelf", seat }) }] },
+  F513: {
+    crisis: [{ says: "The player holding this card must attach it to a card in the Court.", holder: (g, seat) => g.stack.push({ t: "shelf", seat }) }],
+    tasks: {
+      shelf: {
+        says: "The player holding this card must attach it to a card in the Court.",
+        options: (g) => g.bare().map((card): Choice => ({ kind: "shelf", card })),
+        apply: {
+          shelf(g, t, c) {
+            g.stack.pop();
+            g.attachments.push({ under: g.court[c.card].card, card: pull(g.players[t.seat].guild, (x) => x.id === "F513")[0] });
+          },
+        },
+      },
+    },
+  },
   // Claims of Nobility
   F1602: {
     crisis: [{ says: "The player holding this card must take the Claim Fief action.", holder: (g, seat) => g.stack.push({ t: "fief", seat }) }],
@@ -1345,5 +1359,40 @@ export const FATE_RULES: Record<string, Rule> = {
       { says: "This card remains in the Court.", does: (g, seat, card) => g.attachments.push({ under: card, card }) },
       { says: "Move any number of times from the Twisted Passage to any planets.", does: (g, seat) => g.stack.push({ t: "storm", seat }) },
     ],
+    tasks: {
+      storms: {
+        says: "The player with initiative attaches this to a card in the Court.",
+        // a card with no other attached card, or any card if none is free
+        options(g) {
+          const out = g.bare("F2206").map((card): Choice => ({ kind: "shelf", card }));
+          return out.length ? out : null;
+        },
+        apply: {
+          shelf(g, t, c) {
+            g.stack.pop();
+            const x = g.attachments.find((x) => x.card.id === "F2206");
+            if (x) x.under = g.court[c.card].card;
+          },
+        },
+      },
+      storm: {
+        says: "Move any number of times from the Twisted Passage to any planets.",
+        options(g, t) {
+          const out: Choice[] = [{ kind: "stop" }];
+          const adj = g.adj;
+          g.adj = adj.slice();
+          g.adj[TWISTED] = Array.from({ length: SYSTEMS }, (_, s) => s).filter((s) => !isGate(s) && !g.blocked[s]);
+          g.moves(t.seat, TWISTED, g.fresh[TWISTED][t.seat], g.damaged[TWISTED][t.seat], out);
+          g.adj = adj;
+          return out.length > 1 ? out : null;
+        },
+        apply: {
+          move(g, t, c) {
+            g.rode = false;
+            g.hop(t.seat, c, false, 0, g.drives(t.seat, c));
+          },
+        },
+      },
+    },
   },
 };

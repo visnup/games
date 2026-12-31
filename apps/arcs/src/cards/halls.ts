@@ -1,6 +1,6 @@
 import { name, RESOURCES, SYSTEMS, TYPE } from "../map.ts";
 import { label, MACHINES } from "../cards.ts";
-import { same } from "../game.ts";
+import { type Choice, pull, same, twin } from "../game.ts";
 import { act, BURY, copies, RIOTS, type Rule, STRIKES, SYMPATHY, TWISTED, TYPED } from "./rule.ts";
 
 const TUCK = { says: "Tuck this card.", goes: "tuck" } as const;
@@ -175,6 +175,129 @@ export const HALLS_RULES: Record<string, Rule> = {
         },
       },
     ],
+    tasks: {
+      beckon: {
+        says: [
+          "Declare an action card you don't have that isn't tucked in the Grand Ball.",
+          "If a Rival holds it, they must give it to you and draw the bottom action card from the discard pile.",
+          "Otherwise, you draw the bottom action card from the discard pile.",
+        ],
+        options(g, t) {
+          const out = [...g.players[t.seat].hand, ...(g.ball ?? [])];
+          const event = out.some((c) => c.event) ? [] : [g.cards().find((c) => c.event)!];
+          return [...g.cards().filter((c) => !c.event && !out.some((x) => twin(x, c))), ...event].map((card): Choice => ({ kind: "beckon", card }));
+        },
+        apply: {
+          beckon(g, { seat }, c) {
+            g.stack.pop();
+            g.log?.(`${seat} names ${c.card.event ? "an Event" : label(c.card)}`);
+            const holder = g.order().find((s) => s !== seat && g.players[s].hand.some((x) => (c.card.event ? x.event : twin(x, c.card))));
+            if (holder !== undefined) {
+              const { hand } = g.players[holder];
+              const [card] = pull(hand, (x) => (c.card.event ? x.event : twin(x, c.card)));
+              g.players[seat].hand.push(card);
+              g.glimpsed.push({ by: -1, of: seat, cards: [card] });
+              g.log?.(`${holder} gives it to ${seat}`);
+            }
+            g.players[holder ?? seat].hand.push(...g.facedown(1).splice(0, 1));
+          },
+        },
+      },
+    },
+  },
+  // Dance Caller
+  SO02: {
+    tasks: {
+      // `passInitiative` asks
+      dance: {
+        says: "When you pass the initiative, you may give the initiative marker to any Rival with at least one action card.",
+        options: (g, t) => [{ kind: "stop" }, ...g.players.flatMap((p): Choice[] => (p.seat !== t.seat && p.hand.length ? [{ kind: "dance", to: p.seat }] : []))],
+        apply: {
+          dance(g, t, c) {
+            g.log?.(`${t.seat} passes the initiative to ${c.to}`);
+            g.stack.pop();
+            g.initiative = c.to;
+            // "When they play a card, place the zero marker on it."
+            if (g.stack.at(-1)!.t === "lead") g.zeroed = c.to;
+            g.handed(t.seat);
+          },
+          stop(g, t) {
+            g.stack.pop();
+            g.handed(t.seat);
+          },
+        },
+      },
+    },
+  },
+  // The Grand Ball
+  SO03: {
+    tasks: {
+      // a Summit's deal asks
+      waltz: {
+        says: "As a Summit action, with your consent, a player may swap a card tucked here with a card from their hand.",
+        options(g, t) {
+          const out = g.waltzes(t.seat);
+          return out.length ? [{ kind: "stop" }, ...out] : null;
+        },
+        apply: {
+          waltz(g, t, c) {
+            g.stack.pop();
+            g.waltz(t.seat, c);
+          },
+        },
+      },
+    },
+  },
+  // Nectar Dealer
+  SO07: {
+    tasks: {
+      barter: {
+        says: "When you play a Mobilization or Administration card, you may swap 1 Fuel for any resource, or any resource for 1 Fuel.",
+        options(g, t) {
+          const out: Choice[] = [];
+          for (let from = 0; from < g.n; from++)
+            if (from !== t.seat)
+              for (const { r: give, slot } of g.usable(t.seat))
+                for (const { r: take, slot: at } of g.usable(from))
+                  if (give !== take && (give === "fuel" || take === "fuel")) out.push({ kind: "barter", give, take, from, ...(slot !== undefined && { slot }), ...(at !== undefined && { at }) });
+          return out.length ? [{ kind: "stop" }, ...out] : null;
+        },
+        apply: {
+          barter(g, { seat }, c) {
+            g.stack.pop();
+            const [give, take] = [g.withdraw(seat, c.give, c.slot), g.withdraw(c.from, c.take, c.at)];
+            g.hold(c.from, give);
+            g.hold(seat, take);
+            g.log?.(`${seat} swaps ${c.give} for ${c.take} with ${c.from}`);
+          },
+        },
+      },
+    },
+  },
+  // Dance Partners
+  SO12: {
+    tasks: {
+      // the Socialite picks, then their Current Partner: `k` is where the first pick is in its hand
+      present: {
+        says: "you and your Current Partner each must choose and pass 1 action card to the other facedown at the same time.",
+        options: (g, t) => g.players[t.seat].hand.map((card): Choice => ({ kind: "present", card })),
+        apply: {
+          present(g, { seat, to, k }, c) {
+            g.stack.pop();
+            const mine = g.players[seat].hand;
+            const i = mine.findIndex((x) => same(x, c.card));
+            if (k === undefined) return void g.stack.push({ t: "present", seat: to, to: seat, k: i });
+            const theirs = g.players[to].hand;
+            const [a] = mine.splice(i, 1);
+            const [b] = theirs.splice(k, 1);
+            mine.push(b);
+            theirs.push(a);
+            g.glimpsed.push({ by: to, of: seat, cards: [b] }, { by: seat, of: to, cards: [a] });
+            g.log?.(`${to} and ${seat} pass each other a card`);
+          },
+        },
+      },
+    },
   },
   // Council Inquisitor
   CO03: { crisis: [{ says: "Take 1 Favor from a Regent's supply.", holder: (g, seat) => g.stack.push({ t: "tribute", seat }) }] },

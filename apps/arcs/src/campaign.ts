@@ -51,6 +51,7 @@ import {
   type Task,
   standard,
   pull,
+  twin,
 } from "./game.ts";
 import { HALLS_CARDS, HERALD_EDICTS, HERALDS, NEW_FATES } from "./halls.ts";
 import { cluster, isGate, name, RESOURCES, type Resource, SLOTS, SYSTEMS, TYPE } from "./map.ts";
@@ -600,8 +601,6 @@ const shelf = (slot: number) => STORES.reduce((best, s) => (s.at <= slot && s.at
 export const LIGHTS = ["F816", "F818", "F825"];
 const SEEKS = ["F909", "F910", "F911"];
 const ARMS = ["F1505", "F1506"];
-/** Each printing of Sycophants. Both have id `F1102`. */
-const SYCOPHANTS = ["F1102", "F1702"];
 /** Whether `slot` is in a Captives box. */
 const captive = (slot: number) => slot >= CELLS || (slot >= VAULT && slot < TRUST);
 const fawner = (c: Court) => c.print ?? c.id;
@@ -636,8 +635,6 @@ const rank = (order: (string | string[])[], id: string) => {
 const DECLARED: (string | string[])[] = ["RA04", "RA21", "F617", "F214", "F202", "F302", ["F417", "F418", "F419", "F420", "F421"], "F504", "F802"];
 /** The resources an ambition counts, for the Partisan. */
 const COUNTS: Record<Ambition, readonly Resource[]> = { tycoon: ["material", "fuel"], tyrant: [], warlord: ["weapon"], keeper: ["relic"], empath: ["psionic"] };
-/** Whether two cards are one: a Faithful card shows either side. */
-const twin = (a: Card, b: Card) => (a.faithful && b.faithful ? a.number === b.number : same(a, b));
 const EVENT = (i: number): Card => ({ suit: "administration", number: -1 - i, pips: 0, event: true });
 
 /**
@@ -3805,12 +3802,6 @@ export class Campaign extends Game {
         for (const box of this.boxes(t.seat)) p.guild.forEach((c, card) => c.keys !== 0 && p.guild.findIndex((x) => x.id === c.id) === card && out.push({ kind: "scheme", card, box }));
         return out;
       }
-      case "dread": {
-        // the Overlord's setup: Provoke Outrage once to place 2 ships at a planet of its type
-        const out: Choice[] = [{ kind: "stop" }];
-        for (let s = 0; s < SYSTEMS; s++) if (TYPE[s] && !this.blocked[s]) out.push({ kind: "dread", resource: TYPE[s]!, system: s });
-        return out;
-      }
       case "feed": {
         const lore = t.lore ? this.players[t.seat].lore.filter((x) => x !== "F503").toReversed() : [];
         if (lore.length) return [...lore.map((x): Choice => ({ kind: "feed", lore: x })), { kind: "stop" }];
@@ -4362,32 +4353,6 @@ export class Campaign extends Game {
         return [{ kind: "stop" }, ...this.order().flatMap((of): Choice[] => (this.players[t.seat].guild.some((c) => c.spy === of) ? [{ kind: "expose", of }] : []))];
       case "jam":
         return [{ kind: "stop" }, { kind: "jam" }];
-      case "dance":
-        return [{ kind: "stop" }, ...this.players.flatMap((p): Choice[] => (p.seat !== t.seat && p.hand.length ? [{ kind: "dance", to: p.seat }] : []))];
-      case "waltz": {
-        const out = this.waltzes(t.seat);
-        return out.length ? [{ kind: "stop" }, ...out] : null;
-      }
-      case "beckon": {
-        const out = [...this.players[t.seat].hand, ...(this.ball ?? [])];
-        const event = out.some((c) => c.event) ? [] : [this.cards().find((c) => c.event)!];
-        return [...this.cards().filter((c) => !c.event && !out.some((x) => twin(x, c))), ...event].map((card): Choice => ({ kind: "beckon", card }));
-      }
-      case "barter": {
-        const out: Choice[] = [];
-        for (let from = 0; from < n; from++)
-          if (from !== t.seat)
-            for (const { r: give, slot } of this.usable(t.seat))
-              for (const { r: take, slot: at } of this.usable(from))
-                if (give !== take && (give === "fuel" || take === "fuel")) out.push({ kind: "barter", give, take, from, ...(slot !== undefined && { slot }), ...(at !== undefined && { at }) });
-        return out.length ? [{ kind: "stop" }, ...out] : null;
-      }
-      case "couple": {
-        const rivals = this.order().filter((s) => s !== t.seat);
-        return rivals.flatMap((current) => rivals.filter((s) => s !== current).map((future): Choice => ({ kind: "couple", current, future })));
-      }
-      case "present":
-        return this.players[t.seat].hand.map((card): Choice => ({ kind: "present", card }));
       case "act": {
         // before a Rival's action from the Machine's card, the Machine's
         const turn = this.turn!;
@@ -4470,8 +4435,6 @@ export class Campaign extends Game {
       }
       case "regime":
         return [{ kind: "stop" }, { kind: "regime", policy: this.govern[0] }];
-      case "proclaim":
-        return this.crier.map((edict): Choice => ({ kind: "proclaim", edict }));
       case "heed": {
         const p = this.players[t.seat];
         const at = this.calls(t);
@@ -4519,13 +4482,6 @@ export class Campaign extends Game {
         return this.payable(t.from).map((of): Choice => ({ kind: "boon", of }));
       case "librarians":
         return this.court[t.i] && this.loreDeck.length ? [{ kind: "stop" }, { kind: "shelve" }] : null;
-      case "shelf":
-        return this.bare().map((card): Choice => ({ kind: "shelf", card }));
-      case "storms": {
-        // Passage Storms: a card with no other attached card, or any card if none is free
-        const out = this.bare("F2206").map((card): Choice => ({ kind: "shelf", card }));
-        return out.length ? out : null;
-      }
       case "break":
         return t.slots.map((slot): Choice => ({ kind: "break", slot }));
       case "hosts": {
@@ -4609,21 +4565,6 @@ export class Campaign extends Game {
         const leads = t.lead && this.played.some((x) => x.seat === t.seat && !!x.card.faithful);
         const keeps = !(this.knows(t.seat, "F2003") && a === "tycoon") && !this.faithless(t.seat, a, leads);
         return [...(keeps ? [{ kind: "stop" } as const] : []), ...(!keeps || !this.faithless(t.seat, TILES[a]!, leads) ? [{ kind: "alt" } as const] : [])];
-      }
-      case "passage": {
-        const out: Choice[] = [];
-        for (let s = 0; s < SYSTEMS; s += 4) if (!this.blocked[s]) out.push({ kind: "passage", system: s });
-        return out.length ? out : null;
-      }
-      case "storm": {
-        // Passage Storms: any number of moves from the Twisted Passage to any planets
-        const out: Choice[] = [{ kind: "stop" }];
-        const adj = this.adj;
-        this.adj = adj.slice();
-        this.adj[TWISTED] = Array.from({ length: SYSTEMS }, (_, s) => s).filter((s) => !isGate(s) && !this.blocked[s]);
-        this.moves(t.seat, TWISTED, this.fresh[TWISTED][t.seat], this.damaged[TWISTED][t.seat], out);
-        this.adj = adj;
-        return out.length > 1 ? out : null;
       }
       case "seed": {
         // Spore Guides: each Loyal agent returned from the Court shifts the rolled cluster by 1
@@ -5496,14 +5437,11 @@ export class Campaign extends Game {
         for (const owner of owners) while (this.damaged[c.system][owner]) this.hit(c.system, owner, "damaged", seat);
         return;
       }
-      case "passage":
-        this.stack.pop();
-        return this.breach(c.system);
       case "move": {
-        if (t.t !== "golemAct" && t.t !== "storm") break;
-        if (t.t === "golemAct") this.stack.pop();
+        if (t.t !== "golemAct") break;
+        this.stack.pop();
         this.rode = false;
-        return this.hop(t.seat, c, t.t === "golemAct", 0, this.drives(t.seat, c));
+        return this.hop(t.seat, c, true, 0, this.drives(t.seat, c));
       }
       case "salve":
         if (t.t === "drones") this.stack.pop();
@@ -5751,12 +5689,6 @@ export class Campaign extends Game {
       case "honor":
         this.senior[(t as { seat: number }).seat] = true;
         return;
-      case "proclaim":
-        this.stack.pop();
-        this.log?.(`${(t as { seat: number }).seat} proclaims ${c.edict}`);
-        this.crier = this.crier.filter((id) => id !== c.edict);
-        this.laws.push(c.edict);
-        return;
       case "heed": {
         const task = t as Extract<Task, { t: "heed" }>;
         this.stack.pop();
@@ -5776,70 +5708,13 @@ export class Campaign extends Game {
         this.stack.pop();
         return this.expose(seat, c.of);
       }
-      case "dance":
-        this.log?.(`${(t as { seat: number }).seat} passes the initiative to ${c.to}`);
-        this.stack.pop();
-        this.initiative = c.to;
-        if (this.stack.at(-1)!.t === "lead") this.zeroed = c.to;
-        return this.handed((t as { seat: number }).seat);
       case "waltz": {
-        const { seat } = t as { seat: number };
-        if (t.t === "talks") {
-          t.made = t.made.with(seat, t.made[seat] + 1);
-          t.passes = 0;
-          t.seat = (seat + 1) % n;
-        } else this.stack.pop();
-        const p = this.players[seat];
-        this.log?.(`${seat} swaps ${label(c.give)} for ${label(c.take)} in the Grand Ball`);
-        p.hand = [...p.hand.filter((x) => !same(x, c.give)), c.take];
-        this.ball = [...this.ball!.filter((x) => !same(x, c.take)), c.give];
-        this.seen.push(c.give);
-        this.glimpsed.push({ by: -1, of: seat, cards: [c.take] });
-        return;
-      }
-      case "beckon": {
-        const { seat } = t as { seat: number };
-        this.stack.pop();
-        this.log?.(`${seat} names ${c.card.event ? "an Event" : label(c.card)}`);
-        const holder = this.order().find((s) => s !== seat && this.players[s].hand.some((x) => (c.card.event ? x.event : twin(x, c.card))));
-        if (holder !== undefined) {
-          const { hand } = this.players[holder];
-          const [card] = pull(hand, (x) => (c.card.event ? x.event : twin(x, c.card)));
-          this.players[seat].hand.push(card);
-          this.glimpsed.push({ by: -1, of: seat, cards: [card] });
-          this.log?.(`${holder} gives it to ${seat}`);
-        }
-        this.players[holder ?? seat].hand.push(...this.facedown(1).splice(0, 1));
-        return;
-      }
-      case "barter": {
-        const { seat } = t as { seat: number };
-        this.stack.pop();
-        const [give, take] = [this.withdraw(seat, c.give, c.slot), this.withdraw(c.from, c.take, c.at)];
-        this.hold(c.from, give);
-        this.hold(seat, take);
-        this.log?.(`${seat} swaps ${c.give} for ${c.take} with ${c.from}`);
-        return;
-      }
-      case "couple":
-        this.stack.pop();
-        this.partners = [c.current, c.future];
-        this.log?.(`${(t as { seat: number }).seat} takes ${c.current} as Current Partner and ${c.future} as Future Partner`);
-        return;
-      case "present": {
-        const { seat, to, k } = t as Extract<Task, { t: "present" }>;
-        this.stack.pop();
-        const mine = this.players[seat].hand;
-        const i = mine.findIndex((x) => same(x, c.card));
-        if (k === undefined) return void this.stack.push({ t: "present", seat: to, to: seat, k: i });
-        const theirs = this.players[to].hand;
-        const [a] = mine.splice(i, 1);
-        const [b] = theirs.splice(k, 1);
-        mine.push(b);
-        theirs.push(a);
-        this.glimpsed.push({ by: to, of: seat, cards: [b] }, { by: seat, of: to, cards: [a] });
-        this.log?.(`${to} and ${seat} pass each other a card`);
-        return;
+        if (t.t !== "talks") break;
+        const { seat } = t;
+        t.made = t.made.with(seat, t.made[seat] + 1);
+        t.passes = 0;
+        t.seat = (seat + 1) % n;
+        return this.waltz(seat, c);
       }
       case "jam":
         this.log?.(`${(t as { seat: number }).seat} plays SP02`);
@@ -5943,15 +5818,6 @@ export class Campaign extends Game {
         this.stack.push({ t: "plot", seat, box: c.box });
         return;
       }
-      case "dread": {
-        const { seat } = t as Extract<Task, { t: "dread" }>;
-        this.stack.pop();
-        const fawned = this.fawned;
-        this.fawned = SYCOPHANTS;
-        this.outrage(seat, c.resource, null);
-        this.fawned = fawned;
-        return this.place(seat, c.system, 2);
-      }
       case "bestow": {
         const a = t as Extract<Task, { t: "arbiter" }>;
         if (c.what !== "resource") return this.hand(a.seat, c.to, c.what, c.owner, c.k);
@@ -6022,21 +5888,6 @@ export class Campaign extends Game {
         this.stack.pop();
         this.attachments.push({ under: this.court[i].card, card: this.loreDeck.pop()! });
         this.issued++;
-        return;
-      }
-      case "shelf": {
-        const { seat } = t as { seat: number };
-        this.stack.pop();
-        if (t.t === "storms") {
-          const x = this.attachments.find((x) => x.card.id === "F2206");
-          if (x) x.under = this.court[c.card].card;
-          return;
-        }
-        const p = this.players[seat];
-        this.attachments.push({
-          under: this.court[c.card].card,
-          card: pull(p.guild, (x) => x.id === "F513")[0],
-        });
         return;
       }
       case "reprisal": {
@@ -6742,10 +6593,6 @@ export class Campaign extends Game {
         if (c.now) this.flipTitles();
         return;
       case "stop":
-        if (t.t === "dance") {
-          this.stack.pop();
-          return this.handed(t.seat);
-        }
         if (this.kit && t.t === "demand") {
           this.stack.pop();
           if (!this.players[t.from].agents) return;
@@ -7159,6 +7006,15 @@ export class Campaign extends Game {
     if (!this.ball) return -1;
     const seat = this.fated("F27");
     return seat >= 0 ? seat : (this.stack.findLast((x) => x.t === "talks")?.caller ?? -1);
+  }
+  /** `seat` swaps a card of their hand with one tucked in the Grand Ball. */
+  waltz(seat: number, c: Of<"waltz">) {
+    const p = this.players[seat];
+    this.log?.(`${seat} swaps ${label(c.give)} for ${label(c.take)} in the Grand Ball`);
+    p.hand = [...p.hand.filter((x) => !same(x, c.give)), c.take];
+    this.ball = [...this.ball!.filter((x) => !same(x, c.take)), c.give];
+    this.seen.push(c.give);
+    this.glimpsed.push({ by: -1, of: seat, cards: [c.take] });
   }
   waltzes(seat: number): Choice[] {
     return this.players[seat].hand.flatMap((give) => this.ball!.map((take): Choice => ({ kind: "waltz", give, take })));

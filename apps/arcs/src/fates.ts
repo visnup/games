@@ -632,3 +632,5 @@ export const CAMPAIGN_CARDS: ReadonlyMap<string, Court> = new Map(
     ...Object.values(HALLS_CARDS),
   ].flatMap((c) => [[c.id, c] as const, [c.print ?? c.id, c] as const]),
 );
+/** Each printing of Sycophants. Both have id `F1102`. */
+export const SYCOPHANTS = ["F1102", "F1702"];
