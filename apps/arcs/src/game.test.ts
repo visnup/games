@@ -2412,7 +2412,7 @@ test("the log says what a card gave, whom it came from and what a leader discard
   assert.deepEqual(lines.splice(0), ["1 provokes relic outrage", "1 provokes relic outrage again"]);
   leads(g, 2, "LEAD03");
   g.players[2].slots = ["fuel", "fuel", "relic", null, null, null];
-  g.clean("tycoon");
+  g.tallied(["tycoon"]);
   assert.deepEqual([lines.splice(0), g.supply.fuel], [["2 discards 2 fuel to LEAD03"], 2]);
   turn(g, 2);
   g.turn!.mode = "copy";

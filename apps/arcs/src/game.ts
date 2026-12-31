@@ -2953,8 +2953,8 @@ export class Game {
       }
       case "clean":
         this.log?.(`${t.a} is cleaned up`);
-        this.cartels();
-        this.clean(t.a);
+        this.tallied([t.a]);
+        this.amnesty(t.a);
         for (const m of this.markers) if (m.box === t.a) m.box = null;
         if (t.spent !== undefined && this.has(t.spent, "KC20")) this.drop(t.spent, "KC20");
         return;
@@ -4108,19 +4108,19 @@ export class Game {
           t.forEach((count, k) => count && this.restore(owner, k, count));
         });
   }
-  /** What a scored ambition's cleanup returns or discards. */
-  clean(a: Ambition) {
-    for (const { seat } of this.players) for (const [, rule] of this.ordered(seat)) rule.scoring?.after?.(this, seat, a);
-    this.amnesty(a);
+  /** After a scoring of the ambitions `scored`, at a chapter's end or by a card: the Cartels' discards, whatever scored (card FAQ), then each card's "After scoring". */
+  tallied(scored: readonly Ambition[]) {
+    this.cartels();
+    for (const a of scored) for (const { seat } of this.players) for (const [, rule] of this.ordered(seat)) rule.scoring?.after?.(this, seat, a);
   }
   /** The end of a chapter, once its ambitions have scored. */
   wrap() {
-    this.cartels();
+    this.tallied(AMBITIONS.filter((a) => this.live(a) || this.writ()));
     const scored = (a: Ambition) => this.live(a) || this.writ() || !!this.trove?.artifacts.some((x) => x.scored.includes(a));
-    if (scored("tycoon")) this.clean("tycoon");
+    if (scored("tycoon")) this.amnesty("tycoon");
     this.stack.push(this.following());
-    if (scored("tyrant")) this.clean("tyrant");
-    if (scored("warlord")) this.clean("warlord");
+    if (scored("tyrant")) this.amnesty("tyrant");
+    if (scored("warlord")) this.amnesty("warlord");
     for (const m of this.markers) m.box = null;
     if (this.trove) {
       for (const m of this.markers) delete m.on;

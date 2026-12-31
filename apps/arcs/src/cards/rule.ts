@@ -195,7 +195,7 @@ type Print<G extends Game> = {
     first?: true;
     /** Whether the undeclared ambitions score, like they have the marker of lowest Power, and without city bonuses. */
     undeclared?(g: G): boolean;
-    /** After `a` scores, as its cleanup starts. */
+    /** After a scoring that scored `a`: a chapter's end, or a card's like Herald's Trumpet. */
     after?(g: G, seat: number, a: Ambition): unknown;
   };
   /** In cleanup, at a chapter's end. */

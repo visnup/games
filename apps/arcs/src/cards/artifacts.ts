@@ -203,6 +203,7 @@ export const ARTIFACT_RULES: Record<string, Rule<Game>> = {
         auto(g, t) {
           const a = g.artifact("KA09")!;
           a.scored = t.scored;
+          g.tallied(t.scored);
           for (const m of g.markers) if (m.box && t.scored.includes(m.box as Ambition)) [m.box, m.on] = [null, a.id];
           const best = Math.max(...g.players.map((p) => p.power));
           if (g.chapter < 4 || g.order().find((s) => g.players[s].power === best) !== t.seat) return;

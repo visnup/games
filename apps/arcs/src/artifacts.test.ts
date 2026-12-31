@@ -423,6 +423,31 @@ test("Herald's Trumpet: declares any ambition, scores every declared one, and ke
   );
 });
 
+test("Herald's Trumpet: its scoring is a scoring, so a Cartel and Lavish act after it, and Lavish not again for it at the chapter's end", () => {
+  // judge 214: "Each Trumpet scoring is a scoring (6.2.1), so \"After scoring\" triggers right after it. The end-of-chapter scoring is a second scoring, so it triggers again."
+  const g = start(artifact("KA09", 0));
+  g.chapter = 2;
+  g.markers[0].box = "tycoon";
+  leads(g, 1, "LEAD03");
+  give(g, 2, "KC32");
+  g.players[0].slots = ["weapon", "weapon", null, null, null, null];
+  g.players[1].slots = ["fuel", "fuel", "fuel", null, null, null];
+  g.players[1].cities = 2;
+  prelude(g, 0);
+  pick(g, { kind: "prelude", card: "KA09", ambition: undefined });
+  g.decision();
+  // LEAD03: "After scoring, you must discard all of your Fuel if the Tycoon ambition was scored."
+  // The Weapon Cartel: "After scoring, Rivals discard all Weapons."
+  assert.deepEqual([held(g.players[1], "fuel"), held(g.players[0], "weapon"), g.markers[0].on], [0, 0, "KA09"]);
+  g.players[1].slots = ["fuel", "fuel", null, null, null, null];
+  g.players[0].slots = ["weapon", null, null, null, null, null];
+  g.turn = null;
+  g.stack = [{ t: "endChapter" }];
+  g.decision();
+  // "Lavish acts after each one only if Tycoon scored in that particular scoring." The Cartel's FAQ: "Do rivals discard even if Tycoon wasn't scored? Yes."
+  assert.deepEqual([held(g.players[1], "fuel"), held(g.players[0], "weapon")], [2, 0]);
+});
+
 test("Herald's Trumpet: wins at once with the most Power in Chapter 4 or 5, a tie going to the earlier in turn order", () => {
   const play = (chapter: number, power: number[]) => {
     const g = start(artifact("KA09", 1));
