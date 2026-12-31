@@ -33,6 +33,8 @@ export function quotes(print: (typeof RULES)[string]) {
     "raided",
     "won",
     "building",
+    "setup",
+    "pivots",
     "trophies",
     "secures",
     "provoked",

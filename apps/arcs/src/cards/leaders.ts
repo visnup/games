@@ -3,6 +3,7 @@ import { shuffle } from "kit/rng.ts";
 import { WEAPON_CARTEL } from "../artifacts.ts";
 import { AMBITIONS, type Ambition, deck } from "../cards.ts";
 import { copyOrPivot, type Game, RAID } from "../game.ts";
+import { LORE } from "../leaders.ts";
 import { name, type Resource, RESOURCES, SLOTS, TYPE } from "../map.ts";
 import { play, type Rule } from "./rule.ts";
 
@@ -20,6 +21,7 @@ const resilient = (g: Game, t: { of: number; system: number }) => {
   g.fresh[t.system][t.of] += k;
   if (k) g.log?.(`${t.of} repairs ${k > 1 ? `${k} ships` : "ship"} at ${name(t.system)}`);
 };
+const RUTHLESS = "Once per turn, when you tax any city or build a ship at a starport, you may hit the building to take that action again with it.";
 const TACTICAL = "When you Copy or Pivot to battle, you may move before or after you battle.";
 const GENEROUS = "To declare an ambition, you must give 1 Guild card to your Rival with the least Power.";
 
@@ -94,7 +96,12 @@ export const LEADER_RULES: Record<string, Rule<Game>> = {
     },
   },
   // Edenlord
-  LEAD25: { chosen: { says: "When chosen, add the Edenguard marker to the Tyrant ambition box.", does: (g) => (g.trove!.crates = g.players.map(() => [])) } },
+  // Imperator
+  LEAD17: { building: { says: "After you build a city, tax all of your Loyal cities.", after: (g, seat, c) => c.piece === "city" && g.stack.push({ t: "riots", seat, left: g.dues(seat) }) } },
+  LEAD25: {
+    cannot: [{ says: "You cannot provoke Outrage by destroying Material or Fuel cities.", outrage: (g, seat, r) => r === "material" || r === "fuel" }],
+    chosen: { says: "When chosen, add the Edenguard marker to the Tyrant ambition box.", does: (g) => (g.trove!.crates = g.players.map(() => [])) },
+  },
   // Profiteer
   LEAD26: {
     chosen: {
@@ -144,7 +151,7 @@ export const LEADER_RULES: Record<string, Rule<Game>> = {
     scoring: just("empath", "Empath"),
   },
   // Mystic
-  LEAD02: { taxed: along("Psionic", "psionic") },
+  LEAD02: { setup: { says: "In setup, place agents on your Material and Fuel Outrage slots on your player board.", does: (g, seat) => g.cover(seat, "material", "fuel") }, taxed: along("Psionic", "psionic") },
   // Agitator
   LEAD15: {
     taxed: along("Weapon", "weapon"),
@@ -165,7 +172,10 @@ export const LEADER_RULES: Record<string, Rule<Game>> = {
     },
   },
   // Visionary, Bureaucrat, and Diplomat
-  LEAD18: { played: tithe("copy", "Copy") },
+  LEAD18: {
+    pivots: { says: "When you Pivot, if your card number is greater than the lead card's, you may use all of the action pips on your played card.", all: (g, card) => card.number > g.leadNumber },
+    played: tithe("copy", "Copy"),
+  },
   LEAD21: {
     played: tithe("pivot", "Pivot"),
     acted: {
@@ -197,7 +207,28 @@ export const LEADER_RULES: Record<string, Rule<Game>> = {
     cannot: [{ says: "You cannot repair by spending Construction pips.", pip: (g, turn, c) => c.kind === "repair" && g.builds(turn) }],
   },
   // Archivist
-  LEAD09: { scoring: just("tycoon", "Tycoon") },
+  LEAD09: {
+    setup: {
+      says: "After setup, gain 2 extra lore cards—draw 5 lore, keep 2, and scrap the other 3",
+      after(g, seat) {
+        // the lore deck is what wasn't laid out
+        const out = new Set([...g.lore, ...g.players.flatMap((p) => p.lore)]);
+        const cards = shuffle(
+          LORE.filter((l) => !out.has(l.id)),
+          g.rng,
+        )
+          .slice(0, 5)
+          .map((l) => l.id);
+        // the hands are dealt first (rule 3.1.2.5)
+        g.stack.splice(
+          g.stack.findIndex((x) => x.t === "chapter"),
+          0,
+          { t: "learned", seat, cards, keep: 2 },
+        );
+      },
+    },
+    scoring: just("tycoon", "Tycoon"),
+  },
   // Noble
   LEAD12: {
     declared: {
@@ -253,8 +284,16 @@ export const LEADER_RULES: Record<string, Rule<Game>> = {
   },
   // Overseer
   LEAD10: {
+    setup: {
+      says: "In setup, scrap 2 Loyal ships and 3 Loyal agents.",
+      does(g, seat) {
+        g.players[seat].ships -= 2;
+        g.players[seat].agents -= 3;
+      },
+    },
+    building: { says: RUTHLESS, after: (g, seat, c) => c.piece === "ship" && !c.summon && !c.flagship && g.turn && !g.turn.ruthless && g.stack.push({ t: "ruthless", seat, c }) },
     taxed: {
-      says: "Once per turn, when you tax any city or build a ship at a starport, you may hit the building to take that action again with it.",
+      says: RUTHLESS,
       after: (g, seat, c) => g.turn && !g.turn.ruthless && c.slot >= 0 && g.stack.push({ t: "ruthless", seat, c }),
     },
   },
@@ -281,6 +320,7 @@ export const LEADER_RULES: Record<string, Rule<Game>> = {
   },
   // Quartermaster
   LEAD16: {
+    setup: { says: "In setup, place an agent on your Material Outrage slot.", does: (g, seat) => g.cover(seat, "material") },
     fought: {
       says: "After any battle with you, repair 1 Loyal ship in the battle system per starport on the map you control.",
       after: (g, seat, c, attacker) => ({ t: "resilient", seat: attacker, of: seat, system: c.system }),
@@ -305,6 +345,7 @@ export const LEADER_RULES: Record<string, Rule<Game>> = {
   },
   // Anarchist
   LEAD13: {
+    setup: { says: "In setup, scrap your 2 leftmost cities from your player board.", does: (g, seat) => (g.players[seat].cities -= 2) },
     cannot: [{ says: "You cannot tax Loyal cities.", tax: () => true }],
     actions: [
       play({

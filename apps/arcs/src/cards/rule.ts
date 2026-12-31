@@ -1,6 +1,6 @@
 import type { Artifact } from "../artifacts.ts";
 import type { Campaign, Deal } from "../campaign.ts";
-import { type Action, AMBITIONS, type Ambition, type Suit } from "../cards.ts";
+import { type Action, AMBITIONS, type Ambition, type Card, type Suit } from "../cards.ts";
 import type { Court } from "../court.ts";
 import type { Govern } from "../fates.ts";
 import type { Battle, Box, Choice, Game, Of, Task, Turn } from "../game.ts";
@@ -71,7 +71,7 @@ type Quote = { says: string | string[] };
 export type Secured<G extends Game = Campaign> = Quote & ({ does(g: G, seat: number, card: Court, loyal: number): unknown } | { goes: Goes });
 /** A step of a Crisis: `does` for a card in the Court, `holder` for a card in a play area. A Law's holder is the player with initiative. */
 export type Crisis<G extends Game = Campaign> = Quote & ({ does(g: G, card: Court): unknown } | { goes: Goes } | { holder(g: G, seat: number): unknown });
-/** Something a card's holder cannot do: declare `a`, declare any ambition (`declares`), use the actions on Guild cards (`guild`), spend a pip on an action (`pip`), change or enforce Imperial Policy (`policy`), tax their Loyal cities in `s`, secure a card, harm an owner's pieces, Command the Imperial Fleet, or declare with the card they play. With `any`, its words are "cities": it bars a Rival's city that they tax like a Loyal one too. A Law's holder is every player. */
+/** Something a card's holder cannot do: declare `a`, declare any ambition (`declares`), use the actions on Guild cards (`guild`), spend a pip on an action (`pip`), change or enforce Imperial Policy (`policy`), tax their Loyal cities in `s`, provoke Outrage by destroying a city, secure a card, harm an owner's pieces, Command the Imperial Fleet, or declare with the card they play. With `any`, its words are "cities": it bars a Rival's city that they tax like a Loyal one too. A Law's holder is every player. */
 export type Cannot<G extends Game = Campaign> = Quote &
   (
     | { declare(g: G, seat: number, a: Ambition): boolean; /** Its holder may still declare the tile that joins `a`'s box, in its place. */ tile?: true }
@@ -80,6 +80,7 @@ export type Cannot<G extends Game = Campaign> = Quote &
     | { tax(g: G, seat: number, s: number): boolean; any?: true }
     | { /** Whether a pip of `turn`'s card cannot pay for `c`. */ pip(g: G, turn: Turn, c: Choice): boolean }
     | { /** Whether its holder cannot change Imperial Policy to `policy`, or enforce it. */ policy(g: G, seat: number, policy: Govern): boolean }
+    | { /** Whether its holder cannot provoke Outrage of type `r` by destroying a city. */ outrage(g: G, seat: number, r: Resource): boolean }
     | { /** Whether its holder cannot secure the card in the Court's slot `i`, where they have the most agents. */ secure(g: G, seat: number, i: number): boolean }
     | { /** Whether its holder cannot harm `owner`'s pieces. */ harm(g: G, seat: number, owner: number): boolean }
     | { /** Whether its holder cannot Command the Imperial Fleet: they control no Empire-controlled system, and its control ends their Catapult move. */ command(g: G, seat: number): boolean }
@@ -336,8 +337,17 @@ type Print<G extends Game> = {
   tends?: Quote & { pieces: "blight" };
   /** When its holder wins ambition `a`. */
   won?: Quote & { does(g: G, seat: number, a: Ambition): unknown };
-  /** How its holder builds ships. */
-  building?: Quote & { ships: "fresh" };
+  /** How its holder builds. */
+  building?: Quote & {
+    /** The ships they build are fresh. */
+    ships?: "fresh";
+    /** After they build with `c`. */
+    after?(g: G, seat: number, c: Of<"build">): unknown;
+  };
+  /** A leader's "In setup", once their pieces are out and before their resources, and their "After setup". */
+  setup?: Quote & { does?(g: G, seat: number): unknown; after?(g: G, seat: number): unknown };
+  /** Whether its holder's Pivot with `card` has all of the card's pips. */
+  pivots?: Quote & { all(g: G, card: Card): boolean };
   /** The Trophies its holder returns. */
   trophies?: Quote & {
     /** Whether they return a Trophy of `owner`'s as they gain it. */

@@ -3,7 +3,7 @@ import { type Artifact, ARTIFACTS, CREED, type Side, type Trove, VAULTS_LEADERS,
 import type { CampaignChoice, CampaignTask } from "./campaign.ts";
 import { ACTIONS, type Action, AMBITIONS, type Ambition, type Card, declarable, deck, label, MANDATE, type Suit, SUITS } from "./cards.ts";
 import { COURT, type Court } from "./court.ts";
-import type { Goes, Rule, Sitting } from "./cards/rule.ts";
+import { box, type Goes, type Rule, type Sitting } from "./cards/rule.ts";
 import { forbidden, held, inOrder, NOBODY, saying, type Sources } from "./cards/held.ts";
 import { ordered } from "./cards/order.ts";
 import { ADDED, BASE, owned, type Printing, SHARED } from "./cards/rules.ts";
@@ -804,6 +804,14 @@ export class Game {
     this.stack.push({ t: "setup" }, ...Array.from({ length: 1 + lores }, () => order).flatMap((o) => o.map((seat): Task => ({ t: "draft", seat }))));
   }
 
+  /** `seat` places an agent on each of their Outrage slots `types`, and discards nothing. */
+  cover(seat: number, ...types: Resource[]) {
+    const p = this.players[seat];
+    for (const r of types) {
+      p.outrage.push(r);
+      p.agents--;
+    }
+  }
   /** Each player's starting pieces and resources: their leader's, or the setup card's. */
   deploy() {
     // Corrupt Politics: seats short of a starting resource, in turn order
@@ -818,21 +826,10 @@ export class Game {
         this.place(seat, s, ships);
         if (building) this.found(seat, s, building, false);
       });
-      // Decentralized
-      if (this.is(p.seat, "LEAD13")) p.cities -= 2;
+      for (const x of this.says(seat, "setup")) x.does?.(this, seat);
       for (const r of leader?.resources ?? [TYPE[systems[0]]!, TYPE[systems[1]]!]) {
         if (this.politics === "corrupt" && !this.supply[r]) short.push(seat);
         this.gain(seat, r);
-      }
-      // Cryptic and Greedy
-      for (const r of this.is(p.seat, "LEAD02") ? (["material", "fuel"] as const) : this.is(p.seat, "LEAD16") ? (["material"] as const) : []) {
-        p.outrage.push(r);
-        p.agents--;
-      }
-      // Hated
-      if (this.is(p.seat, "LEAD10")) {
-        p.ships -= 2;
-        p.agents -= 3;
       }
     });
     for (const seat of short.reverse()) this.stack.push({ t: "gain", seat });
@@ -1108,7 +1105,7 @@ export class Game {
   }
   /** Weapon icons from resources and cards, for Skirmishers and Court Enforcers. */
   weapons(p: Player) {
-    return this.holding(p.seat, "weapon") + (this.has(p.seat, "KC32") ? this.supply.weapon : 0);
+    return this.holding(p.seat, "weapon") + (p.guild.some((c) => CARTELS[c.id] === "weapon") ? this.supply.weapon : 0);
   }
   holding(seat: number, r: Resource) {
     const p = this.players[seat];
@@ -1229,7 +1226,7 @@ export class Game {
     const p = this.players[seat];
     switch (a) {
       case "tycoon":
-        return this.holding(seat, "material") + this.holding(seat, "fuel") + p.guild.reduce((x, c) => x + (CARTELS[c.id] && c.id !== "KC32" ? this.supply[CARTELS[c.id]] : 0), 0);
+        return this.holding(seat, "material") + this.holding(seat, "fuel") + p.guild.reduce((x, c) => x + (CARTELS[c.id] && box(CARTELS[c.id]) === "tycoon" ? this.supply[CARTELS[c.id]] : 0), 0);
       case "tyrant":
         return p.captives.reduce((x, y) => x + y, this.trove?.crates?.[p.seat].length ?? 0);
       case "warlord":
@@ -1772,9 +1769,9 @@ export class Game {
     });
     return out;
   }
-  /** `seat` destroyed a city of type `r`: Provokes Outrage, but for Righteous Fury, then ransacks `victim`. */
+  /** `seat` destroyed a city of type `r`: Provokes Outrage, unless a card says they cannot, then ransacks `victim`. */
   incense(seat: number, r: Resource, victim: number | null) {
-    if (!this.trove || !this.is(seat, "LEAD25") || (r !== "material" && r !== "fuel")) this.outrage(seat, r, victim);
+    if (!this.cannot(seat).some((x) => "outrage" in x && x.outrage(this, seat, r))) this.outrage(seat, r, victim);
     else if (victim !== null) this.plunder(seat, victim);
   }
   /** Asks `seat` to ransack `victim`, after Beloved, which a battle pushes and Fire Rifles doesn't. */
@@ -2828,22 +2825,7 @@ export class Game {
         this.deploy();
         if (this.fixed) this.stack = this.stack.filter((x) => x.t !== "arrange");
         for (const a of this.trove?.artifacts ?? []) this.print(a.id)?.found?.does(this, a.seat);
-        // Learned: the lore deck is what wasn't laid out
-        const archivist = this.players.find((p) => this.is(p.seat, "LEAD09"));
-        if (!archivist) return;
-        const out = new Set([...this.lore, ...this.players.flatMap((p) => p.lore)]);
-        const cards = shuffle(
-          LORE.filter((l) => !out.has(l.id)),
-          this.rng,
-        )
-          .slice(0, 5)
-          .map((l) => l.id);
-        // "After setup": the hands are dealt first (rule 3.1.2.5)
-        this.stack.splice(
-          this.stack.findIndex((x) => x.t === "chapter"),
-          0,
-          { t: "learned", seat: archivist.seat, cards, keep: 2 },
-        );
+        for (const p of this.players) for (const x of this.says(p.seat, "setup")) x.after?.(this, p.seat);
         return;
       }
       case "railgun":
@@ -3463,7 +3445,7 @@ export class Game {
         // Inspiring taxes an empty slot
         const b = this.buildings[c.system][c.slot];
         if (this.vaults) {
-          if (b && !b.damaged && turn && !turn.pillaged && this.has(p.seat, "KC15")) this.when(seat, "tax", { system: c.system, slot: c.slot, ...(c.loyal && { loyal: true }) });
+          if (b && turn) this.when(seat, "tax", { system: c.system, slot: c.slot, ...(c.loyal && { loyal: true }) });
           if (b?.owner === seat || c.loyal) this.toll(seat);
         }
         turn?.taxed.push(`${c.system}.${c.slot}`);
@@ -3482,8 +3464,6 @@ export class Game {
           if (c.summon) turn.summoned = true;
           else turn?.built.push(c.system);
           this.place(seat, c.system, 1, (damaged && !this.shipwright(p.seat)) || (!c.summon && this.sitting("build") === "damaged"));
-          // Ruthless
-          if (this.is(p.seat, "LEAD10") && !c.summon && !c.flagship && turn && !turn.ruthless) this.stack.push({ t: "ruthless", seat, c });
         } else {
           if (c.cloud) {
             const paid = this.withdraw(seat, this.planet(c.system)!, c.slot);
@@ -3494,8 +3474,7 @@ export class Game {
           this.found(seat, c.system, c.piece, damaged, c.cloud);
         }
         if (c.piece === "city") this.fit(seat);
-        // Empire Builder
-        if (c.piece === "city" && this.is(p.seat, "LEAD17")) this.stack.push({ t: "riots", seat, left: this.dues(seat) });
+        for (const x of this.says(seat, "building")) x.after?.(this, seat, c);
         return;
       }
       case "unearth": {
@@ -3829,9 +3808,10 @@ export class Game {
     const bond = this.bonded(seat);
     return this.buildings[s].some((b) => b?.kind === "starport" && (b.owner === seat || bond));
   }
-  /** The pips `p` has on a Pivot with `card`: Creative's are all of them when it outranks the lead card. */
+  /** The pips `p` has on a Pivot with `card`. */
   pivots(p: Player, card: Card) {
-    return p.leader === "LEAD18" && card.number > this.leadNumber ? card.pips : 1;
+    for (const x of this.says(p.seat, "pivots")) if (x.all(this, card)) return card.pips;
+    return 1;
   }
   /** Attuned, Insatiable and Firebrand: a Copy or Pivot's tax or nurture gains one more. */
   attuned(seat: number, pip: boolean) {

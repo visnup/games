@@ -403,7 +403,7 @@ export const VAULTS_RULES: Record<string, Rule<Game>> = {
         on: "tax",
         offers(g, t, id, out) {
           const b = g.buildings[t.system!][t.slot!];
-          if (b && !b.damaged && (b.owner !== t.seat || g.taxable(t.seat))) out.push({ kind: "use", card: id });
+          if (b && !b.damaged && !g.turn?.pillaged && (b.owner !== t.seat || g.taxable(t.seat))) out.push({ kind: "use", card: id });
         },
         does(g, t) {
           g.turn!.pillaged = true;

@@ -15,7 +15,7 @@ const WRITERS: [what: string, write: RegExp, methods: string[]][] = [
   ["the supply", /supply(\[.+?\]|\.\w+)(\+\+| \+= )/, ["restock"]],
   ["the Court discard pile", /courtDiscard(\.push|\.unshift| = \[)/, ["ditch", "constructor"]],
   ["the bottom of the Court deck", /courtDeck(\.push| = (?!shuffle))/, ["bury", "issue", "intermission", "clone"]],
-  ["Outrage", /outrage(\.push| = )/, ["outrage", "calm", "deploy", "deal:forgive", "sow"]],
+  ["Outrage", /outrage(\.push| = )/, ["outrage", "calm", "cover", "deal:forgive", "sow"]],
 ];
 
 test("only these methods write what has triggers", () => {
