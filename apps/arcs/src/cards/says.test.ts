@@ -35,7 +35,7 @@ test("every step of a Fate's card is in the card's text", () => {
   for (const acts of Object.values(ACTS))
     for (const { setup, objective, resolution } of Object.values(acts)) {
       for (const x of [setup, setup?.kit]) if (x) check(x.card, section(x.card), x.steps);
-      for (const x of [objective, objective?.kit]) if (x) check(x.card, section(x.card), x.won ? [x.won] : [{ says: [] }]);
+      for (const x of [objective, objective?.kit]) if (x) check(x.card, section(x.card), [...(x.won ? [x.won] : []), ...(x.grand ?? [])]);
       if (!resolution) continue;
       // each half of a Resolution holds its own steps
       const [done, failed] = section(resolution.card)?.split(/If you failed/) ?? [];

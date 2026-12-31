@@ -1,5 +1,5 @@
 import type { Campaign } from "../campaign.ts";
-import type { Action, Ambition } from "../cards.ts";
+import { type Action, AMBITIONS, type Ambition } from "../cards.ts";
 import type { Court } from "../court.ts";
 import type { Box, Choice, Game, Of } from "../game.ts";
 import { type Resource, SYSTEMS } from "../map.ts";
@@ -43,6 +43,8 @@ export type Store<G extends Game = Campaign> = {
   | { /** The field of the game with the pile. */ in: "hoard" | "vault" | "league" | "trust" | "cells"; of?: undefined }
 );
 
+/** The ambition boxes, with the two tiles' that join in Act III. */
+export const BOXES: readonly Box[] = [...AMBITIONS, "edenguard", "blightkin"];
 /** The ambition a resource's type adds to. */
 export const box = (r: Resource): Ambition => (r === "material" || r === "fuel" ? "tycoon" : r === "weapon" ? "warlord" : r === "relic" ? "keeper" : "empath");
 /** A store whose resources add to the ambitions of their types. Weapons add to none (6.2.1). */

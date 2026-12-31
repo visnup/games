@@ -4,9 +4,10 @@ import type { Campaign } from "../campaign.ts";
 import type { Court } from "../court.ts";
 import { AMBITIONS, type Ambition, FAITHFUL } from "../cards.ts";
 import { DEFENSE, FAITH, FATE_CARDS, HULL, LIAISONS, RESOLUTION, RESOLUTION2, SLIPSTREAM, TRACTOR, UNSTABLE } from "../fates.ts";
-import { HALLS_CARDS, HALLS_RESOLUTION, HALLS_RESOLUTION2 } from "../halls.ts";
+import { HALLS_CARDS, HALLS_RESOLUTION, HALLS_RESOLUTION2, HERALD_EDICTS, HERALDS } from "../halls.ts";
+import { AGENT } from "../game.ts";
 import { RESOURCES, SYSTEMS, TYPE } from "../map.ts";
-import { box } from "./rule.ts";
+import { box, BOXES } from "./rule.ts";
 
 /** A step of a Fate's card, for the Fate's player `seat`. A step with no `does` has nothing to do here, like scrapping cards that never entered the game. */
 export type Step = {
@@ -19,12 +20,16 @@ export type Step = {
 type Card = { card: string; steps: Step[] };
 /** What an objective card says about winning ambition `a` for `power` Power: how far its player advances. */
 type Won = { says: string | string[]; advance(g: Campaign, seat: number, a: Ambition, power: number): number };
+/** A grand ambition of an A or B Fate's Act III objective card, and whether `seat` fulfills it. */
+type Grand = { says: string | string[]; met(g: Campaign, seat: number): boolean };
+/** An objective card. */
+type Objective = { card: string; won?: Won; grand?: [Grand, Grand] };
 /** One Act of a Fate. */
 export type Stage = {
   /** The setup card, and Campaign Kit One's where it replaces the card. */
   setup?: Card & { kit?: Card };
   /** The objective card, and Campaign Kit One's where it replaces the card. */
-  objective?: { card: string; won?: Won; kit?: { card: string; won?: Won } };
+  objective?: Objective & { kit?: Objective };
   /** The ability cards its player plays by during the Act. Their rules are in `FATE_RULES`. */
   abilities?: string[];
   /** The Resolution card: its steps for a completed objective, and for a failed one. */
@@ -86,6 +91,20 @@ const HEGEMON: Step[] = [
   gains("Gain Song of the Banner (04).", ["F1004"], []),
 ];
 const WITNESSES: Step = { says: "Scrap your Witnesses card (02).", does: (g) => g.forget("F1402") };
+// `next` asks
+const RESETTLE: Step = { says: "If you have a Flagship, you may Resettle—as described on the back of the Flagship board." };
+const RUMORS: Step[] = [
+  adds("Shuffle the 2 Rumors Spread cards (09–10) into the Court deck.", ...fate("F1209", "F1210")),
+  law("Add Rumors of the Haven (11) and Sharing Rumors (12) to the rules booklet.", "F1211", "F1212"),
+];
+/** The Pirate places the Rumors once `next` asks where. */
+const haven = (says: string): Step => ({
+  says,
+  does(g) {
+    g.haven = null;
+    g.rumors = [];
+  },
+});
 const SENIOR: Step = { says: "Replace your Imperial Regent title with a Senior Regent title.", does: (g, seat) => (g.senior[seat] = true) };
 const BEACON: Step = { says: "Scrap your Golem Beacon (02).", does: (g) => g.forget("F502") };
 const STACK: Step = {
@@ -95,6 +114,41 @@ const STACK: Step = {
     g.faith = [];
   },
 };
+
+/** Whether no Rival of `seat` won ambition `a`. */
+const unbeaten = (g: Campaign, seat: number, a: Ambition) => {
+  const won = g.markers.some((m) => m.box === a) ? g.places(a).indexOf(1) : -1;
+  return won < 0 || won === seat || won >= g.n;
+};
+/** The Free cities that neither the Empire nor a player outside the Commonwealth controls, or none unless the Commonwealth won its ambition. */
+const commonwealth = (g: Campaign) => {
+  const a = g.commonwealth;
+  if (!a) return 0;
+  const tally = (member: boolean) => g.players.filter((_, s) => g.members[s] === member).map((q) => g.count(a, q.seat));
+  const common = tally(true).reduce((x, k) => x + k, 0);
+  if (!common || [...tally(false), g.neutral?.[a] ?? 0].some((k) => k >= common)) return 0;
+  let free = 0;
+  g.buildings.forEach((bs, s) => {
+    const c = g.controller(s);
+    if (!g.fresh[s][g.E] && (c === null || g.members[c])) free += bs.filter((b) => b?.owner === g.F && b.kind === "city").length;
+  });
+  return free;
+};
+/** The Pirate Haven's system, if the Pirate Hoard has the 2 resources both of the Pirate's grand ambitions need. */
+const lair = (g: Campaign) => (g.hoard.length < 2 ? null : g.haven);
+const LAUGH: [Grand, Grand] = [
+  {
+    says: ["Your Pirate Hoard card has at least 2 resources and...", "You choose to declare truthfully that no Rival pieces are in the Pirate Haven's system."],
+    met: (g, seat) => lair(g) !== null && !g.players.some((_, o) => o !== seat && g.present(lair(g)!, o)),
+  },
+  {
+    says: ["Your Pirate Hoard card has at least 2 resources and...", "You choose to declare truthfully that a Loyal piece is in the Pirate Haven's system."],
+    met: (g, seat) => lair(g) !== null && g.present(lair(g)!, seat),
+  },
+];
+const suits = (g: Campaign, seat: number) => new Set(g.players[seat].guild.flatMap((c) => c.suit ?? [])).size;
+/** Whether `seat` has more of something than each Rival. */
+const most = (g: Campaign, seat: number, of: (seat: number) => number) => g.players.every((_, s) => s === seat || of(seat) > of(s));
 
 export const ACTS: Record<string, { 1?: Stage; 2?: Stage; 3?: Stage }> = {
   // Steward
@@ -148,6 +202,28 @@ export const ACTS: Record<string, { 1?: Stage; 2?: Stage; 3?: Stage }> = {
         ],
       },
     },
+    3: {
+      objective: {
+        card: "Steward Act III Objective (F122B)",
+        grand: [
+          {
+            says: "You're a Regent and the Empire controls all Outlaw cities on the map or there are no Outlaws.",
+            met: (g, seat) => g.regent[seat] && g.buildings.every((bs, s) => bs.every((b) => b?.kind !== "city" || b.owner >= g.n || g.regent[b.owner] || g.fresh[s][g.E])),
+          },
+          { says: "You're the First Regent and the Imperial Trust has more resources than the current Chapter.", met: (g, seat) => g.first === seat && g.trust.length > g.chapter },
+        ],
+      },
+      setup: {
+        card: "Steward Act III Setup (F122A)",
+        steps: [
+          law("Add Imperial Sponsor (23) to the rules booklet.", "F123"),
+          { says: "Place the Sponsored token on the First Regent tile." },
+          law("Scrap the 3 Govern the Imperial Reach cards (♦03–05) from the rules booklet and add the 3 Govern with Authority cards (24–26) to it.", "F124"),
+          // `next` asks
+          { says: "The First Regent chooses which Govern with Authority card to place on top of the stack." },
+        ],
+      },
+    },
   },
   // Founder
   F2: {
@@ -187,6 +263,25 @@ export const ACTS: Record<string, { 1?: Stage; 2?: Stage; 3?: Stage }> = {
           repeal("Scrap your Founder of the Commonwealth card (13) and the Commonwealth Ambition marker.", "F214"),
           adds("Add the 2 Construction Union (08–09) and 2 Admin Union cards (10–11) to the Court deck.", ...RESOLUTION2.F2.failed),
         ],
+      },
+    },
+    3: {
+      objective: {
+        card: "Founder Act III Objective (F225B)",
+        grand: [
+          {
+            says: ["The Commonwealth won the Commonwealth ambition and...", "3 Free cities are neither controlled by the Empire nor a player who is not a Commonwealth Member."],
+            met: (g) => commonwealth(g) >= 3,
+          },
+          {
+            says: ["The Commonwealth won the Commonwealth ambition and...", "7 Free cities are neither controlled by the Empire nor a player who is not a Commonwealth Member."],
+            met: (g) => commonwealth(g) >= 7,
+          },
+        ],
+      },
+      setup: {
+        card: "Founder Act III Setup (F225A)",
+        steps: [law("Scrap the Call for Armistice edict (15) and add the Mass Call for Armistice edict (26) to the rules booklet.", "F226"), gains("Gain Freedom Fighters (27).", [], ["F227"])],
       },
     },
   },
@@ -249,6 +344,23 @@ export const ACTS: Record<string, { 1?: Stage; 2?: Stage; 3?: Stage }> = {
         ],
       },
     },
+    3: {
+      objective: {
+        card: "Magnate Act III Objective (F325B)",
+        grand: [
+          { says: "Have any Monopolies", met: (g, seat) => g.monopolies.includes(seat) },
+          { says: "Have at least 2 Monopolies", met: (g, seat) => g.monopolies.filter((s) => s === seat).length >= 2 },
+        ],
+      },
+      setup: {
+        card: "Magnate Act III Setup (F325A)",
+        steps: [
+          { says: ["If you're a Regent, tuck the Economy law card (26) on its Closed Economy side under the card play area near the map.", "If you're an Outlaw, tuck it on its Open Economy side."] },
+          law("Add Closed & Open Economy (27) to the rules booklet.", "F327"),
+          { says: "Remember to place the War Profiteer marker on the Warlord ambition box." },
+        ],
+      },
+    },
   },
   // Advocate
   F4: {
@@ -293,6 +405,29 @@ export const ACTS: Record<string, { 1?: Stage; 2?: Stage; 3?: Stage }> = {
           { says: "Scrap Guild Fair (16) and the 5 Guildmaster cards (17–21)." },
           adds("Add Guilds Withdraw (22) to the Court deck.", ...fate("F422")),
           repeal("Scrap Advocate's Demand (13) from the rules booklet.", "F413"),
+        ],
+      },
+    },
+    3: {
+      objective: {
+        card: "Advocate Act III Objective (F423B)",
+        grand: [
+          { says: "Have more different suits of Guild cards than the current Chapter.", met: (g, seat) => suits(g, seat) > g.chapter },
+          {
+            says: "Guild cards make up more than half of the Court.",
+            met(g) {
+              const cards = [...g.court.map((c) => c.card), ...g.attachments.map((x) => x.card)];
+              return 2 * cards.filter((c) => c.kind === "guild").length > cards.length;
+            },
+          },
+        ],
+      },
+      setup: {
+        card: "Advocate Act III Setup (F423A)",
+        steps: [
+          gains("Gain Guild Loyalty (24).", ["F424"], []),
+          law("Add Guild Supremacy to the rules booklet (25).", "F425"),
+          { says: "As a reminder, place the second copy of Guild Supremacy (26) near the ambition boxes." },
         ],
       },
     },
@@ -374,6 +509,21 @@ export const ACTS: Record<string, { 1?: Stage; 2?: Stage; 3?: Stage }> = {
         ],
       },
     },
+    3: {
+      objective: {
+        card: "Caretaker Act III Objective (F520B)",
+        // the "feed" task scraps them, and `fed` remembers which it did this chapter
+        grand: [
+          { says: "At the end of a chapter, you have a Golem and choose to scrap 1 lore card you have except the Golem Hearth.", met: (g) => !!(g.fed & 1) },
+          { says: "At the end of a chapter, you choose to scrap 1 Golem you have.", met: (g) => !!(g.fed & 2) },
+        ],
+      },
+      setup: {
+        card: "Caretaker Act III Setup (F520A)",
+        // `next` wakes them
+        steps: [law("Add the Golems Sate Their Appetite edict (21) to the rules booklet.", "F521"), { says: "Flip all Sleeping Golems to Awake." }],
+      },
+    },
   },
   // Partisan
   F6: {
@@ -421,6 +571,16 @@ export const ACTS: Record<string, { 1?: Stage; 2?: Stage; 3?: Stage }> = {
         ],
         failed: [{ says: "Scrap Guilds Decry Terror (19) and the 2 Terror Strikes (20–21)." }, adds("Add Spacing Union (22) and Arms Union (23) to the Court deck.", ...RESOLUTION2.F6.failed)],
       },
+    },
+    3: {
+      objective: {
+        card: "Partisan Act III Objective (F624B)",
+        grand: [
+          { says: "Have more Guild cards than each Rival.", met: (g, seat) => most(g, seat, (s) => g.players[s].guild.length) },
+          { says: "Have the initiative marker.", met: (g, seat) => g.initiative === seat },
+        ],
+      },
+      setup: { card: "Partisan Act III Setup (F624A)", steps: [gains("Gain Sower of Division (25).", ["F625"], [])] },
     },
   },
   // Admiral
@@ -470,6 +630,25 @@ export const ACTS: Record<string, { 1?: Stage; 2?: Stage; 3?: Stage }> = {
         card: "Admiral Act II Resolution (F714)",
         done: [{ says: "Scrap the 2 Imperial Defectors (15–16)." }, adds("Add the 2 Mass Uprisings (17–18) to the Court deck.", ...RESOLUTION2.F7.done)],
         failed: [adds("Add the 2 Imperial Defectors (15–16) to the Court deck.", ...RESOLUTION2.F7.failed), { says: "Scrap the 2 Mass Uprisings (17–18)." }],
+      },
+    },
+    3: {
+      objective: {
+        card: "Admiral Act III Objective (F719B)",
+        grand: [
+          {
+            says: ["You're a Regent and...", "You control at least 9 planets."],
+            met: (g, seat) => g.regent[seat] && Array.from({ length: SYSTEMS }, (_, s) => s).filter((s) => TYPE[s] && g.holds(s, seat)).length >= 9,
+          },
+          {
+            says: ["You're a Regent and...", "You have more Loyal ships on the map than each Rival."],
+            met: (g, seat) => g.regent[seat] && most(g, seat, (s) => g.fresh.reduce((x, r, i) => x + r[s] + g.damaged[i][s], 0)),
+          },
+        ],
+      },
+      setup: {
+        card: "Admiral Act III Setup (F719A)",
+        steps: [law("Add Martial Law (20) to the rules booklet.", "F720"), { says: "As a reminder, tuck the second copy of Martial Law (21) partially under the card play area of the map." }],
       },
     },
   },
@@ -549,6 +728,31 @@ export const ACTS: Record<string, { 1?: Stage; 2?: Stage; 3?: Stage }> = {
         won: { says: "Each time you win an ambition that has an Ideal marker, advance `symbol:clock`1 for each Power you gain from it.", advance: (g, seat, a, power) => (g.ideals[AMBITIONS.indexOf(a)] ? power : 0) },
       },
     },
+    3: {
+      objective: {
+        card: "Believer Act III Objective (F829B)",
+        grand: [
+          { says: "Two ambition markers are on ambitions with Ideals.", met: (g) => g.markers.filter((m) => m.box && g.ideal(m.box)).length >= 2 },
+          { says: "All three ambition markers are on ambitions with Ideals.", met: (g) => g.markers.filter((m) => m.box && g.ideal(m.box)).length >= 3 },
+        ],
+      },
+      setup: {
+        card: "Believer Act III Setup (F829A)",
+        steps: [
+          law("Tuck Dominant Faith (30) in front of Doctrinal Faith (23) in the rules booklet.", "F830"),
+          law("Add Breaking the Faith (31) to the rules booklet.", "F831"),
+          // `thirdSetup` flips it, whoever's Fate the Believer was
+          { says: ["Flip the Doctrine card (22) to match the Ideal with more markers on ambition boxes.", "On a tie, flip it to its Wisdom side."] },
+          {
+            // the Edenguard and Blightkin boxes join them
+            says: "Place the Ideal markers back on the ambition boxes as recorded at the end of Act II.",
+            does(g) {
+              while (g.ideals.length < BOXES.length) g.ideals.push(null);
+            },
+          },
+        ],
+      },
+    },
   },
   // Pathfinder
   F9: {
@@ -606,6 +810,13 @@ export const ACTS: Record<string, { 1?: Stage; 2?: Stage; 3?: Stage }> = {
     },
     3: {
       abilities: ["F908"],
+      objective: {
+        card: "Pathfinder Act III Objective (F907B)",
+        grand: [
+          { says: "Control the Portal token.", met: (g, seat) => g.opened && g.holds(g.portal!, seat) },
+          { says: "Have more Pilgrims on this card than the current Chapter.", met: (g) => g.delivered > g.chapter },
+        ],
+      },
       setup: {
         card: "Pathfinder Act III Setup (F907A)",
         steps: [
@@ -641,6 +852,16 @@ export const ACTS: Record<string, { 1?: Stage; 2?: Stage; 3?: Stage }> = {
           { says: "Scrap all Banner tokens that are not on the map.", does: (g) => (g.flags = g.banners.length) },
         ],
       },
+    },
+    3: {
+      objective: {
+        card: "Hegemon Act III Objective (F1011B)",
+        grand: [
+          { says: "No Rival won the Tyrant ambition.", met: (g, seat) => unbeaten(g, seat, "tyrant") },
+          { says: "More Banners are on the map than the current Chapter.", met: (g) => g.banners.length > g.chapter },
+        ],
+      },
+      setup: { card: "Hegemon Act III Setup (F1011A)", steps: [gains("Gain the Happy Hosts card (12).", [], ["F1012"])] },
     },
   },
   // Planet Breaker
@@ -685,6 +906,22 @@ export const ACTS: Record<string, { 1?: Stage; 2?: Stage; 3?: Stage }> = {
             },
           },
         ],
+      },
+    },
+    3: {
+      objective: {
+        card: "Planet Breaker Act III Objective (F1112B)",
+        grand: [
+          { says: ["No Rival wins the Warlord ambition and...", "Every player has Outrage."], met: (g, seat) => unbeaten(g, seat, "warlord") && g.players.every((q) => q.outrage.length > 0) },
+          {
+            says: ["No Rival wins the Warlord ambition and...", "More buildings are on the Breaking Worlds card than the current Chapter, or there are no buildings on the map."],
+            met: (g, seat) => unbeaten(g, seat, "warlord") && (g.rubble.length > g.chapter || g.buildings.every((bs) => !bs.some(Boolean))),
+          },
+        ],
+      },
+      setup: {
+        card: "Planet Breaker Act III Setup (F1112A)",
+        steps: [{ says: "Place pieces that were on your Breaking Worlds card (03) in Act II back on it." }],
       },
     },
   },
@@ -737,6 +974,18 @@ export const ACTS: Record<string, { 1?: Stage; 2?: Stage; 3?: Stage }> = {
         ],
       },
     },
+    3: {
+      objective: {
+        card: "Pirate Act III Objective (F1208B)",
+        grand: LAUGH,
+        kit: { card: "Pirate - Act III objective (F12 Objective 08)", grand: LAUGH },
+      },
+      setup: {
+        card: "Pirate Act III Setup (F1208A)",
+        steps: [...RUMORS, haven("Place the 2 True Rumor and 2 False Rumor tokens each face down on a different planet.")],
+        kit: { card: "Pirate - Act III (F12 Setup 08)", steps: [...RUMORS, haven("Place the 2 True Rumor and 3 False Rumor tokens each face down on a different planet.")] },
+      },
+    },
   },
   // Blight Speaker
   F13: {
@@ -769,6 +1018,16 @@ export const ACTS: Record<string, { 1?: Stage; 2?: Stage; 3?: Stage }> = {
           },
         },
       },
+    },
+    3: {
+      objective: {
+        card: "Blight Speaker Act III Objective (F1312B)",
+        grand: [
+          { says: "No Rival wins the Warlord ambition.", met: (g, seat) => unbeaten(g, seat, "warlord") },
+          { says: "Blight Hunger has more pieces than the current Chapter.", met: (g) => g.hunger.reduce((x, t) => x + (t?.reduce((y, k) => y + k, 0) ?? 0), 0) > g.chapter },
+        ],
+      },
+      setup: { card: "Blight Speaker Act III Setup (F1312A)", steps: [gains("Gain Blight Hunger (13).", ["F1313"], [])] },
     },
   },
   // Pacifist
@@ -809,6 +1068,26 @@ export const ACTS: Record<string, { 1?: Stage; 2?: Stage; 3?: Stage }> = {
         ],
       },
     },
+    3: {
+      objective: {
+        card: "Pacifist Act III Objective (F1408B)",
+        grand: [
+          { says: "You have no Trophies or Captives.", met: (g, seat) => !g.jails(seat) && !g.taken(seat).length },
+          {
+            says: "In total, your Rivals have more Psionic resources than you.",
+            met: (g, seat) => g.players.reduce((x, q) => x + (q.seat === seat ? 0 : g.owned(q.seat, "psionic")), 0) > g.owned(seat, "psionic"),
+          },
+        ],
+      },
+      setup: {
+        card: "Pacifist Act III Setup (F1408A)",
+        steps: [
+          law("Add Empathy for All to the rules booklet (09).", "F1409"),
+          { says: "As a reminder, tuck the second copy of Empathy for All (10) into the card play area of the map." },
+          law("Add Reconcile with the Outraged (11) and Rebuke of the Empaths (12) to the rules booklet.", "F1411", "F1412"),
+        ],
+      },
+    },
   },
   // Peacekeeper
   F15: {
@@ -837,6 +1116,27 @@ export const ACTS: Record<string, { 1?: Stage; 2?: Stage; 3?: Stage }> = {
               g.arsenal = 0;
             },
           },
+        ],
+      },
+    },
+    3: {
+      objective: {
+        card: "Peacekeeper Act III Objective (F1507B)",
+        grand: [
+          { says: "2 clusters or more are at Peace.", met: (g) => g.peace.filter(Boolean).length >= 2 },
+          { says: "5 clusters or more are at Peace.", met: (g) => g.peace.filter(Boolean).length >= 5 },
+        ],
+      },
+      setup: {
+        card: "Peacekeeper Act III Setup (F1507A)",
+        steps: [
+          {
+            says: ["Place 1 Ceasefire token near each cluster—we recommend in its gate.", "Place it on its Peace side (shown right) if you control any systems in that cluster, or on its War side if not."],
+            does: (g, seat) => (g.peace = [0, 1, 2, 3, 4, 5].map((c) => [0, 1, 2, 3].some((k) => g.holds(4 * c + k, seat)))),
+          },
+          // `next` leaves them in the supply
+          { says: "With 2 players, return all Weapons from the Warlord ambition box." },
+          law("Add Ceasefires (08), Empire Balks at Peace (09), Peace Dividends (10), and Peace Accords (11) to the rules booklet.", "F1508", "F1509", "F1510", "F1511"),
         ],
       },
     },
@@ -872,6 +1172,34 @@ export const ACTS: Record<string, { 1?: Stage; 2?: Stage; 3?: Stage }> = {
         ],
       },
     },
+    3: {
+      objective: {
+        card: "Warden Act III Objective (F1617B)",
+        grand: [
+          { says: "You are Lord of more Fiefs than each Rival.", met: (g, seat) => most(g, seat, (s) => g.seats.filter((_, c) => g.lord(c) === s).length) },
+          { says: "You control more Seats than the current Chapter.", met: (g, seat) => g.seats.filter((x) => x && g.holds(x[0], seat)).length > g.chapter },
+        ],
+      },
+      setup: {
+        card: "Warden Act III Setup (F1617A)",
+        steps: [{ says: "Collect the 6 Court tokens in the general supply near the Court." }, law("Add Feudal Courts (18) and Lords Gain Power (19) to the rules booklet.", "F1618", "F1619")],
+      },
+    },
+  },
+  // Overlord
+  F17: {
+    3: {
+      setup: {
+        card: "Overlord Act III Setup (F1701A)",
+        steps: [
+          RESETTLE,
+          gains("Gain Sycophants (02).", [], ["F1702"]),
+          law("Add Reach Rejects Overlord (03) to the rules booklet.", "F1703"),
+          // `next` asks
+          { says: "If you have no Outrage, you may Provoke Outrage once to place 2 ships at a planet of that Outrage type." },
+        ],
+      },
+    },
   },
   // Survivalist
   F18: {
@@ -891,8 +1219,7 @@ export const ACTS: Record<string, { 1?: Stage; 2?: Stage; 3?: Stage }> = {
       setup: {
         card: "Survivalist Act III Setup (F1801A)",
         steps: [
-          // `next` asks
-          { says: "If you have a Flagship, you may Resettle—as described on the back of the Flagship board." },
+          RESETTLE,
           gains("Gain Vow of Survival (02).", ["F1802"], []),
           {
             says: "Gain the Building Bunkers card (03) and collect the 9 Bunker tokens on it.",
@@ -906,12 +1233,112 @@ export const ACTS: Record<string, { 1?: Stage; 2?: Stage; 3?: Stage }> = {
       },
     },
   },
+  // Redeemer
+  F19: {
+    3: {
+      setup: {
+        card: "Redeemer Act III Setup (F1901A)",
+        steps: [
+          RESETTLE,
+          { says: "Provoke Relic Outrage.", does: (g, seat) => g.outrage(seat, "relic", null) },
+          gains("Gain Ire of the Keepers (02).", ["F1902"], []),
+          law("Add Rebuke of the Keepers (03) to the rules booklet.", "F1903"),
+          // `next` does both, once the Court is dealt
+          { says: ["Place Relic Fence (04) on top of the Court deck.", "With 2 players, return all Relics from the Keeper ambition box to the supply."] },
+        ],
+      },
+    },
+  },
+  // Guardian
+  F20: {
+    3: {
+      setup: {
+        card: "Guardian Act III Setup (F2001A)",
+        steps: [
+          RESETTLE,
+          {
+            says: "You Provoke Outrage for Fuel and Material.",
+            does(g, seat) {
+              g.outrage(seat, "fuel", null);
+              g.outrage(seat, "material", null);
+            },
+          },
+          // `next` leaves them in the supply
+          { says: "With 2 players, return all Material and Fuel on ambition boxes to the supply." },
+          { says: "Place the Edenguard Ambition tile by the Tycoon ambition box." },
+          gains("Gain Green Vault (02) and Ire of the Tycoons (03).", ["F2002", "F2003"], []),
+          law("Add Edenguard Ambition (04) to the rules booklet.", "F2004"),
+        ],
+      },
+    },
+  },
+  // Naturalist
+  F21: {
+    3: {
+      setup: {
+        card: "Naturalist Act III Setup (F2101A)",
+        steps: [
+          RESETTLE,
+          gains("Gain Blight Society (02) and Spore Guides (03).", ["F2102"], ["F2103"]),
+          { says: "Place the Blightkin Ambition tile by the Empath ambition box." },
+          law("Add Blightkin Ambition (04) to the rules booklet.", "F2104"),
+        ],
+      },
+    },
+  },
   // Gate Wraith
   F22: {
     3: {
+      setup: {
+        card: "Gate Wraith Act III Setup (F2201A)",
+        steps: [
+          RESETTLE,
+          gains("Gain Catapult Overdrive (02) and Breaking Gates & Placing Passages (03).", ["F2202"], []),
+          // `next` asks which gate
+          { says: ["Collect the 6 Passage tokens.", "Place one on any gate.", "Resolve step 3 of Breaking Gates & Placing Passages (03)."] },
+          { says: "Roll the event die and place it in the central map area.", does: (g) => g.twirl() },
+          { says: "Place The Dead Live (04) near the map by the chapter track." },
+          {
+            says: "Add Passages & The Twisted Passage (05) to the rules booklet.",
+            does(g) {
+              const row = () => g.fresh[0].map(() => 0);
+              g.fresh.push(row());
+              g.damaged.push(row());
+              g.buildings.push([]);
+              g.laws.push("F2205");
+            },
+          },
+          // `next` does, once the Court is dealt
+          { says: "Place Passage Storms (06) on top of the Court deck." },
+        ],
+      },
       objective: {
         card: "Gate Wraith Act III Objective (F2201B)",
         won: { says: "Each time you win an ambition, advance `symbol:clock`1 for each Passage token on the map.", advance: (g) => g.passages.length },
+      },
+    },
+  },
+  // Conspirator
+  F23: {
+    3: {
+      setup: {
+        card: "Conspirator Act III Setup (F2301A)",
+        steps: [
+          RESETTLE,
+          gains("Gain Farseers (02).", [], ["F2302"]),
+          { says: "Collect the 8 Conspiracy tokens—2 per player color.", does: (g) => (g.plots = []) },
+          { says: "Gain the Conspiracies card (03)." },
+          law("Add Scoring Conspiracies (04) and Foiling Conspiracies (05) to the rules booklet.", "F2304", "F2305"),
+        ],
+      },
+    },
+  },
+  // Judge
+  F24: {
+    3: {
+      setup: {
+        card: "Judge Act III Setup (F2401A)",
+        steps: [RESETTLE, gains("Gain Vow of Fairness (02), The Arbiter (03), and Judge's Chosen (04).", ["F2402"], ["F2403"]), law("Add Judge Sets Agenda (05) to the rules booklet.", "F2405")],
       },
     },
   },
@@ -959,6 +1386,25 @@ export const ACTS: Record<string, { 1?: Stage; 2?: Stage; 3?: Stage }> = {
         card: "Wait to resolve this until the Intermission (CO Resolution 14)",
         done: [adds("Add the Whisperers and Supplicants to the Court deck.", ...HALLS_RESOLUTION2.F25.done)],
         failed: [adds("Add the Whisperers and Supplicants to the Court deck.", ...HALLS_RESOLUTION2.F25.failed), { says: "Scrap Council Privilege.", does: (g) => g.forget("CO09") }],
+      },
+    },
+    3: {
+      objective: {
+        card: "Councilor - Act III objective (CO Objective 17)",
+        grand: [
+          { says: "No Rival wins Tyrant.", met: (g, seat) => unbeaten(g, seat, "tyrant") },
+          {
+            says: "The First Regent changed players this Chapter, or you are the only Regent",
+            met: (g, seat) => g.turned || (g.regent[seat] && g.regent.filter(Boolean).length === 1),
+          },
+        ],
+      },
+      setup: {
+        card: "Councilor - Act III (CO Setup 17)",
+        steps: [
+          { says: "Replace the Imperial Council with the Prime Council.", does: (g) => (g.turned = false) },
+          { says: "Replace your High Council Seat with the Prime Council Seat.", does: (g, seat) => g.seatCouncilor(seat, "CO19") },
+        ],
       },
     },
   },
@@ -1042,6 +1488,33 @@ export const ACTS: Record<string, { 1?: Stage; 2?: Stage; 3?: Stage }> = {
         ],
       },
     },
+    3: {
+      objective: {
+        card: "Radical - Act III objective (RA Setup 18, back)",
+        grand: [
+          {
+            says: "No Rivals win ambitions.",
+            met: (g, seat) => AMBITIONS.every((a) => unbeaten(g, seat, a)) && (["edenguard", "blightkin"] as const).every((a) => [undefined, seat].includes(g.victor(a))),
+          },
+          { says: "Resource supplies are empty equal to or greater than the Chapter number.", met: (g) => RESOURCES.filter((r) => !g.supply[r]).length >= g.chapter },
+        ],
+      },
+      setup: {
+        card: "Radical - Act III (RA Setup 18)",
+        steps: [
+          {
+            says: "Add Ambitions of the Free States to the rules booklet.",
+            does(g) {
+              g.laws.push("RA22");
+              g.pledges = AMBITIONS.map(() => []);
+              g.neutral ??= { tycoon: 0, tyrant: 0, warlord: 0, keeper: 0, empath: 0 };
+            },
+          },
+          law("Add Call the Congress to the Edicts and tuck Freestate Congress behind it.", "RA19"),
+          gains("Gain Reach Congress.", ["RA21"], []),
+        ],
+      },
+    },
   },
   // Socialite
   F27: {
@@ -1066,6 +1539,30 @@ export const ACTS: Record<string, { 1?: Stage; 2?: Stage; 3?: Stage }> = {
         failed: [adds("Add An Invitation, Relic Auditor, and Psionic Auditor to the Court deck.", ...HALLS_RESOLUTION2.F27.failed), { says: "Scrap Nectar Dealer and Highborn." }, { says: "Set aside the Grand Ball." }],
       },
     },
+    3: {
+      objective: {
+        card: "Socialite - Act III objective (SO Objective 11)",
+        grand: [
+          { says: "You and your Current Partner have 3 or more Spotlight tokens.", met: (g, seat) => !!g.partners && g.spotlights[seat] + g.spotlights[g.partners[0]] >= 3 },
+          { says: "You and your Current Partner have 5 or more Spotlight tokens.", met: (g, seat) => !!g.partners && g.spotlights[seat] + g.spotlights[g.partners[0]] >= 5 },
+        ],
+      },
+      setup: {
+        card: "Socialite - Act III (SO Setup 11)",
+        steps: [
+          law("Gain the Dance Partners card.", "SO12"),
+          {
+            says: "Collect the Spotlight Tokens card and the 6 Spotlight tokens near the Lead action card space on the board.",
+            does(g) {
+              g.laws.push("SO13");
+              g.spotlights = Array(g.n).fill(0);
+            },
+          },
+          // `next` asks which Rivals
+          { says: ["Collect the two Partner tokens.", 'Give one on the "Current" side to one Rival and one on the "Future" side to a different Rival.'] },
+        ],
+      },
+    },
   },
   // Boss
   F28: {
@@ -1076,6 +1573,16 @@ export const ACTS: Record<string, { 1?: Stage; 2?: Stage; 3?: Stage }> = {
         done: [adds(["Add Violent Rhetoric to the Court deck.", "Add Underworld Goons, Mercenary Outfit, and Data Eater to the Court deck."], ...HALLS_RESOLUTION2.F28.done)],
         failed: [adds("Add Underworld Goons, Mercenary Outfit, and Data Eater to the Court deck.", ...HALLS_RESOLUTION2.F28.failed), { says: "Scrap Violent Rhetoric." }],
       },
+    },
+    3: {
+      objective: {
+        card: "Boss - Act III objective (F2 Objective 09)",
+        grand: [
+          { says: "You have more agents as Trophies than each Rival.", met: (g, seat) => most(g, seat, (s) => g.players[s].trophies.reduce((x, t) => x + t[AGENT], 0)) },
+          { says: "You have more Weapon icons than each Rival.", met: (g, seat) => most(g, seat, (s) => g.weapons(g.players[s])) },
+        ],
+      },
+      setup: { card: "Boss - Act III (F2 Setup 09)", steps: [law("Add the Mighty Do What They Will near the Tyrant ambition.", "BO10")] },
     },
   },
   // Spymaster
@@ -1094,6 +1601,50 @@ export const ACTS: Record<string, { 1?: Stage; 2?: Stage; 3?: Stage }> = {
       objective: {
         card: "Spymaster - Act II objective (SP Objective 01)",
         won: { says: "Each time you win an ambition, advance [objective] 1 for each Loyal Spy.", advance: (g, seat) => g.moles(seat) },
+      },
+    },
+    3: {
+      objective: {
+        card: "Spymaster - Act III objective (SP Objective 09 on the back sheet, SP Objective 10 on the front sheet)",
+        grand: [
+          { says: "No Rival won the Tyrant ambition.", met: (g, seat) => unbeaten(g, seat, "tyrant") },
+          { says: "You have more suits of Guild cards than each Rival.", met: (g, seat) => most(g, seat, (s) => suits(g, s)) },
+        ],
+      },
+      setup: { card: "Spymaster - Act III (SP Setup 09)", steps: [gains("Gain Info Dealer.", [], ["SP11"])] },
+    },
+  },
+  // Machine
+  F30: {
+    3: {
+      setup: {
+        card: "MACHINE - Act III (MA Setup 01)",
+        steps: [
+          gains("Take Machine Age and Machine Laws.", ["MA02", "MA03"], []),
+          { says: "Place the 6 Machine Action cards in a stack to the side of the Machine Age card.", does: (g) => (g.mind = []) },
+          { says: "Take the 3 Machine Ambition tokens." },
+        ],
+      },
+    },
+  },
+  // Herald
+  F31: {
+    3: {
+      setup: {
+        card: "Herald - Act III (HE Setup 01)",
+        steps: [
+          {
+            says: "Take the Herald's Duty card and tuck the Builder, Explorer, Monarch, Warrior, Priest, and Ancestor cards under it.",
+            does(g, seat) {
+              g.grant(seat, "HE07");
+              g.duty = Object.keys(HERALDS).map((id) => HALLS_CARDS[id]);
+              g.issued += g.duty.length;
+            },
+          },
+          { says: "Add the five Herald edicts to the rules booklet.", does: (g) => (g.crier = [...HERALD_EDICTS]) },
+          // `next` asks
+          { says: "Choose one to put on top, and tuck the others under it." },
+        ],
       },
     },
   },

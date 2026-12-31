@@ -54,7 +54,7 @@ import {
 } from "./game.ts";
 import { HALLS_CARDS, HERALD_EDICTS, HERALDS, NEW_FATES } from "./halls.ts";
 import { cluster, isGate, name, RESOURCES, type Resource, SLOTS, SYSTEMS, TYPE } from "./map.ts";
-import { ARSENAL, box, CAPTIVE, CELLS, type Goes, HOARD, LEAGUE, type Rule, type Store, SYMPATHY, TRUST, TWISTED, VAULT, WELL } from "./cards/rule.ts";
+import { ARSENAL, box, BOXES, CAPTIVE, CELLS, type Goes, HOARD, LEAGUE, type Rule, type Store, SYMPATHY, TRUST, TWISTED, VAULT, WELL } from "./cards/rule.ts";
 import { ACTS } from "./cards/acts.ts";
 import { ADDED, KINDS, RULES } from "./cards/rules.ts";
 
@@ -67,7 +67,6 @@ export const UPGRADE_AT: (Resource | null)[] = ["fuel", "relic", "psionic", "wea
 export const ARMOR_AT: (Resource | null)[] = ["relic", "weapon", "material", "psionic", "fuel", null];
 /** The B Fates whose Act II setup starts with a Flagship. */
 /** Every ambition box, and the Ideal markers there are to go in them. */
-const BOXES: readonly Box[] = [...AMBITIONS, "edenguard", "blightkin"];
 const IDEALS = 5;
 /** The tile a player may declare instead. */
 const TILES: Partial<Record<Ambition, Box>> = { tycoon: "edenguard", empath: "blightkin" };
@@ -8016,95 +8015,11 @@ export class Campaign extends Game {
     const firsts = all.flatMap((k, i) => (top && k === top ? [i] : []));
     return firsts.length === 1 ? firsts[0] : firsts.find((i) => this.kit && i === this.chosen);
   }
-  /** Whether `seat` fulfills each of their A or B Fate's two grand ambitions. The Caretaker's scrap what they cost here. */
+  /** Whether `seat` fulfills each of their A or B Fate's two grand ambitions. */
   grand(seat: number): [boolean, boolean] {
-    const p = this.players[seat];
-    const rivals = this.players.filter((_, s) => s !== seat);
-    const won = (a: Ambition) => (this.markers.some((m) => m.box === a) ? this.places(a).indexOf(1) : -1);
-    const beaten = (a: Ambition) => won(a) < 0 || won(a) === seat || won(a) >= this.n;
-    const planets = Array.from({ length: SYSTEMS }, (_, s) => s).filter((s) => TYPE[s]);
-    const afloat = (s: number) => this.fresh.reduce((x, r, i) => x + r[s] + this.damaged[i][s], 0);
-    switch (this.fate[seat]) {
-      case "F1": {
-        const outlaws = this.buildings.every((bs, s) => bs.every((b) => b?.kind !== "city" || b.owner >= this.n || this.regent[b.owner] || this.fresh[s][this.E]));
-        return [this.regent[seat] && outlaws, this.first === seat && this.trust.length > this.chapter];
-      }
-      case "F2": {
-        const a = this.commonwealth;
-        if (!a) return [false, false];
-        const tally = (member: boolean) => this.players.filter((_, s) => this.members[s] === member).map((q) => this.count(a, q.seat));
-        const common = tally(true).reduce((x, k) => x + k, 0);
-        if (!common || [...tally(false), this.neutral?.[a] ?? 0].some((k) => k >= common)) return [false, false];
-        let free = 0;
-        this.buildings.forEach((bs, s) => {
-          const c = this.controller(s);
-          if (!this.fresh[s][this.E] && (c === null || this.members[c])) free += bs.filter((b) => b?.owner === this.F && b.kind === "city").length;
-        });
-        return [free >= 3, free >= 7];
-      }
-      case "F3": {
-        const k = this.monopolies.filter((s) => s === seat).length;
-        return [k >= 1, k >= 2];
-      }
-      case "F4": {
-        const cards = [...this.court.map((c) => c.card), ...this.attachments.map((x) => x.card)];
-        return [new Set(p.guild.flatMap((c) => c.suit ?? [])).size > this.chapter, 2 * cards.filter((c) => c.kind === "guild").length > cards.length];
-      }
-      case "F6":
-        return [rivals.every((q) => p.guild.length > q.guild.length), this.initiative === seat];
-      case "F7":
-        return this.regent[seat] ? [planets.filter((s) => this.holds(s, seat)).length >= 9, this.players.every((_, s) => s === seat || afloat(seat) > afloat(s))] : [false, false];
-      case "F8": {
-        const k = this.markers.filter((m) => m.box && this.ideal(m.box)).length;
-        return [k >= 2, k >= 3];
-      }
-      case "F9":
-        return [this.opened && this.holds(this.portal!, seat), this.delivered > this.chapter];
-      case "F10":
-        return [beaten("tyrant"), this.banners.length > this.chapter];
-      case "F12": {
-        const s = this.haven;
-        if (s === null || this.hoard.length < 2) return [false, false];
-        return [!this.players.some((_, o) => o !== seat && this.present(s, o)), this.present(s, seat)];
-      }
-      case "F11": {
-        const none = this.buildings.every((bs) => !bs.some(Boolean));
-        return beaten("warlord") ? [this.players.every((q) => q.outrage.length > 0), this.rubble.length > this.chapter || none] : [false, false];
-      }
-      case "F5":
-        return [!!(this.fed & 1), !!(this.fed & 2)];
-      case "F15": {
-        const k = this.peace.filter(Boolean).length;
-        return [k >= 2, k >= 5];
-      }
-      case "F13":
-        return [beaten("warlord"), this.hunger.reduce((x, t) => x + (t?.reduce((y, k) => y + k, 0) ?? 0), 0) > this.chapter];
-      case "F14": {
-        const psionic = (q: Player) => this.owned(q.seat, "psionic");
-        return [!this.jails(seat) && !this.taken(seat).length, rivals.reduce((x, q) => x + psionic(q), 0) > psionic(p)];
-      }
-      case "F26":
-        return [AMBITIONS.every(beaten) && (["edenguard", "blightkin"] as const).every((a) => [undefined, seat].includes(this.victor(a))), RESOURCES.filter((r) => !this.supply[r]).length >= this.chapter];
-      case "F25":
-        return [beaten("tyrant"), this.turned || (this.regent[seat] && this.regent.filter(Boolean).length === 1)];
-      case "F29": {
-        const suits = (q: Player) => new Set(q.guild.flatMap((c) => c.suit ?? [])).size;
-        return [beaten("tyrant"), rivals.every((q) => suits(p) > suits(q))];
-      }
-      case "F27": {
-        const k = this.partners ? this.spotlights[seat] + this.spotlights[this.partners[0]] : 0;
-        return [k >= 3, k >= 5];
-      }
-      case "F28": {
-        const agents = (q: Player) => q.trophies.reduce((x, t) => x + t[AGENT], 0);
-        return [rivals.every((q) => agents(p) > agents(q)), rivals.every((q) => this.weapons(p) > this.weapons(q))];
-      }
-      case "F16": {
-        const fiefs = (s: number) => this.seats.filter((_, c) => this.lord(c) === s).length;
-        return [this.players.every((_, s) => s === seat || fiefs(seat) > fiefs(s)), this.seats.filter((x) => x && this.holds(x[0], seat)).length > this.chapter];
-      }
-    }
-    return [false, false];
+    const objective = ACTS[this.fate[seat]!]?.[3]?.objective;
+    const grand = ((this.kit && objective?.kit) || objective)?.grand;
+    return grand ? [grand[0].met(this, seat), grand[1].met(this, seat)] : [false, false];
   }
 
   /** A Fate's Act II Resolution card. */
@@ -8144,138 +8059,11 @@ export class Campaign extends Game {
   thirdSetup(seat: number) {
     const fate = this.fate[seat]!;
     this.objective[seat] = HRF && fate === "F20" ? 15 : this.start(fate, 3);
-    for (const step of ACTS[fate]?.[3]?.setup?.steps ?? []) step.does?.(this, seat);
-    // Imperial Sponsor, and Govern with Authority in place of Govern the Imperial Reach
-    if (fate === "F1") this.laws.push("F123", "F124");
-    // Closed & Open Economy
-    if (fate === "F3") this.laws.push("F327");
-    // The Mighty Do What they Will
-    if (fate === "F25") {
-      this.seatCouncilor(seat, "CO19");
-      this.turned = false;
-    }
-    if (fate === "F26") {
-      this.laws.push("RA22", "RA19");
-      this.grant(seat, "RA21");
-      this.pledges = AMBITIONS.map(() => []);
-      this.neutral ??= { tycoon: 0, tyrant: 0, warlord: 0, keeper: 0, empath: 0 };
-    }
-    if (fate === "F27") {
-      this.laws.push("SO12", "SO13");
-      this.spotlights = Array(this.n).fill(0);
-    }
-    if (fate === "F28") this.laws.push("BO10");
-    if (fate === "F29") this.hire(seat, HALLS_CARDS.SP11);
-    if (fate === "F30") {
-      this.grant(seat, "MA02");
-      this.grant(seat, "MA03");
-      this.mind = [];
-    }
-    if (fate === "F31") {
-      // The Herald's Duty and its Guild cards, and the five edicts
-      this.grant(seat, "HE07");
-      this.duty = Object.keys(HERALDS).map((id) => HALLS_CARDS[id]);
-      this.issued += this.duty.length;
-      this.crier = [...HERALD_EDICTS];
-    }
-    // Sower of Division
-    if (fate === "F6") {
-      this.grant(seat, "F625");
-    }
-    if (fate === "F22") {
-      // Catapult Overdrive, Breaking Gates & Placing Passages, Passages & The Twisted Passage
-      const row = () => this.fresh[0].map(() => 0);
-      this.fresh.push(row());
-      this.damaged.push(row());
-      this.buildings.push([]);
-      this.grant(seat, "F2202");
-      this.laws.push("F2205");
-      this.twirl();
-    }
-    if (fate === "F20") {
-      // Fuel and Material Outrage, Green Vault, Ire of the Tycoons and the Edenguard Ambition
-      this.outrage(seat, "fuel", null);
-      this.outrage(seat, "material", null);
-      this.grant(seat, "F2002");
-      this.grant(seat, "F2003");
-      this.laws.push("F2004");
-    }
-    if (fate === "F21") {
-      // Blight Society, Spore Guides and the Blightkin Ambition
-      this.grant(seat, "F2102");
-      this.hire(seat, FATE_CARDS.F2103);
-      this.laws.push("F2104");
-    }
-    if (fate === "F24") {
-      // Vow of Fairness, The Arbiter and Judge Sets Agenda
-      this.grant(seat, "F2402");
-      this.hire(seat, FATE_CARDS.F2403);
-      this.laws.push("F2405");
-    }
-    if (fate === "F23") {
-      // Farseers, Scoring Conspiracies and Foiling Conspiracies
-      this.hire(seat, FATE_CARDS.F2302);
-      this.plots = [];
-      this.laws.push("F2304", "F2305");
-    }
-    if (fate === "F19") {
-      // Relic Outrage, Ire of the Keepers and Rebuke of the Keepers
-      this.outrage(seat, "relic", null);
-      this.grant(seat, "F1902");
-      this.laws.push("F1903");
-    }
-    if (fate === "F17") {
-      // Sycophants and Reach Rejects Overlord
-      this.hire(seat, FATE_CARDS.F1702);
-      this.laws.push("F1703");
-    }
-    // Feudal Courts and Lords Gain Power
-    if (fate === "F16") this.laws.push("F1618", "F1619");
-    // Empathy for All, Reconcile with the Outraged and Rebuke of the Empaths
-    if (fate === "F14") this.laws.push("F1409", "F1411", "F1412");
-    if (fate === "F15") {
-      // Ceasefires, at Peace where the Peacekeeper controls a system, with Empire Balks at Peace, Peace Dividends and Peace Accords
-      this.peace = [0, 1, 2, 3, 4, 5].map((c) => [0, 1, 2, 3].some((k) => this.holds(4 * c + k, seat)));
-      this.laws.push("F1508", "F1509", "F1510", "F1511");
-    }
-    if (fate === "F13") {
-      // Blight Hunger
-      this.grant(seat, "F1313");
-    }
-    if (fate === "F12") {
-      // the Pirate places the Haven's 2 True and 2 False Rumors (`rumors`), and 2 Rumors Spread
-      this.haven = null;
-      this.rumors = [];
-      this.issue(FATE_CARDS.F1209, FATE_CARDS.F1210);
-      this.laws.push("F1211", "F1212");
-    }
-    if (fate === "F10") {
-      // Happy Hosts
-      this.hire(seat, FATE_CARDS.F1012);
-    }
-    // Martial Law
-    if (fate === "F7") this.laws.push("F720");
-    // Dominant Faith and Breaking the Faith
-    if (fate === "F8") {
-      this.laws.push("F830", "F831");
-      while (this.ideals.length < BOXES.length) this.ideals.push(null);
-    }
+    for (const step of this.setupCard(seat, 3)) step.does?.(this, seat);
     // the Doctrine, whoever's Fate it was, matches the Ideal on more ambitions, Wisdom on a tie
     if (this.doctrine) {
       const zeal = this.ideals.filter((x) => x === "zeal").length;
       this.doctrine = 2 * zeal > this.ideals.filter(Boolean).length ? "zeal" : "wisdom";
-    }
-    // Golems Sate Their Appetite. `next()` wakes the Golems.
-    if (fate === "F5") this.laws.push("F521");
-    if (fate === "F4") {
-      // Guild Loyalty and Guild Supremacy
-      this.grant(seat, "F424");
-      this.laws.push("F425");
-    }
-    if (fate === "F2") {
-      // Mass Call for Armistice and Freedom Fighters
-      this.laws.push("F226");
-      this.hire(seat, FATE_CARDS.F227);
     }
   }
 
