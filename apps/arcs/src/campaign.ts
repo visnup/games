@@ -735,7 +735,7 @@ export class Campaign extends Game {
   removed: number[] = RESOURCES.map(() => 0);
   /** Monopoly holders whose consent this Summit's caller forced. */
   forced: number[] = [];
-  /** The lore deck, and the lore cards the Caretaker gave away in this Summit. */
+  /** The lore deck, and the lore cards the Caretaker gave away in this Summit, each as the Rival's seat and the card. */
   loreDeck!: Court[];
   shared: string[] = [];
   /** Guild cards given in the Guild Struggle Crisis under way. */
@@ -3744,9 +3744,9 @@ export class Campaign extends Game {
         }
         // the Golems on the Hearth go with it, and the new holder's own Golems move onto it
         if (d.id === "F503") for (const g of this.golems) if ((g.seat === from && g.slot === null) || g.seat === to) [g.seat, g.slot] = [to, null];
-        // the Caretaker: a Rival's lore card, unless the Caretaker gave it in this Summit
-        if (this.plays(from, "F5")) this.shared.push(d.id);
-        else if (this.plays(to, "F5") && this.talking && !this.shared.includes(d.id)) this.advance(to, 1, 2);
+        // the Caretaker: a Rival's lore card, unless the Caretaker gave them it in this Summit
+        if (this.plays(from, "F5")) this.shared.push(`${to} ${d.id}`);
+        else if (this.plays(to, "F5") && this.talking && !this.shared.includes(`${from} ${d.id}`)) this.advance(to, 1, 2);
         return;
       case "golem":
         return this.receive(to, d.golem);

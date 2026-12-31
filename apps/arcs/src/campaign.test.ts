@@ -3342,6 +3342,31 @@ test("Steward's Act III: the First Regent sets the Policy; Govern with Authority
   assert.deepEqual(g.trust, []);
 });
 
+test("F512B Caretaker's Act II objective: a lore card the Caretaker gave one Rival counts when another Rival gives it", () => {
+  // F512B: "advance 1 each time a Rival gives you a lore card using Transfer Lore, unless you gave them that lore card during the same Summit."
+  const g = fated("F5");
+  g.stack = [{ t: "endChapter" }, { t: "talks", seat: 0, passes: 0, made: [0, 0, 0] }];
+  g.shared = [];
+  g.talking = true;
+  g.players[0].lore = [...g.players[0].lore, "L01"];
+  const gains = (f: () => void) => {
+    const before = g.objective[0];
+    f();
+    return before - g.objective[0];
+  };
+  g.deal(0, 1, { a: "lore", id: "L01" });
+  g.deal(1, 2, { a: "lore", id: "L01" });
+  assert.equal(
+    gains(() => g.deal(2, 0, { a: "lore", id: "L01" })),
+    1,
+  );
+  g.deal(0, 1, { a: "lore", id: "L01" });
+  assert.equal(
+    gains(() => g.deal(1, 0, { a: "lore", id: "L01" })),
+    0,
+  );
+});
+
 test("F225B Founder's Act III objective: nobody won a Commonwealth ambition that a Crisis undeclared", () => {
   // F225B: "The Commonwealth won the Commonwealth ambition and..."
   // F214 FAQ: "It returns during scoring even if the ambition did not score any points."
