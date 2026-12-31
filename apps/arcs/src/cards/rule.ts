@@ -227,12 +227,10 @@ type Print<G extends Game> = {
     /** After the tax, or the Naturalist's nurture. */
     after?(g: G, seat: number, c: Of<"tax"> | Of<"nurture">): unknown;
   };
-  /** What it lets its holder tax beyond their Loyal cities, once each a turn. */
+  /** What it lets its holder tax again. */
   taxes?: Quote & {
-    /** Whether its holder may tax a Rival's city in `s` that they don't control. */
-    rival?(g: G, seat: number, s: number): boolean;
     /** Whether its holder may tax a city they taxed this turn. */
-    again?(g: G, seat: number): boolean;
+    again(g: G, seat: number): boolean;
   };
   /** Its holder uses any city and starport like a Loyal one, while `if` holds. */
   bonds?: Quote & { if(g: G, seat: number): boolean };

@@ -2040,6 +2040,13 @@ export class Game {
     }
     return out;
   }
+  /** Adds the tax of the city in `slot` of `s`: once for each type a gate's city has. With `loyal`, it's a Rival's city taxed like a Loyal one. */
+  assess(s: number, slot: number, out: Choice[], loyal = false) {
+    const types = TYPE[s] ? [] : this.gateTypes(s);
+    const tax: Of<"tax"> = loyal ? { kind: "tax", system: s, slot, loyal } : { kind: "tax", system: s, slot };
+    if (!types.length) out.push(tax);
+    else for (const as of types) out.push({ ...tax, as });
+  }
   /** Takes out the choices from `start` on that `seat` may not make. */
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   bars(seat: number, a: Action, out: Choice[], start: number) {}
@@ -2051,7 +2058,6 @@ export class Game {
       const gate = this.feature?.gate;
       if (gate !== undefined && this.ships(gate, seat) && !turn.taxed.includes(`${gate}.-1`)) out.push({ kind: "tax", system: gate, slot: -1, as: "psionic" });
       if (this.feature?.covered && this.controls(VOID, seat) && !turn.taxed.includes(`${VOID}.-1`)) for (const as of RESOURCES) out.push({ kind: "tax", system: VOID, slot: -1, as });
-      const taxes = [...this.records(seat)].flatMap(([, rule]) => rule.taxes ?? []);
       const cruel = this.retaxes(seat);
       const bond = this.bonded(seat);
       for (let s = 0; s < this.buildings.length; s++) {
@@ -2061,15 +2067,10 @@ export class Game {
           const spent = !cruel && turn.taxed.length > 0 && turn.taxed.includes(`${s}.${slot}`);
           if (b?.kind !== "city") continue;
           const own = b.owner === seat;
-          const ruled = own ? !this.ire(seat, s) : this.controls(s, seat) || (!this.ownerless(b.owner) && taxes.some((x) => x.rival?.(this, seat, s)));
+          const ruled = own ? !this.ire(seat, s) : this.controls(s, seat);
           // Empath's Bond, which Callow limits to cities the Upstart controls (Upstart FAQ)
           const loyal = !ruled && !own && bond && !this.ire(seat, s, false);
-          if (!spent && (ruled || loyal) && (!(own || loyal) || this.taxable(seat))) {
-            const types = TYPE[s] ? [] : this.gateTypes(s);
-            const tax: Of<"tax"> = loyal ? { kind: "tax", system: s, slot, loyal } : { kind: "tax", system: s, slot };
-            if (!types.length) out.push(tax);
-            else for (const as of types) out.push({ ...tax, as });
-          }
+          if (!spent && (ruled || loyal) && (!(own || loyal) || this.taxable(seat))) this.assess(s, slot, out, loyal);
         }
       }
     }
@@ -2656,7 +2657,7 @@ export class Game {
   }
   /** Whether a card of `seat`'s lets them tax a city they taxed this turn. */
   retaxes(seat: number) {
-    return [...this.records(seat)].some(([, rule]) => rule.taxes?.again?.(this, seat));
+    return [...this.records(seat)].some(([, rule]) => rule.taxes?.again(this, seat));
   }
   /** Whether `seat` taxed `slot` in `s` this turn, and can't again. */
   tapped(seat: number, s: number, slot: number) {

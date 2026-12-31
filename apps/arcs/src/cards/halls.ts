@@ -642,6 +642,24 @@ export const HALLS_RULES: Record<string, Rule> = {
       },
     },
   },
+  // Finder
+  SP08: {
+    powers: [
+      {
+        says: ["When you declare an ambition, you may draw and secure the bottommost Guild card of the Court deck.", "If it's the same suit as a Guild card you already have, bury Finder."],
+        on: "declare",
+        offers: (g, t, id, out) => g.courtDeck.some((c) => c.kind === "guild") && out.push({ kind: "use", card: id }),
+        does(g, { seat }, c) {
+          const [drawn] = g.courtDeck.splice(
+            g.courtDeck.findLastIndex((x) => x.kind === "guild"),
+            1,
+          );
+          if (g.players[seat].guild.some((x) => x.suit === drawn.suit)) g.inter(seat, c.card);
+          g.enlist(seat, drawn);
+        },
+      },
+    ],
+  },
   // Whisperers: the burial waits for Finder
   SP07: { actions: [whisper("SP07")], tasks: { whisper: { says: "Bury this if you declare Tyrant.", auto: (g, t) => g.inters(t.seat, "SP07") } } },
   // Spies

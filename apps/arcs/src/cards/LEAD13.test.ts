@@ -58,3 +58,20 @@ test("LEAD13 Decentralized: setup scraps 2 cities, leaving 3 in total", () => {
   const onMap = (seat: number) => g.buildings.flat().filter((b) => b?.owner === seat && b.kind === "city").length;
   assert.equal(g.players[0].cities + onMap(0), 3);
 });
+
+test("LEAD13 Inspiring with L20 Empath's Bond: a city both reach has one tax, as a Rival's", () => {
+  const g = blank(3);
+  leads(g, 0, "LEAD13");
+  g.players[0].lore = ["L20"];
+  g.markers[0].box = "empath";
+  g.fresh[s("1.1")] = [1, 1, 0];
+  g.buildings[s("1.1")][0] = { owner: 1, kind: "city", damaged: false };
+  g.fresh[s("2.1")] = [0, 1, 0];
+  g.buildings[s("2.1")][0] = { owner: 1, kind: "city", damaged: false };
+  turn(g, 0, "administration", 1);
+  assert.deepEqual(
+    taxes(g, s("1.1")).filter((c) => c.kind === "tax" && c.slot === 0),
+    [{ kind: "tax", system: s("1.1"), slot: 0 }],
+  );
+  assert.deepEqual(taxes(g, s("2.1")), [{ kind: "tax", system: s("2.1"), slot: 0, loyal: true }]);
+});

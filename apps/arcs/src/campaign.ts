@@ -580,8 +580,6 @@ const PIECELESS: Deal["a"][] = ["petition", "invite", "peace", "share", "ball", 
 const UNFORCED: Deal["a"][] = ["favor", "owed", "partner", "honor"];
 /** The Councilor's seat cards by Act: Council Seat, High Council Seat, and Prime Council Seat. */
 export const SEATS = ["CO02", "CO08", "CO19"];
-/** The cards that add a Negotiation action, in the order a Summit lists them: the taker's Council cards, then the Laws. */
-const DEALS = [...SEATS, "CO03", "CO09", "F414", "F1411", "F1212", "F1511", "F514"];
 /** The printed numbers on the Edict cards, which resolve "from lowest number to highest" (rule 19). */
 export const EDICTS = [0, 2, 3, 5, 6, 10, 15, 20, 25, 34, 35, 45, 55, 60, 65, 70, 75, 80, 85, 90, 95];
 /** The campaign's Cartels. The Material and Fuel ones are the base game's. */
@@ -2313,8 +2311,8 @@ export class Campaign extends Game {
     const out = (super.powers(t) ?? [{ kind: "stop" }]).filter(
       (c) => c.kind !== "use" || !guild.some((x) => x.id === c.card && /discard this/.test(x.text.split(/\**Prelude/)[0])) || guild.some((x) => x.id === c.card && x.spy === undefined),
     );
-    if (t.on === "declare" && !t.done.includes("SP08") && this.has(t.seat, "SP08") && this.courtDeck.some((c) => c.kind === "guild"))
-      out.push({ kind: "use", card: "SP08" }, ...(this.stack.some((x) => x.t === "whisper") ? [{ kind: "use", card: "SP07" } as const] : []));
+    // Whisperers' burial waits for Finder: their player orders the two (rule 22.1.2)
+    if (t.on === "declare" && out.some((c) => c.kind === "use" && c.card === "SP08") && this.stack.some((x) => x.t === "whisper")) out.push({ kind: "use", card: "SP07" });
     return out.length > 1 ? out : null;
   }
   power(t: Extract<Task, { t: "when" }>, c: Choice) {
@@ -2322,18 +2320,17 @@ export class Campaign extends Game {
       this.stack = this.stack.filter((x) => x.t !== "whisper");
       return this.inters(t.seat, "SP07");
     }
-    if (c.kind !== "use" || c.card !== "SP08") return super.power(t, c);
-    t.done = [...t.done, c.card];
-    this.log?.(`${t.seat} uses ${c.card}`);
-    const p = this.players[t.seat];
-    const i = this.courtDeck.findLastIndex((x) => x.kind === "guild");
-    const [card] = this.courtDeck.splice(i, 1);
-    if (p.guild.some((x) => x.suit === card.suit)) this.inter(t.seat, "SP08");
+    super.power(t, c);
+  }
+  /** `seat` secures Guild card `card`, drawn from the Court deck. */
+  enlist(seat: number, card: Court) {
+    const p = this.players[seat];
     const insiders = this.has(p.seat, "F116");
     p.guild.push(card);
-    if (this.turn?.prelude && this.turn.seat === t.seat) this.turn.secured.push(card.id);
-    this.log?.(`${t.seat} secures ${card.id}`);
-    this.hired(t.seat, card, insiders);
+    // rule 8.1.2: no Prelude action on a card secured in the same Prelude
+    if (this.turn?.prelude && this.turn.seat === seat) this.turn.secured.push(card.id);
+    this.log?.(`${seat} secures ${card.id}`);
+    this.hired(seat, card, insiders);
   }
   declares(seat: number, a: Ambition, marker?: number) {
     if (this.halls && a === "tyrant" && this.has(seat, "SP07")) {
@@ -3508,10 +3505,8 @@ export class Campaign extends Game {
     if (this.kit && this.first === from && !this.session) out.push({ a: "petition" });
     if (this.ball?.length && q.hand.length && from === this.host()) out.push({ a: "ball" });
     if (this.partners && this.plays(from, "F27") && this.partners[1] !== to) out.push({ a: "partner" });
-    for (const id of DEALS) {
-      const deals = this.print(id)?.deals;
-      if (deals && this.heeds(deals.taker ? to : from, id)) deals.offers(this, from, to, out);
-    }
+    for (const [, { deals }] of this.records(to)) if (deals?.taker) deals.offers(this, from, to, out);
+    for (const [, { deals }] of this.records(from)) if (deals && !deals.taker) deals.offers(this, from, to, out);
     return out;
   }
   /**
