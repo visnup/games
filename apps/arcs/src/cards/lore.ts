@@ -71,7 +71,10 @@ export const LORE_RULES: Record<string, Rule<Game>> = {
     },
   },
   // Hidden Harbors
-  L05: { battle: { says: "When defending in battle, the attacker cannot collect raid dice if you have a fresh defending starport.", harbors: (g, seat, s) => g.port(seat, s) } },
+  L05: {
+    building: { says: "You always build ships fresh.", ships: "fresh" },
+    battle: { says: "When defending in battle, the attacker cannot collect raid dice if you have a fresh defending starport.", harbors: (g, seat, s) => g.port(seat, s) },
+  },
   // Repair Drones
   L07: {
     fought: {

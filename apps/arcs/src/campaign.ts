@@ -598,8 +598,6 @@ const shelf = (slot: number) => STORES.reduce((best, s) => (s.at <= slot && s.at
 /** The Young Light and The Prodigal One. */
 export const LIGHTS = ["F816", "F818", "F825"];
 const SEEKS = ["F909", "F910", "F911"];
-/** Whether `slot` is in a Captives box. */
-const fawner = (c: Court) => c.print ?? c.id;
 /** Trophies past a building, a ship or an agent, numbered after them. */
 export const BUNKER = 5;
 /** A Cadre Trophy, plus its resource. */
@@ -1636,11 +1634,10 @@ export class Campaign extends Game {
     for (const x of this.cannot(seat)) if ("guild" in x && x.guild(this, seat)) return true;
     return false;
   }
-  /** Sycophants may place 2 ships once a turn. */
   outrage(seat: number, r: Resource, victim: number | null, spared = false) {
     const p = this.players[seat];
     super.outrage(seat, r, victim, spared);
-    if (p.ships) for (const c of p.guild) if (c.id === "F1102" && !this.fawned.includes(fawner(c))) this.stack.push({ t: "sycophants", seat, resource: r, card: fawner(c) });
+    for (const c of p.guild) this.print(c.id)?.provoked?.after?.(this, seat, r, c);
   }
   /** Breaking Worlds, once the Planet Breaker controls the Hammer token's planet. */
   shatter(seat?: number) {
@@ -2020,11 +2017,9 @@ export class Campaign extends Game {
     const free = all.filter((i) => !this.attachments.some((x) => x.under === this.court[i].card && x.card.id !== but));
     return free.length ? free : all;
   }
-  /** Whether `seat` ties for the most agents on Court card `i` with a Rival who isn't a Member, which secures it with Spirit of Freedom. */
+  /** Whether a card of `seat`'s lets them secure Court card `i` on a tie for the most agents. */
   spirit(seat: number, i: number) {
-    const { agents } = this.court[i];
-    const k = agents[seat];
-    return k > 0 && this.knows(seat, "F224") && agents.every((x) => x <= k) && agents.some((x, o) => o !== seat && x === k && !this.members[o]);
+    return this.says(seat, "secures").some((x) => x.tied(this, seat, i));
   }
   /** Whether `seat` has more agents on Court card `i` than each Rival. */
   leads(seat: number, i: number) {
@@ -2578,8 +2573,7 @@ export class Campaign extends Game {
     else super.relinquish(seat, owner, k);
   }
   mount(seat: number, owner: number, k: number, n = 1) {
-    // Oath of Peace
-    if (owner !== this.B && this.knows(seat, "F1502")) return this.discharge(owner, k, n);
+    if (this.says(seat, "trophies").some((x) => x.returns(this, seat, owner))) return this.discharge(owner, k, n);
     super.mount(seat, owner, k, n);
   }
   /** Whoever controls a system controls the cities on a Flagship there (the designer on GitHub, LederCards/cards#162). */
@@ -2628,8 +2622,7 @@ export class Campaign extends Game {
   prize(by: number, owner: number, k: number) {
     if (by === this.E) by = this.first ?? by;
     if (by >= this.n) return;
-    // Oath of Peace
-    if (this.knows(by, "F1502")) return;
+    if (this.says(by, "trophies").some((x) => x.returns(this, by, owner))) return;
     // Well of Empathy
     if (this.wells(by)) return this.gain(by, "psionic");
     this.hoist(by, k, 1);
@@ -3677,9 +3670,10 @@ export class Campaign extends Game {
     }
   }
 
-  /** The Policies `seat` may pick. Oath of Peace: they can't change it to War. */
+  /** The Policies `seat` may pick: the one it is now, and each that no card of theirs keeps them from changing it to. */
   permits(seat: number) {
-    return this.govern.filter((x) => x !== "war" || this.govern[0] === "war" || !this.knows(seat, "F1502"));
+    const cannot = this.cannot(seat);
+    return this.govern.filter((policy, i) => !i || !cannot.some((x) => "policy" in x && x.policy(this, seat, policy)));
   }
   /** Shape Policy: `seat` flips their Council Seat, and the Policy becomes `policy`. */
   shape(seat: number, policy: Govern) {
@@ -5781,9 +5775,6 @@ export class Campaign extends Game {
     if (this.role("Advocate") === seat && this.has(seat, "F403") && !this.has(seat, c.card) && !this.attachments.some((x) => x.card.id === c.card)) this.advance(seat, 3);
   }
   /** The Conspirator declares with a Conspiracy token left. */
-  canDeclare(seat: number) {
-    return super.canDeclare(seat) && !(this.era === 3 && this.role("Conspirator") === seat && this.plots.length >= 8);
-  }
   /** Conspiracies: the ambition boxes with no marker, where a secure may place a Conspiracy, while the Conspirator has one left. */
   boxes(seat: number): Box[] {
     if (this.role("Conspirator") !== seat || this.plots.length >= 8) return [];
@@ -6851,7 +6842,7 @@ export class Campaign extends Game {
     }
     this.victors[seat] = true;
     this.champions[AMBITIONS.indexOf(a)] = seat;
-    if (this.knows(seat, "RA04") && !this.stack.some((x) => x.t === "solidarity")) this.stack.push({ t: "solidarity", seat });
+    for (const x of this.says(seat, "won")) x.does(this, seat, a);
     const won = this.objectiveCard(seat)?.won;
     if (won) this.advance(seat, won.advance(this, seat, a, power), this.era);
   }

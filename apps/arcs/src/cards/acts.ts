@@ -1757,6 +1757,7 @@ export const ACTS: Record<string, { 1?: Stage; 2?: Stage; 3?: Stage }> = {
           law("Add Scoring Conspiracies (04) and Foiling Conspiracies (05) to the rules booklet.", "F2304", "F2305"),
         ],
       },
+      abilities: ["F2303"],
     },
   },
   // Judge

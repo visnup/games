@@ -369,6 +369,14 @@ export const FATE_RULES: Record<string, Rule> = {
   },
   // Spirit of Freedom
   F224: {
+    secures: {
+      says: "You may secure cards from the Court where you are tied for most agents (but not zero) with a Rival who is not a Commonwealth Member.",
+      tied(g, seat, i) {
+        const { agents } = g.court[i];
+        const k = agents[seat];
+        return k > 0 && agents.every((x) => x <= k) && agents.some((x, o) => o !== seat && x === k && !g.members[o]);
+      },
+    },
     actions: [
       act({
         says: "You may secure cards from the Court where you are tied for most agents (but not zero) with a Rival who is not a Commonwealth Member.",
@@ -1513,11 +1521,16 @@ export const FATE_RULES: Record<string, Rule> = {
   }),
   // Sycophants
   F1102: {
-    provoked: { says: "When you Provoke Outrage, keep this card", stays: true },
+    provoked: {
+      says: "When you Provoke Outrage, keep this card, and you may place 2 fresh ships at a planet of the Outrage type once per turn.",
+      stays: true,
+      after(g, seat, r, card) {
+        const printing = card.print ?? card.id;
+        if (g.players[seat].ships && !g.fawned.includes(printing)) g.stack.push({ t: "sycophants", seat, resource: r, card: printing });
+      },
+    },
     tasks: {
-      // `outrage` asks, for the printing `card`
       sycophants: {
-        says: "When you Provoke Outrage, keep this card, and you may place 2 fresh ships at a planet of the Outrage type once per turn.",
         options(g, t) {
           const out: Choice[] = [{ kind: "stop" }];
           if (!g.fawned.includes(t.card) && g.players[t.seat].ships) for (let s = 0; s < SYSTEMS; s++) if (TYPE[s] === t.resource) out.push({ kind: "fawn", system: s });
@@ -1558,7 +1571,11 @@ export const FATE_RULES: Record<string, Rule> = {
   // Oath of Peace
   F1502: {
     leaves: { says: "Scrap this if you're not the Peacekeeper.", if: (g, seat) => g.role("Peacekeeper") !== seat, goes: "scrap" },
-    cannot: [{ says: "You cannot declare Warlord or gain Power from scoring it.", declare: (g, seat, a) => a === "warlord" }],
+    trophies: { says: "Return all Trophies you gain except Blight.", returns: (g, seat, owner) => owner !== g.B },
+    cannot: [
+      { says: "You cannot declare Warlord or gain Power from scoring it.", declare: (g, seat, a) => a === "warlord" },
+      { says: "You cannot change Imperial Policy to War", policy: (g, seat, policy) => policy === "war" },
+    ],
     scored: { says: "You cannot declare Warlord or gain Power from scoring it.", does: (g, seat, a, place, before) => a === "warlord" && (g.players[seat].power = before[seat]) },
   },
   // Vow of Survival
@@ -1973,6 +1990,8 @@ export const FATE_RULES: Record<string, Rule> = {
   },
   // Conspiracies
   F2303: {
+    // with no Conspiracy left to place
+    cannot: [{ says: "Instead, you place a Conspiracy from your supply facedown in the declared ambition box.", declares: (g) => g.plots.length >= 8 }],
     tasks: {
       // the Guild card goes where the secured card was, in place of the `refill` that waits
       scheme: {

@@ -4489,6 +4489,24 @@ test("F2303 Conspiracies", () => {
   assert.deepEqual([...cards], [1]);
 });
 
+test("F2303 Conspiracies: with all 8 Conspiracies placed, the Conspirator leads without declaring", () => {
+  // F2303: "Instead, you place a Conspiracy from your supply facedown in the declared ambition box."
+  const g = start();
+  g.era = 3;
+  g.fate[0] = "F23";
+  g.thirdSetup(0);
+  g.initiative = 0;
+  g.players[0].hand = [card("aggression", 2)];
+  g.stack = [{ t: "lead" }];
+  const declares = () => g.options(g.stack[0])!.filter((c) => c.kind === "lead" && c.declare).length;
+  assert.equal(declares() > 0, true);
+  g.plots = [0, 1, 2, 3].flatMap((of) => [
+    { box: "tycoon" as const, of },
+    { box: "keeper" as const, of },
+  ]);
+  assert.equal(declares(), 0);
+});
+
 test("F2303 Conspiracies: Edenguard and Blightkin are boxes of their own", () => {
   // the user ruled 2026-12-28: "they come with pieces that are clearly boxes"
   const third = () => {

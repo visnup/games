@@ -1290,9 +1290,13 @@ export class Game {
   spot(s: number): number | null {
     return this.blocked[s] ? null : s;
   }
+  /** Whether a card of `seat`'s builds their ships fresh where a Rival controls. Starport Strikes still damages them. */
+  shipwright(seat: number) {
+    return this.says(seat, "building").some((x) => x.ships === "fresh");
+  }
   /** Logistics Chief builds a ship in `s`. */
   launch(seat: number, s: number) {
-    this.place(seat, s, 1, (this.hostile(s, seat) && !this.knows(seat, "L05")) || this.sitting("build") === "damaged");
+    this.place(seat, s, 1, (this.hostile(s, seat) && !this.shipwright(seat)) || this.sitting("build") === "damaged");
   }
   /** Places a ship in each of `systems`. A player short of ships picks where theirs go (22.3.4). */
   land(seat: number, systems: number[]) {
@@ -3465,8 +3469,7 @@ export class Game {
         if (c.piece === "ship") {
           if (c.summon) turn.summoned = true;
           else turn?.built.push(c.system);
-          // Hidden Harbors, then Starport Strikes
-          this.place(seat, c.system, 1, (damaged && !this.knows(p.seat, "L05")) || (!c.summon && this.sitting("build") === "damaged"));
+          this.place(seat, c.system, 1, (damaged && !this.shipwright(p.seat)) || (!c.summon && this.sitting("build") === "damaged"));
           // Ruthless
           if (this.is(p.seat, "LEAD10") && !c.summon && !c.flagship && turn && !turn.ruthless) this.stack.push({ t: "ruthless", seat, c });
         } else {

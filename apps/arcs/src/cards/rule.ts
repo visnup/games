@@ -2,6 +2,7 @@ import type { Artifact } from "../artifacts.ts";
 import type { Campaign, Deal } from "../campaign.ts";
 import { type Action, AMBITIONS, type Ambition, type Suit } from "../cards.ts";
 import type { Court } from "../court.ts";
+import type { Govern } from "../fates.ts";
 import type { Battle, Box, Choice, Game, Of, Task, Turn } from "../game.ts";
 import { type Resource, SYSTEMS } from "../map.ts";
 
@@ -68,7 +69,7 @@ type Quote = { says: string | string[] };
 export type Secured<G extends Game = Campaign> = Quote & ({ does(g: G, seat: number, card: Court, loyal: number): unknown } | { goes: Goes });
 /** A step of a Crisis: `does` for a card in the Court, `holder` for a card in a play area. A Law's holder is the player with initiative. */
 export type Crisis<G extends Game = Campaign> = Quote & ({ does(g: G, card: Court): unknown } | { goes: Goes } | { holder(g: G, seat: number): unknown });
-/** Something a card's holder cannot do: declare `a`, declare any ambition (`declares`), use the actions on Guild cards (`guild`), spend a pip on an action (`pip`), or tax their Loyal cities in `s`. With `any`, its words are "cities": it bars a Rival's city that they tax like a Loyal one too. */
+/** Something a card's holder cannot do: declare `a`, declare any ambition (`declares`), use the actions on Guild cards (`guild`), spend a pip on an action (`pip`), change Imperial Policy (`policy`), or tax their Loyal cities in `s`. With `any`, its words are "cities": it bars a Rival's city that they tax like a Loyal one too. */
 export type Cannot<G extends Game = Campaign> = Quote &
   (
     | { declare(g: G, seat: number, a: Ambition): boolean }
@@ -76,6 +77,7 @@ export type Cannot<G extends Game = Campaign> = Quote &
     | { guild(g: G, seat: number): boolean }
     | { tax(g: G, seat: number, s: number): boolean; any?: true }
     | { /** Whether a pip of `turn`'s card cannot pay for `c`. */ pip(g: G, turn: Turn, c: Choice): boolean }
+    | { /** Whether its holder cannot change Imperial Policy to `policy`. */ policy(g: G, seat: number, policy: Govern): boolean }
   );
 /** A Prelude action of a Guild card, a lore card, a Fate's ability card, or a Law. */
 export type Prelude<G extends Game = Campaign, K extends Choice["kind"] = "prelude"> = Quote & {
@@ -296,6 +298,14 @@ type Print<G extends Game> = {
     /** Whether nobody steals a Guild card of `suit`. */
     card?(g: G, seat: number, suit: Resource): boolean;
   };
+  /** When its holder wins ambition `a`. */
+  won?: Quote & { does(g: G, seat: number, a: Ambition): unknown };
+  /** How its holder builds ships. */
+  building?: Quote & { ships: "fresh" };
+  /** Whether its holder returns a Trophy of `owner`'s as they gain it. */
+  trophies?: Quote & { returns(g: G, seat: number, owner: number): boolean };
+  /** Whether its holder may secure the card in the Court's slot `i` without the most agents there. */
+  secures?: Quote & { tied(g: G, seat: number, i: number): boolean };
   /** What a raid steals from its holder beyond their resources and Guild cards. */
   raided?: Quote & {
     /** Adds the choices of a raid with `keys` left. With `guarded`, a card keeps their resources from Rivals. */
@@ -349,6 +359,8 @@ type Print<G extends Game> = {
     stays?: true;
     /** Whether its holder keeps every Guild card. A Law's holder is every player. */
     keeps?(g: G, seat: number): boolean;
+    /** After the Outrage, for its copy `card`. */
+    after?(g: G, seat: number, r: Resource, card: Court): unknown;
   };
   /** The dice of a battle that its holder attacks or defends in. */
   battle?: Dice<G>;

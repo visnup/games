@@ -67,8 +67,11 @@ export const HALLS_RULES: Record<string, Rule> = {
   },
   // Solidarity
   RA04: {
+    won: {
+      says: "When you declare or win an ambition, you may attach Free Cities Revolt to the Imperial Council and flip it to In Session.",
+      does: (g, seat) => g.stack.some((x) => x.t === "solidarity") || g.stack.push({ t: "solidarity", seat }),
+    },
     tasks: {
-      // `won` asks too
       solidarity: {
         says: "When you declare or win an ambition, you may attach Free Cities Revolt to the Imperial Council and flip it to In Session.",
         options: (g) => (g.tuckedAway("RA05") ? [{ kind: "stop" }, { kind: "rise" }] : null),
