@@ -240,6 +240,17 @@ test("KC10: after attacking, may move fresh ships once from the battle system, b
   }
 });
 
+test("KC11: Hijack hides no battle from a check that one is left", () => {
+  // KC11: "Hijack (Battle): Gain or steal 1 Weapon." A Hijack is no battle, so a battle in a later system still counts.
+  const g = start(1, "KC11");
+  g.fresh = g.fresh.map((r) => r.map(() => 0));
+  g.fresh[0][1] = 1;
+  g.fresh[5][1] = g.fresh[5][2] = 1;
+  turn(g, 1);
+  g.stack = [{ t: "act", seat: 1 }];
+  assert.ok(g.actions(1, ["battle"], true).some((c) => c.kind === "battle"));
+});
+
 test("KC11: gains or steals 1 Weapon for a Battle, with no ship or battle needed", () => {
   const g = start(1, "KC11");
   g.fresh = g.fresh.map((r) => r.map(() => 0));
