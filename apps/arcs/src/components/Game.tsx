@@ -514,10 +514,10 @@ function Invite() {
     try {
       if ("share" in navigator && matchMedia("(pointer: coarse)").matches) {
         await navigator.share({ url });
-        setDone("Your friend will show up here once they open the link.");
+        setDone("Your friend will show up here.");
       } else {
         await navigator.clipboard.writeText(url);
-        setDone("Link copied. Send it to a friend, and they’ll show up here.");
+        setDone("Link copied. Friends show up here.");
       }
     } catch {
       // they closed the share sheet
