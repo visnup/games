@@ -469,3 +469,72 @@ test("08 Becoming an Outlaw: a Regent who hasn't played a card this round has no
     );
   }
 });
+
+// F706 and F707 in Campaign Kit One: "Crisis: Bury any Guild card you hold."
+test("Campaign Kit One: Rogue Admirals' Crisis buries a Guild card its holder picks", () => {
+  const { g } = begin(["F2", "F3", "F6"], true);
+  g.players[0].guild = [];
+  give(g, 0, "BC02");
+  give(g, 0, "BC09");
+  g.stack = [{ t: "rogue", seat: 0 }];
+  assert.deepEqual(g.options(g.stack[0]), [
+    { kind: "drop", card: 0 },
+    { kind: "drop", card: 1 },
+  ]);
+  g.apply({ kind: "drop", card: 1 });
+  assert.deepEqual([g.players[0].guild.map((c) => c.id), g.courtDeck.at(-1)!.id, g.stack.length], [["BC02"], "BC09", 0]);
+  g.players[0].guild = [];
+  assert.equal(g.options({ t: "rogue", seat: 0 }), null);
+});
+
+// F713: "When Secured: Influence once. You may become a Regent."
+test("Command Chaos: its When Secured influences once, then an Outlaw may become a Regent", () => {
+  const { g } = begin(["F2", "F3", "F6"]);
+  g.regent[0] = false;
+  g.stack = [
+    { t: "enlist", seat: 0 },
+    { t: "sway", seat: 0 },
+  ];
+  const sway = g.options(g.stack[1])!;
+  assert.deepEqual([...new Set(sway.map((c) => c.kind))], ["influence"]);
+  const [agents, pips] = [g.players[0].agents, g.turn!.pips];
+  const pick = sway.at(-1) as Extract<Choice, { kind: "influence" }>;
+  g.apply(pick);
+  assert.deepEqual([g.court[pick.card].agents[0], g.players[0].agents, g.turn!.pips, g.stack.length], [1, agents - 1, pips, 1]);
+  assert.deepEqual(g.options(g.stack[0]), [{ kind: "stop" }, { kind: "enlist" }]);
+  g.apply({ kind: "enlist" });
+  assert.deepEqual([g.regent[0], g.stack.length], [true, 0]);
+  assert.equal(g.options({ t: "enlist", seat: 0 }), null);
+  g.players[0].agents = 0;
+  assert.equal(g.options({ t: "sway", seat: 0 }), null);
+});
+
+// RA Lore 21: "you may place resources you hold onto that ambition box."
+test("Reach Congress: each resource placed goes on the declared ambition's box, which competes with one more", () => {
+  const { g } = begin(["F2", "F3", "F6"], true);
+  g.pledges = [[], [], [], [], []];
+  g.neutral = { tycoon: 0, tyrant: 0, warlord: 0, keeper: 0, empath: 0 };
+  g.players[0].slots = ["psionic", "fuel", "psionic", null, null, null];
+  g.stack = [{ t: "pledge", seat: 0, a: "empath" }];
+  const options = g.options(g.stack[0])!;
+  assert.deepEqual(options[0], { kind: "stop" });
+  assert.ok(options.slice(1).every((c) => c.kind === "pledge" && c.slot !== 1));
+  g.apply({ kind: "pledge", slot: 0 });
+  assert.deepEqual([g.pledges[4], g.neutral.empath, g.players[0].slots[0], g.stack.length], [["psionic"], 1, null, 1]);
+  g.apply({ kind: "stop" });
+  assert.equal(g.stack.length, 0);
+});
+
+// F319 in Campaign Kit One: "Return the Monopoly with the fewest resources to the supply. The player with initiative breaks ties."
+test("Campaign Kit One: Monopolies' Crisis has the player with initiative pick which tied Monopoly returns", () => {
+  const { g } = begin(["F2", "F3", "F6"], true);
+  g.monopolies = [1, 2, null, null, null];
+  g.stack = [{ t: "unmonopoly", seat: 0, tied: [0, 1] }];
+  assert.deepEqual(g.options(g.stack[0]), [
+    { kind: "gain", resource: "material" },
+    { kind: "gain", resource: "fuel" },
+  ]);
+  const held = g.players[0].slots.slice();
+  g.apply({ kind: "gain", resource: "fuel" });
+  assert.deepEqual([g.monopolies, g.players[0].slots, g.stack.length], [[1, null, null, null, null], held, 0]);
+});
