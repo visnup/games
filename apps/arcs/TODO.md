@@ -304,6 +304,7 @@ The kits are four zips, 190 MB, outside the repo. Their Dropbox links are in the
     - 3 Hards that add up their own chances leave 1 Hard with 5.2% of 96 games (±4.5). It averages 17 Power, and the best partner averages 33.
     - 3 Hards that only care that 1 Hard doesn't win leave it with 1 win in 96 games. It averages 8 Power, and the best of the 3 averages 32.
     - 3 Hards that each add their own chance to the leader's chance of losing leave 1 Hard at 26.0% of 96 games (±9.0), an even share. They turn on each other as much as on it. This doesn't say yet what leading costs.
+    - 1 Medium has no room to fall: it wins 1 of 96 games against 3 selfish Hards, and 0 of 96 against 3 that add up their chances.
     - 3 Mediums can't do it by rule. With a truce among them, 1 Medium wins 27.1% of 4,000 games (±1.4), up from 24.5%. When they also go for it at every chance, it wins 28.5%. Hard without its search wins 53.2% and 51.1% of 2,000 (±2.2), up from 50.1%. Medium doesn't look ahead, so it can't tell which attacks hurt.
   - Next, measure what leading costs at a table that gangs up on the leader: how often the leader after each chapter goes on to win, there and among selfish Hards. That's nearer to how people play.
   - It could give a "You against the table" setting, a harder level with no stronger bot, teams of people and bots, and advice for the guide on not looking like the leader. The guide says the bots can't read when a table will gang up.
