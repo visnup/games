@@ -293,12 +293,12 @@
 
 /* a player who just sat down in the lobby */
 .joined {
-  animation: joined 0.6s ease-out 3;
+  animation: joined 2s ease-out;
 }
 
 @keyframes joined {
   from {
-    background: var(--accent);
+    background: color-mix(in oklab, var(--accent) 50%, transparent);
   }
 }
 
