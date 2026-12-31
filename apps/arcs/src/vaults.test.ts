@@ -198,6 +198,32 @@ test("KC09: on passing the initiative, may discard to move ships to starports, r
   assert.deepEqual([g.fresh[a][0], g.damaged[a][0], g.fresh[b][0], g.damaged[b][0], g.initiative], [3, 0, 0, 1, 1]);
 });
 
+test("KC09 Logistics Chief: places ships from any system at each step, and never the ones it placed", () => {
+  const g = start(0, "KC09");
+  const [a, b, x, y] = [s("2.1"), s("3.1"), s("1.1"), s("4.1")];
+  g.buildings[a][0] = port(0);
+  g.buildings[b][0] = port(0);
+  g.fresh[s("6.0")][0] = 0;
+  g.fresh[x][0] = 2;
+  g.fresh[y][0] = 2;
+  g.players[1].hand = [card("aggression", 2)];
+  g.players[0].hand = [card("aggression", 3)];
+  g.stack = [{ t: "lead" }];
+  pick(g, { kind: "pass" });
+  pick(g, { kind: "use", card: "KC09" });
+  const from = () => [...new Set(options(g).flatMap((c) => (c.kind === "use" ? [c.system] : [])))];
+  // "place any Loyal ships on the map at Loyal starports"
+  assert.deepEqual(from(), [x, y]);
+  pick(g, { kind: "use", card: "KC09", system: y, to: a, fresh: 1, damaged: 0 });
+  assert.deepEqual(from(), [x, y]);
+  pick(g, { kind: "use", card: "KC09", system: x, to: a, fresh: 2, damaged: 0 });
+  assert.deepEqual(from(), [y]);
+  pick(g, { kind: "use", card: "KC09", system: y, to: b, fresh: 1, damaged: 0 });
+  // the last ship is placed, so the repairs and the builds follow
+  g.decision();
+  assert.deepEqual([g.fresh[a][0], g.fresh[b][0], g.initiative], [4, 2, 1]);
+});
+
 test("KC09: a holder with no cards left passes the initiative too", () => {
   const g = start(0, "KC09");
   g.players[1].hand = [card("aggression", 2)];
@@ -642,7 +668,8 @@ test("KC09 Logistics Chief: a player short of ships picks the starports", () => 
   g.buildings[s("2.1")][0] = port(0);
   g.buildings[s("3.1")][0] = port(0);
   g.players[0].ships = 1;
-  g.stack = [{ t: "lead" }, { t: "muster", seat: 0, from: 24 }];
+  g.stack = [{ t: "lead" }, { t: "muster", seat: 0, placed: [] }];
+  pick(g, { kind: "stop" });
   assert.deepEqual(options(g), [
     { kind: "land", system: s("2.1") },
     { kind: "land", system: s("3.1") },

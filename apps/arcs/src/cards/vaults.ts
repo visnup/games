@@ -135,7 +135,7 @@ export const VAULTS_RULES: Record<string, Rule<Game>> = {
         offers: (g, t, id, out) => out.push({ kind: "use", card: id }),
         does(g, t, c) {
           g.drop(t.seat, c.card);
-          g.stack.push({ t: "muster", seat: t.seat, from: 0 });
+          g.stack.push({ t: "muster", seat: t.seat, placed: [] });
         },
       },
     ],

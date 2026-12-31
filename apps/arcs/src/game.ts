@@ -342,7 +342,8 @@ export type Task = { /** The card or leader whose words opened this. */ cause?: 
     }
   | { t: "again"; seat: number; system: number; slot: number; types: Resource[] }
   | { t: "spare"; seat: number; resource: Resource; victim: number | null }
-  | { t: "muster"; seat: number; from: number }
+  /** `placed`: the ships already at a starport by this card, which stay there. */
+  | { t: "muster"; seat: number; placed: [system: number, fresh: number, damaged: number][] }
   | { t: "hoard"; seat: number }
   | { t: "propaganda"; seat: number; /** Violent Rhetoric searches the Court deck by choice. */ search?: true }
   | { t: "riots"; seat: number; left: [system: number, slot: number][] | null }
@@ -2523,14 +2524,14 @@ export class Game {
       }
       case "muster": {
         const ports = this.berths(t.seat);
-        for (let s = t.from; s < this.fresh.length && ports.length; s++) {
-          const [f, d] = [this.loose(s, t.seat), this.damaged[s][t.seat]];
-          const out: Choice[] = [{ kind: "stop" }];
+        const out: Choice[] = [{ kind: "stop" }];
+        for (let s = 0; s < this.fresh.length && ports.length; s++) {
+          const [, pf, pd] = t.placed.find(([x]) => x === s) ?? [s, 0, 0];
+          const [f, d] = [this.loose(s, t.seat) - pf, this.damaged[s][t.seat] - pd];
           for (const to of ports)
             if (to !== s) for (let fresh = 0; fresh <= f; fresh++) for (let damaged = 0; damaged <= d; damaged++) if (fresh + damaged) out.push({ kind: "use", card: "KC09", system: s, to, fresh, damaged });
-          if (out.length > 1) return out;
         }
-        return null;
+        return out.length > 1 ? out : null;
       }
       case "hoard":
         return [{ kind: "stop" }, ...RESOURCES.filter((r) => this.supply[r]).map((resource): Choice => ({ kind: "gain", resource }))];
@@ -3035,7 +3036,8 @@ export class Game {
       this.damaged[c.system!][t.seat] -= c.damaged!;
       this.fresh[c.to!][t.seat] += c.fresh!;
       this.damaged[c.to!][t.seat] += c.damaged!;
-      t.from = c.system!;
+      const [, f, d] = t.placed.find(([x]) => x === c.to) ?? [c.to!, 0, 0];
+      t.placed = [...t.placed.filter(([x]) => x !== c.to), [c.to!, f + c.fresh!, d + c.damaged!]];
       return;
     }
     if (t.t === "sensors" && c.kind === "move") {

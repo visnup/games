@@ -969,6 +969,7 @@ The audit read the base game's, the leaders', the lore's, and Lost Vaults & Fate
 
 - The Quartermaster's Resilient and what the attacker may still do after a battle happen at the same time, so the attacker orders them (22.1.2, judge 211: "Both are after-battle effects, so either order is legal."). The engine asks the attacker when Resilient has a ship to repair and the attacker has Tactical's move, [Elite Pilots](https://buriedgiant.visnup.com/arcs/c/ARCS-KC10)' move, or [Repair Crews](https://buriedgiant.visnup.com/arcs/c/ARCS-KC04) left. Resilient counts starports when it resolves. Repair Drones always goes before Resilient and before the attacker's move: the repair first never costs the attacker. Beloved's influence changes no ship, so its place doesn't matter.
 - Just, Violent, and Academic leave third place's Power alone with 5 players (judge 212: "Each ability names only second place (nothing) and first place (second-place Power), so third place falls under neither.").
+- [Logistics Chief](https://buriedgiant.visnup.com/arcs/c/ARCS-KC09) places ships from any systems, in any order ("place any Loyal ships on the map at Loyal starports"). A ship it placed stays where it went.
 
 ## Not in the engine yet
 
