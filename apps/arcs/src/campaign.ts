@@ -605,7 +605,6 @@ const shelf = (slot: number) => STORES.reduce((best, s) => (s.at <= slot && s.at
 /** The Young Light and The Prodigal One. */
 export const LIGHTS = ["F816", "F818", "F825"];
 const SEEKS = ["F909", "F910", "F911"];
-const ARMS = ["F1505", "F1506"];
 /** Whether `slot` is in a Captives box. */
 const captive = (slot: number) => slot >= CELLS || (slot >= VAULT && slot < TRUST);
 const fawner = (c: Court) => c.print ?? c.id;
@@ -2321,10 +2320,6 @@ export class Campaign extends Game {
     p.slots = p.slots.slice(0, 6);
     for (const x of this.golems) if (x.seat === seat && x.slot === 6) [x.seat, x.slot] = [null, null];
   }
-  jobs(seat: number, a: Action, out: Choice[]) {
-    super.jobs(seat, a, out);
-    if (a === "secure" && this.has(seat, "SP07")) for (const q of this.players) if (q.seat !== seat && q.captives[seat] && q.agents) out.push({ kind: "use", card: "SP07", target: q.seat });
-  }
   powers(t: Extract<Task, { t: "when" }>) {
     const { guild } = this.players[t.seat];
     // a power that discards its card needs a copy with no Spy
@@ -2989,171 +2984,139 @@ export class Campaign extends Game {
     this.log?.(`rolls ${["arrow", "moon", "hex"][symbol - 1]}${edict ? " edict" : " crisis"} and ${k + 1}`);
   }
 
-  actions(seat: number, allowed: readonly Action[], any = false, out: Choice[] = [], offered = new Set<unknown>()): Choice[] {
+  /** The Laws, the titles, and the cards that take a choice away. */
+  bars(seat: number, a: Action, out: Choice[], start: number) {
+    const reg = this.regent[seat];
+    if (a === "move") keep(out, start, (c) => c.kind !== "martyr" || c.owner === undefined || this.targets(seat, c.system).includes(c.owner));
+    if (a === "tax") {
+      keep(out, start, (c) => {
+        if (c.kind !== "tax") return true;
+        const o = this.buildings[c.system][c.slot]!.owner;
+        if (o === seat && this.ire(seat, c.system)) return false;
+        // the Truce Law, which Imperial Authority ignores
+        if (this.knows(seat, "F102") && this.fresh[c.system][this.E]) return true;
+        return !(reg && o !== seat && o < this.n && this.regent[o] && this.truced(c.system) && !this.ignores(seat, "truce"));
+      });
+      // Closed Economy
+      if (this.magnate() >= 0) keep(out, start, (c) => c.kind !== "tax" || !this.closed(seat, c.system, c.as ?? TYPE[c.system]));
+    }
+    // Loyal buildings go on the Flagship board, or outside building slots with a lore card
+    if (a === "build" && this.flagship[seat]) keep(out, start, (c) => !(c.kind === "build" && c.piece !== "ship" && !c.cloud && !isGate(c.system)));
+    // Feudal Courts: only a Lord or Vassal of its Fief influences or secures a card with a Court token
+    if ((a === "influence" || a === "secure") && this.courts.length) {
+      keep(out, start, (c) => !((c.kind === "influence" || c.kind === "secure" || c.kind === "bargain") && !this.peer(seat, this.court[c.card].card)));
+    }
+    if (a === "influence" || a === "secure") {
+      const council = this.court.findIndex((c) => c.card.kind === "council");
+      if ((!this.session || this.jammed) && council >= 0) {
+        keep(out, start, (c) => !((c.kind === "influence" || c.kind === "secure" || c.kind === "bargain") && c.card === council));
+      }
+    }
+    // Guild Overseers
+    if (this.has(seat, "F403") && !this.placing(seat)) keep(out, start, (c) => !GUILD_ACTIONS.has(c.kind));
+  }
+  standard(seat: number, a: Action, out: Choice[]) {
     const p = this.players[seat];
     const turn = this.turn!;
     const reg = this.regent[seat];
     const flag = this.flagship[seat];
-    // Guild Overseers
-    const overseen = this.has(p.seat, "F403") && !this.placing(seat);
-    /** Adds the actions that `seat`'s cards `ids` add to `a`, in that order. The options keep the order they had before the records. */
-    const offer = (a: Action, ...ids: (string | string[])[]) => this.offer(seat, a, out, offered, ids.flat());
-    /** The actions of the cards that no line below names, in the records' order. */
-    const rest = (a: Action) => offer(a, ...[...this.records(seat)].map(([id]) => id));
-    for (const a of allowed) {
-      if (any && out.length) return out;
-      const start = out.length;
-      if (a === "battle") {
-        offer(a, "BO03", "F1104", "F227");
-        this.battles(seat, out, true);
-        // Galactic Rifles and Court Enforcers' Abduct come from the base game, after its battles
-        super.actions(seat, [a], false, [], offered).forEach((c) => c.kind !== "battle" && out.push(c));
-        rest(a);
-        if (overseen) keep(out, start, (c) => !GUILD_ACTIONS.has(c.kind));
-        continue;
+    const start = out.length;
+    if (a === "battle") return void this.battles(seat, out, true);
+    super.standard(seat, a, out);
+    if (a === "tax") {
+      // Commonwealth Membership
+      if (this.members[seat]) for (let s = 0; s < SYSTEMS; s++) if (TYPE[s] && !this.fresh[s][this.E]) this.buildings[s].forEach((b, slot) => b?.owner === this.F && this.taxing(seat, s, slot, out, start));
+      // Control Array
+      const every = (gate: number) => {
+        for (let s = gate; s < gate + 4; s++) this.buildings[s].forEach((_, slot) => this.taxing(seat, s, slot, out, start));
+      };
+      for (const f of [flag, this.judge(seat) >= 0 ? this.flagship[this.judge(seat)] : null]) if (f?.upgrades[CONTROL] && isGate(f.system) && f.system < SYSTEMS) every(f.system);
+      // a Lord taxes any city in their Fief
+      this.seats.forEach((x, c) => x && this.lord(c) === seat && every(4 * c));
+      // Open Economy: Loyal cities tax again, and the Magnate's Rival and Free cities too
+      const magnate = this.magnate();
+      if (magnate >= 0 && !this.regent[magnate] && turn.taxed.length) {
+        const taxed = turn.taxed;
+        turn.taxed = [];
+        const again = this.actions(seat, ["tax"]).filter((c) => c.kind === "tax" && taxed.includes(`${c.system}.${c.slot}`) && (seat === magnate || this.buildings[c.system][c.slot]!.owner === seat));
+        turn.taxed = taxed;
+        out.push(...again);
       }
-      super.actions(seat, [a], false, out, offered);
-      if (a === "move" && this.knows(p.seat, "L18")) keep(out, start, (c) => c.kind !== "martyr" || c.owner === undefined || this.targets(seat, c.system).includes(c.owner));
-      if (a === "tax") {
-        const lawful = (c: Choice) => {
-          if (c.kind !== "tax") return true;
-          const o = this.buildings[c.system][c.slot]!.owner;
-          if (o === seat && this.ire(seat, c.system)) return false;
-          // the Truce Law, which Imperial Authority ignores
-          if (this.knows(seat, "F102") && this.fresh[c.system][this.E]) return true;
-          return !(reg && o !== seat && o < this.n && this.regent[o] && this.truced(c.system) && !this.ignores(seat, "truce"));
-        };
-        keep(out, start, lawful);
-        offer(a, "F102");
-        // Commonwealth Membership
-        if (this.members[seat]) for (let s = 0; s < SYSTEMS; s++) if (TYPE[s] && !this.fresh[s][this.E]) this.buildings[s].forEach((b, slot) => b?.owner === this.F && this.taxing(seat, s, slot, out, start));
-        offer(a, "F1612", "F1306", "F1205", "F1004");
-        // Control Array
-        const every = (gate: number) => {
-          for (let s = gate; s < gate + 4; s++) this.buildings[s].forEach((_, slot) => this.taxing(seat, s, slot, out, start));
-        };
-        for (const f of [flag, this.judge(seat) >= 0 ? this.flagship[this.judge(seat)] : null]) if (f?.upgrades[CONTROL] && isGate(f.system) && f.system < SYSTEMS) every(f.system);
-        // a Lord taxes any city in their Fief
-        this.seats.forEach((x, c) => x && this.lord(c) === seat && every(4 * c));
-        offer(a, "F1602");
-        keep(out, start, lawful);
-        // Closed & Open Economy
-        const magnate = this.magnate();
-        if (magnate >= 0) keep(out, start, (c) => c.kind !== "tax" || !this.closed(seat, c.system, c.as ?? TYPE[c.system]));
-        if (magnate >= 0 && !this.regent[magnate] && turn.taxed.length) {
-          // Open: Loyal cities tax again, and the Magnate's Rival and Free cities too
-          const taxed = turn.taxed;
-          turn.taxed = [];
-          const again = this.actions(seat, ["tax"]).filter((c) => c.kind === "tax" && taxed.includes(`${c.system}.${c.slot}`) && (seat === magnate || this.buildings[c.system][c.slot]!.owner === seat));
-          turn.taxed = taxed;
-          out.push(...again);
-        }
-      }
-      offer(a, "F908", "F1803", "MA03", "RA04", "F2103", ARMS, "F1006", "F1012", "F1402");
-      if (a === "move")
-        for (let from = 0; from < this.fresh.length; from++) {
-          const [f, d] = [this.fresh[from][this.B], this.damaged[from][this.B]];
-          if (f + d && this.tends(seat, from)) for (const to of this.lanes(seat, from)) for (let x = 0; x <= f; x++) for (let y = 0; y <= d; y++) if (x || y) out.push({ kind: "drift", from, to, fresh: x, damaged: y });
-        }
-      if (a === "move" && this.fresh.length > SYSTEMS) this.moves(seat, TWISTED, this.fresh[TWISTED][seat], this.damaged[TWISTED][seat], out);
-      if (a === "move") {
-        // Imperial Officers and Judge's Chosen: the fleet moves without Loyal ships
-        for (const [o, key] of [
-          [reg && this.ignores(seat, "movement") ? this.E : -1, "imperial"],
-          [this.judge(seat), "judged"],
-        ] as const)
-          if (o >= 0)
-            for (let from = 0; from < this.fresh.length; from++) {
-              const [f, d] = [this.fresh[from][o], this.damaged[from][o]];
-              if (!(f + d)) continue;
-              const fleets = key === "judged" ? this.judgedFleets(from, o, f, d) : null;
-              for (const to of this.lanes(seat, from))
-                if (fleets) for (const fleet of fleets) out.push({ kind: "move", from, to, fresh: 0, damaged: 0, judged: fleet });
-                else for (let x = 0; x <= f; x++) for (let y = 0; y <= d; y++) if (x || y) out.push({ kind: "move", from, to, fresh: 0, damaged: 0, imperial: [x, y] });
-            }
-        offer(a, "F402");
-      }
-      if (a === "influence") {
-        offer(a, "F803");
-        // Uncovering Clues
-        if (this.kit) this.uncoverable(seat, out);
-        offer(a, "F502", "F602");
-      }
-      if (a === "build" && p.ships)
-        for (let s = 0; s < this.fresh.length; s++) {
-          let [own, free] = [0, 0];
-          for (const b of this.buildings[s]) {
-            if (b?.kind !== "starport") continue;
-            if (b.owner === seat) own++;
-            else if (b.owner === this.F) free++;
-          }
-          if (!free || !this.uses(seat, s)) continue;
-          const built = turn.built.filter((x) => x === s).length;
-          if (own <= built && own + free > built) out.push({ kind: "build", system: s, piece: "ship" });
-        }
-      offer(a, "F322", "F1302", "F1104");
-      // the Refugees, in the order the player got them
-      offer(
-        a,
-        p.guild.flatMap((c) => (REFUGEES[c.suit ?? ""] === c ? [c.id] : [])),
-      );
-      // Hammer Fragments' Repair Hammer
-      if (a === "repair" && this.knows(seat, "F1103")) for (const s of this.fragments) if (this.controls(s, seat)) out.push({ kind: "fragment", system: s });
-      offer(a, "F1004");
-      if (a === "build" && this.members[seat])
-        for (let s = 0; s < SYSTEMS; s++) {
-          if (this.fresh[s][this.E] || !this.buildings[s].includes(null)) continue;
-          // Commonwealth Membership: a Free building is enough to build beside
-          if (!this.present(s, seat) && this.buildings[s].some((b) => b?.owner === this.F)) {
-            if (p.cities) out.push({ kind: "build", system: s, piece: "city" });
-            if (p.starports) out.push({ kind: "build", system: s, piece: "starport" });
-          }
-        }
-      if (a === "build" && flag) {
-        // Loyal buildings go on the Flagship board, or outside building slots with a lore card
-        keep(out, start, (c) => !(c.kind === "build" && c.piece !== "ship" && !c.cloud && !isGate(c.system)));
-        const r = TYPE[flag.system];
-        const pieces = [...(p.cities ? ["city" as const] : []), ...(p.starports ? ["starport" as const] : [])];
-        if (r)
-          for (let slot = 0; slot < 6; slot++) {
-            const up = flag.upgrades[slot];
-            const at = up ? ARMOR_AT[slot] : UPGRADE_AT[slot];
-            if ((at && at !== r) || (up && (up.damaged || flag.armor[slot]))) continue;
-            for (const piece of pieces) out.push({ kind: "upgrade", slot, armor: !!up, piece });
-          }
-        if (p.ships && this.craned < (flag.upgrades[CRANE] ? 2 : 1)) out.push({ kind: "build", system: flag.system, piece: "ship", flagship: true });
-      }
-      // the Judge's Flagship builds the Chosen's ships (F2404 FAQ: "You could use their Flagship to build ships")
-      const judged = this.judge(seat) >= 0 ? this.flagship[this.judge(seat)] : null;
-      if (a === "build" && judged && p.ships && this.judgedCraned < (judged.upgrades[CRANE] ? 2 : 1)) out.push({ kind: "build", system: judged.system, piece: "ship", flagship: true, judged: true });
-      if (a === "repair") out.push(...this.refits(seat));
-      if (a === "repair")
-        for (let s = 0; s < this.fresh.length; s++) {
-          if (this.damaged[s][this.E] && this.commands(seat, s)) out.push({ kind: "repair", system: s, piece: "imperial" });
-          // Judge's Chosen: the Judge's ships, like their own
-          if (this.chosen === seat && this.damaged[s][this.judge(seat)]) out.push({ kind: "repair", system: s, piece: "judged" });
-          if (this.damaged[s][this.B] && this.tends(seat, s)) out.push({ kind: "repair", system: s, piece: "blight" });
-          if (this.plays(seat, "F18") && this.worn[this.bunkers.indexOf(s)] >= 2) out.push({ kind: "repair", system: s, piece: "bunker" });
-          if (this.herald === seat && this.tattered.includes(s)) out.push({ kind: "repair", system: s, piece: "banner" });
-          if ((this.cadre(s)?.worn ?? 0) >= 2 && this.has(p.seat, "RA03")) out.push({ kind: "repair", system: s, piece: "cadre" });
-          if (!this.uses(seat, s)) continue;
-          for (const kind of ["city", "starport"] as const) if (this.buildings[s].some((b) => b?.owner === this.F && b.kind === kind && b.damaged)) out.push({ kind: "repair", system: s, piece: `free ${kind}` });
-        }
-      offer(a, "F224", "F103");
-      // Feudal Courts: only a Lord or Vassal of its Fief influences or secures a card with a Court token
-      if ((a === "influence" || a === "secure") && this.courts.length) {
-        keep(out, start, (c) => !((c.kind === "influence" || c.kind === "secure" || c.kind === "bargain") && !this.peer(seat, this.court[c.card].card)));
-      }
-      if (a === "influence" || a === "secure") {
-        const council = this.court.findIndex((c) => c.card.kind === "council");
-        if ((!this.session || this.jammed) && council >= 0) {
-          keep(out, start, (c) => !((c.kind === "influence" || c.kind === "secure" || c.kind === "bargain") && c.card === council));
-        }
-      }
-      rest(a);
-      if (overseen) keep(out, start, (c) => !GUILD_ACTIONS.has(c.kind));
     }
-    return out;
+    if (a === "move")
+      for (let from = 0; from < this.fresh.length; from++) {
+        const [f, d] = [this.fresh[from][this.B], this.damaged[from][this.B]];
+        if (f + d && this.tends(seat, from)) for (const to of this.lanes(seat, from)) for (let x = 0; x <= f; x++) for (let y = 0; y <= d; y++) if (x || y) out.push({ kind: "drift", from, to, fresh: x, damaged: y });
+      }
+    if (a === "move" && this.fresh.length > SYSTEMS) this.moves(seat, TWISTED, this.fresh[TWISTED][seat], this.damaged[TWISTED][seat], out);
+    if (a === "move") {
+      // Imperial Officers and Judge's Chosen: the fleet moves without Loyal ships
+      for (const [o, key] of [
+        [reg && this.ignores(seat, "movement") ? this.E : -1, "imperial"],
+        [this.judge(seat), "judged"],
+      ] as const)
+        if (o >= 0)
+          for (let from = 0; from < this.fresh.length; from++) {
+            const [f, d] = [this.fresh[from][o], this.damaged[from][o]];
+            if (!(f + d)) continue;
+            const fleets = key === "judged" ? this.judgedFleets(from, o, f, d) : null;
+            for (const to of this.lanes(seat, from))
+              if (fleets) for (const fleet of fleets) out.push({ kind: "move", from, to, fresh: 0, damaged: 0, judged: fleet });
+              else for (let x = 0; x <= f; x++) for (let y = 0; y <= d; y++) if (x || y) out.push({ kind: "move", from, to, fresh: 0, damaged: 0, imperial: [x, y] });
+          }
+    }
+    // Uncovering Clues
+    if (a === "influence" && this.kit) this.uncoverable(seat, out);
+    if (a === "build" && p.ships)
+      for (let s = 0; s < this.fresh.length; s++) {
+        let [own, free] = [0, 0];
+        for (const b of this.buildings[s]) {
+          if (b?.kind !== "starport") continue;
+          if (b.owner === seat) own++;
+          else if (b.owner === this.F) free++;
+        }
+        if (!free || !this.uses(seat, s)) continue;
+        const built = turn.built.filter((x) => x === s).length;
+        if (own <= built && own + free > built) out.push({ kind: "build", system: s, piece: "ship" });
+      }
+    // Hammer Fragments' Repair Hammer
+    if (a === "repair" && this.knows(seat, "F1103")) for (const s of this.fragments) if (this.controls(s, seat)) out.push({ kind: "fragment", system: s });
+    if (a === "build" && this.members[seat])
+      for (let s = 0; s < SYSTEMS; s++) {
+        if (this.fresh[s][this.E] || !this.buildings[s].includes(null)) continue;
+        // Commonwealth Membership: a Free building is enough to build beside
+        if (!this.present(s, seat) && this.buildings[s].some((b) => b?.owner === this.F)) {
+          if (p.cities) out.push({ kind: "build", system: s, piece: "city" });
+          if (p.starports) out.push({ kind: "build", system: s, piece: "starport" });
+        }
+      }
+    if (a === "build" && flag) {
+      const r = TYPE[flag.system];
+      const pieces = [...(p.cities ? ["city" as const] : []), ...(p.starports ? ["starport" as const] : [])];
+      if (r)
+        for (let slot = 0; slot < 6; slot++) {
+          const up = flag.upgrades[slot];
+          const at = up ? ARMOR_AT[slot] : UPGRADE_AT[slot];
+          if ((at && at !== r) || (up && (up.damaged || flag.armor[slot]))) continue;
+          for (const piece of pieces) out.push({ kind: "upgrade", slot, armor: !!up, piece });
+        }
+      if (p.ships && this.craned < (flag.upgrades[CRANE] ? 2 : 1)) out.push({ kind: "build", system: flag.system, piece: "ship", flagship: true });
+    }
+    // the Judge's Flagship builds the Chosen's ships (F2404 FAQ: "You could use their Flagship to build ships")
+    const judged = this.judge(seat) >= 0 ? this.flagship[this.judge(seat)] : null;
+    if (a === "build" && judged && p.ships && this.judgedCraned < (judged.upgrades[CRANE] ? 2 : 1)) out.push({ kind: "build", system: judged.system, piece: "ship", flagship: true, judged: true });
+    if (a === "repair") out.push(...this.refits(seat));
+    if (a === "repair")
+      for (let s = 0; s < this.fresh.length; s++) {
+        if (this.damaged[s][this.E] && this.commands(seat, s)) out.push({ kind: "repair", system: s, piece: "imperial" });
+        // Judge's Chosen: the Judge's ships, like their own
+        if (this.chosen === seat && this.damaged[s][this.judge(seat)]) out.push({ kind: "repair", system: s, piece: "judged" });
+        if (this.damaged[s][this.B] && this.tends(seat, s)) out.push({ kind: "repair", system: s, piece: "blight" });
+        if (this.plays(seat, "F18") && this.worn[this.bunkers.indexOf(s)] >= 2) out.push({ kind: "repair", system: s, piece: "bunker" });
+        if (this.herald === seat && this.tattered.includes(s)) out.push({ kind: "repair", system: s, piece: "banner" });
+        if (!this.uses(seat, s)) continue;
+        for (const kind of ["city", "starport"] as const) if (this.buildings[s].some((b) => b?.owner === this.F && b.kind === kind && b.damaged)) out.push({ kind: "repair", system: s, piece: `free ${kind}` });
+      }
   }
 
   /** Adds taxing the city in `s`'s `slot`, once for each type a gate's city gives. Adds nothing if `out` lists it from `start` on, or if `seat` taxed it this turn. */

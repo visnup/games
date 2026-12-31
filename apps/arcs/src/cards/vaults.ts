@@ -1,9 +1,9 @@
 import { AMBITIONS } from "../cards.ts";
 import type { Court } from "../court.ts";
 import { type Choice, type Game, pull } from "../game.ts";
-import type { Resource } from "../map.ts";
+import { type Resource, SYSTEMS, TYPE } from "../map.ts";
 import { cartel, MUSTER } from "./base.ts";
-import { DISCARD, type Prelude, RIOTS, type Rule, STRIKES, type Tasks } from "./rule.ts";
+import { DISCARD, play, type Prelude, RIOTS, type Rule, STRIKES, type Tasks } from "./rule.ts";
 
 /** War Propaganda's Weapon card, and Violent Rhetoric's, which searches the Court deck by choice. */
 export const PROPAGANDA: Tasks<Game>["propaganda"] = {
@@ -41,7 +41,35 @@ const audit = (r: Resource, says: string): Prelude<Game> => ({
   },
 });
 
+/** A Smuggler's two actions, for the resource `r`. */
+const smuggler = (id: string, r: Resource, gain: string, recruit: string): Rule<Game> => ({
+  actions: [
+    play({ says: gain, as: "move", kind: "use", offers: (g, seat, out) => g.supply[r] && out.push({ kind: "use", card: id }) }),
+    play({
+      says: recruit,
+      as: "influence",
+      kind: "use",
+      offers(g, seat, out) {
+        if (g.players[seat].ships) for (let s = 0; s < SYSTEMS; s++) if (TYPE[s] && !g.blocked[s] && g.planet(s) === r) out.push({ kind: "use", card: id, system: s });
+      },
+    }),
+  ],
+});
+/** Whisper, on the two cards that have it. */
+export const whisper = (id: string) =>
+  play({
+    says: "Whisper (Secure): Choose a Rival who has any of your agents in their Captives. Capture an agent from their supply.",
+    as: "secure",
+    kind: "use",
+    offers(g, seat, out) {
+      for (const q of g.players) if (q.seat !== seat && q.captives[seat] && q.agents) out.push({ kind: "use", card: id, target: q.seat });
+    },
+  });
+
 export const VAULTS_RULES: Record<string, Rule<Game>> = {
+  // Material Smuggler and Fuel Smuggler
+  KC01: smuggler("KC01", "material", "Smuggle (Move): Gain 1 Material.", "Recruit (Influence): Place a damaged ship at any Material planet."),
+  KC06: smuggler("KC06", "fuel", "Siphon (Move): Gain 1 Fuel.", "Recruit (Influence): Place a damaged ship at any Fuel planet."),
   // Dust Dealer
   KC08: {
     prelude: {
@@ -59,11 +87,26 @@ export const VAULTS_RULES: Record<string, Rule<Game>> = {
     },
   },
   // Underworld Goons, Court Sergeant, Mercenary Outfit, Data Eater and Pillager Gang
-  KC11: { prelude: MUSTER },
+  KC11: {
+    prelude: MUSTER,
+    actions: [
+      play({
+        says: "Hijack (Battle): Gain or steal 1 Weapon.",
+        as: "battle",
+        kind: "use",
+        offers(g, seat, out) {
+          if (g.supply.weapon) out.push({ kind: "use", card: "KC11" });
+          for (const c of g.options({ t: "rob", seat, what: "weapon", n: 1, optional: false }) ?? []) if (c.kind === "steal") out.push({ kind: "use", card: "KC11", target: c.from, slot: c.slot });
+        },
+      }),
+    ],
+  },
   KC12: { prelude: MUSTER },
   KC13: { prelude: MUSTER },
   KC14: { prelude: MUSTER },
   KC15: { prelude: MUSTER },
+  // Whisperers
+  KC16: { actions: [whisper("KC16")] },
   // Psionic Auditor and Relic Auditor
   KC17: { prelude: audit("psionic", "You may discard this to steal a Psionic or Psionic card.") },
   KC25: { prelude: audit("relic", "You may discard this to steal a Relic or Relic card.") },

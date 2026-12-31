@@ -3,7 +3,7 @@ import { label, MACHINES } from "../cards.ts";
 import type { Campaign } from "../campaign.ts";
 import { type Choice, pull, same, twin } from "../game.ts";
 import { MATCHING, REVOLT } from "./court.ts";
-import { PROPAGANDA } from "./vaults.ts";
+import { PROPAGANDA, whisper } from "./vaults.ts";
 import { act, BURY, copies, RIOTS, type Rule, STRIKES, SYMPATHY, type Tasks, TWISTED, TYPED } from "./rule.ts";
 
 const TUCK = { says: "Tuck this card.", goes: "tuck" } as const;
@@ -38,6 +38,19 @@ const extreme = (g: Campaign, order: number[], most: boolean) => {
 
 /** The Halls cards' rules, by id. */
 export const HALLS_RULES: Record<string, Rule> = {
+  // Freedom Fighters
+  RA03: {
+    actions: [
+      act({
+        says: "Arm (Repair): Repair a Cadre.",
+        as: "repair",
+        kind: "repair",
+        offers(g, seat, out) {
+          for (let s = 0; s < g.fresh.length; s++) if ((g.cadre(s)?.worn ?? 0) >= 2) out.push({ kind: "repair", system: s, piece: "cadre" });
+        },
+      }),
+    ],
+  },
   // Solidarity
   RA04: {
     tasks: {
@@ -571,7 +584,7 @@ export const HALLS_RULES: Record<string, Rule> = {
     },
   },
   // Whisperers: the burial waits for Finder
-  SP07: { tasks: { whisper: { says: "Bury this if you declare Tyrant.", auto: (g, t) => g.inters(t.seat, "SP07") } } },
+  SP07: { actions: [whisper("SP07")], tasks: { whisper: { says: "Bury this if you declare Tyrant.", auto: (g, t) => g.inters(t.seat, "SP07") } } },
   // Spies
   SP03: {
     kit: {

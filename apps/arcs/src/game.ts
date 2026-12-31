@@ -1527,16 +1527,6 @@ export class Game {
     for (const x of this.cannot(seat)) if ("tax" in x && (own || x.any) && x.tax(this, seat, s)) return true;
     return false;
   }
-  /** Adds the actions that `seat`'s cards `ids` add to `a`, in that order, each once. */
-  offer(seat: number, a: Action, out: Choice[], offered: Set<unknown>, ids: readonly string[]) {
-    for (const id of ids)
-      if (this.heeds(seat, id))
-        for (const x of this.print(id)?.actions ?? [])
-          if (x.as === a && !offered.has(x)) {
-            offered.add(x);
-            x.offers(this, seat, out);
-          }
-  }
   /** Whom `seat` may battle in `s`. */
   targets(seat: number, s: number) {
     const out: number[] = [];
@@ -2044,127 +2034,128 @@ export class Game {
   stocked(r: Resource) {
     return this.supply[r] > 0 || (this.stack.at(-1)?.t === "act" && this.turn!.spent.includes(r));
   }
-  /** The concrete actions `seat` could take now, of the `allowed` kinds, including Guild cards' new actions. With `any`, it can stop at the first system that offers one. */
-  /** The choices `seat` has for the standard actions `allowed`. `offered` holds the cards' actions a caller already added. */
-  actions(seat: number, allowed: readonly Action[], any = false, out: Choice[] = [], offered = new Set<unknown>()): Choice[] {
-    const p = this.players[seat];
-    const turn = this.turn!;
+  /** The choices `seat` has for the standard actions `allowed`: the engine's own for each action, then what each record in play adds to it. With `any`, it can stop at the first system that offers one. */
+  actions(seat: number, allowed: readonly Action[], any = false, out: Choice[] = []): Choice[] {
     for (const a of allowed) {
       if (any && out.length) return out;
-      if (a === "tax") {
-        const gate = this.feature?.gate;
-        if (gate !== undefined && this.ships(gate, seat) && !turn.taxed.includes(`${gate}.-1`)) out.push({ kind: "tax", system: gate, slot: -1, as: "psionic" });
-        if (this.feature?.covered && this.controls(VOID, seat) && !turn.taxed.includes(`${VOID}.-1`)) for (const as of RESOURCES) out.push({ kind: "tax", system: VOID, slot: -1, as });
-        // Inspiring's Rival cities
-        const anarchist = this.is(p.seat, "LEAD13");
-        const cruel = p.lore.length > 0 && this.knows(p.seat, "L23") && this.live("warlord");
-        const bond = this.bonded(seat);
-        for (let s = 0; s < this.buildings.length; s++) {
-          const bs = this.buildings[s];
-          for (let slot = 0; slot < bs.length; slot++) {
-            const b = bs[slot];
-            const spent = !cruel && turn.taxed.length > 0 && turn.taxed.includes(`${s}.${slot}`);
-            if (b?.kind !== "city") continue;
-            const own = b.owner === seat;
-            const ruled = own ? !this.ire(seat, s) : this.controls(s, seat) || (anarchist && !this.ownerless(b.owner) && this.ships(s, seat) > 0);
-            // Empath's Bond, which Callow limits to cities the Upstart controls (Upstart FAQ)
-            const loyal = !ruled && !own && bond && !this.ire(seat, s, false);
-            if (!spent && (ruled || loyal) && (!(own || loyal) || this.taxable(seat))) {
-              const types = TYPE[s] ? [] : this.gateTypes(s);
-              const tax: Of<"tax"> = loyal ? { kind: "tax", system: s, slot, loyal } : { kind: "tax", system: s, slot };
-              if (!types.length) out.push(tax);
-              else for (const as of types) out.push({ ...tax, as });
-            }
-          }
-        }
-        this.offer(seat, a, out, offered, ["LEAD13", "BC23"]);
-      }
-      if (a === "build") {
-        const bond = this.bonded(seat);
-        for (let s = 0; s < this.buildings.length; s++) {
-          if (this.blocked[s]) continue;
-          if (SLOTS[s] && this.buildings[s].includes(null) && this.founds(s, seat)) {
-            if (p.cities) out.push({ kind: "build", system: s, piece: "city" });
-            if (p.starports) out.push({ kind: "build", system: s, piece: "starport" });
-          }
-          if (!p.ships) continue;
-          let ports = 0;
-          for (const b of this.buildings[s]) if (b?.kind === "starport" && (b.owner === seat || bond)) ports++;
-          for (const x of turn.built) if (x === s) ports--;
-          if (ports > 0) out.push({ kind: "build", system: s, piece: "ship" });
-        }
-        this.offer(seat, a, out, offered, ["L26", "L08", "L11", "L09", "L01", "L10"]);
-        if (this.feature?.row) this.buildings.forEach((bs, s) => bs.forEach((b, slot) => b && !b.damaged && this.ownerless(b.owner) && this.controls(s, seat) && out.push({ kind: "unearth", system: s, slot })));
-        this.offer(seat, a, out, offered, ["BC02", "BC09", "BC12"]);
-      }
-      if (this.vaults && p.guild.length) this.jobs(seat, a, out);
-      if (a === "move" && this.politics === "conniving")
-        this.court.forEach(({ agents }, from) => {
-          if (agents[seat]) for (const to of [from - 1, from + 1]) if (this.court[to]) out.push({ kind: "shift", from, to });
-        });
-      if (a === "repair")
-        for (let s = 0; s < this.buildings.length; s++) {
-          if (this.damaged[s][seat]) out.push({ kind: "repair", system: s, piece: "ship" });
-          let city = false;
-          let starport = false;
-          for (const b of this.buildings[s])
-            if (b?.owner === seat && b.damaged) {
-              if (b.kind === "city") city = true;
-              else starport = true;
-            }
-          if (city) out.push({ kind: "repair", system: s, piece: "city" });
-          if (starport) out.push({ kind: "repair", system: s, piece: "starport" });
-        }
-      if (a === "repair") this.offer(seat, a, out, offered, ["L10"]);
-      if (a === "move") {
-        for (let s = 0; s < this.systems; s++) {
-          const f = this.fresh[s][seat];
-          const d = this.damaged[s][seat];
-          if (!f && !d) continue;
-          if (any && this.adj[s].length) return [{ kind: "move", from: s, to: this.adj[s][0], fresh: f ? 1 : 0, damaged: f ? 0 : 1 }];
-          this.moves(seat, s, f, d, out);
-        }
-        this.offer(seat, a, out, offered, ["L16", "L18"]);
-      }
-      if (a === "battle") {
-        const homeless: boolean[] = [];
-        const dicing = this.dicing(seat);
-        const wary = dicing.some((x) => x.wary);
-        const sides = this.n + +!!this.feature?.row;
-        const exo = this.boarding(seat);
-        // Railgun Arrays may have destroyed the last ship, and Committed's and Gatekeepers' dice need none
-        const braced = this.braced();
-        for (let s = 0; s < this.systems; s++) {
-          const ships = this.ships(s, seat);
-          if (!ships && s !== braced) continue;
-          const dice = ships + this.extraDice(seat, s);
-          const must = dicing.reduce((k, x) => k + (x.always ? x.more!(this, seat, s) : 0), 0);
-          for (let def = 0; def < sides; def++) {
-            if (def === seat || !this.defends(s, def)) continue;
-            const least = must || (this.drills(seat, s, def) ? 0 : 1);
-            const built = this.buildings[s].some((b) => b && (b.owner === def || this.ownerless(b.owner)));
-            const raids = !this.harbored(def, s) && (built || (homeless[def] ??= !this.buildings.some((bs) => bs.some((b) => b?.owner === def))));
-            const most = raids ? 6 : built ? 0 : exo;
-            for (let x = 0; x <= Math.min(6, dice); x++)
-              for (let y = wary ? x : 0; x + y <= dice && y <= 6; y++)
-                for (let z = 0; x + y + z <= dice && z <= most; z++) if (x + y + z >= least) out.push({ kind: "battle", system: s, defender: def, assault: x, skirmish: y, raid: z });
-          }
-          if (any && out.length) return out;
-        }
-        this.offer(seat, a, out, offered, ["L02", "BC14"]);
-      }
-      if (a === "influence") {
-        if (p.agents) this.court.forEach((_, i) => out.push({ kind: "influence", card: i }));
-        this.offer(seat, a, out, offered, ["BC12"]);
-      }
-      if (a === "secure")
-        this.court.forEach((_, card) => {
-          if (!this.securable(seat, card)) return;
-          out.push({ kind: "secure", card });
-          for (const instead of this.instead(card)) out.push({ kind: "secure", card, instead });
-        });
+      const start = out.length;
+      if (this.standard(seat, a, out, any)) return out;
+      for (const [, rule] of this.records(seat)) for (const x of rule.actions ?? []) if (x.as === a) x.offers(this, seat, out);
+      this.bars(seat, a, out, start);
     }
     return out;
+  }
+  /** Takes out the choices from `start` on that `seat` may not make. */
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  bars(seat: number, a: Action, out: Choice[], start: number) {}
+  /** Adds the engine's own choices for the standard action `a`. With `any`, it says whether it stopped at the first. */
+  standard(seat: number, a: Action, out: Choice[], any = false): boolean | void {
+    const p = this.players[seat];
+    const turn = this.turn!;
+    if (a === "tax") {
+      const gate = this.feature?.gate;
+      if (gate !== undefined && this.ships(gate, seat) && !turn.taxed.includes(`${gate}.-1`)) out.push({ kind: "tax", system: gate, slot: -1, as: "psionic" });
+      if (this.feature?.covered && this.controls(VOID, seat) && !turn.taxed.includes(`${VOID}.-1`)) for (const as of RESOURCES) out.push({ kind: "tax", system: VOID, slot: -1, as });
+      // Inspiring's Rival cities
+      const anarchist = this.is(p.seat, "LEAD13");
+      const cruel = p.lore.length > 0 && this.knows(p.seat, "L23") && this.live("warlord");
+      const bond = this.bonded(seat);
+      for (let s = 0; s < this.buildings.length; s++) {
+        const bs = this.buildings[s];
+        for (let slot = 0; slot < bs.length; slot++) {
+          const b = bs[slot];
+          const spent = !cruel && turn.taxed.length > 0 && turn.taxed.includes(`${s}.${slot}`);
+          if (b?.kind !== "city") continue;
+          const own = b.owner === seat;
+          const ruled = own ? !this.ire(seat, s) : this.controls(s, seat) || (anarchist && !this.ownerless(b.owner) && this.ships(s, seat) > 0);
+          // Empath's Bond, which Callow limits to cities the Upstart controls (Upstart FAQ)
+          const loyal = !ruled && !own && bond && !this.ire(seat, s, false);
+          if (!spent && (ruled || loyal) && (!(own || loyal) || this.taxable(seat))) {
+            const types = TYPE[s] ? [] : this.gateTypes(s);
+            const tax: Of<"tax"> = loyal ? { kind: "tax", system: s, slot, loyal } : { kind: "tax", system: s, slot };
+            if (!types.length) out.push(tax);
+            else for (const as of types) out.push({ ...tax, as });
+          }
+        }
+      }
+    }
+    if (a === "build") {
+      const bond = this.bonded(seat);
+      for (let s = 0; s < this.buildings.length; s++) {
+        if (this.blocked[s]) continue;
+        if (SLOTS[s] && this.buildings[s].includes(null) && this.founds(s, seat)) {
+          if (p.cities) out.push({ kind: "build", system: s, piece: "city" });
+          if (p.starports) out.push({ kind: "build", system: s, piece: "starport" });
+        }
+        if (!p.ships) continue;
+        let ports = 0;
+        for (const b of this.buildings[s]) if (b?.kind === "starport" && (b.owner === seat || bond)) ports++;
+        for (const x of turn.built) if (x === s) ports--;
+        if (ports > 0) out.push({ kind: "build", system: s, piece: "ship" });
+      }
+      if (this.feature?.row) this.buildings.forEach((bs, s) => bs.forEach((b, slot) => b && !b.damaged && this.ownerless(b.owner) && this.controls(s, seat) && out.push({ kind: "unearth", system: s, slot })));
+    }
+    if (a === "move" && this.politics === "conniving")
+      this.court.forEach(({ agents }, from) => {
+        if (agents[seat]) for (const to of [from - 1, from + 1]) if (this.court[to]) out.push({ kind: "shift", from, to });
+      });
+    if (a === "repair")
+      for (let s = 0; s < this.buildings.length; s++) {
+        if (this.damaged[s][seat]) out.push({ kind: "repair", system: s, piece: "ship" });
+        let city = false;
+        let starport = false;
+        for (const b of this.buildings[s])
+          if (b?.owner === seat && b.damaged) {
+            if (b.kind === "city") city = true;
+            else starport = true;
+          }
+        if (city) out.push({ kind: "repair", system: s, piece: "city" });
+        if (starport) out.push({ kind: "repair", system: s, piece: "starport" });
+      }
+    if (a === "move") {
+      for (let s = 0; s < this.systems; s++) {
+        const f = this.fresh[s][seat];
+        const d = this.damaged[s][seat];
+        if (!f && !d) continue;
+        if (any && this.adj[s].length) return !!out.push({ kind: "move", from: s, to: this.adj[s][0], fresh: f ? 1 : 0, damaged: f ? 0 : 1 });
+        this.moves(seat, s, f, d, out);
+      }
+    }
+    if (a === "battle") {
+      const homeless: boolean[] = [];
+      const dicing = this.dicing(seat);
+      const wary = dicing.some((x) => x.wary);
+      const sides = this.n + +!!this.feature?.row;
+      const exo = this.boarding(seat);
+      // Railgun Arrays may have destroyed the last ship, and Committed's and Gatekeepers' dice need none
+      const braced = this.braced();
+      for (let s = 0; s < this.systems; s++) {
+        const ships = this.ships(s, seat);
+        if (!ships && s !== braced) continue;
+        const dice = ships + this.extraDice(seat, s);
+        const must = dicing.reduce((k, x) => k + (x.always ? x.more!(this, seat, s) : 0), 0);
+        for (let def = 0; def < sides; def++) {
+          if (def === seat || !this.defends(s, def)) continue;
+          const least = must || (this.drills(seat, s, def) ? 0 : 1);
+          const built = this.buildings[s].some((b) => b && (b.owner === def || this.ownerless(b.owner)));
+          const raids = !this.harbored(def, s) && (built || (homeless[def] ??= !this.buildings.some((bs) => bs.some((b) => b?.owner === def))));
+          const most = raids ? 6 : built ? 0 : exo;
+          for (let x = 0; x <= Math.min(6, dice); x++)
+            for (let y = wary ? x : 0; x + y <= dice && y <= 6; y++)
+              for (let z = 0; x + y + z <= dice && z <= most; z++) if (x + y + z >= least) out.push({ kind: "battle", system: s, defender: def, assault: x, skirmish: y, raid: z });
+        }
+        if (any && out.length) return true;
+      }
+    }
+    if (a === "influence") {
+      if (p.agents) this.court.forEach((_, i) => out.push({ kind: "influence", card: i }));
+    }
+    if (a === "secure")
+      this.court.forEach((_, card) => {
+        if (!this.securable(seat, card)) return;
+        out.push({ kind: "secure", card });
+        for (const instead of this.instead(card)) out.push({ kind: "secure", card, instead });
+      });
   }
   /** Whether `seat` has the most agents on Court card `i`. */
   securable(seat: number, i: number) {
@@ -2174,20 +2165,6 @@ export class Game {
     return agents[seat] > 0 && agents.every((k, o) => o === seat || k < agents[seat]);
   }
 
-  /** The second Court deck's new actions that stand in for `a`. */
-  jobs(seat: number, a: Action, out: Choice[]) {
-    const p = this.players[seat];
-    for (const { id: card } of p.guild) {
-      const r = SMUGGLERS[card];
-      if (r && a === "move" && this.supply[r]) out.push({ kind: "use", card });
-      if (r && a === "influence" && p.ships) for (let s = 0; s < SYSTEMS; s++) if (TYPE[s] && !this.blocked[s] && this.planet(s) === r) out.push({ kind: "use", card, system: s });
-      if (card === "KC11" && a === "battle") {
-        if (this.supply.weapon) out.push({ kind: "use", card });
-        for (const c of this.options({ t: "rob", seat, what: "weapon", n: 1, optional: false }) ?? []) if (c.kind === "steal") out.push({ kind: "use", card, target: c.from, slot: c.slot });
-      }
-      if (card === "KC16" && a === "secure") for (const q of this.players) if (q.seat !== seat && q.captives[seat] && q.agents) out.push({ kind: "use", card, target: q.seat });
-    }
-  }
   /** AutoClerk: whether `turn`'s pips are a Construction card's. A Mandate that Pivots isn't one. */
   clerk(turn: Turn) {
     return this.vaults && turn.suit === "construction" && this.has(turn.seat, "KC05") && !this.played.some((x) => x.seat === turn.seat && x.up && x.card.mandate);
