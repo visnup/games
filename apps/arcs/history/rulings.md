@@ -287,3 +287,4 @@ The audits found most of them. The second audit's 36 counts bullets, so it's low
 - 2026-12-30, Lords Gain Power (source: the records audit, item 30). Its influence never offered Feudal Courts' Court token. A Lord who influences the empty card may place the token of another Fief of theirs.
 - 2026-12-30, Breaking Worlds (source: the records audit, item 31). Break World set off Empathy for All only when the planet had a city or starport. The card's FAQ says taking the action at all does.
 - 2026-12-30, Conspiracies (source: the records audit, item 6). The Conspirator could refill with a Guild card after securing Passage Storms, or a Council with the Storms attached. Passage Storms keeps that space, so nothing refills.
+- 2026-12-30, Spore Guides (source: the records audit, item 7). Seed returned only the fewest agents that reach the cluster. The Naturalist chooses how many to return, so Seed also offers 2 more at a time.

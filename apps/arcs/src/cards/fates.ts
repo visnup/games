@@ -954,7 +954,7 @@ export const FATE_RULES: Record<string, Rule> = {
           for (let s = 0; s < SYSTEMS; s++) {
             const d = Math.min((cluster(s) - t.rolled + 6) % 6, (t.rolled - cluster(s) + 6) % 6);
             const at = g.spot(s);
-            if (d <= agents && at !== null && !g.fresh[at][g.B] && !g.damaged[at][g.B]) out.push({ kind: "seeded", system: s });
+            if (at !== null && !g.fresh[at][g.B] && !g.damaged[at][g.B]) for (let k = d; k <= agents; k += 2) out.push({ kind: "seeded", system: s, ...(k > d && { agents: k }) });
           }
           if (g.visionary(t.seat) && !t.again) out.push({ kind: "reroll", hits: 0, blanks: 1 }, ...(out.length ? [] : [{ kind: "stop" } as const]));
           return out.length ? out : null;
@@ -965,7 +965,7 @@ export const FATE_RULES: Record<string, Rule> = {
           },
           seeded(g, { seat, rolled }, c) {
             g.stack.pop();
-            const k = Math.min((cluster(c.system) - rolled + 6) % 6, (rolled - cluster(c.system) + 6) % 6);
+            const k = c.agents ?? Math.min((cluster(c.system) - rolled + 6) % 6, (rolled - cluster(c.system) + 6) % 6);
             if (k) g.stack.push({ t: "spores", seat, k, system: c.system });
             else g.infest(c.system, 1, true);
           },

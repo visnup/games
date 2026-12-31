@@ -202,7 +202,7 @@ export type CampaignChoice =
   | { kind: "guess"; system: number }
   | { kind: "alt" }
   | { kind: "seed" }
-  | { kind: "seeded"; system: number }
+  | { kind: "seeded"; system: number; /** The agents to return, when more than the roll needs. */ agents?: number }
   | { kind: "recall"; card: number }
   | { kind: "passage"; system: number }
   | { kind: "bunker"; system: number; rival: number | null }

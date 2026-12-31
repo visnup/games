@@ -1066,6 +1066,22 @@ test("F2206 Passage Storms attached to the Council stays in the Court when the C
   assert.ok(g.court.some((c) => c.card === storms));
 });
 
+test("F2103 Spore Guides: the Naturalist may return more agents than the roll needs", () => {
+  // F2103: "For each Loyal agent you choose to return from the Court, change the roll by 1—“6” wraps to “1” and vice versa."
+  const g = start("F21", 3);
+  g.court[0].agents[0] = 3;
+  g.players[0].agents -= 3;
+  g.stack = [{ t: "seed", seat: 0, rolled: 0 }];
+  const system = g.options(g.stack[0])!.flatMap((c) => (c.kind === "seeded" && Math.floor(c.system / 4) === 1 ? [c.system] : []))[0];
+  const more = { kind: "seeded" as const, system, agents: 3 };
+  assert.ok(g.options(g.stack[0])!.some((c) => c.kind === "seeded" && c.system === system && c.agents === 3));
+  assert.match(describe(g, 0, more), /, returning 3 agents$/);
+  const agents = g.players[0].agents;
+  g.apply(more);
+  for (let d = g.decision(); d && g.stack.at(-1)?.t === "spores"; d = g.decision()) g.apply(d.options[0]);
+  assert.deepEqual([g.players[0].agents, g.court[0].agents[0], g.damaged[system][g.B]], [agents + 3, 0, 1]);
+});
+
 test("F2103 Spore Guides: Seed skips a Twisted Passage that already has Blight", () => {
   // "in a system with no Blight"
   const g = start("F22", 3);
