@@ -141,8 +141,9 @@ const NAMED = NAMES as Record<string, string>;
 /** An Act's name, like "Act II". */
 export const actName = (act: number) => `Act ${["I", "II", "III"][act - 1]}`;
 
-/** A leader's, artifact's or lore card's name. A two-sided card goes by its front. */
-export const cardTitle = (id: string) => [...LEADERS, ...VAULTS_LEADERS, ...ZEALOTS, ...ARTIFACTS, ...SUPPORT, ...LORE].find((c) => c.id === id)?.name ?? NAMED[id] ?? NAMED[`${id}A`] ?? id;
+/** A card's name by id. A two-sided card goes by its front. */
+export const cardTitle = (id: string) =>
+  [...LEADERS, ...VAULTS_LEADERS, ...ZEALOTS, ...ARTIFACTS, ...SUPPORT, ...LORE].find((c) => c.id === id)?.name ?? NAMED[id] ?? NAMED[`${id}A`] ?? courtName(id) ?? CAMPAIGN_CARDS.get(id)?.name ?? kitCard(id)?.name ?? id;
 
 /** The cards behind the names in `g`. A campaign prints some of the base game's Court cards with other text. */
 export const prints = (g: Game): ReadonlyMap<string, Court> => {

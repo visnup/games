@@ -1980,6 +1980,7 @@ test("13.2.2 Securing: with a When Secured on the card and on its attached card,
       { kind: "resolve", what: "secured", card: "BC28" },
       { kind: "resolve", what: "secured", card: "F403" },
     ]);
+    assert.equal(describe(g, 0, d.options[0]), "Resolve Outrage Spreads' When Secured first");
     assert.equal(describe(g, 0, d.options[1]), "Resolve Guild Overseers' When Secured first");
     g.apply({ kind: "resolve", what: "secured", card: first });
     const order: string[] = [];
