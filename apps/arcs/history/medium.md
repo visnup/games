@@ -124,3 +124,13 @@ I remeasured `WORTH` after the lore fixes with `scripts/lore.ts`: Hard in every 
 - 2026-12-29, leftover actions. Medium ends its turn or takes any legal action, at random. No rule beat that (200,000 games each at 4, 3 and 2 players, ±0.2): never ending the turn early, building first, taxing first, influencing first, or never battling.
 - 2026-12-29, Mass Uprising's cluster, picked by where one more ship takes control of the most systems. Against today's Medium it gains 0.33 points at 4 and 3 players and loses 0.11 at 2 (1,000,000 games each, ±0.1). Against the league: +0.2, +0.1 and 0.0 (400,000, ±0.2). Too little for 15 lines, so I left it out. The cluster with the most own buildings, or the most Rival buildings in reach, gained nothing.
 - 2026-12-30, a Catapult that circled (source: a player, `vivid-loon-pchw`). Medium moved 3 ships between two gates 30 times on one pip. The site's filter drops moves straight back, but it only knew moves from the action list. A Catapult's own hops passed it. In 600 games of Medium at 2 to 5 players, 78 Catapults went back to a gate they had left. Now a site bot's Catapult goes on only to a gate it couldn't have reached sooner. In 1,200 games none went back, and the longest took 4 more hops. With the filter, Medium wins 51.8%, 33.8%, 24.6% and 19.7% against Medium without it at 2, 3, 4 and 5 players (40,000 games each, ±0.5).
+- 2026-12-31, a person's rules for battle dice: Haddorff's [Battle dice bot](https://discord.com/channels/476234833572397056/1244308522158526474), May 2024. One Medium picked its battles as usual and its dice by the rules, against Mediums. 40,000 games each, ±0.4 to 0.5. None beat today's dice, so Medium keeps them.
+
+  | dice                                                           | 4 players | 3 players | 2 players | 4, Leaders & Lore |
+  | -------------------------------------------------------------- | --------: | --------: | --------: | ----------------: |
+  | today's                                                        |      25.2 |      33.2 |      49.7 |              24.8 |
+  | all of Haddorff's                                              |      23.4 |      30.7 |      48.0 |              23.6 |
+  | Haddorff's only where Medium raids                             |      23.7 |      32.4 |      49.3 |              23.9 |
+  | raid dice up to what there is to steal, the rest skirmish      |      24.5 |      33.3 |      49.4 |              24.8 |
+  | the same, with assault dice to cover the raid                  |      24.8 |      33.2 |      49.5 |              24.6 |
+  | skirmish dice instead of a raid when another battle can follow |      24.9 |      33.7 |      49.8 |              25.2 |

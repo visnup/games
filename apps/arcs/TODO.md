@@ -259,7 +259,7 @@ On 2026-12-12 I rated the base game's Hard about 6 of 10 and the campaign bots a
 
 The bots never weigh a battle with 0 dice. Hard's models never trained on one.
 
-- **A person's rules for battle dice.** Haddorff posted a [Battle dice bot](https://discord.com/channels/476234833572397056/1244308522158526474) on the Woodland Warriors Discord in May 2024. The user asked to keep it on 2026-12-31. It builds a pool step by step: assault dice for each ship you're outnumbered by, raid dice up to what the defender has to take, and fewer raid dice where a city's Outrage would cost you. It rolls only skirmish dice when another action is left to battle again. More posts say how to assign hits and what to reroll, with leaders, lore, and the campaign. Next: compare its picks with Medium's and Hard's in the same battles. Then try each rule that differs as a variant of Medium.
+- **A person's rules for battle hits.** Haddorff's [Battle dice bot](https://discord.com/channels/476234833572397056/1244308522158526474) on the Woodland Warriors Discord (May 2024) also says how to assign hits and what to reroll, with leaders, lore, and the campaign. Its rules for picking dice didn't help Medium (2026-12-31, `history/medium.md`). Next: try its hit and reroll rules.
 
 1. **Gates.** `scripts/gate.ts` forks a play on the same dice and fits LightGBM to the gains. For `leave` it rediscovered the hand trigger and didn't beat it. Open: Act II's `leave` gate, and labels quiet enough to say when a play pays in wins.
 2. **Plans.** A group of steps that start and stop together, with a gate on the whole. No kind kept for the rest of the Act paid the Magnate or the Admiral. What they miss is which option within a kind, so a plan needs a proposer that names the targets.
