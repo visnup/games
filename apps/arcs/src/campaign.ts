@@ -1786,7 +1786,7 @@ export class Campaign extends Game {
   }
   /** Whether an Armistice is in the Court. */
   armistice() {
-    return this.attachments.some((x) => ARMISTICES.includes(x.card.id));
+    return this.attachments.some((x) => ARMISTICES.includes(x.card.id)) || this.court.some((c) => ARMISTICES.includes(c.card.id));
   }
   /** Whether `by` can't harm `owner`'s pieces: Book of Liberation spares Free buildings, and the Armistice spares Members and Free buildings from Members. */
   spares(by: number, owner: number) {
@@ -6070,14 +6070,18 @@ export class Campaign extends Game {
     if (this.turn?.prelude && this.turn.seat === seat) this.turn.secured.push(card.id, ...this.attachments.filter((x) => x.under === card).map((x) => x.card.id));
     // the Armistice scatters in When Secured, before the refill
     let scatter: Task | null = null;
+    const tuck = () => {
+      this.armistices++;
+      this.issued--;
+      if (agents.some(Boolean)) scatter = { t: "scatter", seat, agents: agents.slice() };
+      agents.fill(0);
+    };
+    const alone = ARMISTICES.includes(card.id);
+    if (alone) tuck();
     for (const { card: attached } of this.attachments.filter((x) => x.under === card)) {
       if (attached.kind === "faithful") this.draw(seat, attached);
-      else if (ARMISTICES.includes(attached.id)) {
-        this.armistices++;
-        this.issued--;
-        if (agents.some(Boolean)) scatter = { t: "scatter", seat, agents: agents.slice() };
-        agents.fill(0);
-      } else if (attached.kind === "lore") this.learn(seat, attached);
+      else if (ARMISTICES.includes(attached.id)) tuck();
+      else if (attached.kind === "lore") this.learn(seat, attached);
       else if (attached.kind === "vox") this.because(attached.id, () => this.secured(seat, attached, 0));
       else {
         p.guild.push(attached);
@@ -6119,6 +6123,7 @@ export class Campaign extends Game {
     }
     if (card.kind === "faithful") return this.draw(seat, card);
     if (card.kind === "lore") return this.learn(seat, card);
+    if (alone) return;
     this.because(card.id, () => this.secured(seat, card, agents[seat]));
   }
   /** `seat` secured Guild card `card`, and may have had Council Insiders then. */

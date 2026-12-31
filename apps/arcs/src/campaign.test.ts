@@ -2182,6 +2182,29 @@ test("F513 Librarians: the lore goes on the card that refilled the Court when th
   );
 });
 
+test("F216 Armistice: on its own in the Court it still protects, and securing it scatters its agents and tucks it", () => {
+  // F216: "While this is in the Court, Members of the Commonwealth cannot harm each other or Free buildings."
+  // "When Secured: You must place all agents from here and the card to which it's attached onto any other Court cards. Tuck this card behind Edict 25."
+  // FAQ: "When it is secured in a future Act, it will again return to behind Edict 25."
+  const g = fated("F2");
+  const i = g.court.findIndex((c) => c.card.kind !== "council");
+  g.armistices--;
+  g.issued++;
+  g.court[i] = { card: FATE_CARDS.F216, agents: [1, 1, 0] };
+  g.players[0].agents--;
+  g.players[1].agents--;
+  assert.deepEqual([g.armistice(), g.spares(0, 1), g.spares(0, g.F)], [true, true, true]);
+  const deck = g.courtDeck.length;
+  g.stack = [{ t: "act", seat: 0 }];
+  g.take(0, i, "captives");
+  for (let d = g.decision()!; g.stack.at(-1)!.t === "scatter"; d = g.decision()!) g.apply(d.options[0]);
+  assert.deepEqual([g.armistices, g.armistice(), g.players[0].captives[1], g.courtDeck.includes(FATE_CARDS.F216), g.courtDeck.length], [2, false, 0, false, deck - 1]);
+  assert.equal(
+    g.court.reduce((k, c) => k + c.agents[0] + c.agents[1], 0),
+    2,
+  );
+});
+
 test("F213 Founder of the Commonwealth: the title and the marker stay with a Founder who takes a new Fate", () => {
   // judge 198: "Only the failed branch of F223 scraps F213 and the marker. Completion therefore keeps them." 21.6.2.1: "Don't scrap anything that is in play"
   for (const done of [true, false]) {
