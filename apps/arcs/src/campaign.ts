@@ -2500,8 +2500,7 @@ export class Campaign extends Game {
     }
     if (k >= BANNER) {
       this.hoist(from, k, -1);
-      // Oath of Peace
-      if (owner !== to && !this.knows(to, "F1502")) this.hoist(to, k, 1);
+      if (owner !== to && !this.says(to, "trophies").some((x) => x.returns(this, to, owner))) this.hoist(to, k, 1);
       return;
     }
     p.trophies[owner][k]--;
@@ -5549,7 +5548,7 @@ export class Campaign extends Game {
       if (c.judged) this.judgedCraned++;
       else this.craned++;
       this.log?.(`${seat} builds a ship at ${c.judged ? "the Judge's" : "their"} Flagship`);
-      return this.place(seat, c.system, 1, this.hostile(c.system, seat) && !this.knows(seat, "L05"));
+      return this.place(seat, c.system, 1, this.hostile(c.system, seat) && !this.shipwright(seat));
     }
     if (c.kind === "clue") return this.uncover(seat, c.slot);
     if (c.kind === "repair" && !["ship", "city", "starport"].includes(c.piece)) this.log?.(`${seat} repairs ${c.piece} at ${name(c.system)}`);

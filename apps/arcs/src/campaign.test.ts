@@ -4489,6 +4489,19 @@ test("F2303 Conspiracies", () => {
   assert.deepEqual([...cards], [1]);
 });
 
+test("F1305 Blight Hunters: each hit damages or destroys a Blight, where 2 hits do without it", () => {
+  // F1305: "When attacking in battle, you can damage and destroy Blight by dealing only 1 hit (instead of 2)."
+  const hits = (hunters: boolean) => {
+    const g = start();
+    if (hunters) g.players[0].guild = [CAMPAIGN_CARDS.get("F1305")!];
+    g.battle = { attacker: 0, defender: g.B, system: 1, roll: { ...face(""), hit: 3 }, razed: [], fresh: true, assaults: 0, assault: null };
+    g.stack = [{ t: "rolled" }];
+    g.auto(g.stack[0]);
+    return g.battle.roll.hit;
+  };
+  assert.deepEqual([hits(false), hits(true)], [1, 3]);
+});
+
 test("F2303 Conspiracies: with all 8 Conspiracies placed, the Conspirator leads without declaring", () => {
   // F2303: "Instead, you place a Conspiracy from your supply facedown in the declared ambition box."
   const g = start();
