@@ -1,11 +1,40 @@
 import { name, RESOURCES, SYSTEMS, TYPE } from "../map.ts";
 import { label, MACHINES } from "../cards.ts";
+import type { Campaign } from "../campaign.ts";
 import { type Choice, pull, same, twin } from "../game.ts";
 import { MATCHING, REVOLT } from "./court.ts";
 import { PROPAGANDA } from "./vaults.ts";
-import { act, BURY, copies, RIOTS, type Rule, STRIKES, SYMPATHY, TWISTED, TYPED } from "./rule.ts";
+import { act, BURY, copies, RIOTS, type Rule, STRIKES, SYMPATHY, type Tasks, TWISTED, TYPED } from "./rule.ts";
 
 const TUCK = { says: "Tuck this card.", goes: "tuck" } as const;
+/** A Herald Guild card from under the Herald's Edict to one of the players it names. */
+const ENTRUST: Tasks["entrust"] = {
+  options: (g, t) => (t.to.length && g.duty!.length ? g.duty!.flatMap(({ id }) => t.to.map((to): Choice => ({ kind: "entrust", card: id, to }))) : null),
+  apply: {
+    entrust(g, t, c) {
+      g.stack.pop();
+      g.log?.(`${t.seat} gives ${c.card} to ${c.to}`);
+      g.players[c.to].guild.push(...pull(g.duty!, (x) => x.id === c.card));
+    },
+  },
+};
+/** A Herald Edict, which gives to the seats `to` lists, in turn order. */
+const herald = (says: string, to: (g: Campaign, seat: number, order: number[]) => number[]): Rule => ({
+  edict: {
+    no: 95,
+    says,
+    does(g) {
+      const seat = g.fated("F31");
+      return seat < 0 ? [] : [{ t: "entrust", seat, to: to(g, seat, g.order()) }];
+    },
+  },
+  tasks: { entrust: { says, ...ENTRUST } },
+});
+/** The first seat of `order` with the most Power, or with the least. */
+const extreme = (g: Campaign, order: number[], most: boolean) => {
+  const power = order.map((s) => g.players[s].power);
+  return [order[power.indexOf((most ? Math.max : Math.min)(...power))]];
+};
 
 /** The Halls cards' rules, by id. */
 export const HALLS_RULES: Record<string, Rule> = {
@@ -270,6 +299,11 @@ export const HALLS_RULES: Record<string, Rule> = {
   },
   // Call the Congress
   RA19: {
+    edict: {
+      no: 95,
+      says: "The Radical may untuck the Freestate Congress card from here and attach it to the Imperial Council.",
+      does: (g) => (g.fated("F26") >= 0 ? [{ t: "congress", seat: g.fated("F26") }] : []),
+    },
     tasks: {
       congress: {
         says: "The Radical may untuck the Freestate Congress card from here and attach it to the Imperial Council.",
@@ -285,6 +319,15 @@ export const HALLS_RULES: Record<string, Rule> = {
   },
   // Institute Policy Regime
   CO10: {
+    edict: {
+      no: 6,
+      says: ["Tuck the Policy Regime card back here.", "The player with Council Seat resolves this:"],
+      does(g) {
+        g.regime = null;
+        const seat = g.councilor();
+        return seat < 0 ? [] : [{ t: "regime", seat }];
+      },
+    },
     tasks: {
       regime: {
         says: "The player with Council Seat resolves this:",
@@ -553,4 +596,10 @@ export const HALLS_RULES: Record<string, Rule> = {
     tasks: { propaganda: { says: "Steal a Weapon card, take one from the discard pile, or search and take one from the Court deck.", ...PROPAGANDA } },
     court: { says: "Players may declare Warlord or Tyrant with any card number.", declare: ["warlord", "tyrant"] },
   },
+  // The Herald's Edicts
+  HE02: herald("The Herald must untuck a Herald Guild card and give it to a Rival Regent.", (g, seat, order) => order.filter((s) => s !== seat && g.regent[s])),
+  HE03: herald("The Herald must untuck a Herald Guild card and give it to the player with the least Power.", (g, seat, order) => extreme(g, order, false)),
+  HE04: herald("The Herald must untuck a Herald Guild card and give it to the player with the most Power.", (g, seat, order) => extreme(g, order, true)),
+  HE05: herald("The Herald must untuck a Herald Guild card and give it to any Rival.", (g, seat, order) => order.filter((s) => s !== seat)),
+  HE06: herald("The Herald must untuck a Herald Guild card and give it to themself.", (g, seat) => [seat]),
 };

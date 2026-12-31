@@ -166,6 +166,7 @@ const unstable = (id: string, golem: string, crisis: string) =>
   vox(id, `Unstable ${golem}`, `***Scrap this if the ${golem} is not in play.***\n \n**Crisis:** ${crisis}\n \n**When Secured:** Flip the ${golem} to Awake and take it. Discard this card.`);
 /** The Caretaker's Unstable cards, in the Golems' order. */
 export const ROGUES = ["F706", "F707"];
+export const ARMISTICES = ["F216", "F217"];
 export const UNSTABLE: readonly Court[] = [
   unstable("F511", "Warrior", "Destroy all damaged Loyal ships of the player with the Warrior."),
   unstable("F510", "Protector", "Repair all ships except those of the player with the Protector."),

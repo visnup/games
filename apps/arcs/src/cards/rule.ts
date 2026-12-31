@@ -103,6 +103,19 @@ export type Sitting<G extends Game = Campaign> = Quote & {
   /** Whether players cannot harm each other in system `s`. */
   calm?(g: G, s: number): boolean;
 };
+/** An Edict. Edicts resolve from the lowest printed number to the highest (rule 19). */
+export type Edict<G extends Game = Campaign> = Quote & {
+  /** Its printed number. */
+  no: number;
+  /** Whether it resolves now. Without this, it resolves while it's a Law. */
+  if?(g: G): boolean;
+  /** The number of the Edict that it resolves in place of. */
+  skips?: number;
+  /** It waits its turn as an `edict` task. Without this, `does` runs as its number comes up. */
+  step?: true;
+  /** What it does, and the tasks it opens, first to last. */
+  does(g: G): Task[] | void;
+};
 // a method, so that a base game's record is a campaign's too
 type Pick<G, T, C> = { does(g: G, t: T, c: C): unknown }["does"];
 /** The task named `K`. */
@@ -151,6 +164,7 @@ type Print<G extends Game> = {
   };
   /** The actions it adds for its holder. A Law adds them for every player. */
   actions?: Act<G>[];
+  edict?: Edict<G>;
   /** The tasks it opens. Cards that share a rule share an entry. */
   tasks?: Tasks<G>;
 };

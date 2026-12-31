@@ -3,7 +3,9 @@ import { AMBITIONS } from "../cards.ts";
 import { cluster, RESOURCES, SYSTEMS, TYPE } from "../map.ts";
 import { BASE_RULES, WARDENS } from "./base.ts";
 import { AGENTS, LOOMS } from "./fates.ts";
-import { AGENT, type Choice, SHIP } from "../game.ts";
+import type { Campaign } from "../campaign.ts";
+import type { Govern } from "../fates.ts";
+import { AGENT, type Choice, SHIP, type Task } from "../game.ts";
 import { BURY, type Crisis, DISCARD, type Rule, type Tasks } from "./rule.ts";
 
 /** Blight Looms' Crisis: its repairs, then its new Blight as either print words it. */
@@ -76,8 +78,52 @@ export const MATCHING: Tasks["revolt"] = {
     },
   },
 };
+/** Guild Envoys: the Guild cards with no agents that `gone` picks are buried, and the Court refills. */
+const envoys = (g: Campaign, gone: (idle: number[]) => number[]) => {
+  for (const i of gone(g.court.flatMap((c, i) => (c.card.kind === "guild" && !c.agents.some(Boolean) ? [i] : [])))) {
+    g.bury(g.court.splice(i, 1)[0].card);
+    g.refill(i);
+  }
+  while (g.court.length < (g.n === 2 ? 4 : 5) && g.courtDeck.length) g.refill(g.court.length);
+};
+/** A Govern the Imperial Reach card. The one on top resolves. */
+const govern = (policy: Govern, word: string): Rule => ({
+  edict: {
+    no: 3,
+    says: `The First Regent must either enforce this Policy or change to a new Policy ${word}.`,
+    if: (g) => g.first !== null && g.govern[0] === policy,
+    does(g) {
+      // Campaign Kit One's Steward: resolving Govern as First Regent advances by the Chapter
+      if (g.kit && g.era === 1 && g.plays(g.first!, "F1")) g.advance(g.first!, g.chapter);
+      return [{ t: "govern", seat: g.first! }];
+    },
+  },
+});
 
 export const COURT_RULES: Record<string, Rule> = {
+  // Guild Envoys Depart
+  AID02: {
+    edict: { no: 0, says: "Bury all Guild cards in the Court with no agents on them, then refill the Court.", if: (g) => g.n === 2, does: () => [{ t: "envoys" }] },
+    tasks: { envoys: { says: "Bury all Guild cards in the Court with no agents on them, then refill the Court.", auto: (g) => envoys(g, (idle) => idle) } },
+    // Guild Envoys Convene
+    kit: {
+      edict: {
+        no: 0,
+        says: "In turn order, each player who holds more Guild cards than agents in their supply must discard one.",
+        if: () => true,
+        does: (g) => [{ t: "envoys" }, ...g.order().map((seat): Task => ({ t: "fiasco", seat, once: true }))],
+      },
+      tasks: {
+        envoys: {
+          says: ["Bury Guild cards in the Court with no agents based on the roll.", "Bury leftmost.", "Bury rightmost.", "Bury all."],
+          auto: (g) => envoys(g, (idle) => (g.rolled.symbol === 2 ? idle : g.rolled.symbol === 3 ? idle.slice(0, 1) : idle.slice(-1))),
+        },
+      },
+    },
+  },
+  AID03: { ...govern("war", "Card"), kit: govern("war", "card") },
+  AID04: { ...govern("peace", "Card"), kit: govern("peace", "card") },
+  AID05: { ...govern("escalation", "Card"), kit: govern("escalation", "card") },
   // Prison Wardens: a Captive ship counts too
   BC12: {
     ...BASE_RULES.BC12,

@@ -1,10 +1,10 @@
 import type { Campaign, CampaignTask } from "../campaign.ts";
-import { BANNER, COUNCIL, FAITH, ROGUES } from "../fates.ts";
+import { ARMISTICES, BANNER, COUNCIL, FAITH, FATE_CARDS, ROGUES } from "../fates.ts";
 import { type Action, AMBITIONS, type Ambition, highest } from "../cards.ts";
 import { AGENT, type Choice, CITY, type Of, pull, same, SHIP, type Target, type Task } from "../game.ts";
 import { cluster, isGate, name, type Resource, RESOURCES, SYSTEMS, TYPE } from "../map.ts";
 import { shuffle } from "kit/rng.ts";
-import { act, ARSENAL, box, BURY, CAPTIVE, copies, DISCARD, HOARD, LEAGUE, type Rule, type Tasks, TWISTED, TYPED, VAULT, WELL } from "./rule.ts";
+import { act, ARSENAL, type Asked, box, BURY, CAPTIVE, copies, DISCARD, type Doing, HOARD, LEAGUE, type Rule, type Tasks, TWISTED, TYPED, VAULT, WELL } from "./rule.ts";
 
 /** Whether Golem `kind` is out of play: no player has it, and it isn't on the map. */
 const gone = (kind: number) => (g: Campaign) => !g.golems.some((x) => x.kind === kind && (x.seat !== null || x.system !== null));
@@ -258,6 +258,48 @@ export const LOOMS: Tasks["looms"] = {
       }
     },
   },
+};
+/** An Armistice from under the Edict onto a Court card. */
+const ARMISTICE: Tasks["armistice"] = {
+  options: (g) => (g.court.length && g.armistices ? [{ kind: "stop" }, ...g.bare().map((card): Choice => ({ kind: "armistice", card }))] : null),
+  apply: {
+    armistice(g, t, c) {
+      g.stack.pop();
+      g.attachments.push({ under: g.court[c.card].card, card: FATE_CARDS[ARMISTICES[--g.armistices]] });
+      g.issued++;
+    },
+  },
+};
+const DOCTRINE: Tasks["doctrine"] = {
+  options: () => [{ kind: "stop" }, { kind: "doctrine" }],
+  apply: {
+    doctrine(g) {
+      g.stack.pop();
+      g.doctrine = g.doctrine === "zeal" ? "wisdom" : "zeal";
+    },
+  },
+};
+/** Imperial Quorum's two steps, with what either print does on a tie. */
+const tops = (says: string, tied: (g: Campaign, t: Doing<"tops">, among: number[]) => unknown): Asked<Campaign, "tops"> => ({
+  says: ["The Regent with the most starports built may take the Imperial Action.", "The Regent with the most cities built may change the Policy of Edict 03.", says],
+  auto(g, t) {
+    const among = g.tops(t.step === "action" ? "starport" : "city");
+    if (among.length === 1) g.stack.push({ t: "quorum", seat: among[0], step: t.step });
+    else tied(g, t, among);
+  },
+});
+/** Peace Dividends' Power. */
+const dividends = (g: Campaign) =>
+  g.players.forEach((p, seat) => {
+    for (let s = 0; s < SYSTEMS; s++) if (g.peace[cluster(s)] && (g.fresh[s][g.E] ? g.first === seat && g.govern[0] === "peace" : g.controller(s) === seat)) p.power += 2;
+  });
+/** An Imperial ship in place of `seat`'s ship in `c`'s system. */
+const requisition = (g: Campaign, seat: number, c: Of<"foundry">) => {
+  const row = c.piece === "fresh" ? g.fresh[c.system] : g.damaged[c.system];
+  row[seat]--;
+  row[g.E]++;
+  g.restore(seat, SHIP);
+  g.imperial--;
 };
 
 /** The Fate cards' rules, by id. */
@@ -2077,6 +2119,538 @@ export const FATE_RULES: Record<string, Rule> = {
           move(g, t, c) {
             g.rode = false;
             g.hop(t.seat, c, false, 0, g.drives(t.seat, c));
+          },
+        },
+      },
+    },
+  },
+  // Imperial Quorum
+  F113: {
+    edict: {
+      no: 2,
+      skips: 3,
+      says: ["Resolve the effects of Edict 03—Govern the Imperial Reach, or Govern with Authority in Act III—as follows, then skip Edict 03 itself.", "The First Regent collects the Demand."],
+      does: (g) => (g.first === null ? [] : [...g.demands(g.first), { t: "tops", step: "action" }, { t: "tops", step: "policy" }]),
+    },
+    tasks: { tops: tops("On a tie, skip this.", () => {}) },
+    kit: {
+      tasks: {
+        tops: tops("On a tie, the First Regent decides which tied player does this.", (g, t, among) => among.length && g.first !== null && g.stack.push({ t: "tiebreak", seat: g.first, step: t.step, among })),
+        tiebreak: {
+          says: "On a tie, the First Regent decides which tied player does this.",
+          options: (g, t) => t.among.map((seat): Choice => ({ kind: "anoint", seat })),
+          apply: {
+            anoint(g, t, c) {
+              g.stack.pop();
+              g.stack.push({ t: "quorum", seat: c.seat, step: t.step });
+            },
+          },
+        },
+      },
+    },
+  },
+  // Imperial Sponsor
+  F123: {
+    edict: {
+      no: 5,
+      says: ["The First Regent must place the Sponsored token on an undeclared ambition box.", "Then, they may add 1 resource they have to the Imperial Trust."],
+      does: (g) =>
+        g.first === null
+          ? []
+          : [
+              { t: "sponsor", seat: g.first },
+              { t: "endow", seat: g.first },
+            ],
+    },
+    tasks: {
+      sponsor: {
+        says: "The First Regent must place the Sponsored token on an undeclared ambition box.",
+        options(g) {
+          const open = AMBITIONS.filter((a) => !g.markers.some((m) => m.box === a));
+          return open.length ? open.map((ambition): Choice => ({ kind: "sponsor", ambition })) : null;
+        },
+        apply: {
+          sponsor(g, t, c) {
+            g.stack.pop();
+            g.sponsored = c.ambition;
+          },
+        },
+      },
+      endow: {
+        says: "Then, they may add 1 resource they have to the Imperial Trust.",
+        options: (g, t) => [{ kind: "stop" }, ...g.tender(t.seat).map(({ r, slot }): Choice => ({ kind: "endow", resource: r, slot }))],
+        apply: {
+          endow(g, t, c) {
+            g.stack.pop();
+            g.trust.push(g.withdraw(t.seat, c.resource, c.slot));
+          },
+        },
+      },
+    },
+  },
+  // Call for Armistice
+  F215: {
+    edict: {
+      no: 25,
+      says: ["The Member of the Commonwealth with the least Power may untuck 1 Armistice card from here and attach it to a card in the Court.", "On a tie, skip this."],
+      // while it has an Armistice, whatever the rules booklet holds
+      if: (g) => g.armistices > 0,
+      does(g) {
+        const members = g.order().filter((s) => g.members[s]);
+        const low = Math.min(...members.map((s) => g.players[s].power));
+        const least = members.filter((s) => g.players[s].power === low);
+        return least.length === 1 ? [{ t: "armistice", seat: least[0] }] : [];
+      },
+    },
+    tasks: { armistice: { says: "The Member of the Commonwealth with the least Power may untuck 1 Armistice card from here and attach it to a card in the Court.", ...ARMISTICE } },
+  },
+  // Mass Call for Armistice: Call for Armistice does its first part
+  F226: {
+    edict: {
+      no: 25,
+      says: "Then, the Founder may do the same.",
+      does: (g) => (g.armistices > 0 && g.members.some(Boolean) && g.fated("F2") >= 0 ? [{ t: "armistice", seat: g.fated("F2") }] : []),
+    },
+    tasks: { armistice: { says: "Then, the Founder may do the same.", ...ARMISTICE } },
+  },
+  // Gain Monopolies
+  F318: {
+    edict: { no: 20, says: "For each resource type, a player takes the Monopoly card of its type if they have more than half of the total resources of its type in play.", does: () => [{ t: "monopolies" }] },
+    tasks: { monopolies: { says: "For each resource type, a player takes the Monopoly card of its type if they have more than half of the total resources of its type in play.", auto: (g) => g.monopolize() } },
+  },
+  // Advocate's Demand
+  F413: {
+    edict: {
+      no: 45,
+      says: "The Advocate may choose 1 Guild card held by a Rival, but its suit cannot match any Guild card held by the Advocate.",
+      does: (g) => (g.fated("F4") >= 0 ? [{ t: "summon", seat: g.fated("F4") }] : []),
+    },
+    tasks: {
+      // the `comply` task then asks the Rival
+      summon: {
+        says: "The Advocate may choose 1 Guild card held by a Rival, but its suit cannot match any Guild card held by the Advocate.",
+        options(g, t) {
+          const suits = g.players[t.seat].guild.map((x) => x.suit);
+          const out: Choice[] = [{ kind: "stop" }];
+          g.players.forEach((q, from) => from !== t.seat && q.guild.forEach((x, card) => x.suit && !suits.includes(x.suit) && out.push({ kind: "summon", from, card })));
+          return out.length > 1 ? out : null;
+        },
+        apply: {
+          summon(g, t, c) {
+            g.stack.pop();
+            g.stack.push({ t: "comply", seat: c.from, to: t.seat, card: g.players[c.from].guild[c.card] });
+          },
+        },
+      },
+    },
+  },
+  // Golems Sate Their Appetite
+  F521: {
+    edict: {
+      no: 10,
+      says: ["First, Consume Sentience.", "Then, Golems Awaken."],
+      does(g) {
+        const out = g.order().flatMap((seat): Task[] => {
+          const n = g.golems.filter((x) => x.seat === seat && x.awake).length;
+          return n ? [{ t: "sate", seat, n }] : [];
+        });
+        for (const x of g.golems) x.awake = true;
+        return out;
+      },
+    },
+    tasks: {
+      sate: {
+        says: [
+          "In turn order, each player must scrap 1 Guild card for each Awake Golem they have, ignoring the limits of protected Guild cards.",
+          "If they have no Guild cards, scrap the leftmost Guild card in the Court that has any agents, and scrap those agents.",
+        ],
+        options(g, t) {
+          const cards = g.players[t.seat].guild;
+          return cards.length ? cards.map((_, card): Choice => ({ kind: "sate", card })) : null;
+        },
+        apply: {
+          sate(g, t, c) {
+            const [card] = g.players[t.seat].guild.splice(c.card, 1);
+            g.scrapped.push(card);
+            if (card.id === "F302") g.unload();
+            if (--t.n <= 0 || !g.players[t.seat].guild.length) g.stack.pop();
+          },
+        },
+        auto(g) {
+          const i = g.court.findIndex((c) => c.card.kind === "guild" && c.agents.some(Boolean));
+          if (i < 0) return;
+          g.court[i].agents.forEach((k, owner) => (g.eaten[owner] = (g.eaten[owner] ?? 0) + k));
+          g.court[i].agents.fill(0);
+          g.scrapped.push(g.remove(i));
+        },
+      },
+    },
+  },
+  // Guilds Decry Terror
+  F619: {
+    edict: {
+      no: 75,
+      says: "If Diplomatic Fiasco is not in the Court, search the Court deck for it, attach it to the Imperial Council card, and flip the Imperial Council to its In Session side.",
+      does(g) {
+        const fiasco = g.court.some((c) => c.card.id === "CC13") ? -1 : g.courtDeck.findIndex((c) => c.id === "CC13");
+        if (fiasco < 0) return;
+        g.convene();
+        g.attachments.push({ under: g.court.find((c) => c.card.kind === "council")!.card, card: g.courtDeck.splice(fiasco, 1)[0] });
+      },
+    },
+  },
+  // Use Imperial Foundries
+  F703: {
+    edict: {
+      no: 55,
+      says: "The player who has Imperial Officers resolves this.",
+      does(g) {
+        const seat = g.players.findIndex((p) => g.has(p.seat, "F702"));
+        return seat < 0 ? [] : [{ t: "foundries", seat, used: [] }];
+      },
+    },
+    tasks: {
+      foundries: {
+        says: "For each Loyal starport, you may replace 1 Loyal ship in its system with 1 Imperial ship.",
+        options(g, t) {
+          const out: Choice[] = [{ kind: "stop" }];
+          if (g.imperial)
+            for (let s = 0; s < g.fresh.length; s++) {
+              const ports = g.starports(s, t.seat);
+              if (ports <= t.used.filter((x) => x === s).length) continue;
+              if (g.loose(s, t.seat) > 0) out.push({ kind: "foundry", system: s, piece: "fresh" });
+              if (g.damaged[s][t.seat]) out.push({ kind: "foundry", system: s, piece: "damaged" });
+            }
+          return out.length > 1 ? out : null;
+        },
+        apply: {
+          foundry(g, t, c) {
+            requisition(g, t.seat, c);
+            t.used.push(c.system);
+            g.placed(1, t.seat);
+          },
+        },
+      },
+    },
+    // Requisition Ships
+    kit: {
+      edict: {
+        no: 55,
+        says: ["The player with Imperial Officers resolves this.", "If you're winning a declared ambition, you may replace a ship of each Regent at one of their starports with an Imperial ship."],
+        does(g) {
+          const seat = g.players.findIndex((p) => g.has(p.seat, "F702"));
+          if (seat < 0 || !g.winning(seat)) return [];
+          const regents = g.order().filter((s) => g.regent[s] && g.requisitions(s).length);
+          if (g.imperial && g.imperial < regents.length) return [{ t: "short", seat: g.initiative, among: regents, picked: [] }];
+          return [{ t: "ships", seat, regents }];
+        },
+      },
+      tasks: {
+        // too few Imperial ships: the player with initiative picks whose starports get one
+        short: {
+          options: (g, t) => t.among.map((seat): Choice => ({ kind: "anoint", seat })),
+          apply: {
+            anoint(g, t, c) {
+              g.stack.pop();
+              const [among, picked] = [t.among.filter((s) => s !== c.seat), [...t.picked, c.seat]];
+              if (picked.length < g.imperial) g.stack.push({ ...t, among, picked });
+              else g.stack.push({ t: "ships", seat: g.players.findIndex((p) => g.has(p.seat, "F702")), regents: picked });
+            },
+          },
+        },
+        // every Regent's ship or none
+        ships: {
+          says: "you may replace a ship of each Regent at one of their starports with an Imperial ship.",
+          options(g, t) {
+            const ships = t.regents.length ? g.requisitions(t.regents[0]) : [];
+            return ships.length ? [...(t.begun ? [] : [{ kind: "stop" } as const]), ...ships] : null;
+          },
+          apply: {
+            foundry(g, t, c) {
+              requisition(g, t.regents[0], c);
+              t.begun = true;
+              t.regents = t.regents.slice(1).filter((o) => g.requisitions(o).length);
+              if (!t.regents.length) g.stack.pop();
+              g.placed(1, t.seat);
+            },
+            stop: (g) => g.stack.pop(),
+          },
+        },
+      },
+    },
+  },
+  // Set Doctrine
+  F821: {
+    edict: {
+      no: 90,
+      says: "The player who holds The Young Light or The Prophet may change the Doctrine to Zeal or Wisdom, flipping the Doctrine card tucked into the card play area on the map.",
+      // until Set Lay Doctrine replaces it
+      if: (g) => !!g.doctrine && !g.laws.includes("F827"),
+      does(g) {
+        const seat = g.players.findIndex((p) => g.has(p.seat, "F816") || g.has(p.seat, "F825"));
+        return seat < 0 ? [] : [{ t: "doctrine", seat }];
+      },
+    },
+    tasks: { doctrine: { says: "The player who holds The Young Light or The Prophet may change the Doctrine to Zeal or Wisdom, flipping the Doctrine card tucked into the card play area on the map.", ...DOCTRINE } },
+  },
+  // Set Lay Doctrine
+  F827: {
+    edict: {
+      no: 90,
+      says: [
+        "Players reveal their Faithful action cards.",
+        "The player who reveals the highest initiative number may change the Doctrine to Zeal or Wisdom, flipping the Doctrine card tucked into the card play area on the map.",
+      ],
+      if: (g) => !!g.doctrine && g.laws.includes("F827"),
+      does(g) {
+        const top = (seat: number) => Math.max(0, ...g.players[seat].hand.filter((c) => c.faithful).map((c) => c.number));
+        const lay = g.players.reduce((best, p, seat) => (top(seat) > top(best) ? seat : best), 0);
+        return top(lay) ? [{ t: "doctrine", seat: lay }] : [];
+      },
+    },
+    tasks: { doctrine: { says: "The player who reveals the highest initiative number may change the Doctrine to Zeal or Wisdom, flipping the Doctrine card tucked into the card play area on the map.", ...DOCTRINE } },
+  },
+  // Rebuke of the Empaths
+  F1412: {
+    edict: {
+      no: 60,
+      step: true,
+      says: "If Empath is declared, each player discards all resources matching their Outrage types, and each player with no Psionic Outrage gains 1 Psionic.",
+      does(g) {
+        if (!g.markers.some((m) => m.box === "empath")) return;
+        for (const p of g.players) for (const r of new Set(p.outrage)) g.strip(p.seat, r);
+        const to = g.order().filter((seat) => !g.players[seat].outrage.includes("psionic"));
+        if (to.length > g.supply.psionic) return [{ t: "rebuke", seat: g.initiative, to }];
+        for (const seat of to) g.gain(seat, "psionic");
+      },
+    },
+    tasks: {
+      // too few Psionic: the player with initiative picks who gains one
+      rebuke: {
+        says: "each player with no Psionic Outrage gains 1 Psionic.",
+        options: (g, t) => (g.supply.psionic && t.to.length ? t.to.map((to): Choice => ({ kind: "rebuke", to })) : null),
+        apply: {
+          rebuke(g, t, c) {
+            t.to = t.to.filter((seat) => seat !== c.to);
+            g.gain(c.to, "psionic");
+          },
+        },
+      },
+    },
+  },
+  // Empire Balks at Peace
+  F1509: {
+    edict: {
+      no: 34,
+      says: "If the Imperial Policy is War and the Peacekeeper is an Outlaw, the First Regent may flip 1 Ceasefire token to War in a cluster where the Empire controls at least 2 systems.",
+      does: (g) => (g.first !== null && g.govern[0] === "war" && g.fated("F15") >= 0 && !g.regent[g.fated("F15")] ? [{ t: "balk", seat: g.first }] : []),
+    },
+    tasks: {
+      balk: {
+        says: "the First Regent may flip 1 Ceasefire token to War in a cluster where the Empire controls at least 2 systems.",
+        options(g) {
+          const out: Choice[] = [{ kind: "stop" }];
+          g.peace.forEach((at, c) => at && [0, 1, 2, 3].filter((k) => g.fresh[4 * c + k][g.E]).length >= 2 && out.push({ kind: "balk", cluster: c }));
+          return out.length > 1 ? out : null;
+        },
+        apply: {
+          balk(g, t, c) {
+            g.stack.pop();
+            g.peace[c.cluster] = false;
+          },
+        },
+      },
+    },
+  },
+  // Peace Dividends
+  F1510: {
+    edict: {
+      no: 35,
+      step: true,
+      says: ["Players gain 2 Power for each system they control in clusters at Peace.", "The First Regent controls Empire- controlled systems but only gains Power for them if the Imperial Policy is Peace."],
+      does: dividends,
+    },
+    kit: {
+      edict: {
+        no: 35,
+        step: true,
+        says: [
+          "Players gain 2 Power for each system they control in clusters at Peace.",
+          "The First Regent controls Empire-controlled systems but only gains Power for them if the Imperial Policy is Peace.",
+          "Then, the Peacekeeper places 1 ship in the gate system of each cluster at Peace.",
+        ],
+        does(g) {
+          dividends(g);
+          const keeper = g.fated("F15");
+          const gates = g.peace.flatMap((on, c) => (on ? (g.spot(4 * c) ?? []) : []));
+          if (keeper < 0) return;
+          if (gates.length > g.players[keeper].ships) return [{ t: "dividends", seat: keeper, gates }];
+          for (const s of gates) g.place(keeper, s, 1);
+        },
+      },
+      tasks: {
+        // too few ships: the Peacekeeper picks the gates
+        dividends: {
+          says: "Then, the Peacekeeper places 1 ship in the gate system of each cluster at Peace.",
+          options: (g, t) => (t.gates.length && g.players[t.seat].ships ? [...new Set(t.gates)].map((system): Choice => ({ kind: "parade", system })) : null),
+          apply: {
+            parade(g, t, c) {
+              g.stack.pop();
+              g.stack.push({ ...t, gates: t.gates.toSpliced(t.gates.indexOf(c.system), 1) });
+              g.place(t.seat, c.system, 1);
+            },
+          },
+        },
+      },
+    },
+  },
+  // Lords Gain Power
+  F1619: {
+    edict: {
+      no: 80,
+      says: "Resolve this for each Fief, starting with Cluster 1 and going clockwise:",
+      does: (g) => g.seats.flatMap((x, c): Task[] => (x ? [{ t: "lords", cluster: c }] : [])),
+    },
+    tasks: {
+      lords: {
+        says: "The Fief's Lord gains 3 Power.",
+        auto(g, t) {
+          const lord = g.lord(t.cluster);
+          if (lord === null) return;
+          g.players[lord].power += 3;
+          const x = g.courts.find((x) => x.fief === t.cluster);
+          if (x && g.court.some((c) => c.card === x.card)) g.stack.push({ t: "fealty", seat: lord, card: x.card });
+        },
+      },
+      fealty: {
+        says: "Then, if the Fief's Court token is on a card in the Court, the Fief's Lord may influence or secure that card.",
+        options(g, t) {
+          const card = g.court.findIndex((c) => c.card === t.card);
+          if (card < 0) return null;
+          const out: Choice[] = [];
+          if (g.court[card].agents[t.seat] && g.leads(t.seat, card)) out.push({ kind: "secure", card });
+          if (g.players[t.seat].agents) out.push({ kind: "influence", card });
+          return out.length ? [...out, { kind: "stop" }] : null;
+        },
+        apply: {
+          influence(g, t, c) {
+            g.stack.pop();
+            g.players[t.seat].agents--;
+            g.court[c.card].agents[t.seat]++;
+          },
+          secure(g, t, c) {
+            g.stack.pop();
+            g.secure(t.seat, c.card, "captives");
+          },
+        },
+      },
+    },
+  },
+  // Reach Rejects Overlord
+  F1703: {
+    edict: {
+      no: 65,
+      says: "The Overlord loses Power based on their number of Outrage:",
+      does(g) {
+        const overlord = g.players[g.fated("F17")];
+        if (overlord) overlord.power -= [0, 1, 3, 6, 8, 10][overlord.outrage.length];
+      },
+    },
+  },
+  // Captive Release
+  F1805: {
+    edict: {
+      no: 85,
+      says: "In turn order, each player with more Power than the Survivalist does this:",
+      does(g) {
+        const survivalist = g.fated("F18");
+        if (survivalist < 0) return;
+        return g
+          .order()
+          .filter((s) => g.players[s].power > g.players[survivalist].power)
+          .map((seat): Task => ({ t: "release", seat }));
+      },
+    },
+    tasks: {
+      // the `ransom` task then asks the Survivalist
+      release: {
+        says: "If the Survivalist has any Captives that are Loyal to you, you may choose a Bunker that you control.",
+        options(g, t) {
+          if (!g.jailed(g.fated("F18")).some((x) => x.owner === t.seat)) return null;
+          const out: Choice[] = [{ kind: "stop" }];
+          for (const system of g.bunkers) if (g.holds(system, t.seat)) out.push({ kind: "release", system });
+          return out.length > 1 ? out : null;
+        },
+        apply: {
+          release(g, t, c) {
+            g.stack.pop();
+            g.stack.push({ t: "ransom", seat: g.fated("F18"), rival: t.seat, system: c.system });
+          },
+        },
+      },
+    },
+  },
+  // Rebuke of the Keepers
+  F1903: {
+    edict: {
+      no: 70,
+      says: [
+        "If Keeper is declared and the Redeemer is not winning it, the Redeemer loses Power equal to Keeper's first place.",
+        "If Keeper is not declared, the player with the most Relics may declare Keeper.",
+        "The Redeemer can't declare it. On a tie, skip this.",
+      ],
+      does(g) {
+        const redeemer = g.fated("F19");
+        if (redeemer < 0) return;
+        if (g.places("keeper")[redeemer] !== 1) g.players[redeemer].power -= g.markers.filter((m) => m.box === "keeper").reduce((x, m) => x + m.first, 0);
+        if (g.markers.some((m) => m.box === "keeper")) return;
+        const relics = g.players.map((_, seat) => g.owned(seat, "relic"));
+        const top = Math.max(...relics);
+        const most = relics.flatMap((k, s) => (k === top ? [s] : []));
+        return top && most.length === 1 && most[0] !== redeemer ? [{ t: "declare", seat: most[0], ambitions: ["keeper"] }] : [];
+      },
+    },
+  },
+  // Judge Sets Agenda
+  F2405: {
+    edict: {
+      no: 15,
+      says: ["The Judge may declare any ambition, placing any unplaced ambition marker.", "Then, return the Judge's Chosen card to the Judge."],
+      does: (g) =>
+        g.fated("F24") < 0
+          ? []
+          : [
+              { t: "agenda", seat: g.fated("F24") },
+              { t: "anoint", seat: g.fated("F24") },
+            ],
+    },
+    tasks: {
+      agenda: {
+        says: ["The Judge may declare any ambition, placing any unplaced ambition marker.", "If they do, they lose Power for second place on the declared ambition marker."],
+        options(g) {
+          const out: Choice[] = [{ kind: "stop" }];
+          g.markers.forEach((m, marker) => {
+            if (!m.box) for (const ambition of AMBITIONS) out.push({ kind: "agenda", ambition, marker });
+          });
+          return out.length > 1 ? out : null;
+        },
+        apply: {
+          agenda(g, t, c) {
+            g.stack.pop();
+            const declared = g.declared;
+            g.players[t.seat].power -= g.markers[c.marker].second;
+            g.declare(t.seat, c.ambition, c.marker);
+            g.declared = declared;
+          },
+        },
+      },
+      anoint: {
+        says: "The Judge must give it to any Rival.",
+        options: (g, t) => g.players.flatMap((_, seat): Choice[] => (seat === t.seat ? [] : [{ kind: "anoint", seat }])),
+        apply: {
+          anoint(g, t, c) {
+            g.stack.pop();
+            g.chosen = c.seat;
           },
         },
       },
