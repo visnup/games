@@ -977,7 +977,7 @@ export class Campaign extends Game {
       if (s % 4 === symbol) this.free(s, "city");
     }
 
-    const fates = [...this.arrivals(), ...shuffle(FATES, rng).map((f) => f.id)];
+    const fates = shuffle([...this.arrivals(), ...FATES.map((f) => f.id)], rng);
     this.offered = this.players.map((_, seat) => (o.fates ? [o.fates[seat]] : fates.slice(2 * seat, 2 * seat + 2)));
     const order = this.order();
     const each = (t: (seat: number) => Task) => order.toReversed().map(t);
@@ -6688,13 +6688,9 @@ export class Campaign extends Game {
         (act === 1 ? FATES.find((f) => f.id === fate)!.start : act === 2 ? [...FATES, ...B_FATES].find((f) => f.id === fate)!.second : C_FATES.find((f) => f.id === fate)?.third);
     return spaces?.[this.n - 2] ?? 0;
   }
-  /** The new Fates an Act deals. They go out before the old ones, so a table that asked for them meets them. */
+  /** The new Fates an Act shuffles in with its old ones. */
   arrivals(act = 1) {
-    if (!this.halls) return [];
-    return shuffle(
-      NEW_FATES.filter((f) => f.act === act && (f.id !== "F27" || this.n > 2)).map((f) => f.id),
-      this.rng,
-    );
+    return this.halls ? NEW_FATES.filter((f) => f.act === act && (f.id !== "F27" || this.n > 2)).map((f) => f.id) : [];
   }
   /** The Intermission after Acts I and II: each player chooses a Fate and the next Act begins. Act III ends the campaign instead. `resolved` is the Intermission after step A's choices. */
   intermission(resolved = false) {
@@ -6778,13 +6774,7 @@ export class Campaign extends Game {
     for (const p of this.players) if (p.power > 1) p.power -= Math.floor(p.power / 2);
     this.log?.(`Act ${this.era} ends: Power ${power.join(" ")}, objectives ${this.objective.join(" ")}, then ${this.players.map((p) => p.power).join(" ")}`);
     // F. Choose Fate: 1 new Fate beside their own for a completed objective, 2 new Fates for a failed one
-    const fates = [
-      ...this.arrivals(this.era + 1),
-      ...shuffle(
-        (this.era === 1 ? B_FATES : C_FATES).map((f) => f.id),
-        this.rng,
-      ),
-    ];
+    const fates = shuffle([...this.arrivals(this.era + 1), ...(this.era === 1 ? B_FATES : C_FATES).map((f) => f.id)], this.rng);
     const order = this.order();
     for (const seat of order) this.offered[seat] = this.objective[seat] ? fates.splice(0, 2) : [this.fate[seat]!, ...fates.splice(0, 1)];
     // slots that closed in step D discard before anyone picks a Fate

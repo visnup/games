@@ -954,6 +954,7 @@ The audit read every card record against the card's printed words. Judges ruled 
 - Monopoly Consent (F319) and Guild Negotiations (F414): a Favor returned to force the holder's consent covers one Transfer (judge 200: "One returned Favor forces consent for one Transfer, the one the caller is forcing in the Call to Order. It does not carry into Negotiations").
 - A Witness or a Pilgrim alone makes its player no defender (judge 204: "That leaves no legal defender, so the battle can't be taken."). With a ship or a building there too, the player defends and the token takes no hit. A lone Bunker or Banner still defends: those are harmed like buildings.
 - Clashes and an expose roll at most 6 skirmish dice for each player (judge 197: "the formula asks for 1 + 7 = 8 skirmish dice, so the player rolls 6", and "The 7th Spy gets no die and is taken as neither Trophy nor Captive."). The judge left two things open: how the dice are shared when Rivals roll in a Clash too, and who picks which 6 Spies. The engine caps each player's own roll, and takes the first 6 Spies in the Guild row.
+- Each Act shuffles its new Fates in with its old ones (the user's ruling, 2026-12-30). Nobody's seat is favored.
 
 ## Not in the engine yet
 

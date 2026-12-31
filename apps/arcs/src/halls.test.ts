@@ -46,18 +46,41 @@ const pick = <K extends string>(g: G, kind: K, test: (c: Kind<K>) => boolean = (
 };
 const card = (id: string) => VAULTS_COURT.find((c) => c.id === id) ?? CAMPAIGN_CARDS.get(id)!;
 
-test("the new Fates: a table that asks for them is dealt them first, and no other table meets them", () => {
-  const act = (halls: boolean) => {
-    const g = new Campaign({ players: 3, rng: mulberry32(3), first: 0, halls });
+// The user ruled on 2026-12-30: each Act's new Fates are shuffled in with that Act's old ones, in place of going on top. On top, the first seat always got both of Act I's.
+test("the new Fates: a table that asks for them shuffles them in with the Act's old ones, and no other table meets them", () => {
+  const deal = (halls: boolean, seed: number) => new Campaign({ players: 3, rng: mulberry32(seed), first: 0, halls }).offered;
+  const act = (halls: boolean, seed: number) => {
+    const g = new Campaign({ players: 3, rng: mulberry32(seed), first: 0, halls });
     g.stack = [];
     g.objective.fill(1);
     g.fate = ["F1", "F2", "F3"];
     g.intermission();
-    return g.offered.flat();
+    return g.order().map((seat) => g.offered[seat]);
   };
-  const news = NEW_FATES.filter((f) => f.act === 2).map((f) => f.id);
-  assert.deepEqual(act(true).slice(0, news.length).toSorted(), news.toSorted());
-  assert.ok(!act(false).some((f) => news.includes(f)));
+  const seeds = Array.from({ length: 40 }, (_, i) => i + 1);
+  for (const [n, offers] of [
+    [1, deal],
+    [2, act],
+  ] as const) {
+    const news = NEW_FATES.filter((f) => f.act === n).map((f) => f.id);
+    const first = seeds.map((seed) => offers(true, seed)[0].filter((f) => news.includes(f)).length);
+    const later = seeds.map(
+      (seed) =>
+        offers(true, seed)
+          .slice(1)
+          .flat()
+          .filter((f) => news.includes(f)).length,
+    );
+    assert.ok(first.some((k) => k === 0) && later.some(Boolean), `Act ${n}`);
+    assert.ok(
+      !seeds.some((seed) =>
+        offers(false, seed)
+          .flat()
+          .some((f) => news.includes(f)),
+      ),
+      `Act ${n}`,
+    );
+  }
 });
 
 test("BO03 Clashes: each hit takes a Rival agent the Clasher picks, and each Rival's hit takes one of the Clasher's", () => {
