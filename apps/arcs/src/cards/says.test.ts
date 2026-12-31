@@ -1,8 +1,9 @@
 // Each quote in a card's record is on the card, as the repo holds its words.
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { ACTS, type Step } from "./acts.ts";
 import { RULES } from "./rules.ts";
-import { plain, words } from "./text.ts";
+import { plain, section, words } from "./text.ts";
 
 /** Each quote in `print`, with the part of the record it's on. */
 export function quotes(print: (typeof RULES)[string]) {
@@ -22,6 +23,23 @@ test("every quote is in its card's text", () => {
       if (!print) continue;
       const text = plain(words(id, kit) ?? "");
       for (const [part, says] of quotes(print)) if (!text.includes(plain(says))) missing.push(`${id}${kit ? " (Kit)" : ""} ${part}: ${says}`);
+    }
+  assert.deepEqual(missing, []);
+});
+
+test("every step of a Fate's card is in the card's text", () => {
+  const missing: string[] = [];
+  const check = (card: string, text: string | undefined, steps: Step[]) => {
+    for (const says of steps.flatMap((x) => x.says)) if (!plain(text ?? "").includes(plain(says))) missing.push(`${card}: ${says}`);
+  };
+  for (const acts of Object.values(ACTS))
+    for (const { setup, resolution } of Object.values(acts)) {
+      for (const x of [setup, setup?.kit]) if (x) check(x.card, section(x.card), x.steps);
+      if (!resolution) continue;
+      // each half of a Resolution holds its own steps
+      const [done, failed] = section(resolution.card)?.split(/If you failed/) ?? [];
+      check(resolution.card, done, resolution.done);
+      check(resolution.card, failed, resolution.failed);
     }
   assert.deepEqual(missing, []);
 });

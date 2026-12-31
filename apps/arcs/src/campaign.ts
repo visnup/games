@@ -9,12 +9,10 @@ import {
   COUNCIL,
   DEMAND,
   FATE_CARDS,
-  FAITH,
   FATES,
   GOVERN,
   type Govern,
   GRAND,
-  LIAISONS,
   LORE_COURT,
   lores,
   REFUGEES,
@@ -52,9 +50,10 @@ import {
   standard,
   pull,
 } from "./game.ts";
-import { HALLS_CARDS, HALLS_RESOLUTION, HALLS_RESOLUTION2, HERALD_EDICTS, HERALDS, NEW_FATES } from "./halls.ts";
+import { HALLS_CARDS, HALLS_RESOLUTION2, HERALD_EDICTS, HERALDS, NEW_FATES } from "./halls.ts";
 import { cluster, isGate, name, RESOURCES, type Resource, SLOTS, SYSTEMS, TYPE } from "./map.ts";
 import { ARSENAL, box, CAPTIVE, CELLS, type Goes, HOARD, LEAGUE, type Rule, type Store, SYMPATHY, TRUST, TWISTED, VAULT, WELL } from "./cards/rule.ts";
+import { ACTS } from "./cards/acts.ts";
 import { ADDED, KINDS, RULES } from "./cards/rules.ts";
 
 type Piece = { kind: "city" | "starport"; damaged: boolean };
@@ -8264,81 +8263,7 @@ export class Campaign extends Game {
 
   /** A Fate's Act I Resolution card. */
   resolve(seat: number) {
-    const fate = this.fate[seat]!;
-    const done = !this.objective[seat];
-    const cards = (RESOLUTION[fate] ?? HALLS_RESOLUTION[fate])?.[done ? "done" : "failed"] ?? [];
-    this.issue(...cards);
-    switch (fate) {
-      case "F26":
-        for (const c of this.cadres) {
-          if (done) c.worn = 0;
-          else if (c.worn >= 2) [c.at, c.worn] = [null, 0];
-        }
-        return;
-      case "F25":
-        if (!done) {
-          this.forget("CO02");
-          this.agreed = false;
-        }
-        return;
-      case "F1":
-        if (done) this.laws.push("F108");
-        else this.reclaim(seat, "F103");
-        return;
-      case "F4": {
-        this.reclaim(seat, "F403");
-        if (done) return;
-        const suits = (p: Player, r?: Resource) => p.guild.filter((c) => c.suit === r).length;
-        const mine = LIAISONS.filter((c) => this.players.every((q, s) => s === seat || suits(this.players[seat], c.suit) > suits(q, c.suit)));
-        this.issue(...mine);
-        return;
-      }
-      case "F5": {
-        this.forget("F502");
-        const map = this.golems.filter((g) => g.system !== null);
-        if (done) {
-          for (const g of map) [g.system, g.seat, g.slot] = [null, seat, null];
-          const lore = this.loreDeck.splice(-this.n);
-          this.issue(...lore, ...UNSTABLE);
-          return;
-        }
-        // a scrapped Golem is nowhere
-        for (const g of map) g.system = null;
-        const cards = UNSTABLE.filter((_, k) => this.golems.some((g) => g.kind === k && g.seat !== null));
-        this.reclaim(seat, "F504");
-        this.issue(...cards);
-        return;
-      }
-      case "F3":
-        if (!done) return;
-        for (const id of ["BC02", "BC09"]) {
-          const i = this.courtDiscard.findIndex((c) => c.id === id);
-          if (i >= 0) this.bury(...this.courtDiscard.splice(i, 1));
-        }
-        return;
-      case "F7":
-        if (!done) {
-          this.laws = this.laws.filter((x) => x !== "F703");
-          return;
-        }
-        this.hire(seat, FATE_CARDS.F705);
-        return;
-      case "F6":
-        if (!done) return this.forsake(seat);
-        this.hire(seat, RESOLUTION.F6.failed[0]);
-        return;
-      case "F2":
-        if (!done) return;
-        this.grant(seat, "F204");
-        return;
-      case "F8": {
-        this.forget("F803");
-        if (done) this.hire(seat, FATE_CARDS.F816);
-        this.issue(...this.faith.map(FAITH));
-        this.faith = [];
-        return;
-      }
-    }
+    for (const step of ACTS[this.fate[seat]!]?.[1]?.resolution?.[this.objective[seat] ? "failed" : "done"] ?? []) step.does?.(this, seat);
   }
 
   /** A B Fate's Act II setup steps that follow gaining the Flagship. */
@@ -8726,67 +8651,8 @@ export class Campaign extends Game {
 
   /** A Fate's Act I setup card. */
   fateSetup(seat: number) {
-    const gain = (...ids: string[]) => ids.forEach((id) => this.hire(seat, FATE_CARDS[id]));
-    switch (this.fate[seat]) {
-      case "F1":
-        this.grant(seat, "F102");
-        gain("F103");
-        this.first = seat;
-        // Campaign Kit One: a Senior Regent, with the initiative marker
-        if (this.kit) {
-          this.senior[seat] = true;
-          this.opens(seat);
-        }
-        return;
-      case "F2":
-        return gain("F202");
-      case "F3":
-        return gain("F302");
-      case "F4":
-        return gain("F402", "F403");
-      case "F5": {
-        this.grant(seat, "F502");
-        this.grant(seat, "F503");
-        gain("F504");
-        const gates = [0, 1, 2, 3, 4, 5].filter((c) => !this.clusters.includes(c)).map((c) => c * 4);
-        const kinds = shuffle([0, 1, 2, 3], this.rng);
-        this.golems = gates.map((system, i) => ({ kind: kinds[i], awake: false, system, seat: null, slot: null }));
-        return;
-      }
-      case "F6":
-        this.grant(seat, "F603");
-        return gain("F602");
-      case "F26": {
-        this.cadres = RESOURCES.map(() => ({ at: null, worn: 0, by: null }));
-        this.hire(seat, HALLS_CARDS.RA03);
-        this.laws.push("RA02");
-        this.grant(seat, "RA04");
-        const revolt = this.courtDeck.findIndex((c) => c.id === "CC14");
-        if (revolt >= 0) this.scrapped.push(...this.courtDeck.splice(revolt, 1));
-        const dealt = this.court.findIndex((c) => c.card.id === "CC14");
-        if (dealt >= 0) this.scrapped.push(this.remove(dealt));
-        return;
-      }
-      case "F25":
-        this.senior[seat] = true;
-        this.hire(seat, HALLS_CARDS.CO03);
-        this.seatCouncilor(seat, "CO02");
-        if (this.fated("F1") < 0 && this.fated("F7") < 0) this.stack.push({ t: "endorse", seat });
-        return;
-      case "F8":
-        this.grant(seat, "F803");
-        this.faith = [1, 2, 3, 4, 5, 6, 7, 8, 9];
-        return gain("F802");
-      case "F7":
-        gain("F702");
-        this.laws.push("F703");
-        if (this.kit) this.senior[seat] = true;
-        if (this.fated("F1") < 0) {
-          this.first = seat;
-          if (this.kit) this.opens(seat);
-        }
-        return;
-    }
+    const setup = ACTS[this.fate[seat]!]?.[1]?.setup;
+    for (const step of ((this.kit && setup?.kit) || setup)?.steps ?? []) step.does?.(this, seat);
   }
   /** Campaign Kit One: `seat` takes the initiative in setup, before the placements in turn order (3.2.2.7). */
   opens(seat: number) {

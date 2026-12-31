@@ -18,6 +18,12 @@ function corpus(id: string) {
   const part = parts.find((p) => new RegExp(`^#+ .*\\((?:[A-Z0-9]+, )*${id}(?:, [A-Z0-9]+)*\\)\n`).test(p));
   return part?.slice(part.indexOf("\n") + 1).split(/\nFAQ:|\n## /)[0];
 }
+/** The text under the heading `title` in `rules/corpus.md`, for a card with no id of its own. */
+export function section(title: string) {
+  corpus("");
+  const part = parts!.find((p) => p.replace(/^#+ /, "").startsWith(`${title}\n`));
+  return part?.slice(part.indexOf("\n") + 1);
+}
 /** Text without its markup, so that a quote matches however the card sets it. */
 export const plain = (text: string) =>
   text
