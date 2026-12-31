@@ -421,7 +421,7 @@ function Dashboard({ who }: { who: string }) {
                       <th>Seats</th>
                       <th className="text-right!">Lasted</th>
                       <th>Result</th>
-                      <th>Power ahead</th>
+                      <th className="w-px whitespace-nowrap">Power ahead</th>
                     </tr>
                   </thead>
                   {[...days].map(([d, games]) => (

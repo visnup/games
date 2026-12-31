@@ -34,17 +34,18 @@ const SHAPES: Record<string, string> = { circle: "M5 1.5a3.5 3.5 0 1 0 .01 0z", 
 export function Mark({ game: g }: { game: Row }) {
   const { won, over } = ended(g);
   return (
-    <svg viewBox="0 0 10 10" className="size-2.5 shrink-0 self-center overflow-visible" aria-hidden>
+    <svg viewBox="0 0 10 10" className="size-2.5 mt-[5px] shrink-0 self-start overflow-visible" aria-hidden>
       <path d={SHAPES[SYMBOL.range[SYMBOL.domain.indexOf(kindOf(g))]]} fill={color(levelOf(g))} fillOpacity={won ? 1 : over ? 0.3 : 0} stroke={color(levelOf(g))} strokeWidth="1.4" />
     </svg>
   );
 }
 
-/** A cell for each chapter, filled as far as the game got. */
+/** A cell for each chapter, filled as far as the game got. A finished game has a check in place of the chapters it never played. */
 export function Reach({ game: g, failed }: { game: Row; failed: boolean }) {
   return (
-    <span className="inline-flex shrink-0" style={{ width: CELL * 10 }}>
+    <span className="inline-flex shrink-0" style={{ width: CELL * 10 + 12 }}>
       {chapters(!!g.campaign).map((c, i) => {
+        if (ended(g).over && i >= far(g)) return null;
         const part = Math.min(1, Math.max(0, far(g) - i));
         return (
           <span key={i} className={`h-2.5 bg-white/8 ${failed && part && far(g) <= i + 1 ? "outline outline-[#ff4d4d]" : ""}`} style={{ width: CELL - 1, marginRight: 1 }}>
@@ -52,6 +53,11 @@ export function Reach({ game: g, failed }: { game: Row; failed: boolean }) {
           </span>
         );
       })}
+      {ended(g).over && (
+        <svg viewBox="0 0 10 10" className="ml-0.5 size-2.5" fill="none" stroke="currentColor" strokeWidth="1.6" role="img" aria-label="finished">
+          <path d="M1 5.5 4 8.5 9 2" />
+        </svg>
+      )}
     </span>
   );
 }
@@ -82,7 +88,7 @@ export function Margin({ game: g }: { game: Row }) {
   const [from, to] = [0.5, across(m)].sort((a, b) => a - b);
   return (
     <span className="flex items-center gap-2">
-      <span className="relative h-2.5 w-24 shrink-0 bg-[linear-gradient(rgb(255_255_255/0.3)_0_0)] bg-size-[1px_100%] bg-center bg-no-repeat">
+      <span className="relative h-2.5 w-16 shrink-0 bg-[linear-gradient(rgb(255_255_255/0.3)_0_0)] bg-size-[1px_100%] bg-center bg-no-repeat">
         <span className="absolute inset-y-0" style={{ left: `${100 * from}%`, width: `${100 * (to - from)}%`, background: ahead(g), opacity: Math.max(solid(g), 0.45) }} />
       </span>
       <span className="tabular-nums opacity-75">{signed(m)}</span>
@@ -119,7 +125,10 @@ const bars = (games: Row[], rows: string[], of: (g: Row) => string, most: number
     width,
     x: { axis: null, domain: [0, most] },
     y: { axis: null, domain: rows, padding: 0.2 },
+    marginLeft: rows.length > 1 ? 22 : 0, // the bars start with the text under them, and the shapes sit over the marks
+    symbol: SYMBOL,
     marks: [
+      rows.length > 1 ? Plot.dot(rows, { y: (k: string) => k, symbol: (k: string) => k, frameAnchor: "left", dx: -17, r: 1.9, fill: "currentColor", fillOpacity: 0.75 }) : null,
       Plot.barX(segments, {
         x1: "from",
         x2: "to",
@@ -209,7 +218,7 @@ export const Summary = memo(function Summary({ className, day, games, most, chan
             games.filter((g) => margin(g) !== undefined),
             16,
             (g) => across(margin(g)!),
-            () => 96,
+            () => 64,
           )}
         />
       </th>

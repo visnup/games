@@ -161,7 +161,7 @@ function draw(all: Game[], games: Game[], width: number, spec: Spec) {
       opacity: { type: "identity" },
       x: { grid: true, label: title, labelAnchor: "center", labelArrow: "none", ...x },
       y: { domain: [-0.5, 0.5], axis: null },
-      fy: { domain: lineups, label: null, padding: 0.06, axis: first ? "left" : null },
+      fy: { domain: lineups, label: null, padding: 0.06, axis: first ? "left" : null, tickFormat: (l: string) => l.replace(", ", "\n") },
       marks: [
         Plot.frame({ strokeOpacity: 0.1 }),
         Plot.text(lineups, { fy: (l: string) => l, text: () => "" }), // Plot drops an empty row's frame and axis
@@ -392,7 +392,7 @@ export function Bots({ games, ...props }: Props) {
       {
         color: COLOR,
         rows,
-        label: 76,
+        label: 48,
         panels: [
           ["day", 22],
           ["base", 20],
@@ -421,7 +421,7 @@ const SHAPES: [string, (d: Device) => boolean][] = [
 const DEVICES: Spec = {
   color: FORMS,
   rows: SHAPES.map(([name]) => name),
-  label: 138,
+  label: 78,
   panels: [
     ["day", 24],
     ["base", 22],
