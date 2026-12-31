@@ -4,6 +4,22 @@ import { SLOTS } from "../map.ts";
 import { play, type Rule } from "./rule.ts";
 
 export const LEADER_RULES: Record<string, Rule<Game>> = {
+  // Profiteer
+  LEAD26: {
+    powers: [
+      {
+        says: "When you seize the initiative, you may discard a Guild card you hold to gain 3 resources of its suit.",
+        on: "seize",
+        offers: (g, t, id, out) => g.players[t.seat].guild.forEach((_, target) => out.push({ kind: "use", card: id, target })),
+        does(g, { seat }, c) {
+          const { id, suit } = g.players[seat].guild[c.target!];
+          g.drop(seat, id);
+          g.log?.(`${seat} discards ${id}`);
+          for (let i = 0; i < 3; i++) g.gain(seat, suit!);
+        },
+      },
+    ],
+  },
   // Elder
   LEAD01: {
     fought: {

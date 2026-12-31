@@ -1,5 +1,6 @@
 import type { Choice, Game, Task } from "../game.ts";
 import { ACTS } from "./acts.ts";
+import { ARTIFACT_RULES } from "./artifacts.ts";
 import { BASE_RULES } from "./base.ts";
 import { COURT_RULES } from "./court.ts";
 import { FATE_RULES } from "./fates.ts";
@@ -10,7 +11,7 @@ import type { Asked, Rule, Tasks } from "./rule.ts";
 import { VAULTS_RULES } from "./vaults.ts";
 
 /** The records the base game plays. */
-export const BASE: Record<string, Rule<Game>> = { ...BASE_RULES, ...LEADER_RULES, ...LORE_RULES, ...VAULTS_RULES };
+export const BASE: Record<string, Rule<Game>> = { ...BASE_RULES, ...LEADER_RULES, ...LORE_RULES, ...VAULTS_RULES, ...ARTIFACT_RULES };
 /** Every record, as a campaign plays them. */
 export const RULES: Record<string, Rule> = { ...BASE, ...COURT_RULES, ...FATE_RULES, ...HALLS_RULES };
 /** A card whose record adds each kind of choice. Where several cards add one kind, any of them carries it out. */

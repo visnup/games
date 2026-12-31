@@ -92,8 +92,6 @@ export const LOYAL: Record<string, Resource> = { BC01: "material", BC07: "fuel",
 export const CARTELS: Record<string, Resource> = { BC03: "material", BC06: "fuel", KC32: "weapon" };
 /** The second Court deck's Guild cards, grouped by what they do. */
 const SMUGGLERS: Record<string, Resource> = { KC01: "material", KC06: "fuel" };
-const SPECULATORS: Record<string, Resource> = { KC02: "material", KC07: "fuel" };
-const AUDITORS: Record<string, Resource> = { KC17: "psionic", KC25: "relic" };
 /** "When this card is stolen, shuffle it into the Court deck." */
 const SLIPPERY = ["KC01", "KC06", "KC11"];
 /** "Discard this if you declare" this ambition. */
@@ -2693,100 +2691,6 @@ export class Game {
       if (held) this.stack.push({ t: "declare", seat: thief, ambitions: AMBITIONS, crown: true });
     }
   }
-  /** Artifacts `t`'s player may use now. Whether they must use one of them. */
-  wonders(t: Extract<Task, { t: "when" }>, out: Choice[]) {
-    const { seat } = t;
-    let must = false;
-    for (const { id: card, seat: owner, used } of this.trove!.artifacts) {
-      if (owner !== seat || t.done.includes(card)) continue;
-      if (t.on === "seize" && card === "KA03") out.push({ kind: "use", card });
-      if (t.on !== "declare") continue;
-      if (card === "KA01")
-        for (const resource of RESOURCES)
-          if (this.supply[resource]) {
-            out.push({ kind: "use", card, resource });
-            must = true;
-          }
-      if (card === "KA02" || (card === "KA08" && !used && t.marker !== undefined && this.markers[t.marker].box)) out.push({ kind: "use", card });
-      if (card === "KA04") {
-        if (this.courtDeck.some((c) => c.kind === "guild")) out.push({ kind: "use", card });
-        out.push({ kind: "use", card, scrap: true });
-        must = true;
-      }
-      if ((card === "KA05" || card === "KA06") && this.offers({ t: "reap", seat, r: card === "KA05" ? "relic" : "psionic", n: 1 })) out.push({ kind: "use", card });
-      if (card === "KA11") for (const q of this.players) if (q.seat !== seat && (this.trophied(q) || this.count("tyrant", q.seat))) out.push({ kind: "use", card, target: q.seat });
-    }
-    // Evergreen Vaults
-    if (t.on === "declare" && this.trove!.crates && !t.done.includes("FL14")) {
-      const { slots } = this.players[seat];
-      const [material, most] = (["material", "fuel"] as const).map((r) => slots.filter((x) => x === r).length);
-      for (let count = 0; count <= material; count++)
-        for (let fuel = 0; fuel <= most; fuel++) {
-          const ways = this.mixes(seat, "material", count).flatMap((x) => this.mixes(seat, "fuel", fuel).map((y) => [...x, ...y]));
-          if (count + fuel) for (const way of ways) out.push({ kind: "use", card: "FL14", count, fuel, ...(ways.length > 1 && { slots: way }) });
-        }
-    }
-    // Calculating
-    if (t.on === "seize" && this.is(seat, "LEAD26") && !t.done.includes("LEAD26")) this.players[seat].guild.forEach((_, target) => out.push({ kind: "use", card: "LEAD26", target }));
-    return must;
-  }
-  /** `seat` uses an artifact from `wonders`. */
-  wonder(t: Extract<Task, { t: "when" }>, c: Of<"use">) {
-    const { seat } = t;
-    const a = this.artifact(c.card)!;
-    switch (c.card) {
-      case "KA01":
-        this.supply[c.resource!]--;
-        a.resources.push(c.resource!);
-        return this.log?.(`${seat} adds ${c.resource} to KA01`);
-      case "KA02":
-        this.shed(a.id);
-        this.calm(seat);
-        this.stack.push({ t: "lobby", seat, n: this.chapter });
-        return;
-      case "KA03":
-        this.shed(a.id);
-        for (let s = 0; s < this.fresh.length; s++)
-          for (const { seat: owner } of this.players) {
-            const lost = this.damaged[s][owner];
-            this.damaged[s][owner] = this.fresh[s][owner];
-            this.fresh[s][owner] = 0;
-            if (this.sink(s, owner, lost)) continue;
-            if (owner === seat) this.restore(owner, SHIP, lost);
-            else this.mount(seat, owner, SHIP, lost);
-          }
-        return;
-      case "KA04": {
-        if (c.scrap) {
-          this.shed(a.id);
-          this.players[seat].guild.push(...a.tucked);
-          return;
-        }
-        const [card] = this.courtDeck.splice(
-          this.courtDeck.findLastIndex((x) => x.kind === "guild"),
-          1,
-        );
-        a.tucked.push(card);
-        return this.log?.(`${seat} tucks ${card.id}`);
-      }
-      case "KA05":
-      case "KA06":
-        this.shed(a.id);
-        this.stack.push({ t: "reap", seat, r: c.card === "KA05" ? "relic" : "psionic", n: this.chapter });
-        return;
-      case "KA08": {
-        a.used = true;
-        const m = this.markers[t.marker!];
-        this.log?.(`the ${m.first}/${m.second} marker on ${m.box} moves to KA08`);
-        [m.box, m.on] = [null, a.id];
-        return;
-      }
-      case "KA11":
-        this.shed(a.id);
-        this.stack.push({ t: "repatriate", seat, from: c.target!, n: this.chapter });
-        return;
-    }
-  }
   /** `seat` rearranges the resources taken into `extra`, and discards what doesn't fit. */
   stow(seat: number) {
     if (this.players[seat].extra.length) this.stack.push({ t: "arrange", seat });
@@ -2809,157 +2713,57 @@ export class Game {
   dues(seat: number): [system: number, slot: number][] {
     return this.buildings.flatMap((bs, s) => bs.flatMap((b, slot): [number, number][] => (b?.owner === seat && b.kind === "city" && !this.tapped(seat, s, slot) && !this.ire(seat, s) ? [[s, slot]] : [])));
   }
-  /** The second Court deck's cards `t`'s player may use now, each once. */
+  /** The powers `t`'s player may use now: their Guild cards', each once, then their artifacts', Evergreen Vaults', and their leader's. */
   powers(t: Extract<Task, { t: "when" }>): Choice[] | null {
     const { seat, on } = t;
     const p = this.players[seat];
     const out: Choice[] = [{ kind: "stop" }];
+    let must = false;
+    const ask = (id: string) => {
+      for (const x of this.print(id)?.powers ?? []) {
+        if (x.on !== on) continue;
+        const had = out.length;
+        x.offers(this, t, id, out);
+        if (x.must && out.length > had) must = true;
+      }
+    };
     const ids = p.guild.map((c) => c.id);
     for (const [i, card] of ids.entries()) {
       // a card drawn by the declaration missed it (Noble's FAQ)
       if (t.held && !t.held.includes(card)) continue;
       // two Fates each add the Auditors, and each copy works
       if (ids.indexOf(card) < i || t.done.filter((x) => x === card).length >= ids.filter((x) => x === card).length) continue;
-      const offer = (more: Partial<Of<"use">> = {}) => out.push({ kind: "use", card, ...more });
-      if (on === "seize") {
-        if (SPECULATORS[card]) offer();
-        if (card === "KC12") this.court.forEach(({ agents }, target) => agents.some((k, o) => k && o !== seat) && offer({ target }));
-        if (card === "KC18" && p.cities) this.buildings.forEach((bs, system) => bs.forEach((b, slot) => b?.kind === "city" && b.owner !== seat && !this.ownerless(b.owner) && offer({ system, slot })));
-        if (card === "KC20") for (const ambition of AMBITIONS) if (this.live(ambition)) offer({ ambition });
-      }
-      if (on === "pass" && (card === "KC09" || card === "KC24")) offer();
-      if (on === "play" && card === (this.stack.findLast((x) => x.t === "turn")?.mode === "copy" ? "KC14" : "KC13")) offer();
-      if (on === "declare") {
-        if (AUDITORS[card] && this.supply[AUDITORS[card]]) offer();
-        if (card === "KC21" && this.courtDeck.some((c) => c.kind === "guild")) {
-          offer();
-          for (const instead of [...(this.politics === "pragmatic" ? [-1] : []), ...this.instead(-1)]) offer({ instead });
-        }
-        if (card === "KC23" && t.lead) offer();
-      }
-      if (on === "battle") {
-        if (card === "KC04") offer();
-        if (card === "KC10") {
-          const moves: Choice[] = [];
-          this.moves(seat, t.system!, this.fresh[t.system!][seat], 0, moves);
-          out.push(...moves.filter((c) => c.kind !== "move" || (!c.imperial?.[1] && !c.judged?.[1])));
-        }
-      }
-      if (on === "tax" && card === "KC15") {
-        const b = this.buildings[t.system!][t.slot!];
-        if (b && !b.damaged && (b.owner !== seat || this.taxable(seat))) offer();
-      }
+      ask(card);
     }
-    if (this.trove && this.wonders(t, out)) return out.slice(1);
+    if (this.trove) {
+      for (const { id, seat: owner } of this.trove.artifacts) if (owner === seat && !t.done.includes(id)) ask(id);
+      // Evergreen Vaults is every player's
+      if (this.trove.crates && !t.done.includes("FL14")) ask("FL14");
+      if (p.leader && !t.done.includes(p.leader)) ask(p.leader);
+    }
+    if (must) return out.slice(1);
     return out.length > 1 ? out : null;
   }
   /** A power chosen from `powers`. */
-  power(t: Extract<Task, { t: "when" }>, c: Choice) {
+  power(t: Extract<Task, { t: "when" }>, c: Choice): void {
     const { seat } = t;
-    const p = this.players[seat];
     if (c.kind === "move") {
-      t.done = [...t.done, "KC10"];
-      return this.hop(seat, c, this.catapults(seat, c.from), 0, this.knows(p.seat, "L03") ? [] : null);
+      for (const { id } of this.players[seat].guild) {
+        const power = this.print(id)?.powers?.find((x) => x.on === t.on && x.moved);
+        if (!power) continue;
+        t.done = [...t.done, id];
+        return void power.moved!(this, t, c);
+      }
     }
     if (c.kind !== "use") return;
-    const { card } = c;
-    t.done = [...t.done, card];
-    this.log?.(`${seat} uses ${card}`);
-    if (card.startsWith("KA")) return this.wonder(t, c);
-    if (card === "FL14") {
-      if (c.slots) return void this.trove!.crates![seat].push(...c.slots.map((slot) => this.vacate(seat, slot)));
-      for (const [r, k] of [
-        ["material", c.count!],
-        ["fuel", c.fuel!],
-      ] as const)
-        // prettier-ignore
-        for (let i = 0; i < k; i++) {
-          this.part(seat, r);
-          this.trove!.crates![seat].push(r);
-        }
-      return;
-    }
-    if (card === "LEAD26") {
-      const { id, suit } = p.guild[c.target!];
-      this.drop(seat, id);
-      this.log?.(`${seat} discards ${id}`);
-      for (let i = 0; i < 3; i++) this.gain(seat, suit!);
-      return;
-    }
-    const r = SPECULATORS[card];
-    if (r) {
-      this.drop(seat, card);
-      const held = this.supply[r];
-      this.cartel(seat, r, card);
-      p.power += this.supply[r] - held;
-      return;
-    }
-    if (AUDITORS[card]) return this.gain(seat, AUDITORS[card]);
-    switch (card) {
-      case "KC04": {
-        this.drop(seat, card);
-        const s = t.system!;
-        this.mend(s, seat);
-        return;
-      }
-      case "KC09":
-        this.drop(seat, card);
-        this.stack.push({ t: "muster", seat, from: 0 });
-        return;
-      case "KC12": {
-        const { agents } = this.court[c.target!];
-        this.disperse(agents, (o) => o !== seat);
-        return;
-      }
-      case "KC13":
-      case "KC14": {
-        this.drop(seat, card);
-        const turn = this.stack.findLast((x) => x.t === "turn")!;
-        turn.pips = card === "KC14" ? this.lead!.pips : turn.card.mandate ? turn.pips : turn.card.pips;
-        return this.seizes(seat);
-      }
-      case "KC15": {
-        this.turn!.pillaged = true;
-        this.buildings[t.system!][t.slot!]!.damaged = true;
-        const types = TYPE[t.system!] ? [] : this.gateTypes(t.system!);
-        this.stack.push({ t: "again", seat, system: t.system!, slot: t.slot!, types });
-        return;
-      }
-      case "KC18": {
-        this.convert(c.system!, c.slot!, seat);
-        return;
-      }
-      case "KC20":
-        this.stack.push({ t: "clean", a: c.ambition!, spent: seat }, { t: "tally", a: c.ambition! });
-        return;
-      case "KC21": {
-        if (c.instead !== undefined) {
-          const { suit } = c.instead < 0 ? this.courtDeck[0] : this.court[c.instead].card;
-          const match = suit && p.guild.some((x) => x.suit === suit);
-          this.secure(seat, c.instead, "captives");
-          if (match) this.drop(seat, card);
-          return;
-        }
-        const [drawn] = this.courtDeck.splice(
-          this.courtDeck.findLastIndex((x) => x.kind === "guild"),
-          1,
-        );
-        const match = p.guild.some((x) => x.suit === drawn.suit);
-        p.guild.push(drawn);
-        // rule 8.1.2: no Prelude action on a card secured in the same Prelude
-        if (this.turn?.prelude && this.turn.seat === seat) this.turn.secured.push(drawn.id);
-        this.log?.(`${seat} secures ${drawn.id}`);
-        if (match) this.drop(seat, card);
-        return;
-      }
-      case "KC23":
-        [this.truce] = pull(p.guild, (x) => x.id === card);
-        return;
-      case "KC24":
-        this.drop(seat, card);
-        this.stack.push({ t: "declare", seat, ambitions: AMBITIONS, must: true }, { t: "hoard", seat });
-        return;
-    }
+    t.done = [...t.done, c.card];
+    this.log?.(`${seat} uses ${c.card}`);
+    this.wonder(t, c);
+  }
+  /** What the power on `c`'s card does. */
+  wonder(t: Extract<Task, { t: "when" }>, c: Of<"use">): void {
+    const power = this.print(c.card)?.powers?.find((x) => x.does);
+    power?.does!(this, t, c);
   }
 
   /** What spending a resource in the Prelude lets you do. Weapons only add Battle to the card's pips. */

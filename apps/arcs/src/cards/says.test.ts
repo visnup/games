@@ -14,6 +14,7 @@ export function quotes(print: (typeof RULES)[string]) {
     "prelude",
     "battle",
     "fought",
+    "powers",
     "counts",
     "deals",
     "rerolls",

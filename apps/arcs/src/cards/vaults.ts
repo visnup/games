@@ -3,7 +3,7 @@ import type { Court } from "../court.ts";
 import { type Choice, type Game, pull } from "../game.ts";
 import { type Resource, SYSTEMS, TYPE } from "../map.ts";
 import { cartel, MUSTER } from "./base.ts";
-import { DISCARD, play, type Prelude, RIOTS, type Rule, STRIKES, type Tasks } from "./rule.ts";
+import { DISCARD, play, type Power, type Prelude, RIOTS, type Rule, STRIKES, type Tasks } from "./rule.ts";
 
 /** War Propaganda's Weapon card, and Violent Rhetoric's, which searches the Court deck by choice. */
 export const PROPAGANDA: Tasks<Game>["propaganda"] = {
@@ -66,7 +66,173 @@ export const whisper = (id: string) =>
     },
   });
 
+/** A Speculator's power, for the resource `r`. */
+const speculates = (r: Resource, says: string): Power<Game> => ({
+  says,
+  on: "seize",
+  offers: (g, t, id, out) => out.push({ kind: "use", card: id }),
+  does(g, { seat }, { card }) {
+    g.drop(seat, card);
+    const held = g.supply[r];
+    g.cartel(seat, r, card);
+    g.players[seat].power += g.supply[r] - held;
+  },
+});
+/** An Auditor's power, for the resource `r`. */
+const audits = (r: Resource, says: string): Power<Game> => ({
+  says,
+  on: "declare",
+  offers: (g, t, id, out) => g.supply[r] && out.push({ kind: "use", card: id }),
+  does: (g, t) => g.gain(t.seat, r),
+});
+/** Admin Union's and Lattice Spies' power, which uses every pip of the card `of` a Pivot or a Copy. */
+const surges = (copy: boolean, says: string): Power<Game> => ({
+  says,
+  on: "play",
+  offers: (g, t, id, out) => (g.stack.findLast((x) => x.t === "turn")?.mode === "copy") === copy && out.push({ kind: "use", card: id }),
+  does(g, { seat }, { card }) {
+    g.drop(seat, card);
+    const turn = g.stack.findLast((x) => x.t === "turn")!;
+    turn.pips = copy ? g.lead!.pips : turn.card.mandate ? turn.pips : turn.card.pips;
+    return g.seizes(seat);
+  },
+});
+
 export const VAULTS_RULES: Record<string, Rule<Game>> = {
+  // Material Speculator and Fuel Speculator
+  KC02: { powers: [speculates("material", "When you seize the initiative, you may discard this to discard all Material held by Rivals and gain 1 Power for each discarded.")] },
+  KC07: { powers: [speculates("fuel", "When you seize the initiative, you may discard this to discard all Fuel held by Rivals and gain 1 Power for each discarded.")] },
+  // Repair Crews
+  KC04: {
+    powers: [
+      {
+        says: "After attacking in battle, you may discard this card to repair all Loyal damaged ships in the battle system.",
+        on: "battle",
+        offers: (g, t, id, out) => out.push({ kind: "use", card: id }),
+        does(g, t, c) {
+          g.drop(t.seat, c.card);
+          g.mend(t.system!, t.seat);
+        },
+      },
+    ],
+  },
+  // Shipwrights
+  KC09: {
+    powers: [
+      {
+        says: "When you pass the initiative, you may discard this to place any Loyal ships on the map at Loyal starports, repair all Loyal ships at Loyal starport, then build a ship at each Loyal starport.",
+        on: "pass",
+        offers: (g, t, id, out) => out.push({ kind: "use", card: id }),
+        does(g, t, c) {
+          g.drop(t.seat, c.card);
+          g.stack.push({ t: "muster", seat: t.seat, from: 0 });
+        },
+      },
+    ],
+  },
+  // Elite Pilots
+  KC10: {
+    powers: [
+      {
+        says: "After attacking in battle, you may move fresh ships once from the battle system.",
+        on: "battle",
+        offers(g, t, id, out) {
+          const moves: Choice[] = [];
+          g.moves(t.seat, t.system!, g.fresh[t.system!][t.seat], 0, moves);
+          out.push(...moves.filter((c) => c.kind !== "move" || (!c.imperial?.[1] && !c.judged?.[1])));
+        },
+        // Sprinter Drives
+        moved: (g, t, c) => g.hop(t.seat, c, g.catapults(t.seat, c.from), 0, g.knows(t.seat, "L03") ? [] : null),
+      },
+    ],
+  },
+  // Seeker
+  KC21: {
+    powers: [
+      {
+        says: ["When you declare an ambition, you may draw and secure the bottommost Guild card of the Court deck.", "If it's the same suit as a Guild card you already have, discard Seeker."],
+        on: "declare",
+        offers(g, t, id, out) {
+          if (!g.courtDeck.some((c) => c.kind === "guild")) return;
+          out.push({ kind: "use", card: id });
+          for (const instead of [...(g.politics === "pragmatic" ? [-1] : []), ...g.instead(-1)]) out.push({ kind: "use", card: id, instead });
+        },
+        does(g, { seat }, c) {
+          const p = g.players[seat];
+          if (c.instead !== undefined) {
+            const { suit } = c.instead < 0 ? g.courtDeck[0] : g.court[c.instead].card;
+            const match = suit && p.guild.some((x) => x.suit === suit);
+            g.secure(seat, c.instead, "captives");
+            if (match) g.drop(seat, c.card);
+            return;
+          }
+          const [drawn] = g.courtDeck.splice(
+            g.courtDeck.findLastIndex((x) => x.kind === "guild"),
+            1,
+          );
+          const match = p.guild.some((x) => x.suit === drawn.suit);
+          p.guild.push(drawn);
+          // rule 8.1.2: no Prelude action on a card secured in the same Prelude
+          if (g.turn?.prelude && g.turn.seat === seat) g.turn.secured.push(drawn.id);
+          g.log?.(`${seat} secures ${drawn.id}`);
+          if (match) g.drop(seat, c.card);
+        },
+      },
+    ],
+  },
+  // Annexers
+  KC18: {
+    powers: [
+      {
+        says: "When you seize the initiative, you may replace a Rival city with a Loyal city.",
+        on: "seize",
+        offers(g, { seat }, id, out) {
+          if (g.players[seat].cities) g.buildings.forEach((bs, system) => bs.forEach((b, slot) => b?.kind === "city" && b.owner !== seat && !g.ownerless(b.owner) && out.push({ kind: "use", card: id, system, slot })));
+        },
+        does: (g, t, c) => g.convert(c.system!, c.slot!, t.seat),
+      },
+    ],
+  },
+  // Early Auditors
+  KC20: {
+    powers: [
+      {
+        says: "When you seize the initiative, you may score and clean up a declared ambition, then discard this card.",
+        on: "seize",
+        offers(g, t, id, out) {
+          for (const ambition of AMBITIONS) if (g.live(ambition)) out.push({ kind: "use", card: id, ambition });
+        },
+        does: (g, t, c) => g.stack.push({ t: "clean", a: c.ambition!, spent: t.seat }, { t: "tally", a: c.ambition! }),
+      },
+    ],
+  },
+  // Truce Brokers
+  KC23: {
+    powers: [
+      {
+        says: "When you declare an ambition as lead player, you may place this by your action card.",
+        on: "declare",
+        offers: (g, t, id, out) => t.lead && out.push({ kind: "use", card: id }),
+        does(g, t, c) {
+          [g.truce] = pull(g.players[t.seat].guild, (x) => x.id === c.card);
+        },
+      },
+    ],
+  },
+  // Hoarders
+  KC24: {
+    powers: [
+      {
+        says: "When you pass the initiative, you may discard this to gain any number of resources, then declare any ambition.",
+        on: "pass",
+        offers: (g, t, id, out) => out.push({ kind: "use", card: id }),
+        does(g, { seat }, c) {
+          g.drop(seat, c.card);
+          g.stack.push({ t: "declare", seat, ambitions: AMBITIONS, must: true }, { t: "hoard", seat });
+        },
+      },
+    ],
+  },
   // Material Smuggler and Fuel Smuggler
   KC01: smuggler("KC01", "material", "Smuggle (Move): Gain 1 Material.", "Recruit (Influence): Place a damaged ship at any Material planet."),
   KC06: smuggler("KC06", "fuel", "Siphon (Move): Gain 1 Fuel.", "Recruit (Influence): Place a damaged ship at any Fuel planet."),
@@ -101,15 +267,43 @@ export const VAULTS_RULES: Record<string, Rule<Game>> = {
       }),
     ],
   },
-  KC12: { prelude: MUSTER },
-  KC13: { prelude: MUSTER },
-  KC14: { prelude: MUSTER },
-  KC15: { prelude: MUSTER },
+  KC12: {
+    prelude: MUSTER,
+    powers: [
+      {
+        says: "When you seize the initiative, you may return all Rival agents from a card in the Court.",
+        on: "seize",
+        offers: (g, { seat }, id, out) => g.court.forEach(({ agents }, target) => agents.some((k, o) => k && o !== seat) && out.push({ kind: "use", card: id, target })),
+        does: (g, t, c) => g.disperse(g.court[c.target!].agents, (o) => o !== t.seat),
+      },
+    ],
+  },
+  KC13: { prelude: MUSTER, powers: [surges(false, "When you Pivot, you may discard this to seize the initiative and use all action pips on your played card (instead of one).")] },
+  KC14: { prelude: MUSTER, powers: [surges(true, "When you Copy, you may discard this to seize the initiative and use all action pips on the lead card (instead of one).")] },
+  KC15: {
+    prelude: MUSTER,
+    powers: [
+      {
+        says: "Once per turn, when you tax a fresh city, you may damage it to tax it again.",
+        on: "tax",
+        offers(g, t, id, out) {
+          const b = g.buildings[t.system!][t.slot!];
+          if (b && !b.damaged && (b.owner !== t.seat || g.taxable(t.seat))) out.push({ kind: "use", card: id });
+        },
+        does(g, t) {
+          g.turn!.pillaged = true;
+          g.buildings[t.system!][t.slot!]!.damaged = true;
+          const types = TYPE[t.system!] ? [] : g.gateTypes(t.system!);
+          g.stack.push({ t: "again", seat: t.seat, system: t.system!, slot: t.slot!, types });
+        },
+      },
+    ],
+  },
   // Whisperers
   KC16: { actions: [whisper("KC16")] },
   // Psionic Auditor and Relic Auditor
-  KC17: { prelude: audit("psionic", "You may discard this to steal a Psionic or Psionic card.") },
-  KC25: { prelude: audit("relic", "You may discard this to steal a Relic or Relic card.") },
+  KC17: { prelude: audit("psionic", "You may discard this to steal a Psionic or Psionic card."), powers: [audits("psionic", "When you declare an ambition, you may gain 1 Psionic.")] },
+  KC25: { prelude: audit("relic", "You may discard this to steal a Relic or Relic card."), powers: [audits("relic", "When you declare an ambition, you may gain 1 Relic.")] },
   // War Propaganda
   KC26: {
     court: { says: "Players may declare Warlord with any card number.", declare: ["warlord"] },

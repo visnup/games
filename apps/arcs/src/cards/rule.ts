@@ -90,6 +90,17 @@ const acts =
 export const act = acts<Campaign>();
 /** An action of a card that the base game plays too. */
 export const play = acts<Game>();
+/** A power that a card's holder may use at a moment the engine names: as they seize, pass, play a card, or declare, or after they battle or tax. */
+export type Power<G extends Game = Campaign> = Quote & {
+  on: Doing<"when">["on"];
+  /** Adds its choices for the card `id`: "use" choices that name the card, or moves. */
+  offers(g: G, t: Doing<"when">, id: string, out: Choice[]): unknown;
+  /** Its holder must make one of its choices. */
+  must?: true;
+  does?(g: G, t: Doing<"when">, c: Of<"use">): unknown;
+  /** What a move among its choices does. */
+  moved?(g: G, t: Doing<"when">, c: Of<"move">): unknown;
+};
 /** What a card changes about the dice an attacker collects in a battle. */
 export type Dice<G extends Game = Campaign> = Quote & {
   /** The dice its holder collects beyond one a ship, attacking in `s`. */
@@ -202,6 +213,8 @@ type Print<G extends Game> = {
     /** Adds the actions `from` can take for `to`. */
     offers(g: G, from: number, to: number, out: Deal[]): void;
   };
+  /** The powers its holder may use, each at its moment. An artifact's holder is the player who has it. */
+  powers?: Power<G>[];
   /** After a battle that its holder is in. */
   fought?: Quote & {
     /** The task that waits for the end of battle `c`, for `seat`: the `attacker`, or the defender. */
