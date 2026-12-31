@@ -302,7 +302,7 @@ Act III readings no ruling covers, not yet confirmed by the user:
 - A single hit left over on a Bunker at the end of a battle does nothing. Bunkers are Tough, and rule 15.1.2 says of Tough: "One hit does nothing."
 - A Bunker's destroyer picks which of the Survivalist's Captives to scrap. No color comes first (F1803: "they scrap 1 Captive that you have"). A repair clears all its hits. Blight Crises hit only ships, so they never harm a Bunker.
 - Sower of Division: "get the initiative marker from Surpassing" means it changes hands. A Partisan who keeps it by Surpassing places nothing. The Rival's slot counts as their Outrage, without discards. When the Rival clears it, the agent goes back to the Partisan.
-- Conspiracies: the secure's refill offers each of the Conspirator's unprotected Guild cards and each ambition box with no marker. A protected card can't go (13.1.1: "Protected Guild cards cannot be removed from the holder's play area"). A Council secure doesn't refill, so it offers nothing.
+- Conspiracies: the secure's refill offers each of the Conspirator's unprotected Guild cards and each ambition box with no marker. A protected card can't go (13.1.1: "Protected Guild cards cannot be removed from the holder's play area"). A Council secure doesn't refill, so it offers nothing. Neither does a secure of Passage Storms, which stays in its space.
 - A Rival who secures a Vox card with another Vox card attached guesses once for each, as HRF does.
 - The Overlord's setup Outrage goes on any planet type, and its 2 ships on any planet of that type.
 - A Psionic Monopoly holder who must consent to the forced Forgive and hasn't been forced blocks it.

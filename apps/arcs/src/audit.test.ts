@@ -383,6 +383,27 @@ test("F1619 Lords Gain Power: its influence on an empty card may place another F
   assert.deepEqual(g.decision()!.options, [{ kind: "stop" }, { kind: "court", fief: Math.floor(b / 4) }]);
 });
 
+test("F2303 Conspiracies: securing Passage Storms refills nothing, so no Guild card goes in for a Conspiracy", () => {
+  // F2303: "When you secure a card, you may refill the Court with a Guild card you have to place a Conspiracy"
+  // F2206: "This card remains in the Court."
+  for (const id of ["BC13", "F2206"]) {
+    const g = start("F23", 3);
+    g.fate[1] = "F22";
+    g.thirdSetup(1);
+    g.players[0].guild = [card("BC01")];
+    g.court[1] = { card: card(id), agents: [1, 0, 0] };
+    g.players[0].agents--;
+    turn(g, 0);
+    g.take(0, 1, "captives");
+    const asked: string[] = [];
+    for (let d = g.decision(); d && g.stack.at(-1)!.t !== "act"; d = g.decision()) {
+      asked.push(g.stack.at(-1)!.t);
+      g.apply(d.options.find((c) => c.kind === "stop") ?? d.options[0]);
+    }
+    assert.equal(asked.includes("scheme"), id === "BC13", id);
+  }
+});
+
 test("RA18 Ensure Freestate Hegemony: a Rival who wins Edenguard stops it", () => {
   // F2004 calls Edenguard "a new ambition".
   const g = radical(3);

@@ -4605,7 +4605,8 @@ export class Campaign extends Game {
         // Conspiracies: the Conspirator who secured may refill with a Guild card of theirs to place a Conspiracy
         const seat = this.securer;
         this.securer = null;
-        if (seat === null || !this.boxes(seat).length || !this.players[seat].guild.length) break;
+        // a space that an attached card slides into, like Passage Storms' own, isn't refilled
+        if (seat === null || this.slides() >= 0 || !this.boxes(seat).length || !this.players[seat].guild.length) break;
         this.stack.push({ t: "scheme", seat });
         return;
       }
@@ -5845,9 +5846,13 @@ export class Campaign extends Game {
   }
 
   /** A card's attached card slides down into its place in the Court. */
-  refill(i: number): void {
+  /** The attached card that slides into the Court's empty space, by its place in `attachments`: one whose card left the Court. */
+  slides() {
     // the base constructor fills the Court before `attachments` exists
-    const k = this.attachments?.findIndex((x) => !this.court.some((c) => c.card === x.under) && (this.tucked === null || x.under.kind !== "council" || x.under === x.card)) ?? -1;
+    return this.attachments?.findIndex((x) => !this.court.some((c) => c.card === x.under) && (this.tucked === null || x.under.kind !== "council" || x.under === x.card)) ?? -1;
+  }
+  refill(i: number): void {
+    const k = this.slides();
     if (k >= 0) {
       // the first attached card slides in, and the rest stay attached to it
       const [{ under, card }] = this.attachments.splice(k, 1);
