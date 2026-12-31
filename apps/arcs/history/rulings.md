@@ -283,3 +283,4 @@ The audits found most of them. The second audit's 36 counts bullets, so it's low
 - 2026-12-30, Dealmakers (source: the records audit, item 21, and judge 202). Bargain skipped a card that a Rival could secure only on a tie with Spirit of Freedom. The judge read "could secure" as what the Rival is able to do.
 - 2026-12-30, Claims of Nobility (source: the records audit, item 27). Its Crisis missed a First Regent's city in an Empire-controlled system. The First Regent controls those systems for events (14.1.3).
 - 2026-12-30, Feast Day (source: the records audit, item 28). Replacing the seated city kept the Seat and dropped the Fief's Court token. The token returns only with its Seat, and this Seat stays.
+- 2026-12-30, Rumors Spread (source: the records audit, item 29). Its Crisis left the agents on a Rumor that was already face up. It returns the agents on every Rumor in the rolled cluster.

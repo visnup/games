@@ -1688,8 +1688,9 @@ export const FATE_RULES: Record<string, Rule> = {
       {
         says: "In the rolled cluster, flip all Rumor tokens face up and return all agents on them. If this flipped any Rumors, discard this card.",
         does(g, card) {
-          const hidden = g.rumors.filter((r) => !r.up && cluster(r.system) === g.rolled.cluster);
-          for (const r of hidden) {
+          const rolled = g.rumors.filter((r) => cluster(r.system) === g.rolled.cluster);
+          const hidden = rolled.filter((r) => !r.up);
+          for (const r of rolled) {
             r.up = true;
             g.disperse(r.agents);
           }

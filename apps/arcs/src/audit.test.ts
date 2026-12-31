@@ -350,6 +350,20 @@ test("F1613 Feast Day: the replaced city keeps its Seat, and the Fief keeps its 
   assert.deepEqual([g.seats[c], g.lord(c), g.courts], [[s, 0], 1, [{ card: g.court[i].card, fief: c }]]);
 });
 
+test("F1209 Rumors Spread: its Crisis returns the agents on a Rumor that was already face up", () => {
+  // F1209: "In the rolled cluster, flip all Rumor tokens face up and return all agents on them. If this flipped any Rumors, discard this card."
+  const g = start("F12", 3);
+  const system = PLANET("fuel");
+  g.rumors = [{ system, says: "false", up: true, agents: [0, 1, 0] }];
+  const r = g.rumors[0];
+  const agents = g.players[1].agents--;
+  g.rolled = { ...g.rolled, cluster: Math.floor(system / 4) };
+  const spread = card("F1209");
+  g.court[1] = { card: spread, agents: [0, 0, 0] };
+  g.crisis(spread);
+  assert.deepEqual([r.agents[1], g.players[1].agents, g.courtDiscard.includes(spread)], [0, agents, false]);
+});
+
 test("RA18 Ensure Freestate Hegemony: a Rival who wins Edenguard stops it", () => {
   // F2004 calls Edenguard "a new ambition".
   const g = radical(3);
