@@ -18,20 +18,29 @@ export const ADDED: Partial<Record<Choice["kind"], string>> = {};
 for (const [id, rule] of Object.entries(RULES)) for (const x of [...(rule.actions ?? []), ...(rule.kit?.actions ?? [])]) if (x.does) ADDED[x.kind] = id;
 /** The kinds of choice that records add. */
 export const KINDS = Object.keys(ADDED) as Choice["kind"][];
-let tasks: Record<string, unknown> | undefined;
-/** The record entry for each task that a card owns. The files load in a circle, so this waits for the first task. */
-function index() {
+/** The game a task is looked up for: the base game, a campaign, or a campaign with Campaign Kit One's cards. */
+export type Printing = "base" | "campaign" | "kit";
+const indexes: Partial<Record<Printing, Record<string, unknown>>> = {};
+/** The record entry for each task that a card owns in a game of `printing`. The files load in a circle, so this waits for the first task. */
+function index(printing: Printing) {
   const out: Record<string, unknown> = {};
-  const own = (tasks: Tasks<never> | undefined) => {
+  const based = new Set<string>();
+  const own = (tasks: Tasks<never> | undefined, base = false) => {
     for (const [name, entry] of Object.entries(tasks ?? {})) {
       // cards that share a rule quote their own words over one entry
       const { options, apply, auto } = entry;
       const had = out[name] as typeof entry | undefined;
-      if (had && (had.options !== options || had.apply !== apply || had.auto !== auto)) throw new Error(`two records own the task "${name}"`);
+      // a campaign's card takes over from the base game's card of the same name
+      const over = based.has(name) && !base;
+      if (had && !over && (had.options !== options || had.apply !== apply || had.auto !== auto)) throw new Error(`two records own the task "${name}"`);
       out[name] = entry;
+      if (base) based.add(name);
+      else based.delete(name);
     }
   };
-  for (const rule of Object.values(RULES)) for (const print of [rule, rule.kit]) own(print?.tasks);
+  for (const rule of Object.values(BASE)) own(rule.tasks, true);
+  if (printing === "base") return out;
+  for (const [id, rule] of Object.entries(RULES)) if (!(id in BASE)) own({ ...rule.tasks, ...(printing === "kit" && rule.kit?.tasks) });
   for (const acts of Object.values(ACTS))
     for (const { setup, objective, resolution } of Object.values(acts)) {
       own(objective?.tasks);
@@ -40,4 +49,4 @@ function index() {
   return out;
 }
 /** The entry for task `t`, if a card owns it. */
-export const owned = <G extends Game>(t: Task) => (tasks ??= index())[t.t] as Asked<G, Task["t"]> | undefined;
+export const owned = <G extends Game>(t: Task, printing: Printing) => (indexes[printing] ??= index(printing))[t.t] as Asked<G, Task["t"]> | undefined;

@@ -4,7 +4,7 @@ import type { CampaignChoice, CampaignTask } from "./campaign.ts";
 import { ACTIONS, type Action, AMBITIONS, type Ambition, type Card, declarable, deck, label, MANDATE, type Suit, SUITS } from "./cards.ts";
 import { COURT, type Court } from "./court.ts";
 import type { Goes, Rule, Sitting } from "./cards/rule.ts";
-import { ADDED, BASE, owned } from "./cards/rules.ts";
+import { ADDED, BASE, owned, type Printing } from "./cards/rules.ts";
 import { FEATURES } from "./features.ts";
 import { POLITICS } from "./politics.ts";
 import { VAULTS_COURT } from "./vaults.ts";
@@ -2286,7 +2286,7 @@ export class Game {
 
   /** What `t` asks of its seat, or null when it runs on its own. */
   options(t: Task): Choice[] | null {
-    const own = owned<this>(t);
+    const own = owned<this>(t, this.printing);
     if (own) return own.options?.(this, t) ?? null;
     switch (t.t) {
       case "mulligan":
@@ -2571,11 +2571,6 @@ export class Game {
         return [{ kind: "stop" }, ...this.distinct(this.players[t.seat].hand).map((card): Choice => ({ kind: "toss", card }))];
       case "landing":
         return [...new Set(t.systems)].map((system) => ({ kind: "land", system }));
-      case "song": {
-        const out: Choice[] = [{ kind: "stop" }];
-        for (let s = 0; s < this.systems; s++) if (this.controller(s) === t.seat) this.buildings[s].forEach((b, slot) => b?.kind === "city" && !this.ownerless(b.owner) && out.push({ kind: "liberate", system: s, slot }));
-        return out.length > 1 ? out : null;
-      }
       case "unearthed":
         return this.visionary(t.seat) ? [{ kind: "stop" }, { kind: "reroll", hits: +t.hit, blanks: +!t.hit }] : null;
       case "initiative":
@@ -3120,9 +3115,13 @@ export class Game {
     return this;
   }
 
+  /** Whose records this game plays by. */
+  get printing(): Printing {
+    return "base";
+  }
   /** Carries out pick `c` of task `t` as its card's record says, and says whether it did. */
   pick<C extends Choice>(t: Task, c: C) {
-    const does = owned<this>(t)?.apply?.[c.kind as C["kind"]] as ((g: this, t: Task, c: C) => unknown) | undefined;
+    const does = owned<this>(t, this.printing)?.apply?.[c.kind as C["kind"]] as ((g: this, t: Task, c: C) => unknown) | undefined;
     does?.(this, t, c);
     return !!does;
   }
@@ -3130,7 +3129,7 @@ export class Game {
   /** Tasks that need no choice. */
   auto(t: Task) {
     this.stack.pop();
-    const own = owned<this>(t);
+    const own = owned<this>(t, this.printing);
     if (own) return void own.auto?.(this, t);
     switch (t.t) {
       case "retake":
@@ -3797,15 +3796,6 @@ export class Game {
         this.stack.pop();
         this.seizes(t.seat);
         return this.outrage(t.seat, c.resource, null);
-      case "liberate": {
-        const { seat } = t as { seat: number };
-        this.stack.pop();
-        const b = this.buildings[c.system][c.slot]!;
-        this.raze(c.system, c.slot);
-        this.restore(b.owner, CITY);
-        this.stack.push({ t: "initiative", seat, cause: t.cause });
-        return;
-      }
       case "initiative": {
         const { seat } = t as { seat: number };
         this.stack.pop();

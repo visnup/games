@@ -45,6 +45,26 @@ const ANTHEM: Tasks["anthem"] = {
   },
 };
 
+/** The cities `t.seat` controls and may make Free: any but a Free one. */
+const frees: NonNullable<Tasks["song"]>["options"] = (g, t) => {
+  const out: Choice[] = [{ kind: "stop" }];
+  for (let s = 0; s < g.fresh.length; s++) if (g.controls(s, t.seat)) g.buildings[s].forEach((b, slot) => b?.kind === "city" && b.owner < g.n && out.push({ kind: "liberate", system: s, slot }));
+  return out.length > 1 ? out : null;
+};
+/** Free States Revolt's When Secured, on either card that has it. */
+export const REVOLT: Tasks["song"] = {
+  says: "You may replace any city you control with a Free city to gain any number of matching resources.",
+  options: frees,
+  apply: {
+    liberate(g, { seat }, c) {
+      g.stack.pop();
+      g.convert(c.system, c.slot, g.F);
+      g.freed(seat);
+      for (const r of TYPE[c.system] ? [TYPE[c.system]!] : g.gateTypes(c.system)) g.stack.push({ t: "revolt", seat, r, left: g.supply[r] });
+    },
+  },
+};
+
 export const COURT_RULES: Record<string, Rule> = {
   // Mass Uprising
   BC26: {
@@ -234,10 +254,24 @@ export const COURT_RULES: Record<string, Rule> = {
       { says: "You may replace any Loyal or Rival city you control with a Free city. If you do, you may seize the initiative.", does: (g, seat) => g.stack.push({ t: "song", seat }) },
       { says: "Shuffle this card into the Court deck.", goes: "shuffle" },
     ],
-    tasks: { anthem: { says: "The player with the most Power must replace a Loyal city with a Free city.", ...ANTHEM } },
+    tasks: {
+      anthem: { says: "The player with the most Power must replace a Loyal city with a Free city.", ...ANTHEM },
+      song: {
+        says: "You may replace any Loyal or Rival city you control with a Free city. If you do, you may seize the initiative.",
+        options: frees,
+        apply: {
+          liberate(g, t, c) {
+            g.stack.pop();
+            g.convert(c.system, c.slot, g.F);
+            g.freed(t.seat);
+            g.stack.push({ t: "initiative", seat: t.seat, cause: t.cause });
+          },
+        },
+      },
+    },
     // Free States Revolt
     kit: {
-      tasks: { anthem: { says: "The First Regent must replace a Loyal city with a Free city.", ...ANTHEM } },
+      tasks: { anthem: { says: "The First Regent must replace a Loyal city with a Free city.", ...ANTHEM }, song: REVOLT },
       crisis: [{ says: "The First Regent must replace a Loyal city with a Free city.", does: (g) => g.first !== null && g.stack.push({ t: "anthem", seat: g.first }) }],
       secured: [{ says: "You may replace any city you control with a Free city to gain any number of matching resources.", does: (g, seat) => g.stack.push({ t: "song", seat }) }, BURY],
     },

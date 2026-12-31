@@ -1,6 +1,7 @@
 import { name, RESOURCES, SYSTEMS, TYPE } from "../map.ts";
 import { label, MACHINES } from "../cards.ts";
 import { type Choice, pull, same, twin } from "../game.ts";
+import { REVOLT } from "./court.ts";
 import { act, BURY, copies, RIOTS, type Rule, STRIKES, SYMPATHY, TWISTED, TYPED } from "./rule.ts";
 
 const TUCK = { says: "Tuck this card.", goes: "tuck" } as const;
@@ -141,6 +142,7 @@ export const HALLS_RULES: Record<string, Rule> = {
       },
     ],
     secured: [{ says: "You may replace any city you control with a Free city to gain any number of matching resources.", does: (g, seat) => g.stack.push({ t: "song", seat }) }, TUCK],
+    kit: { tasks: { song: REVOLT } },
     tasks: {
       freeing: {
         says: "The player with Solidarity chooses a Regent city to replace with a Free city, or damages each Imperial ship at a Free piece.",

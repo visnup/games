@@ -4123,12 +4123,6 @@ export class Campaign extends Game {
         const types = (TYPE[b.system] ? [TYPE[b.system]!] : this.gateTypes(b.system)).filter((r) => this.supply[r] || this.discontent?.includes(r));
         return types.length && this.raiders() ? [{ kind: "stop" }, ...types.map((resource): Choice => ({ kind: "plunder", ...(!TYPE[b.system] && { resource }) }))] : null;
       }
-      case "song": {
-        const out: Choice[] = [{ kind: "stop" }];
-        // Campaign Kit One's Free States Revolt frees any city they control, Free ones aside
-        for (let s = 0; s < this.fresh.length; s++) if (this.controls(s, t.seat)) this.buildings[s].forEach((b, slot) => b?.kind === "city" && b.owner < n && out.push({ kind: "liberate", system: s, slot }));
-        return out.length > 1 ? out : null;
-      }
       case "fate":
         return this.offered[t.seat].map((fate) => ({ kind: "fate", fate }));
       case "settle": {
@@ -5222,19 +5216,6 @@ export class Campaign extends Game {
       case "spend":
         if (this.spend(c)) return;
         break;
-      case "liberate": {
-        const { seat } = t as { seat: number };
-        this.stack.pop();
-        this.convert(c.system, c.slot, this.F);
-        this.freed(seat);
-        // Campaign Kit One's Free States Revolt: any number of resources of the city's types
-        if (this.kit && t.t === "song") {
-          for (const r of TYPE[c.system] ? [TYPE[c.system]!] : this.gateTypes(c.system)) this.stack.push({ t: "revolt", seat, r, left: this.supply[r] });
-          return;
-        }
-        if (t.t === "song") this.stack.push({ t: "initiative", seat, cause: t.cause });
-        return;
-      }
       case "summit": {
         const { seat } = t as { seat: number };
         this.stack.pop();
@@ -6941,6 +6922,9 @@ export class Campaign extends Game {
     }
   }
   /** Card `id`'s record, as this game's print has it. */
+  get printing() {
+    return this.kit ? ("kit" as const) : ("campaign" as const);
+  }
   print(id: string): Rule<this> | undefined {
     const rule = RULES[id];
     return this.kit && rule?.kit ? { ...rule, ...rule.kit } : rule;

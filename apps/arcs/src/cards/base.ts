@@ -1,7 +1,7 @@
 // The base game's Court cards. A campaign plays them the same way.
 import { AMBITIONS } from "../cards.ts";
 import { COURT } from "../court.ts";
-import type { Choice, Game } from "../game.ts";
+import { type Choice, CITY, type Game } from "../game.ts";
 import { RESOURCES, TYPE } from "../map.ts";
 import { DISCARD, play, type Rule } from "./rule.ts";
 
@@ -143,6 +143,25 @@ export const BASE_RULES: Record<string, Rule<Game>> = {
       { says: "You may return any one city you control to its player board. If you do, you may seize the initiative.", does: (g, seat) => g.stack.push({ t: "song", seat }) },
       { says: "Shuffle this card into the Court deck.", goes: "shuffle" },
     ],
+    tasks: {
+      song: {
+        says: "You may return any one city you control to its player board. If you do, you may seize the initiative.",
+        options(g, t) {
+          const out: Choice[] = [{ kind: "stop" }];
+          for (let s = 0; s < g.systems; s++) if (g.controller(s) === t.seat) g.buildings[s].forEach((b, slot) => b?.kind === "city" && !g.ownerless(b.owner) && out.push({ kind: "liberate", system: s, slot }));
+          return out.length > 1 ? out : null;
+        },
+        apply: {
+          liberate(g, t, c) {
+            g.stack.pop();
+            const b = g.buildings[c.system][c.slot]!;
+            g.raze(c.system, c.slot);
+            g.restore(b.owner, CITY);
+            g.stack.push({ t: "initiative", seat: t.seat, cause: t.cause });
+          },
+        },
+      },
+    },
   },
   // Guild Struggle
   BC30: {

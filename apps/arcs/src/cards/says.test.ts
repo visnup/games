@@ -22,7 +22,8 @@ test("every quote is in its card's text", () => {
       [rule.kit, true],
     ] as const) {
       if (!print) continue;
-      const text = plain(words(id, kit) ?? "");
+      // a Halls card has one print, which only a game with the Kit plays
+      const text = plain(words(id, kit) ?? words(id) ?? "");
       for (const [part, says] of quotes(print)) if (!text.includes(plain(says))) missing.push(`${id}${kit ? " (Kit)" : ""} ${part}: ${says}`);
     }
   assert.deepEqual(missing, []);
