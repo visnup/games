@@ -534,6 +534,40 @@ for (const [id, ambition] of [
     assert.deepEqual([g.live(ambition), g.leadNumber], [true, 0]);
   });
 
+/** Seat 0 has destroyed both of seat 1's cities at 1.1 in a battle, with seat 1's agent on the Court's first card, `id`. Returns the cities' type. */
+function sacks(g: Game, id: string) {
+  const x = s("1.1");
+  g.buildings[x] = [city(1, true), city(1, true)];
+  g.fresh[x][0] = 4;
+  g.court[0] = { card: court(id), agents: [0, 1, 0] };
+  turn(g, 0);
+  g.battle = { attacker: 0, defender: 1, system: x, roll: { self: 0, intercept: 0, hit: 2, building: 0, key: 0 }, razed: [], fresh: true, assaults: 0, assault: null };
+  g.stack = [{ t: "act", seat: 0 }, { t: "fought" }, { t: "outrage" }, { t: "hits", on: "ships", n: 2 }];
+  return TYPE[x]!;
+}
+// FAQ on 7.7.4: "To be clear, does Provoking Outrage discard anything I take from Ransacking the Court or raiding in the same battle?" "Nope!"
+test("KC26 War Propaganda, ransacked: the card it takes survives that battle's second Outrage", () => {
+  const g = start(2);
+  const r = sacks(g, "KC26");
+  const taken = VAULTS_COURT.find((c) => c.suit === r && c.kind === "guild")!;
+  assert.equal(r, "weapon");
+  g.courtDiscard = [taken];
+  g.courtDeck = g.courtDeck.filter((c) => c.suit !== "weapon");
+  g.decision();
+  assert.deepEqual([ids(g.players[0]), g.players[0].outrage], [[taken.id], ["weapon"]]);
+});
+
+test("KC18 Brainwasher, ransacked: it survives that battle's second Outrage, and goes on a later one", () => {
+  const g = start(2);
+  sacks(g, "KC18");
+  g.decision();
+  // judge 216: "The second Outrage happens after the Ransack in the same battle, and the 7.7.4 FAQ says that Outrage discards nothing taken from Ransacking."
+  assert.deepEqual(ids(g.players[0]), ["KC18"]);
+  // "Discard this if you provoke Outrage of any suit."
+  g.outrage(0, "fuel", null);
+  assert.deepEqual(ids(g.players[0]), []);
+});
+
 test("KC26 secured: steals a Weapon card or takes one from the discard pile, and searches the deck only with neither", () => {
   const g = start(2, "KC15", "KC08");
   g.courtDiscard = [court("KC12"), court("KC09")];

@@ -24,6 +24,7 @@ export const PROPAGANDA: Tasks<Game>["propaganda"] = {
       const from = g.courtDiscard.some((x) => x.id === c.card) ? g.courtDiscard : g.courtDeck;
       const [card] = pull(from, (x) => x.id === c.card);
       g.players[t.seat].guild.push(card);
+      g.exempt(card.id);
       g.log?.(`${t.seat} takes ${card.id}`);
       if (from === g.courtDeck) g.shuffleIn();
     },

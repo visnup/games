@@ -6051,7 +6051,7 @@ export class Campaign extends Game {
       else if (attached.kind === "vox") asks || this.whenSecured(seat, attached, 0);
       else {
         p.guild.push(attached);
-        if (as === "trophies" && this.battle) (this.battle.kept ??= []).push(attached.id);
+        if (as === "trophies") this.exempt(attached.id);
         this.hired(seat, attached, held, asks);
       }
     }

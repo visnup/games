@@ -458,7 +458,7 @@ export type Battle = {
   /** Each raid face's count, for Tricky and Empath's Vision. */
   raided?: number[] | null;
   ships?: number;
-  /** Guild cards ransacked in this battle. */
+  /** Guild cards taken in this battle. */
   kept?: string[];
   /** Guild cards the attacker stole in this battle, for Elite Pilots. */
   stolen?: string[];
@@ -1590,7 +1590,7 @@ export class Game {
     const p = this.players[seat];
     if (card.kind === "guild") {
       p.guild.push(card);
-      if (ransacked && this.battle) (this.battle.kept ??= []).push(card.id);
+      if (ransacked) this.exempt(card.id);
       return;
     }
     this.because(card.id, () => this.vox(seat, card));
@@ -1671,6 +1671,7 @@ export class Game {
     this.log?.(`${seat} steals ${card.id} from ${from}`);
     if (this.vaults && this.battle) (this.battle.stolen ??= []).push(card.id);
     const goes = this.print(card.id)?.stolen?.goes;
+    this.exempt(card.id);
     if (!goes) return void this.players[seat].guild.push(card);
     this.send(card, goes);
     if (goes === "bury") this.log?.(`${card.id} is buried`);
@@ -1915,14 +1916,17 @@ export class Game {
   keeps(_seat: number, _r: Resource, _id: string) {
     return false;
   }
+  /** A Guild card taken in a battle, by ransacking or raiding, survives that battle's later Outrage (FAQ on 7.7.4). */
+  exempt(id: string) {
+    if (this.battle) (this.battle.kept ??= []).push(id);
+  }
   /** Provoking Outrage: discard resources and Guild cards of type `r`, and cover its Outrage icon. Destroying a city then ransacks the Court. */
   outrage(seat: number, r: Resource, victim: number | null, spared = false): void {
     const p = this.players[seat];
     const asks = !spared && this.vaults ? this.ordered(seat).flatMap(([, rule]) => rule.provoked?.asks?.(this, seat, r, victim) ?? []) : [];
     if (asks.length) return void this.stack.push(asks[0]);
     this.strip(p.seat, r, false);
-    // a card ransacked in this battle survives its later Outrage (FAQ on 7.7.4)
-    const lost = p.guild.filter((c) => (c.suit === r && !LOYAL[c.id] && !this.battle?.kept?.includes(c.id)) || (this.vaults && this.print(c.id)?.provoked?.discards));
+    const lost = p.guild.filter((c) => !this.battle?.kept?.includes(c.id) && ((c.suit === r && !LOYAL[c.id]) || (this.vaults && this.print(c.id)?.provoked?.discards)));
     for (const c of lost) if (!this.keeps(seat, r, c.id)) this.drop(seat, c.id);
     const again = p.outrage.includes(r);
     if (!again) {
@@ -3266,11 +3270,7 @@ export class Game {
         if (t.t === "raid") t.keys -= c.kind === "steal" ? (RAID[c.slot] ?? 2) : (this.players[c.from].guild[c.card].keys ?? 0);
         else if (t.t === "rob" && --t.n <= 0) this.stack.pop();
         if (c.kind === "steal") this.steal(thief, c.from, c.slot);
-        else {
-          // a card stolen by a ransacked Guild Struggle survives this battle's Outrage too (FAQ on 7.7.4)
-          if (t.t === "rob" && this.battle) (this.battle.kept ??= []).push(this.players[c.from].guild[c.card].id);
-          this.pinch(thief, c.from, c.card);
-        }
+        else this.pinch(thief, c.from, c.card);
         return;
       }
       case "discard": {
