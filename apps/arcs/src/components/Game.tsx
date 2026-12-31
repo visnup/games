@@ -21,7 +21,7 @@ import { useSky } from "./Sky";
 const notice = "m-0 grid min-h-dvh place-items-center text-xl font-semibold tracking-wide opacity-75";
 
 /** A lobby setting's row, and its menu. */
-const SETTING = "flex items-center justify-between gap-2 text-sm opacity-75";
+const SETTING = "flex min-h-7 items-center justify-between gap-2 text-sm opacity-75";
 const SELECT = "rounded-lg bg-white/10 py-1 pr-8 pl-3 text-white";
 const FIELD = "grid gap-1 text-xs text-white/75";
 
@@ -253,23 +253,23 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
                 <input type="checkbox" className="size-4" checked={!!kit} onChange={(e) => set({ kit: e.target.checked })} />
               </label>
               {kit && (
-                <label className={`mt-2 ${SETTING}`} title="7 new Fates from the 2026 print-and-play, dealt before the others">
+                <label className={`mt-1 ${SETTING}`} title="7 new Fates from the 2026 print-and-play, dealt before the others">
                   Beyond the Reach &amp; Halls of Power
                   <input type="checkbox" className="size-4" checked={!!halls} onChange={(e) => set({ halls: e.target.checked })} />
                 </label>
               )}
             </>
           ) : (
-            <div className="grid grid-cols-2 gap-x-3 gap-y-2">
+            <div className="grid grid-cols-[minmax(0,1fr)_11.25rem] gap-x-3 gap-y-2">
               <label
                 className={`${FIELD} ${leaders ? "" : "col-span-full"}`}
-                title="New: an artifact and a pick of 2 leaders each, 6 new ones among them, then a lore card or an extra action card, from the 2026 print-and-play of Lost Vaults &amp; Fated Leaders"
+                title="Fated Leaders: an artifact and a pick of 2 leaders each, 10 new ones among them, then a lore card or an extra action card, from the 2026 print-and-play of Lost Vaults &amp; Fated Leaders"
               >
                 Leaders &amp; Lore
                 <select className={`text-sm ${SELECT}`} value={!leaders ? "off" : artifacts ? "new" : "original"} onChange={(e) => set({ leaders: e.target.value !== "off", artifacts: e.target.value === "new" })}>
                   <option value="off">Off</option>
                   <option value="original">Original</option>
-                  <option value="new">New</option>
+                  <option value="new">Fated Leaders</option>
                 </select>
               </label>
               {leaders && (
@@ -294,11 +294,11 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
                   ))}
                 </select>
               </label>
-              <label className={FIELD} title="New: 31 other Court cards in place of the original ones, from the 2026 print-and-play of Lost Vaults &amp; Fated Leaders">
+              <label className={FIELD} title="Scavengers &amp; Scouts: 31 other Court cards in place of the original ones, from the 2026 print-and-play of Lost Vaults &amp; Fated Leaders">
                 Court deck
                 <select className={`text-sm ${SELECT}`} value={vaults ? "new" : "original"} onChange={(e) => set({ vaults: e.target.value === "new" })}>
                   <option value="original">Original</option>
-                  <option value="new">New</option>
+                  <option value="new">Scavengers &amp; Scouts</option>
                 </select>
               </label>
               <label className={FIELD} title="A Reach Politics card shuffles in 5 or 6 cards from the other Court deck and gives the Court its own twist, from the 2026 print-and-play of Lost Vaults &amp; Fated Leaders">
@@ -329,17 +329,17 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
               </label>
             </div>
           )}
-          <h2 className="label mt-4 mb-2">Table</h2>
+          <h2 className="label mt-4 mb-1">Table</h2>
           <label className={SETTING} title="Keeps face-up discards in their own pile">
             Face-up discards
             <input type="checkbox" className="size-4" checked={split} onChange={(e) => set({ split: e.target.checked })} />
           </label>
-          <label className={`mt-2 ${SETTING}`} title="A button that shows what the Medium bot would do">
+          <label className={`mt-1 ${SETTING}`} title="A button that shows what the Medium bot would do">
             Hints
             <input type="checkbox" className="size-4" checked={hints} onChange={(e) => set({ hints: e.target.checked })} />
           </label>
           <label
-            className={`mt-2 ${SETTING}`}
+            className={`mt-1 ${SETTING}`}
             title="Until new information: back to the last pick that showed something hidden. Any of your turns: back to any of your picks, with the same dice and cards to come. It needs a table with one person."
           >
             Undo
@@ -351,8 +351,8 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
               </option>
             </select>
           </label>
-          <label className={`mt-2 ${SETTING}`}>
-            Show others&apos; plays one at a time
+          <label className={`mt-1 ${SETTING}`}>
+            Show others&apos; plays
             <select
               className={SELECT}
               value={step}
@@ -362,9 +362,9 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
                 void keep({ key: key(), speed: e.target.value as Speed });
               }}
             >
+              <option value="off">Immediate</option>
               <option value="fast">Fast</option>
               <option value="slow">Slow</option>
-              <option value="off">Off</option>
             </select>
           </label>
         </div>

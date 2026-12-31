@@ -707,7 +707,7 @@ test("everyone at a table shares its settings", async ({ browser }) => {
   const [a, b] = await Promise.all([browser.newPage(), browser.newPage()]);
   await a.goto(url);
   await a.getByRole("group", { name: "Bot level" }).first().getByRole("button", { name: "Hard" }).click();
-  await a.getByLabel("Leaders & Lore").selectOption("New");
+  await a.getByLabel("Leaders & Lore").selectOption("Fated Leaders");
   await expect(a.getByLabel("Hints")).toBeChecked();
   await b.goto(url);
   await expect(a.getByLabel("Hints")).not.toBeChecked();
@@ -740,7 +740,7 @@ test("a table can change its settings until someone picks", async ({ browser }) 
   const url = `/${testTable()}`;
   const [a, b] = await Promise.all([browser.newPage(), browser.newPage()]);
   await a.goto(url);
-  await a.getByLabel("Leaders & Lore").selectOption("New");
+  await a.getByLabel("Leaders & Lore").selectOption("Fated Leaders");
   await b.goto(url);
   await a.getByRole("button", { name: "Start 4-player game" }).click();
   await b.getByRole("button", { name: "Change game settings" }).click();
@@ -778,7 +778,7 @@ test("a table can change its settings until someone picks", async ({ browser }) 
 
 test("a new table starts with the last one's settings", async ({ page }) => {
   await page.goto(`/${testTable()}`);
-  await page.getByLabel("Leaders & Lore").selectOption("New");
+  await page.getByLabel("Leaders & Lore").selectOption("Fated Leaders");
   await page.getByRole("button", { name: "Remove bot" }).first().click();
   await page.getByRole("button", { name: "Start 2-player game" }).click();
   await expect(page.getByRole("button", { name: "Change game settings" })).toBeVisible();
@@ -917,8 +917,8 @@ test("a passkey brings your tables and name to another browser, and signing out 
 test("the home page lists a game's options", async ({ page }) => {
   const [base, campaign] = [testTable(), testTable()];
   await page.goto(`/${base}`);
-  await page.getByLabel("Court deck").selectOption("New");
-  await page.getByLabel("Leaders & Lore").selectOption("New");
+  await page.getByLabel("Court deck").selectOption("Scavengers & Scouts");
+  await page.getByLabel("Leaders & Lore").selectOption("Fated Leaders");
   await page.getByLabel("Lore cards each").selectOption("2");
   await page.getByLabel("Politics").selectOption("Bloody");
   await page.getByLabel("Reach Feature").selectOption("Random");
@@ -933,20 +933,20 @@ test("the home page lists a game's options", async ({ page }) => {
   await page.goto("/");
   const row = (table: string) => page.getByRole("link", { name: table });
   await expect(row(base)).toContainText("Leaders & 2 Lore");
-  for (const option of ["New Court deck", "New leaders", "Bloody Politics", "Random Reach Feature"]) await expect(row(base)).toContainText(option);
+  for (const option of ["Scavengers & Scouts", "Fated Leaders", "Bloody Politics", "Random Reach Feature"]) await expect(row(base)).toContainText(option);
   for (const option of ["Kit One", "Beyond the Reach & Halls of Power"]) await expect(row(campaign)).toContainText(option);
 });
 
 test("the new Court deck deals its own cards", async ({ page }) => {
   await page.goto(`/${testTable()}`);
-  await page.getByLabel("Court deck").selectOption("New");
+  await page.getByLabel("Court deck").selectOption("Scavengers & Scouts");
   await page.getByRole("button", { name: /^Start/ }).click();
   await expect(page.locator('img[src^="/kit/KC"]')).toHaveCount(4);
 });
 
 test("the new Leaders & Lore deals an artifact and 2 leaders", async ({ page }) => {
   await page.goto(`/${testTable()}`);
-  await page.getByLabel("Leaders & Lore").selectOption("New");
+  await page.getByLabel("Leaders & Lore").selectOption("Fated Leaders");
   await page.getByRole("button", { name: /^Start/ }).click();
   await page
     .getByText(/Your artifact is/)

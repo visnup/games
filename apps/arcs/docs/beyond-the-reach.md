@@ -24,8 +24,8 @@ That the newest kit replaces the older ones is our reading: each reuses the same
 
 ## Kit Three, for the base game
 
-- **Setup.** Each player draws 2 leaders and 1 artifact, and keeps one leader and the artifact. In reverse turn order, each takes a lore card from a row or an extra action card. It replaces the Leaders & Lore setup. The lobby's "Leaders & Lore" menu lists Off, Original and New.
-- **Court deck,** 31 cards: 25 Guild cards and 6 Vox. A table plays with this deck or the original. The lobby's "Court deck" menu lists Original and New. The kit's sheets title it "New Court Deck".
+- **Setup.** Each player draws 2 leaders and 1 artifact, and keeps one leader and the artifact. In reverse turn order, each takes a lore card from a row or an extra action card. It replaces the Leaders & Lore setup. The lobby's "Leaders & Lore" menu lists Off, Original, and Fated Leaders.
+- **Court deck,** 31 cards: 25 Guild cards and 6 Vox. A table plays with this deck or the original. The lobby's "Court deck" menu lists Original and Scavengers & Scouts, the name of the deck's first release. The kit's sheets title it "New Court Deck".
 - **Artifacts,** 11.
 - **Leaders,** 10: the Imperator, Poet, Scavenger, Oracle, Brainbox, Schemer, Lightbringer, Firebrand, Edenlord and Profiteer. The last four are the Fated Leaders (`ZEALOTS`). Each brings a piece of a Fate: the Lightbringer the Believer's Faithful cards, the Firebrand the Partisan's Seizing, the Edenlord the Naturalist's Edenguard, and the Profiteer the Magnate's Weapon Cartel.
 - **Reach Politics,** 6. Each mixes one suit of the other Court deck into yours and changes one rule. The lobby's "Politics" menu lists Off, Random and the six.

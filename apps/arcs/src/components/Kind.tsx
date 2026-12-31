@@ -16,11 +16,11 @@ export function length(ms: number) {
 /** "Base", "Leaders & Lore", "Leaders & 3 Lore" or "Campaign". */
 export const kind = ({ campaign, leaders, lores = 1 }: Game) => (campaign ? "Campaign" : leaders ? (lores > 1 ? `Leaders & ${lores} Lore` : "Leaders & Lore") : "Base");
 
-/** What a game was set to play with beyond its kind, like "New leaders" or "Bloody Politics". */
+/** What a game was set to play with beyond its kind, like "Fated Leaders" or "Bloody Politics". */
 const extras = ({ kit, halls, vaults, artifacts, politics, feature, card }: Game) => [
   ...(card ? [card.replace(/^\d Player /, "")] : []),
-  ...(vaults ? ["New Court deck"] : []),
-  ...(artifacts ? ["New leaders"] : []),
+  ...(vaults ? ["Scavengers & Scouts"] : []),
+  ...(artifacts ? ["Fated Leaders"] : []),
   ...(politics ? [POLITICS.find((x) => x.id === politics)?.name ?? "Random Politics"] : []),
   ...(feature ? [FEATURES.find((x) => x.id === feature)?.name ?? "Random Reach Feature"] : []),
   ...(kit ? ["Kit One"] : []),
