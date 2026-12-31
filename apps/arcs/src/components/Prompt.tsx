@@ -144,6 +144,46 @@ export function Prompt({
       </li>
     );
   };
+  const [listing, setListing] = useState(false);
+  /** What to click on the map. Clicking it lists the same systems here. */
+  const pointer = (hint: ReactNode, rows: [label: string, systems: number[], to: (s: number) => Picking][]) => (
+    <>
+      <div className="-mx-2">
+        <button
+          className="hint flex w-full items-center justify-between gap-2 bg-transparent px-[calc(0.5rem-1px)] text-left font-normal text-white hover:bg-white/10"
+          aria-expanded={listing}
+          onClick={() => setListing(!listing)}
+        >
+          <span>{hint}</span>
+          <svg viewBox="0 0 10 10" className={`size-2 shrink-0 fill-none stroke-current stroke-2 ${listing ? "rotate-180" : ""}`} aria-hidden>
+            <path d="M1 3L5 7L9 3" />
+          </svg>
+        </button>
+      </div>
+      {listing && (
+        <ul className="-mx-2 my-0 flex list-none flex-col gap-1 p-0">
+          {rows
+            .filter(([, systems]) => systems.length)
+            .map(([label, systems, to]) => (
+              <Row key={label} label={label}>
+                {clustered(
+                  [...new Set(systems)]
+                    .sort((a, b) => a - b)
+                    .map((s) => ({
+                      text: place(s, game),
+                      button: (
+                        <button key={s} className="option px-2 py-1 text-sm" onClick={() => setPicking(to(s))}>
+                          <WithIcons text={place(s, game)} />
+                        </button>
+                      ),
+                    })),
+                )}
+              </Row>
+            ))}
+        </ul>
+      )}
+    </>
+  );
   const [idling, setIdling] = useStored("showNoEffect");
   const gone = useMemo(() => blocked(game, seat, game.stack.at(-1)!), [game, seat]);
   // each action a row: its words, then a button for each thing to do it to. Lines with nothing to pick come after, and those that end or decline last.
@@ -172,23 +212,9 @@ export function Prompt({
             ),
           };
         });
-      // a long list of systems gets a line for each cluster, unless most clusters have only one or two. Pieces at systems fill a line sooner
-      const clusters = Map.groupBy(buttons, (b) => b.text.match(/^(?:a (?:city|starport|ship) at )?(\d) \w+/i)?.[1]);
-      const [many, each] = /^\d/.test(buttons[0].text) ? [9, 3] : [4, 2];
-      const grid = !clusters.has(undefined) && clusters.size > 1 && buttons.length >= many && buttons.length >= each * clusters.size;
       return (
         <Row key={label} label={<WithIcons text={label} color={SEATS[seat]} />}>
-          {grid ? (
-            <span className="flex max-w-[85%] flex-col gap-1">
-              {[...clusters].map(([k, group]) => (
-                <span key={k} className="flex flex-wrap gap-1">
-                  {group.map((b) => b.button)}
-                </span>
-              ))}
-            </span>
-          ) : (
-            buttons.map((b) => b.button)
-          )}
+          {clustered(buttons)}
           <Notes game={game} who={who} notes={shared.flatMap((o) => why(game, seat, o.c))} />
         </Row>
       );
@@ -335,7 +361,11 @@ export function Prompt({
     return (
       <>
         {header(asks(game, who) ?? "Keep moving?")}
-        <p className="hint -mx-2 mt-0 mb-2 px-2">{game.stack.at(-1)?.t === "catapult" ? "Catapult: continue moving" : `Move from ${place(gate, game)}`} by clicking a lit neighbor.</p>
+        <div className="mb-2 flex flex-col gap-1">
+          {pointer(<>{game.stack.at(-1)?.t === "catapult" ? "Catapult: continue moving" : `Move from ${place(gate, game)}`} by clicking a lit neighbor.</>, [
+            ["Move ships to", of(options, "move").map((o) => o.c.to), (to) => ({ at: gate, to })],
+          ])}
+        </div>
         <ul className="-mx-2 my-0 flex list-none flex-col gap-1 p-0">{of(options, "stop").map(button)}</ul>
       </>
     );
@@ -360,15 +390,14 @@ export function Prompt({
           </p>
         )}
         {(moves.length > 0 || battles.length > 0) && (
-          <p className="hint -mx-2 mt-0 mb-2 px-2">
-            {[moves.length && "move ships", battles.length && "battle"]
-              .filter(Boolean)
-              .join(" or ")
-              .replace(/^./, (x) => x.toUpperCase())}
-            : click a lit system on the map.
-          </p>
+          <div className="mb-2 flex flex-col gap-1">
+            {pointer(<>{capitalize([moves.length && "move ships", battles.length && "battle"].filter(Boolean).join(" or "))}: click a lit system on the map.</>, [
+              ["Move ships from", moves.map((o) => o.c.from), (at) => ({ at, to: null })],
+              ["Battle at", battles.map((o) => o.c.system), (at) => ({ at, to: null })],
+            ])}
+          </div>
         )}
-        <ul className="-mx-2 my-0 flex max-h-[28rem] list-none flex-col gap-1 overflow-y-auto p-0">
+        <ul className="-mx-4 my-0 flex max-h-[28rem] list-none flex-col gap-1 overflow-y-auto px-2 py-0">
           {[...cards]
             .sort(([, a], [, b]) => byHand(played(a[0].c)!, played(b[0].c)!))
             .map(([name, plays]) => (
@@ -429,10 +458,15 @@ export function Prompt({
       ) : (
         <div className="flex flex-col gap-3">
           {from.length > 0 && (
-            <p className="hint -mx-2 my-0 px-2">
-              {only ? "Click" : "Move ships from here: click"} a lit neighbor.
-              {gate === null && game.catapults(seat, at) && " Catapult will allow you to keep moving within one action."}
-            </p>
+            <div className="flex flex-col gap-1">
+              {pointer(
+                <>
+                  {only ? "Click" : "Move ships from here: click"} a lit neighbor.
+                  {gate === null && game.catapults(seat, at) && " Catapult will allow you to keep moving within one action."}
+                </>,
+                [["Move ships to", from.map((o) => o.c.to), (to) => ({ at, to })]],
+              )}
+            </div>
           )}
           {battles.length > 0 && <Battle key={at} hints={hints} game={game} who={who} decision={decision} options={battles} choose={choose} lay={lay && ((dice) => lay(at, dice))} />}
           {away.length + rest.length > 0 && <ul className="-mx-2 my-0 flex list-none flex-col gap-1 p-0">{list(rest, away.length > 0 && slipping(away))}</ul>}
@@ -494,6 +528,22 @@ const rule = "label flex shrink-0 items-center gap-2 px-2 text-xs opacity-60 aft
 const AREAS = { prelude: "Prelude", action: "Actions", idle: "No effect", end: null };
 /** What only a Prelude offers in a turn. */
 const PRELUDE = new Set<Choice["kind"]>(["spend", "prelude", "golem", "banner", "flip", "pilgrim"]);
+
+/** A row's buttons. A long list of systems gets a line for each cluster, unless most clusters have only one or two. Pieces at systems fill a line sooner. */
+function clustered(buttons: { text: string; button: ReactNode }[]) {
+  const clusters = Map.groupBy(buttons, (b) => b.text.match(/^(?:a (?:city|starport|ship) at )?(\d) \w+/i)?.[1]);
+  const [many, each] = /^\d/.test(buttons[0].text) ? [9, 3] : [4, 2];
+  if (clusters.has(undefined) || clusters.size < 2 || buttons.length < many || buttons.length < each * clusters.size) return buttons.map((b) => b.button);
+  return (
+    <span className="flex max-w-[85%] flex-col gap-1">
+      {[...clusters].map(([k, group]) => (
+        <span key={k} className="flex flex-wrap gap-1">
+          {group.map((b) => b.button)}
+        </span>
+      ))}
+    </span>
+  );
+}
 
 /** An action: its words, then its buttons. */
 const Row = ({ label, children }: { label: ReactNode; children: ReactNode }) => (

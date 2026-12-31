@@ -244,6 +244,16 @@ test("moves ships on the map", async ({ page }) => {
   await expect.poll(() => log.count()).toBeGreaterThanOrEqual(Math.min(before, 9));
 });
 
+test("the hint about the map lists its systems, and a move's destinations", async ({ page }) => {
+  await startAt(page, { bots: ["default", "default"] }, (g, d) => d.seat === 0 && g.turn?.prelude === false && d.options.some((c) => c.kind === "move"));
+  const box = page.locator("[data-decision]");
+  await box.getByRole("button", { name: "click a lit system on the map" }).click();
+  await box.getByRole("listitem").filter({ hasText: "Move ships from" }).getByRole("button").first().click();
+  await box.getByRole("listitem").filter({ hasText: "Move ships to" }).getByRole("button").first().click();
+  await box.getByRole("button", { name: "Move", exact: true }).click();
+  await expect(page.locator("ol li", { hasText: /Move \d+ ship/ }).first()).toBeVisible();
+});
+
 test("the log keeps your place while others play, and follows the newest pick from the top", async ({ page }) => {
   test.setTimeout(10e3);
   let n = 0;
