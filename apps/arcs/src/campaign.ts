@@ -626,6 +626,8 @@ export const GUILD_ACTIONS: ReadonlySet<Choice["kind"]> = new Set<Choice["kind"]
  */
 const CRISES: (string | string[])[] = ["F302", "F503", "F513", "F319", ROGUES, "CO03", "SP03", "F1602"];
 /** Where `id` comes in `order`, or past its end. */
+/** The Fates in the order the log has their objectives advance at a chapter's end. */
+const EARNERS = ["F1", "F7", "F4", "F5", "F29", "F15", "F16", "F14", "F12", "F10", "F2", "F3", "F17", "F20", "F21", "F24", "F19"];
 const rank = (order: (string | string[])[], id: string) => {
   const i = order.findIndex((x) => x === id || (typeof x !== "string" && x.includes(id)));
   return i < 0 ? order.length : i;
@@ -7556,20 +7558,7 @@ export class Campaign extends Game {
     if (a === "warlord") this.warlord = true;
     // Imperial Celebration
     if (this.regime === "peace" && this.players.some((p) => this.regent[p.seat] && place[p.seat] === 1)) for (const p of this.players) if (this.regent[p.seat] && place[p.seat] === 2) p.power += this.bonus(p);
-    // Campaign Kit One's Steward: all the Power scoring gives the First Regent
-    const steward = this.fated("F1");
-    if (this.kit && this.era === 1 && steward >= 0 && this.first === steward) this.advance(steward, this.players[steward].power - before[steward]);
-    // Campaign Kit One's Admiral: each ambition won as a Regent advances 1 per cluster with an Empire-controlled system
-    const admiral = this.fated("F7");
-    if (this.kit && this.era === 1 && admiral >= 0 && this.regent[admiral] && place[admiral] === 1)
-      this.advance(
-        admiral,
-        new Set(
-          Array.from({ length: SYSTEMS }, (_, s) => s)
-            .filter((s) => this.fresh[s][this.E])
-            .map(cluster),
-        ).size,
-      );
+    for (const seat of this.earners()) this.advance(seat, this.objectiveCard(seat)?.scored?.advance(this, seat, a, place, before) ?? 0, this.era);
     if (a === this.commonwealth) this.share(a, before);
     // the Boss
     this.racket(a, place);
@@ -8355,9 +8344,21 @@ export class Campaign extends Game {
     this.victors[seat] = true;
     this.champions[AMBITIONS.indexOf(a)] = seat;
     if (this.knows(seat, "RA04") && !this.stack.some((x) => x.t === "solidarity")) this.stack.push({ t: "solidarity", seat });
-    const objective = ACTS[this.fate[seat] ?? ""]?.[this.era as 1 | 2 | 3]?.objective;
-    const won = ((this.kit && objective?.kit) || objective)?.won;
+    const won = this.objectiveCard(seat)?.won;
     if (won) this.advance(seat, won.advance(this, seat, a, power), this.era);
+  }
+  /** `seat`'s objective card for this Act, or Campaign Kit One's where it replaces the card. */
+  objectiveCard(seat: number) {
+    const objective = ACTS[this.fate[seat] ?? ""]?.[this.era as 1 | 2 | 3]?.objective;
+    return (this.kit && objective?.kit) || objective;
+  }
+  /** The seats in the order their objective cards advance at the same moment. */
+  earners() {
+    return this.players.map((p) => p.seat).sort((x, y) => rank(EARNERS, this.fate[x] ?? "") - rank(EARNERS, this.fate[y] ?? ""));
+  }
+  /** Whether `seat` won an ambition this chapter. */
+  triumphed(seat: number) {
+    return HRF ? this.champions.filter((x) => x === seat).length === 1 : this.victors[seat];
   }
   /** Objectives advance right after the scoring, before the effects after it and the cleanup (rules FAQ on 6). */
   wrap() {
@@ -8366,41 +8367,9 @@ export class Campaign extends Game {
     this.scoring = true;
     super.wrap();
   }
-  /** After a chapter's scoring. An Outlaw Founder advances for each system they control. */
+  /** After a chapter's scoring: what each objective card says of the end of a chapter. */
   chapterEnd() {
-    if (this.era === 2) return this.secondEnd();
-    if (this.era === 3) return this.thirdEnd();
-    const seat = this.fated("F2");
-    if (seat < 0 || this.regent[seat]) return;
-    let k = 0;
-    for (let s = 0; s < this.fresh.length; s++) if (this.holds(s, seat)) k++;
-    this.advance(seat, k);
-  }
-  /** After a chapter's scoring in Act III: the C Fates' final objectives. */
-  thirdEnd() {
-    const overlord = this.fated("F17");
-    if (overlord >= 0) {
-      const p = this.players[overlord];
-      this.advance(overlord, p.outrage.filter((r) => this.owned(overlord, r) > 0).length, 3, "held");
-      this.advance(overlord, 2 * p.outrage.filter((r) => TYPE.some((t, s) => t === r && this.holds(s, overlord))).length, 3, "controlled");
-    }
-    const free = (seat: number, a: Ambition) => !this.called[AMBITIONS.indexOf(a)] || this.champions[AMBITIONS.indexOf(a)] === seat;
-    const guardian = this.fated("F20");
-    if (guardian >= 0) {
-      // Give Back to the Land, and Guard the Reach's Splendor
-      if (free(guardian, "tyrant")) this.advance(guardian, (this.keeper === guardian ? this.vault.length : 0) + (this.cells[guardian]?.length ?? 0), 3);
-      if (!this.eden[0] || this.eden[1] === guardian) this.advance(guardian, this.edenguard(guardian), 3);
-    }
-    const naturalist = this.fated("F21");
-    if (naturalist >= 0 && (!this.kin[0] || this.kin[1] === naturalist)) {
-      // Live in the Garden
-      this.advance(naturalist, this.blightkin(naturalist), 3);
-    }
-    const judge = this.fated("F24");
-    if (judge >= 0) this.advance(judge, this.ties, 3);
-    const redeemer = this.fated("F19");
-    // Subdue the Keepers
-    if (redeemer >= 0 && free(redeemer, "keeper")) this.advance(redeemer, 3, 3);
+    for (const seat of this.earners()) for (const line of this.objectiveCard(seat)?.ends ?? []) this.advance(seat, line.advance(this, seat), this.era, line.part);
   }
   /** Act III's end of a chapter: Shatter the Relics, then a completed final objective wins. */
   finale() {
@@ -8419,76 +8388,6 @@ export class Campaign extends Game {
   verdict() {
     const done = this.order().filter((seat) => dealtIn(this.fate[seat]!) === 3 && !this.objective[seat] && this.players[seat].power >= 1);
     if (done.length) this.finish(done);
-  }
-  /** After a chapter's scoring in Act II. */
-  secondEnd() {
-    const steward = this.fated("F1");
-    if (steward >= 0) {
-      if (this.first === steward) this.advance(steward, [0, 4, 8, 12, 16, 20].filter((c) => [0, 1, 2, 3].some((k) => this.fresh[c + k][this.E])).length, 2);
-      this.advance(steward, this.trust.length, 2);
-    }
-    const admiral = this.fated("F7");
-    if (admiral >= 0 && this.regent[admiral]) {
-      let planets = 0;
-      for (let s = 0; s < SYSTEMS; s++) if (!isGate(s) && this.fresh[s][this.E]) planets++;
-      this.advance(admiral, planets, 2);
-    }
-    const advocate = this.fated("F4");
-    if (advocate >= 0) {
-      const mine = this.players[advocate].guild;
-      this.advance(advocate, new Set(mine.flatMap((c) => c.suit ?? [])).size + this.players.filter((p) => p.guild.length < mine.length).length, 2);
-    }
-    const caretaker = this.fated("F5");
-    if (caretaker >= 0) {
-      const mine = lores(this.players[caretaker].lore);
-      this.advance(caretaker, this.players.filter((p) => lores(p.lore) < mine).length, 2);
-    }
-    const spymaster = this.fated("F29");
-    if (spymaster >= 0) {
-      const suits = (q: Player) => new Set(q.guild.flatMap((c) => c.suit ?? []));
-      const theirs = this.players.filter((_, seat) => seat !== spymaster).map(suits);
-      this.advance(spymaster, 2 * [...suits(this.players[spymaster])].filter((r) => !theirs.some((x) => x.has(r))).length, 2);
-    }
-    const peacekeeper = this.fated("F15");
-    if (peacekeeper >= 0) {
-      this.advance(peacekeeper, this.owned(peacekeeper, "weapon"), 2, "held");
-      let k = 0;
-      for (let s = 0; s < SYSTEMS; s++) if (TYPE[s] === "weapon" && this.holds(s, peacekeeper)) k++;
-      this.advance(peacekeeper, k, 2, "controlled");
-    }
-    const warden = this.fated("F16");
-    if (warden >= 0) {
-      let [seats, cities] = [0, 0];
-      this.seats.forEach((x, c) => {
-        if (!x) return;
-        if (this.holds(x[0], warden)) seats += 2;
-        if (this.lord(c) === warden) for (let s = 4 * c; s < 4 * c + 4; s++) cities += this.buildings[s].filter((b) => b?.kind === "city").length;
-      });
-      this.advance(warden, seats, 2, "seats");
-      this.advance(warden, cities, 2, "cities");
-    }
-    const pacifist = this.fated("F14");
-    if (pacifist >= 0) {
-      this.advance(pacifist, (this.taken(pacifist).length ? 0 : 2) + (this.jails(pacifist) ? 0 : 1), 2);
-    }
-    const pirate = this.fated("F12");
-    if (pirate >= 0) {
-      const mine = (r: Resource) => this.hoard.filter((x) => x === r).length;
-      const rivals = this.players.flatMap((_, s) => (s === pirate ? [] : [s]));
-      const boxed = (r: Resource) => (this.n === 2 ? [this.boxed.filter((x) => x === r).length] : []);
-      const more = RESOURCES.filter((r) => [...rivals.map((s) => this.owned(s, r)), ...boxed(r)].every((k) => k < mine(r)));
-      this.advance(pirate, this.hoard.length + 2 * more.length, 2);
-    }
-    const hegemon = this.fated("F10");
-    if (hegemon >= 0) this.advance(hegemon, this.banners.length * ((HRF ? this.champions.filter((x) => x === hegemon).length === 1 : this.victors[hegemon]) ? 2 : 1), 2);
-    const founder = this.fated("F2");
-    if (founder >= 0) {
-      let cities = 0;
-      for (let s = 0; s < SYSTEMS; s++) if (!this.fresh[s][this.E]) for (const b of this.buildings[s]) if (b?.owner === this.F && b.kind === "city") cities++;
-      this.advance(founder, cities, 2);
-    }
-    const magnate = this.fated("F3");
-    if (magnate >= 0) this.advance(magnate, this.monopolies.filter((x) => x === magnate).length, 2);
   }
   /** Someone placed `k` Imperial ships on the map. A Regent Admiral winning an ambition advances, and Campaign Kit One's Admiral advances for each one it places. */
   placed(k: number, by: number) {

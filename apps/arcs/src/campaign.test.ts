@@ -4025,7 +4025,7 @@ test("Overlord and Redeemer: Reach Rejects Overlord takes Power for Outrage; the
   p.slots = p.slots.map((_, i) => (i < 2 ? "relic" : null));
   g.supply.relic -= 2;
   g.stack = [];
-  g.thirdEnd();
+  g.chapterEnd();
   g.finale();
   assert.deepEqual(
     g.options(g.stack.at(-1)!),
@@ -4636,7 +4636,7 @@ test("Guardian and Naturalist: Green Vault freezes Material and Fuel for Tyrant 
   n.fresh[at][0] = 1;
   n.players[0].ships--;
   n.fresh.forEach((f, s) => s !== at && (f[n.B] = 0));
-  n.thirdEnd();
+  n.chapterEnd();
   assert.equal(n.objective[0], 16 - 1);
 });
 
@@ -5431,7 +5431,7 @@ test("Rule by Fear Alone counts every resource the Overlord has: the Trust and M
     g.monopolies = trust ? [null, null, null, 0, null] : [null, null, null, null, null];
     g.supply.relic = Math.max(1, g.supply.relic);
     g.objective[0] = 20;
-    g.thirdEnd();
+    g.chapterEnd();
     return g.objective[0];
   };
   assert.equal(RESOURCES[3], "relic");
@@ -5450,7 +5450,7 @@ test("Live in the Garden counts the Twisted Passage, a gate, as a system with fr
     g.fresh[TWISTED][g.B] = blight;
     assert.ok(g.holds(TWISTED, 0));
     g.objective[0] = 20;
-    g.thirdEnd();
+    g.chapterEnd();
     return g.objective[0];
   };
   assert.equal(left(0) - left(1), 1);
@@ -5628,7 +5628,7 @@ test("Build the Largest Collection counts every card tagged Lore, the Fates' lor
   g.players[0].lore = ["F503", "L01"];
   g.players[1].lore = ["F1202"];
   g.players[2].lore = ["F1402", "F1403"];
-  g.secondEnd();
+  g.chapterEnd();
   assert.equal(g.objective[0], 8);
 });
 
@@ -5768,8 +5768,8 @@ test("Resource counts cover the whole play area: the Pirate's Rivals, the Pacifi
   a.trust = ["fuel", "fuel"];
   const b = g.clone();
   b.trust = [];
-  a.secondEnd();
-  b.secondEnd();
+  a.chapterEnd();
+  b.chapterEnd();
   assert.equal(a.objective[0] - b.objective[0], 2);
   // Demonstrate Nonviolence: Banner Trophies, and the Rivals' Trust
   const h = fated("F14");

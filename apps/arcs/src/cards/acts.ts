@@ -3,10 +3,10 @@ import { shuffle } from "kit/rng.ts";
 import type { Campaign } from "../campaign.ts";
 import type { Court } from "../court.ts";
 import { AMBITIONS, type Ambition, FAITHFUL } from "../cards.ts";
-import { DEFENSE, FAITH, FATE_CARDS, HULL, LIAISONS, RESOLUTION, RESOLUTION2, SLIPSTREAM, TRACTOR, UNSTABLE } from "../fates.ts";
+import { DEFENSE, FAITH, FATE_CARDS, HULL, LIAISONS, lores, RESOLUTION, RESOLUTION2, SLIPSTREAM, TRACTOR, UNSTABLE } from "../fates.ts";
 import { HALLS_CARDS, HALLS_RESOLUTION, HALLS_RESOLUTION2, HERALD_EDICTS, HERALDS } from "../halls.ts";
-import { AGENT } from "../game.ts";
-import { RESOURCES, SYSTEMS, TYPE } from "../map.ts";
+import { AGENT, type Player } from "../game.ts";
+import { isGate, type Resource, RESOURCES, SYSTEMS, TYPE } from "../map.ts";
 import { box, BOXES } from "./rule.ts";
 
 /** A step of a Fate's card, for the Fate's player `seat`. A step with no `does` has nothing to do here, like scrapping cards that never entered the game. */
@@ -22,8 +22,23 @@ type Card = { card: string; steps: Step[] };
 type Won = { says: string | string[]; advance(g: Campaign, seat: number, a: Ambition, power: number): number };
 /** A grand ambition of an A or B Fate's Act III objective card, and whether `seat` fulfills it. */
 type Grand = { says: string | string[]; met(g: Campaign, seat: number): boolean };
+/** A line of an objective card that advances its player by a count of something. */
+type Earn = {
+  says: string | string[];
+  /** The line's name in `scripts/funnel.ts`, where a card has two. */
+  part?: string;
+  advance(g: Campaign, seat: number): number;
+};
 /** An objective card. */
-type Objective = { card: string; won?: Won; grand?: [Grand, Grand] };
+type Objective = {
+  card: string;
+  won?: Won;
+  /** "At the end of a chapter": after its scoring, before the cleanup. */
+  ends?: Earn[];
+  /** When ambition `a` scores, whoever wins it: `place` is each seat's place, and `before` each seat's Power before it scored. */
+  scored?: { says: string; advance(g: Campaign, seat: number, a: Ambition, place: number[], before: number[]): number };
+  grand?: [Grand, Grand];
+};
 /** One Act of a Fate. */
 export type Stage = {
   /** The setup card, and Campaign Kit One's where it replaces the card. */
@@ -90,6 +105,8 @@ const HEGEMON: Step[] = [
   law("Add the Banners of Hegemony card (03) to the rules booklet.", "F1003"),
   gains("Gain Song of the Banner (04).", ["F1004"], []),
 ];
+const HELD: Earn["advance"] = (g, seat) => g.monopolies.filter((x) => x === seat).length;
+const BANNERS: Earn["advance"] = (g, seat) => g.banners.length * (g.triumphed(seat) ? 2 : 1);
 const WITNESSES: Step = { says: "Scrap your Witnesses card (02).", does: (g) => g.forget("F1402") };
 // `next` asks
 const RESETTLE: Step = { says: "If you have a Flagship, you may Resettle—as described on the back of the Flagship board." };
@@ -146,6 +163,9 @@ const LAUGH: [Grand, Grand] = [
     met: (g, seat) => lair(g) !== null && g.present(lair(g)!, seat),
   },
 ];
+/** Whether `seat` won ambition `a` this chapter, or nobody declared it. */
+const free = (g: Campaign, seat: number, a: Ambition) => !g.called[AMBITIONS.indexOf(a)] || g.champions[AMBITIONS.indexOf(a)] === seat;
+const CLUSTERS = [0, 4, 8, 12, 16, 20];
 const suits = (g: Campaign, seat: number) => new Set(g.players[seat].guild.flatMap((c) => c.suit ?? [])).size;
 /** Whether `seat` has more of something than each Rival. */
 const most = (g: Campaign, seat: number, of: (seat: number) => number) => g.players.every((_, s) => s === seat || of(seat) > of(s));
@@ -175,7 +195,13 @@ export const ACTS: Record<string, { 1?: Stage; 2?: Stage; 3?: Stage }> = {
       objective: {
         card: "Steward Act I Objective (F101B)",
         won: { says: "Each time you win an ambition while you're the First Regent, advance 1 `symbol:clock` for each Power you gain from it.", advance: (g, seat, a, power) => (g.first === seat ? power : 0) },
-        kit: { card: "Steward - Act I objective (F1 Objective 01)" },
+        kit: {
+          card: "Steward - Act I objective (F1 Objective 01)",
+          scored: {
+            says: "Advance [objective] X equal to the Power you gain from scoring ambitions while you're the First Regent.",
+            advance: (g, seat, a, place, before) => (g.first === seat ? g.players[seat].power - before[seat] : 0),
+          },
+        },
       },
       resolution: {
         card: "Steward Act I Resolution (F104)",
@@ -192,6 +218,16 @@ export const ACTS: Record<string, { 1?: Stage; 2?: Stage; 3?: Stage }> = {
       },
     },
     2: {
+      objective: {
+        card: "Steward Act II Objective (F112B)",
+        ends: [
+          {
+            says: "At the end of each chapter, if you're the First Regent, advance 1 `symbol:clock` for each cluster where the Empire controls any systems.",
+            advance: (g, seat) => (g.first === seat ? CLUSTERS.filter((c) => [0, 1, 2, 3].some((k) => g.fresh[c + k][g.E])).length : 0),
+          },
+          { says: "At the end of each chapter, advance 1 `symbol:clock` for each resource in the First Regent's Imperial Trust.", advance: (g) => g.trust.length },
+        ],
+      },
       setup: { card: "Steward Act II Setup (F112A)", steps: [law("Add Imperial Quorum (13) to the Edicts.", "F113")] },
       resolution: {
         card: "Steward Act II Resolution (F114)",
@@ -229,7 +265,16 @@ export const ACTS: Record<string, { 1?: Stage; 2?: Stage; 3?: Stage }> = {
   F2: {
     1: {
       setup: { card: "Founder Act I Setup (F201A)", steps: [gains("Gain Parade Fleets (02).", [], ["F202"])] },
-      objective: { card: "Founder Act I Objective (F201B)", won: { says: "While you're an Outlaw, advance `symbol:clock`3 for each ambition you win.", advance: (g, seat) => (g.regent[seat] ? 0 : 3) } },
+      objective: {
+        card: "Founder Act I Objective (F201B)",
+        won: { says: "While you're an Outlaw, advance `symbol:clock`3 for each ambition you win.", advance: (g, seat) => (g.regent[seat] ? 0 : 3) },
+        ends: [
+          {
+            says: "At the end of a chapter, if you're an Outlaw, advance `symbol:clock`1 for each system you control.",
+            advance: (g, seat) => (g.regent[seat] ? 0 : g.fresh.filter((_, s) => g.holds(s, seat)).length),
+          },
+        ],
+      },
       resolution: {
         card: "Founder Act I Resolution (F203)",
         done: [
@@ -244,6 +289,19 @@ export const ACTS: Record<string, { 1?: Stage; 2?: Stage; 3?: Stage }> = {
       },
     },
     2: {
+      objective: {
+        card: "Founder Act II Objective (F212B)",
+        ends: [
+          {
+            says: "At the end of a chapter, advance `symbol:clock`1 for each Free city on the map not controlled by the Empire.",
+            advance(g) {
+              let cities = 0;
+              for (let s = 0; s < SYSTEMS; s++) if (!g.fresh[s][g.E]) for (const b of g.buildings[s]) if (b?.owner === g.F && b.kind === "city") cities++;
+              return cities;
+            },
+          },
+        ],
+      },
       setup: {
         card: "Founder Act II Setup' (F212A)",
         steps: [
@@ -308,6 +366,14 @@ export const ACTS: Record<string, { 1?: Stage; 2?: Stage; 3?: Stage }> = {
       },
     },
     2: {
+      objective: {
+        card: "Magnate Act II Objective (F312B)",
+        ends: [{ says: "At the end of a chapter, advance `symbol:clock`1 for each Monopoly card you have.", advance: HELD }],
+        kit: {
+          card: "Magnate - Act II objective (F3 Objective 12)",
+          ends: [{ says: "At the end of a chapter, advance [objective] 1 for each Monopoly card you have.", advance: HELD }],
+        },
+      },
       setup: {
         card: "Magnate Act II Setup (F312A)",
         steps: [...MONOPOLIES, law("Add the Monopoly Consent card (19) and War Profiteering card (20) to the rules booklet.", "F319", "F320")],
@@ -394,6 +460,18 @@ export const ACTS: Record<string, { 1?: Stage; 2?: Stage; 3?: Stage }> = {
       },
     },
     2: {
+      objective: {
+        card: "Advocate Act II Objective (F412B)",
+        ends: [
+          {
+            says: [
+              "At the end of a chapter, advance `symbol:clock`1 for each different suit of Guild card you have.",
+              'At the end of a chapter, advance `symbol"clock`1 for each Rival that you have more Guild cards than.',
+            ],
+            advance: (g, seat) => suits(g, seat) + g.players.filter((p) => p.guild.length < g.players[seat].guild.length).length,
+          },
+        ],
+      },
       setup: {
         card: "Advocate Act II Setup (F412A)",
         steps: [law("Add the Advocate's Demand edict (13) to the rules booklet.", "F413"), law("Add Guild Negotiations (14) to the rules booklet.", "F414")],
@@ -487,6 +565,15 @@ export const ACTS: Record<string, { 1?: Stage; 2?: Stage; 3?: Stage }> = {
       },
     },
     2: {
+      objective: {
+        card: "Caretaker Act II Objective (F512B)",
+        ends: [
+          {
+            says: "At the end of a chapter, advance `symbol:clock`1 for each Rival that you have more lore cards than.",
+            advance: (g, seat) => g.players.filter((p) => lores(p.lore) < lores(g.players[seat].lore)).length,
+          },
+        ],
+      },
       setup: {
         card: "Caretaker Act II Setup (F512A)",
         steps: [
@@ -610,6 +697,16 @@ export const ACTS: Record<string, { 1?: Stage; 2?: Stage; 3?: Stage }> = {
           ],
         },
       },
+      objective: {
+        card: "Admiral Act I Objective (F701B)",
+        kit: {
+          card: "Admiral - Act I objective (F7 Objective 01)",
+          scored: {
+            says: "Each time you win an ambition as a Regent, advance [objective] 1 per cluster with an Empire-controlled system.",
+            advance: (g, seat, a, place) => (g.regent[seat] && place[seat] === 1 ? CLUSTERS.filter((c) => [0, 1, 2, 3].some((k) => g.fresh[c + k][g.E])).length : 0),
+          },
+        },
+      },
       resolution: {
         card: "Admiral Act I Resolution (F704)",
         done: [
@@ -625,6 +722,15 @@ export const ACTS: Record<string, { 1?: Stage; 2?: Stage; 3?: Stage }> = {
       },
     },
     2: {
+      objective: {
+        card: "Admiral Act II Objective (F712B)",
+        ends: [
+          {
+            says: "At the end of a chapter, if you're a Regent, advance `symbol:clock`1 for each planet controlled by the Empire.",
+            advance: (g, seat) => (g.regent[seat] ? Array.from({ length: SYSTEMS }, (_, s) => s).filter((s) => !isGate(s) && g.fresh[s][g.E]).length : 0),
+          },
+        ],
+      },
       setup: { card: "Admiral Act II Setup (F712A)", steps: [adds("Shuffle Command Chaos (13) into the Court deck.", ...fate("F713"))] },
       resolution: {
         card: "Admiral Act II Resolution (F714)",
@@ -842,6 +948,24 @@ export const ACTS: Record<string, { 1?: Stage; 2?: Stage; 3?: Stage }> = {
   // Hegemon
   F10: {
     2: {
+      objective: {
+        card: "Hegemon Act II Objective (F1001B)",
+        ends: [
+          {
+            says: ["At the end of a chapter, advance `symbol:clock`1 for each Banner on the map.", "If you won any number of ambitions, advance `symbol:clock`1 for each Banner on the map again."],
+            advance: BANNERS,
+          },
+        ],
+        kit: {
+          card: "Hegemon - Act II objective (F10 Objective 01)",
+          ends: [
+            {
+              says: ["At the end of a chapter, advance [objective] 1 for each Banner on the map.", "If you won any number of ambitions, advance [objective] 1 for each Banner on the map again."],
+              advance: BANNERS,
+            },
+          ],
+        },
+      },
       setup: { card: "Hegemon Act II Setup (F1001A)", steps: HEGEMON, kit: { card: "Hegemon - Act II (F10 Setup 01)", steps: HEGEMON } },
       resolution: {
         card: "Hegemon Act II Resolution (F1005)",
@@ -928,6 +1052,24 @@ export const ACTS: Record<string, { 1?: Stage; 2?: Stage; 3?: Stage }> = {
   // Pirate
   F12: {
     2: {
+      objective: {
+        card: "Pirate Act II Objective (F1201B)",
+        ends: [
+          {
+            says: [
+              "At the end of a chapter, advance `symbol:clock`1 for each resource in your Pirate Hoard.",
+              "At the end of a chapter, advance `symbol:clock` for each type of resource that your Pirate Hoard has more of than each Rival.",
+              "With 2 players, count resources on ambition boxes as a Rival.",
+            ],
+            advance(g, seat) {
+              const mine = (r: Resource) => g.hoard.filter((x) => x === r).length;
+              const rivals = g.players.flatMap((_, s) => (s === seat ? [] : [s]));
+              const boxed = (r: Resource) => (g.n === 2 ? [g.boxed.filter((x) => x === r).length] : []);
+              return g.hoard.length + 2 * RESOURCES.filter((r) => [...rivals.map((s) => g.owned(s, r)), ...boxed(r)].every((k) => k < mine(r))).length;
+            },
+          },
+        ],
+      },
       setup: {
         card: "Pirate Act II Setup (F1201A)",
         steps: [
@@ -1033,6 +1175,15 @@ export const ACTS: Record<string, { 1?: Stage; 2?: Stage; 3?: Stage }> = {
   // Pacifist
   F14: {
     2: {
+      objective: {
+        card: "Pacifist Act II Objective (F1401B)",
+        ends: [
+          {
+            says: "At the end of a chapter, advance `symbol:clock` 2 if you have no Trophies, and advance `symbol:clock` 1 if you have no Captives.",
+            advance: (g, seat) => (g.taken(seat).length ? 0 : 2) + (g.jails(seat) ? 0 : 1),
+          },
+        ],
+      },
       setup: {
         card: "Pacifist Act II Setup (F1401A)",
         steps: [
@@ -1092,6 +1243,17 @@ export const ACTS: Record<string, { 1?: Stage; 2?: Stage; 3?: Stage }> = {
   // Peacekeeper
   F15: {
     2: {
+      objective: {
+        card: "Peacekeeper Act II Objective (F1501B)",
+        ends: [
+          { says: "At the end of a chapter, advance `symbol:clock`1 for each Weapon you have.", part: "held", advance: (g, seat) => g.owned(seat, "weapon") },
+          {
+            says: "At the end of a chapter, advance `symbol:clock`1 for each Weapons planet you control.",
+            part: "controlled",
+            advance: (g, seat) => Array.from({ length: SYSTEMS }, (_, s) => s).filter((s) => TYPE[s] === "weapon" && g.holds(s, seat)).length,
+          },
+        ],
+      },
       setup: {
         card: "Peacekeeper Act II Setup (F1501A)",
         steps: [
@@ -1144,6 +1306,27 @@ export const ACTS: Record<string, { 1?: Stage; 2?: Stage; 3?: Stage }> = {
   // Warden
   F16: {
     2: {
+      objective: {
+        card: "Warden Act II Objective (F1601B)",
+        ends: [
+          {
+            says: "At the end of a chapter, advance `symbol:clock`2 for each Seat you control.",
+            part: "seats",
+            advance: (g, seat) => 2 * g.seats.filter((x) => x && g.holds(x[0], seat)).length,
+          },
+          {
+            says: "At the end of a chapter, advance `symbol:clock`1 for each city in all Fiefs you are Lord of.",
+            part: "cities",
+            advance(g, seat) {
+              let cities = 0;
+              g.seats.forEach((x, c) => {
+                if (x && g.lord(c) === seat) for (let s = 4 * c; s < 4 * c + 4; s++) cities += g.buildings[s].filter((b) => b?.kind === "city").length;
+              });
+              return cities;
+            },
+          },
+        ],
+      },
       setup: {
         card: "Warden Act II Setup (F1601A)",
         steps: [
@@ -1189,6 +1372,21 @@ export const ACTS: Record<string, { 1?: Stage; 2?: Stage; 3?: Stage }> = {
   // Overlord
   F17: {
     3: {
+      objective: {
+        card: "Overlord Act III Objective (F1701B)",
+        ends: [
+          {
+            says: "At the end of a chapter, advance `symbol:clock`1 for each resource type you have that matches your Outrage.",
+            part: "held",
+            advance: (g, seat) => g.players[seat].outrage.filter((r) => g.owned(seat, r) > 0).length,
+          },
+          {
+            says: "At the end of a chapter, advance `symbol:clock`2 for each planet type you control that matches your Outrage.",
+            part: "controlled",
+            advance: (g, seat) => 2 * g.players[seat].outrage.filter((r) => TYPE.some((t, s) => t === r && g.holds(s, seat))).length,
+          },
+        ],
+      },
       setup: {
         card: "Overlord Act III Setup (F1701A)",
         steps: [
@@ -1236,6 +1434,10 @@ export const ACTS: Record<string, { 1?: Stage; 2?: Stage; 3?: Stage }> = {
   // Redeemer
   F19: {
     3: {
+      objective: {
+        card: "Redeemer Act III Objective (F1901B)",
+        ends: [{ says: "After scoring, if you won Keeper or it was not declared, advance `symbol:clock`3.", advance: (g, seat) => (free(g, seat, "keeper") ? 3 : 0) }],
+      },
       setup: {
         card: "Redeemer Act III Setup (F1901A)",
         steps: [
@@ -1252,6 +1454,19 @@ export const ACTS: Record<string, { 1?: Stage; 2?: Stage; 3?: Stage }> = {
   // Guardian
   F20: {
     3: {
+      objective: {
+        card: "Guardian Act III Objective (F2001B)",
+        ends: [
+          {
+            says: "At the end of a chapter, if you win Tyrant or it's not declared, advance `symbol:clock`1 for each Material or Fuel in your Captives.",
+            advance: (g, seat) => (free(g, seat, "tyrant") ? (g.keeper === seat ? g.vault.length : 0) + (g.cells[seat]?.length ?? 0) : 0),
+          },
+          {
+            says: "At the end of a chapter, if you win Edenguard or it's not declared, advance `symbol:clock`1 for each Material and Fuel planet you control.",
+            advance: (g, seat) => (!g.eden[0] || g.eden[1] === seat ? g.edenguard(seat) : 0),
+          },
+        ],
+      },
       setup: {
         card: "Guardian Act III Setup (F2001A)",
         steps: [
@@ -1275,6 +1490,15 @@ export const ACTS: Record<string, { 1?: Stage; 2?: Stage; 3?: Stage }> = {
   // Naturalist
   F21: {
     3: {
+      objective: {
+        card: "Naturalist Act III Objective (F2101B)",
+        ends: [
+          {
+            says: "At the end of a chapter, if you win Blightkin or it is not declared, advance `symbol:clock`1 for each system you control that has any fresh Blight.",
+            advance: (g, seat) => (!g.kin[0] || g.kin[1] === seat ? g.blightkin(seat) : 0),
+          },
+        ],
+      },
       setup: {
         card: "Naturalist Act III Setup (F2101A)",
         steps: [
@@ -1336,6 +1560,10 @@ export const ACTS: Record<string, { 1?: Stage; 2?: Stage; 3?: Stage }> = {
   // Judge
   F24: {
     3: {
+      objective: {
+        card: "Judge Act III Objective (F2401B)",
+        ends: [{ says: "At the end of a chapter, advance `symbol:clock`1 for each ambition where any players are tied for first place.", advance: (g) => g.ties }],
+      },
       setup: {
         card: "Judge Act III Setup (F2401A)",
         steps: [RESETTLE, gains("Gain Vow of Fairness (02), The Arbiter (03), and Judge's Chosen (04).", ["F2402"], ["F2403"]), law("Add Judge Sets Agenda (05) to the rules booklet.", "F2405")],
@@ -1601,6 +1829,16 @@ export const ACTS: Record<string, { 1?: Stage; 2?: Stage; 3?: Stage }> = {
       objective: {
         card: "Spymaster - Act II objective (SP Objective 01)",
         won: { says: "Each time you win an ambition, advance [objective] 1 for each Loyal Spy.", advance: (g, seat) => g.moles(seat) },
+        ends: [
+          {
+            says: "At the end of a chapter, advance [objective] 2 for each different suit of Guild card you have that no Rivals have.",
+            advance(g, seat) {
+              const suits = (q: Player) => new Set(q.guild.flatMap((c) => c.suit ?? []));
+              const theirs = g.players.filter((q) => q.seat !== seat).map(suits);
+              return 2 * [...suits(g.players[seat])].filter((r) => !theirs.some((x) => x.has(r))).length;
+            },
+          },
+        ],
       },
     },
     3: {

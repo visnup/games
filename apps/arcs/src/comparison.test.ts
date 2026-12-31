@@ -443,7 +443,7 @@ test("F2001B Give Back to the Land: the Guardian counts only their own Captives"
     [g.keeper, g.vault, g.cells] = [keeper, ["fuel", "material", "fuel"], [Array(cells).fill("fuel")]];
     g.eden = [true, 2];
     [g.called, g.champions] = [[], []];
-    g.thirdEnd();
+    g.chapterEnd();
     return 20 - g.objective[0];
   };
   assert.deepEqual([advances(0, 0), advances(1, 0), advances(1, 1), advances(0, 1)], [3, 0, 1, 4]);

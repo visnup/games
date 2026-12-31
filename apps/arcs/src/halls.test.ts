@@ -535,11 +535,11 @@ test("SP01 Corner Guild Support: 2 for each suit the Spymaster has that no Rival
   const g = spymaster();
   g.players[0].guild = [card("BC13"), card("BC16"), card("BC22")];
   g.players[1].guild = [card("BC23")];
-  g.secondEnd();
+  g.chapterEnd();
   assert.equal(g.objective[0], 14);
   spy(g, 0, 1, "BC23");
   g.objective[0] = 18;
-  g.secondEnd();
+  g.chapterEnd();
   assert.equal(g.objective[0], 12);
 });
 
