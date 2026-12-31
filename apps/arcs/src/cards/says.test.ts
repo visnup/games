@@ -33,8 +33,9 @@ test("every step of a Fate's card is in the card's text", () => {
     for (const says of steps.flatMap((x) => x.says)) if (!plain(text ?? "").includes(plain(says))) missing.push(`${card}: ${says}`);
   };
   for (const acts of Object.values(ACTS))
-    for (const { setup, resolution } of Object.values(acts)) {
+    for (const { setup, objective, resolution } of Object.values(acts)) {
       for (const x of [setup, setup?.kit]) if (x) check(x.card, section(x.card), x.steps);
+      for (const x of [objective, objective?.kit]) if (x) check(x.card, section(x.card), x.won ? [x.won] : [{ says: [] }]);
       if (!resolution) continue;
       // each half of a Resolution holds its own steps
       const [done, failed] = section(resolution.card)?.split(/If you failed/) ?? [];

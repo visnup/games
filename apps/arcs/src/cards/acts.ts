@@ -1,9 +1,11 @@
 // Each Fate's setup and Resolution cards, a numbered step at a time.
 import { shuffle } from "kit/rng.ts";
 import type { Campaign } from "../campaign.ts";
+import { AMBITIONS, type Ambition, FAITHFUL } from "../cards.ts";
 import { DEFENSE, FAITH, FATE_CARDS, LIAISONS, RESOLUTION, RESOLUTION2, TRACTOR, UNSTABLE } from "../fates.ts";
 import { HALLS_CARDS, HALLS_RESOLUTION } from "../halls.ts";
 import { RESOURCES, SYSTEMS } from "../map.ts";
+import { box } from "./rule.ts";
 
 /** A step of a Fate's card, for the Fate's player `seat`. A step with no `does` has nothing to do here, like scrapping cards that never entered the game. */
 export type Step = {
@@ -14,10 +16,14 @@ export type Step = {
 };
 /** A card of a Fate: its heading in `rules/corpus.md`, and its steps in the order the engine takes them. */
 type Card = { card: string; steps: Step[] };
+/** What an objective card says about winning ambition `a` for `power` Power: how far its player advances. */
+type Won = { says: string | string[]; advance(g: Campaign, seat: number, a: Ambition, power: number): number };
 /** One Act of a Fate. */
 export type Stage = {
   /** The setup card, and Campaign Kit One's where it replaces the card. */
   setup?: Card & { kit?: Card };
+  /** The objective card, and Campaign Kit One's where it replaces the card. */
+  objective?: { card: string; won?: Won; kit?: { card: string; won?: Won } };
   /** The ability cards its player plays by during the Act. Their rules are in `FATE_RULES`. */
   abilities?: string[];
   /** The Resolution card: its steps for a completed objective, and for a failed one. */
@@ -35,7 +41,7 @@ const gains = (says: string, lore: string[], guild: string[]): Step => ({
 const adds = (says: string, fate: string, which: "done" | "failed"): Step => ({ says, does: (g) => g.issue(...(RESOLUTION[fate] ?? HALLS_RESOLUTION[fate])[which]) });
 const SENIOR: Step = { says: "Replace your Imperial Regent title with a Senior Regent title.", does: (g, seat) => (g.senior[seat] = true) };
 const BEACON: Step = { says: "Scrap your Golem Beacon (02).", does: (g) => g.forget("F502") };
-const FAITHFUL: Step = {
+const STACK: Step = {
   says: "Add all Faithful action cards left in their stack to the Court deck.",
   does(g) {
     g.issue(...g.faith.map(FAITH));
@@ -65,6 +71,11 @@ export const ACTS: Record<string, { 1?: Stage; 2?: Stage; 3?: Stage }> = {
           ],
         },
       },
+      objective: {
+        card: "Steward Act I Objective (F101B)",
+        won: { says: "Each time you win an ambition while you're the First Regent, advance 1 `symbol:clock` for each Power you gain from it.", advance: (g, seat, a, power) => (g.first === seat ? power : 0) },
+        kit: { card: "Steward - Act I objective (F1 Objective 01)" },
+      },
       resolution: {
         card: "Steward Act I Resolution (F104)",
         done: [
@@ -84,6 +95,7 @@ export const ACTS: Record<string, { 1?: Stage; 2?: Stage; 3?: Stage }> = {
   F2: {
     1: {
       setup: { card: "Founder Act I Setup (F201A)", steps: [gains("Gain Parade Fleets (02).", [], ["F202"])] },
+      objective: { card: "Founder Act I Objective (F201B)", won: { says: "While you're an Outlaw, advance `symbol:clock`3 for each ambition you win.", advance: (g, seat) => (g.regent[seat] ? 0 : 3) } },
       resolution: {
         card: "Founder Act I Resolution (F203)",
         done: [
@@ -168,6 +180,10 @@ export const ACTS: Record<string, { 1?: Stage; 2?: Stage; 3?: Stage }> = {
           { says: "Add Golems (05) and Golem Actions (06) to the rules booklet." },
         ],
       },
+      objective: {
+        card: "Caretaker Act I Objective (F501B)",
+        won: { says: "Each time you win an ambition, advance `symbol:clock`2 for each Golem you have.", advance: (g, seat) => 2 * g.golems.filter((x) => x.seat === seat).length },
+      },
       resolution: {
         card: "Caretaker Act I Resolution (F507)",
         done: [
@@ -205,6 +221,13 @@ export const ACTS: Record<string, { 1?: Stage; 2?: Stage; 3?: Stage }> = {
   F6: {
     1: {
       setup: { card: "Partisan Act I Setup (F601A)", steps: [gains("Gain Informants (02) and Partisan Seizing (03).", ["F603"], ["F602"])] },
+      objective: {
+        card: "Partisan Act I Objective (F601B)",
+        won: {
+          says: ["Advance `symbol:clock`2 each time you win an ambition where you don't have Outrage for the resource it counts.", "Weapon Outrage stops you from advancing by winning Warlord."],
+          advance: (g, seat, a) => (g.players[seat].outrage.some((r) => box(r) === a) ? 0 : 2),
+        },
+      },
       resolution: {
         card: "Partisan Act 1 Resolution (F604)",
         done: [
@@ -272,19 +295,32 @@ export const ACTS: Record<string, { 1?: Stage; 2?: Stage; 3?: Stage }> = {
           { says: "Add Faithful Cards (13) and Pluralistic Faith (14) to the rules booklet." },
         ],
       },
+      objective: {
+        card: "Believer Act I Objective (F801B)",
+        won: {
+          says: ["Each time you win an ambition, advance `symbol:clock`1 for each action pip on the top card of the Faithful action card stack.", "If the stack is empty, advance `symbol:clock`10 instead."],
+          advance: (g) => (g.faith.length ? FAITHFUL[g.faith.at(-1)! - 1].pips : 10),
+        },
+      },
       resolution: {
         card: "Believer Act I Resolution (F815)",
         done: [
           gains("Gain The Young Light (16).", [], ["F816"]),
           adds("Add Plot to Kidnap (17) to the Court deck.", "F8", "done"),
           { says: "Scrap your Spreading the Faith (03), The Prodigal One (18), and Secret Order (19).", does: (g) => g.forget("F803") },
-          FAITHFUL,
+          STACK,
         ],
         failed: [
           { says: "Scrap your Spreading the Faith (03), The Young Light (16), and Plot to Kidnap (17).", does: (g) => g.forget("F803") },
           adds("Add The Prodigal One (18) and Secret Order (19) to the Court deck.", "F8", "failed"),
-          FAITHFUL,
+          STACK,
         ],
+      },
+    },
+    2: {
+      objective: {
+        card: "Believer Act II Objective (F820B)",
+        won: { says: "Each time you win an ambition that has an Ideal marker, advance `symbol:clock`1 for each Power you gain from it.", advance: (g, seat, a, power) => (g.ideals[AMBITIONS.indexOf(a)] ? power : 0) },
       },
     },
   },
@@ -374,10 +410,37 @@ export const ACTS: Record<string, { 1?: Stage; 2?: Stage; 3?: Stage }> = {
       },
     },
   },
+  // Blight Speaker
+  F13: {
+    2: {
+      objective: {
+        card: "Blight Speaker Act II Objective (F1301B)",
+        won: {
+          says: "Each time you win an ambition, advance `symbol:clock` 1 for each Blight in systems with Loyal ships.",
+          advance(g, seat) {
+            let blight = 0;
+            for (let s = 0; s < SYSTEMS; s++) if (g.ships(s, seat)) blight += g.ships(s, g.B);
+            return blight;
+          },
+        },
+      },
+    },
+  },
   // Survivalist
   F18: {
     3: {
       abilities: ["F1803"],
+      objective: {
+        card: "Survivalist Act III Objective (F1801B)",
+        won: {
+          says: "Each time you win an ambition, advance `symbol:clock`1 for each Captive you have or for each Bunker on the map, whichever is lower.",
+          advance: (g, seat) =>
+            Math.min(
+              g.jailed(seat).reduce((x, { n }) => x + n, 0),
+              g.bunkers.length,
+            ),
+        },
+      },
       setup: {
         card: "Survivalist Act III Setup (F1801A)",
         steps: [
@@ -393,6 +456,15 @@ export const ACTS: Record<string, { 1?: Stage; 2?: Stage; 3?: Stage }> = {
           },
           { says: "Add the Bunkers (04) and Captive Release cards (05) to the rules booklet.", does: (g) => g.laws.push("F1804", "F1805") },
         ],
+      },
+    },
+  },
+  // Gate Wraith
+  F22: {
+    3: {
+      objective: {
+        card: "Gate Wraith Act III Objective (F2201B)",
+        won: { says: "Each time you win an ambition, advance `symbol:clock`1 for each Passage token on the map.", advance: (g) => g.passages.length },
       },
     },
   },
@@ -471,6 +543,15 @@ export const ACTS: Record<string, { 1?: Stage; 2?: Stage; 3?: Stage }> = {
             },
           },
         ],
+      },
+    },
+  },
+  // Spymaster
+  F29: {
+    2: {
+      objective: {
+        card: "Spymaster - Act II objective (SP Objective 01)",
+        won: { says: "Each time you win an ambition, advance [objective] 1 for each Loyal Spy.", advance: (g, seat) => g.moles(seat) },
       },
     },
   },

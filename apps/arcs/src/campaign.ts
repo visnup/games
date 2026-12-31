@@ -8800,7 +8800,6 @@ export class Campaign extends Game {
   }
   /** `seat` won ambition `a`, first place and not tied, for `power` Power. `alt`: it was Edenguard or Blightkin, from `a`'s box. */
   won(seat: number, a: Ambition, power: number, alt = false) {
-    const p = this.players[seat];
     // the Herald: whoever wins, holding any of the Herald's Guild cards
     const lists = this.listed(seat);
     if (lists.length) this.advance(this.fated("F31"), !alt && lists.includes(a) ? 2 : 1, 3);
@@ -8816,42 +8815,9 @@ export class Campaign extends Game {
     this.victors[seat] = true;
     this.champions[AMBITIONS.indexOf(a)] = seat;
     if (this.knows(seat, "RA04") && !this.stack.some((x) => x.t === "solidarity")) this.stack.push({ t: "solidarity", seat });
-    switch (this.fate[seat]) {
-      case "F1":
-        if (!this.kit && this.era === 1 && this.first === seat) this.advance(seat, power);
-        return;
-      case "F2":
-        if (!this.regent[seat]) this.advance(seat, 3);
-        return;
-      case "F22":
-        // Collapse the Gates of the Reach
-        return this.era === 3 ? this.advance(seat, this.passages.length, 3) : undefined;
-      case "F18":
-        // Keep the People Safe: the lower of the Survivalist's Captives and the Bunkers on the map
-        return this.advance(
-          seat,
-          Math.min(
-            this.jailed(seat).reduce((x, { n }) => x + n, 0),
-            this.bunkers.length,
-          ),
-          3,
-        );
-      case "F29":
-        return this.advance(seat, this.moles(seat), 2);
-      case "F5":
-        return this.advance(seat, 2 * this.golems.filter((g) => g.seat === seat).length);
-      case "F6":
-        if (this.era === 1 && !COUNTS[a].some((r) => p.outrage.includes(r))) this.advance(seat, 2);
-        return;
-      case "F13": {
-        let blight = 0;
-        for (let s = 0; s < SYSTEMS; s++) if (this.ships(s, seat)) blight += this.ships(s, this.B);
-        return this.advance(seat, blight, 2);
-      }
-      case "F8":
-        if (this.ideals[AMBITIONS.indexOf(a)]) this.advance(seat, power, 2);
-        return this.advance(seat, this.faith.length ? FAITHFUL[this.faith.at(-1)! - 1].pips : 10);
-    }
+    const objective = ACTS[this.fate[seat] ?? ""]?.[this.era as 1 | 2 | 3]?.objective;
+    const won = ((this.kit && objective?.kit) || objective)?.won;
+    if (won) this.advance(seat, won.advance(this, seat, a, power), this.era);
   }
   /** Objectives advance right after the scoring, before the effects after it and the cleanup (rules FAQ on 6). */
   wrap() {

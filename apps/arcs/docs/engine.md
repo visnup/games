@@ -36,6 +36,8 @@ These come from the print-and-play, whose transcript is `rules/kit-three.md`. Ea
 - A `Policy` picks an option by index. `randomPolicy` picks at random.
 - Court cards act by id. `game.ts` groups the Guild cards that share a rule (`LOYAL`, `UNIONS`, `CARTELS`, `INTERESTS`, `MUSTER`). `preludes()`, `actions()` and `take()` hold the rest.
 - `src/cards/` holds a record for each card that has moved out of the engine. `rule.ts` lists a record's parts. Each part quotes the card's words in `says`, and `says.test.ts` holds each quote to the repo's text.
+  - `cards/acts.ts` holds each Fate, an Act at a time: its setup card and its Resolution card as numbered steps, what its objective card says about winning an ambition, and the ability cards its player plays by. A card is named by its heading in `rules/corpus.md`. The ten Fates of Act I are in, with the Pirate's Act II and two Act III setups. The other Fates still run from `secondSetup`, `thirdSetup`, `conclude` and `grand`.
+  - A record's `taxed` part says what its holder's tax changes: whether it takes a Captive, and where its resource comes from.
   - `Rule<Game>` is a card the base game plays: `base.ts`, `lore.ts` and `vaults.ts`. `Rule` is a card that needs a campaign. `BASE` in `rules.ts` holds the first kind, and `RULES` holds both.
   - `game.print(id)` is a card's record. `game.offer` adds a card's actions to a standard action's choices. `ADDED` finds the record that carries out a choice.
   - A kind of choice that several cards add, like the Refugees' Resettle, is carried out by any of their records. So `does` reads the choice.
