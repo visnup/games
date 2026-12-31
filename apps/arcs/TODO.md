@@ -46,6 +46,7 @@ After it lands:
 1. Run `npm run -s smoke`, then `node scripts/errors.ts` for new errors and stuck games.
 2. Queue the full bot baselines overnight. The rule fixes in the same freeze change play a little.
 3. Rebuild `rules/corpus.md` from this checkout, and check that `docs/engine.md` says how to add a card.
+4. Tell hprabowo076 on [visnup/games issue 1](https://github.com/visnup/games/issues/1) once all their fixes are live, then close it and [their pull request](https://github.com/visnup/games/pull/2). Passage Storms and Lords Gain Power after a seize are left. The user replied on 2026-12-30.
 
 ## Online play
 
