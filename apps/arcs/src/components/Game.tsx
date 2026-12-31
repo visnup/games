@@ -30,6 +30,19 @@ const wheel = (campaign?: boolean) => {
 const swatch = (color?: Color) => (color ? HUES[COLORS.indexOf(color)] : "var(--any)");
 const Swatch = ({ color }: { color?: Color }) => <span className="size-3 shrink-0 rounded-full" style={{ background: swatch(color) }} />;
 
+/** Phosphor's filled person and robot (MIT, github.com/phosphor-icons/core). */
+const PERSON =
+  "M100,36a28,28,0,1,1,28,28A28,28,0,0,1,100,36ZM215.42,140.78l-45.25-51.3a28,28,0,0,0-21-9.48H106.83a28,28,0,0,0-21,9.48l-45.25,51.3a16,16,0,0,0,22.56,22.69L89,142.7l-19.7,74.88a16,16,0,0,0,29.08,13.35L128,180l29.58,51a16,16,0,0,0,29.08-13.35L167,142.7l25.9,20.77a16,16,0,0,0,22.56-22.69Z";
+const ROBOT =
+  "M200,48H136V16a8,8,0,0,0-16,0V48H56A32,32,0,0,0,24,80V192a32,32,0,0,0,32,32H200a32,32,0,0,0,32-32V80A32,32,0,0,0,200,48ZM172,96a12,12,0,1,1-12,12A12,12,0,0,1,172,96ZM96,184H80a16,16,0,0,1,0-32H96ZM84,120a12,12,0,1,1,12-12A12,12,0,0,1,84,120Zm60,64H112V152h32Zm32,0H160V152h16a16,16,0,0,1,0,32Z";
+/** A person or a bot, in their color. */
+const Glyph = ({ d, color }: { d: string; color?: Color }) => (
+  <span
+    className="block size-5 shrink-0"
+    style={{ background: swatch(color), mask: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Cpath d='${d}'/%3E%3C/svg%3E") center / contain no-repeat` }}
+  />
+);
+
 /** The color you last picked, if any. */
 const savedColor = () => COLORS.find((c) => typeof localStorage !== "undefined" && c === localStorage.getItem("color"));
 
@@ -164,7 +177,12 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
     return () => clearTimeout(timeout);
   }, [keep, rename, me, name]);
   const [step, setStep] = useState(stepSpeed);
-  const players = useActive(table) ?? [];
+  const active = useActive(table);
+  const players = active ?? [];
+  // who was here when you came, less whoever left since: anyone else just joined
+  const [here, setHere] = useState<string[]>();
+  const still = active && (here ? here.filter((id) => active.some((p) => p._id === id)) : active.map((p) => p._id));
+  if (still && still.length !== here?.length) setHere(still);
   const paint = useMutation(api.players.paint);
   // shown before the server answers
   const [mine, setMine] = useState(savedColor);
@@ -199,31 +217,33 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
           Arcs
         </h1>
         <div>
-          <h2 className="label mt-0 mb-2 pl-3">Players</h2>
-          <ul className="flex flex-col gap-1.5">
+          <h2 className="label mt-0 mb-2 pl-3">People</h2>
+          <ul aria-label="People" className="flex flex-col gap-1.5">
             {players.map((p, i) =>
               p._id === me ? (
                 <li key={p._id} className={row}>
-                  <select
-                    aria-label="Your color"
-                    title="Your color"
-                    className="colors -m-3 size-9 min-w-0 shrink-0 cursor-pointer overflow-hidden rounded-full p-3 text-transparent"
-                    style={{ background: `${swatch(colors[i])} content-box` }}
-                    value={colors[i] ?? ""}
-                    onChange={(e) => pick(palette(campaign).find((c) => c === e.target.value))}
-                  >
-                    <option value="">
-                      <Swatch /> Any color
-                    </option>
-                    {palette(campaign).map((c, k) => (
-                      <option key={c} value={c} disabled={c !== colors[i] && colors.includes(c)}>
-                        <Swatch color={c} /> {HUE_NAMES[k]}
+                  <span className="relative -m-2 shrink-0 rounded-lg p-2 hover:bg-white/10 has-focus-visible:outline-2">
+                    <Glyph d={PERSON} color={colors[i]} />
+                    <select
+                      aria-label="Your color"
+                      title="Your color"
+                      className="colors absolute inset-0 size-full min-w-0 cursor-pointer opacity-0"
+                      value={colors[i] ?? ""}
+                      onChange={(e) => pick(palette(campaign).find((c) => c === e.target.value))}
+                    >
+                      <option value="">
+                        <Swatch /> Any color
                       </option>
-                    ))}
-                  </select>
+                      {palette(campaign).map((c, k) => (
+                        <option key={c} value={c} disabled={c !== colors[i] && colors.includes(c)}>
+                          <Swatch color={c} /> {HUE_NAMES[k]}
+                        </option>
+                      ))}
+                    </select>
+                  </span>
                   <input
                     aria-label="Your name"
-                    className="-ml-1 min-w-0 flex-1 rounded-lg bg-white px-1 py-1 text-black"
+                    className="-ml-1 min-w-0 flex-1 rounded-lg bg-white/10 px-1 py-1 text-white placeholder:text-white/60"
                     value={name}
                     placeholder={players.length > 1 ? `Player ${p.seat + 1}` : "Player"}
                     maxLength={24}
@@ -232,15 +252,20 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
                   <span className="w-7 text-center text-sm opacity-75">you</span>
                 </li>
               ) : (
-                <li key={p._id} className={row}>
-                  <Swatch color={colors[i]} />
+                <li key={p._id} className={`${row} ${here && !here.includes(p._id) ? "joined" : ""}`}>
+                  <Glyph d={PERSON} color={colors[i]} />
                   {p.name ?? `Player ${p.seat + 1}`}
                 </li>
               ),
             )}
+          </ul>
+          <p className="mt-3 mb-2 pl-3 text-sm opacity-75">Send this link to add a friend:</p>
+          <Share />
+          <h2 className="label mt-0 mb-2 pl-3">Bots</h2>
+          <ul aria-label="Bots" className="flex flex-col gap-1.5">
             {bots.map((kind, i) => (
               <li key={`bot${i}`} className={row}>
-                <Swatch />
+                <Glyph d={ROBOT} />
                 <span className="flex-1">Bot</span>
                 <span role="group" aria-label="Bot level" className="flex rounded-lg bg-white/10 p-0.5">
                   {(Object.keys(LEVELS) as Level[])
@@ -270,11 +295,9 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
               </li>
             )}
           </ul>
-          <p className="mt-3 mb-2 pl-3 text-sm opacity-75">Send this link to add a friend:</p>
-          <Share />
         </div>
         <div className="md:row-span-2">
-          <h2 className="label mb-2 pl-3 md:mt-0">Game</h2>
+          <h2 className="label mt-5 mb-2 pl-3 md:mt-0">Game</h2>
           <div role="radiogroup" aria-label="Game" className="mb-3 grid grid-cols-2 rounded-lg bg-white/10 p-0.5 text-center text-sm">
             {[false, true].map((k) => (
               <label

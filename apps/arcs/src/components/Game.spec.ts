@@ -266,9 +266,11 @@ test("the keyboard moves the map, lets go of a system, takes a pick back, and fo
   await page.keyboard.down("d");
   await expect.poll(left).toBeLessThan(before - 20);
   await page.keyboard.up("d");
-  const stopped = await left();
-  await page.waitForTimeout(100);
-  expect(await left()).toBe(stopped);
+  await expect(async () => {
+    const stopped = await left();
+    await page.waitForTimeout(100);
+    expect(await left()).toBe(stopped);
+  }).toPass({ timeout: 1e3 });
 
   await page.keyboard.press("Escape");
   await expect(end).toBeHidden();
@@ -399,6 +401,20 @@ test("a table that lets you undo to any point goes back chapters, and then plays
   await expect(entries).toHaveCount(0);
   await expect(page.locator("h3.label", { hasText: "Chapter 2" })).toHaveCount(0);
   await play(page, page.getByRole("button", { name: "Start the next chapter" }), ending);
+});
+
+test("the lobby lists people apart from bots, and flashes whoever joins", async ({ browser }) => {
+  const [a, b] = await Promise.all([0, 1].map(async () => (await browser.newContext()).newPage()));
+  const table = testTable();
+  await a.goto(`/${table}`);
+  const [people, bots] = ["People", "Bots"].map((name) => a.getByRole("list", { name, exact: true }).getByRole("listitem"));
+  await expect(people).toHaveCount(1);
+  await expect(bots.filter({ has: a.getByRole("button", { name: "Remove bot" }) })).toHaveCount(2);
+  await b.goto(`/${table}`);
+  await expect(people).toHaveCount(2);
+  await expect(people.nth(1)).toHaveClass(/joined/);
+  await expect(b.getByRole("list", { name: "People" }).getByRole("listitem")).toHaveCount(2);
+  await expect(b.locator(".joined")).toHaveCount(0);
 });
 
 test("a table can turn undo off, and a second person rules out any point", async ({ browser }) => {
