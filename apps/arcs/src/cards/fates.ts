@@ -550,7 +550,7 @@ export const FATE_RULES: Record<string, Rule> = {
         kind: "bargain",
         offers(g, seat, out) {
           g.court.forEach(({ agents }, card) => {
-            const rival = agents.findIndex((k, o) => o !== seat && k > 0 && agents.every((x, other) => other === o || x < k));
+            const rival = agents.findIndex((k, o) => o !== seat && k > 0 && (agents.every((x, other) => other === o || x < k) || g.spirit(o, card)));
             if (rival >= 0) out.push({ kind: "bargain", card, rival });
           });
         },

@@ -1312,6 +1312,29 @@ test("Caretaker: a Sleeping Golem on the map hides its kind, in words and in a s
   assert.ok(kinds.size > 1);
 });
 
+test("F103 Dealmakers: Bargain may choose a card that a Rival could secure only with Spirit of Freedom", () => {
+  // F103: "Choose a Court card that a Rival could secure. They secure it but return agents they would capture."
+  // F224: "You may secure cards from the Court where you are tied for most agents (but not zero) with a Rival who is not a Commonwealth Member."
+  // judge 202: "Spirit of Freedom gives the Rival that capability."
+  const g = start("F1");
+  g.members = [false, false, false];
+  g.grant(1, "F224");
+  const i = g.court.findIndex((c) => c.card.kind === "guild");
+  const theirs = g.court[i].card;
+  g.court[i].agents = [0, 2, 2];
+  g.players[1].agents -= 2;
+  g.players[2].agents -= 2;
+  const bargain: Choice = { kind: "bargain", card: i, rival: 1 };
+  assert.deepEqual(
+    g.actions(0, ["secure"]).filter((c) => c.kind === "bargain"),
+    [bargain],
+  );
+  g.apply(bargain);
+  assert.ok(g.has(1, theirs.id));
+  assert.deepEqual([g.players[1].captives, g.players[1].agents, g.players[2].agents], [[0, 0, 0], 10, 10]);
+  assert.ok(g.stack.some((t) => t.t === "bargain" && t.n === 2));
+});
+
 test("Steward: Dealmakers' Bargain has a Rival secure a card without Captives, then influences once for each of their agents and secures", () => {
   const g = start("F1");
   const i = g.court.findIndex((c) => c.card.kind === "guild");

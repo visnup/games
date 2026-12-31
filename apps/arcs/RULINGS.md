@@ -947,6 +947,7 @@ The audit read every card record against the card's printed words. Judges ruled 
 - [Galactic Bards](https://buriedgiant.visnup.com/arcs/c/ARCS-F610)' declaration may come before the choice to seize by Provoking Outrage too (F610 FAQ: "Either order."). Relic Outrage discards the Bards, so the order matters.
 - A secured card and its attached card with a When Secured each resolve in the order the player picks (13.2.2: "If both have When Secured actions, resolve them in either order."). The Council's own When Secured and the Armistice's keep their fixed place.
 - [Stone-Speakers](https://buriedgiant.visnup.com/arcs/c/ARCS-F504) on a declaration made before the choice to seize ends that choice too ("you may end your turn immediately").
+- [Dealmakers](https://buriedgiant.visnup.com/arcs/c/ARCS-F103)' Bargain may choose a card that a Rival could secure only on a tie with Spirit of Freedom (judge 202: "Spirit of Freedom gives the Rival that capability"). The tied Rival's agents return to their supply.
 
 ## Not in the engine yet
 
