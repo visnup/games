@@ -934,6 +934,11 @@ Judges ruled on these from the texts, after a comparison with [open-arcs](https:
 - The Judge's Chosen can't build a city where only the Judge's ships are. The ships aren't Loyal to them (7.2.1, 23.1.15).
 - War's Demand can take the Green Vault's Material and Fuel, since they're Captives. They go to the First Regent's Captives box (19.2.2), and they aren't frozen there.
 
+## Readings from the records audit, 2026-12-30
+
+The audit read every card record against the card's printed words. Judges ruled on questions 195 to 204.
+
+- A Resolution card's choices come in step A of the Intermission, before the Court and the pieces are cleared (21: "Resolve all of the following steps in order."). Players answer in turn order. That covers the Pathfinder's Upgrade, the Pirate's Hoard, and the Radical's Vox card. An Upgrade the Pathfinder builds in a system they don't control is damaged, and step D destroys it.
 ## Not in the engine yet
 
 `TODO.md` has the work each needs.

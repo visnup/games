@@ -6717,3 +6717,59 @@ test("the log's scoring reads the same with a player below 0 Power", () => {
   assert.deepEqual("warlord: 1 0 3 → -18 29 15 +0 8 0".match(SCORED)?.slice(1), ["warlord", "1 0 3", undefined, "-18 29 15", "0 8 0"]);
   assert.deepEqual("Act 1 ends: Power 0 34 -3, objectives 18 2 3, then -18 16 -6".match(ACT_ENDS)?.slice(1), ["0 34 -3", "18 2 3", "-18 16 -6"]);
 });
+
+test("21.1.1 Resolve Fate: a Resolution card's choices come before the Court and the pieces are cleared", () => {
+  // 21: "Resolve all of the following steps in order." 21.1.1: "Each player resolves the Resolution card in their Fate Set for the current Act."
+  const into = (g: Campaign) => {
+    for (let d = g.decision()!; g.stack.at(-1)!.t !== "lead"; d = g.decision()!) g.apply(d.options[0]);
+  };
+  // F904: "Build 1 Upgrade or Armor on your Flagship board, ignoring the need to be at a specific planet."
+  {
+    const g = fated("F9");
+    const home = g.buildings.findIndex((bs) => bs.some((b) => b?.owner === 0));
+    g.stack.push({ t: "flagship", seat: 0 });
+    g.apply({ kind: "flagship", system: home });
+    g.imperial += g.fresh[home][g.E];
+    g.fresh[home][g.E] = 0;
+    g.objective = [0, 5, 5];
+    g.court[1].agents[1] = 1;
+    g.players[1].agents--;
+    g.turn = null;
+    g.stack = [{ t: "intermission" }];
+    const d = g.decision()!;
+    assert.ok(d.options.length && d.options.every((c) => c.kind === "outfit"));
+    assert.deepEqual([d.seat, g.era, g.court[1].agents[1]], [0, 2, 1]);
+    g.apply({ kind: "outfit", slot: 2, armor: false, piece: "starport" });
+    assert.equal(g.decision()!.options[0].kind, "fate");
+    assert.equal(
+      g.court.reduce((x, c) => x + c.agents[1], 0),
+      0,
+    );
+    into(g);
+    assert.deepEqual([g.era, g.flagship[0]!.upgrades[2]], [3, { kind: "starport", damaged: false }]);
+    census(g);
+  }
+  // F1204: "You may place any resources from it onto your player board. Return all resources remaining on it to the supply."
+  {
+    const g = fated("F12");
+    const p = g.players[0];
+    for (const x of p.slots) if (x) g.supply[x]++;
+    p.slots.fill(null);
+    g.hoard = ["relic", "weapon"];
+    g.supply.relic--;
+    g.supply.weapon--;
+    g.objective = [0, 5, 5];
+    g.turn = null;
+    g.stack = [{ t: "intermission" }];
+    assert.deepEqual([...new Set(g.decision()!.options.map((c) => c.kind))], ["stop", "stash", "spend"]);
+    assert.equal(g.era, 2);
+    g.apply({ kind: "stash", r: "relic" });
+    g.decision();
+    g.apply({ kind: "stop" });
+    assert.equal(g.decision()!.options[0].kind, "fate");
+    assert.deepEqual([g.hoard, p.slots.includes("relic")], [[], true]);
+    into(g);
+    assert.equal(g.era, 3);
+    census(g);
+  }
+});

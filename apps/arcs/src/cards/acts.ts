@@ -1868,9 +1868,9 @@ export const ACTS: Record<string, { 1?: Stage; 2?: Stage; 3?: Stage }> = {
         card: "Wait to resolve this until the Intermission (RA Resolution 06)",
         done: [
           adds("Add Material Smugglers and Fuel Smugglers to the Court deck.", ...HALLS_RESOLUTION.F26.done),
-          // `intermission` asks, before anyone picks a Fate
           {
             says: "Add either Tax Riots or Starport Strikes to the Court deck, and place the other behind the next Resolution card.",
+            does: (g, seat) => g.stack.push({ t: "reserve", seat }),
             tasks: {
               reserve: {
                 options: () => [

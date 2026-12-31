@@ -408,7 +408,7 @@ export type CampaignTask =
   | { t: "demand"; seat: number; from: number }
   | { t: "imperial"; seat: number }
   | { t: "requisition"; seat: number }
-  | { t: "intermission" }
+  | { t: "intermission"; resolved?: boolean }
   | { t: "parade"; seat: number }
   | { t: "defect"; seat: number }
   | { t: "league"; seat: number; n: number }
@@ -4732,7 +4732,7 @@ export class Campaign extends Game {
       }
       case "intermission":
         this.stack.pop();
-        return this.intermission();
+        return this.intermission(t.resolved);
       case "resume":
         this.stack.pop();
         // the copy keeps a clone's turn its own
@@ -6586,15 +6586,22 @@ export class Campaign extends Game {
       this.rng,
     );
   }
-  /** The Intermission after Acts I and II: each player chooses a Fate and the next Act begins. Act III ends the campaign instead. */
-  intermission() {
+  /** The Intermission after Acts I and II: each player chooses a Fate and the next Act begins. Act III ends the campaign instead. `resolved` is the Intermission after step A's choices. */
+  intermission(resolved = false) {
     const n = this.n;
     if (this.era === 3) return this.finish(this.order());
-    for (const seat of this.order()) {
-      const before = this.log && this.dealt(seat);
-      if (this.era === 1) this.resolve(seat);
-      else this.conclude(seat);
-      if (before) this.recount(seat, before);
+    if (!resolved) {
+      // A. Resolve Fate: the rest waits under whatever the Resolution cards ask, in turn order
+      const from = this.stack.length;
+      const asked: Task[] = [];
+      for (const seat of this.order()) {
+        const before = this.log && this.dealt(seat);
+        if (this.era === 1) this.resolve(seat);
+        else this.conclude(seat);
+        if (before) this.recount(seat, before);
+        asked.unshift(...this.stack.splice(from));
+      }
+      if (asked.length) return void this.stack.push({ t: "intermission", resolved: true }, ...asked);
     }
     const power = this.players.map((p) => p.power);
     this.players.forEach((p, seat) => (p.power -= this.objective[seat]));
@@ -6673,9 +6680,6 @@ export class Campaign extends Game {
     // slots that closed in step D discard before anyone picks a Fate
     const discards: Task[] = this.stack.filter((t) => t.t === "overflow" || t.t === "shed");
     this.stack = [...this.stack.filter((t) => !discards.includes(t)), { t: "next" }, ...order.reverse().map((seat): Task => ({ t: "fate", seat })), ...discards];
-    // the Radical picks before anyone chooses a Fate
-    const radical = this.era === 1 ? this.fated("F26") : -1;
-    if (radical >= 0 && !this.objective[radical]) this.stack.push({ t: "reserve", seat: radical });
   }
 
   /** The campaign's winner among `seats`: the most Power, then an A Fate over a B Fate over a C Fate, then turn order. */
