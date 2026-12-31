@@ -2977,8 +2977,6 @@ export class Game {
       const under = this.stack.length;
       const gone = this.wreck(t.seat, c as typeof t.c);
       const of = gone && gone.owner !== t.seat && c.kind === "tax" && !c.loyal ? gone.owner : undefined;
-      // a build needs the starport, which the hit destroyed (the user's ruling)
-      if (gone && c.kind === "build") return;
       // a destroyed gate city leaves its place to the next building there
       if (gone && (c.kind === "tax" || c.kind === "nurture") && c.slot >= SLOTS[c.system]) c = { ...c, slot: this.buildings[c.system].length };
       const again = { t: "retake" as const, seat: t.seat, c: c as typeof t.c, ...(of !== undefined && { of }) };

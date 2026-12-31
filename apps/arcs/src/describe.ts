@@ -703,10 +703,9 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
     }
     case "build": {
       const wrecks = hit(g, seat, c);
-      if (wrecks?.damaged) return `Destroy ${wrecks.owner === seat ? "my" : "a Rival's"} starport at ${at(c.system)} and build nothing`;
       return c.summon
         ? `Summon a ship at ${at(c.system)}`
-        : `Build a ${c.cloud ? "cloud city" : c.piece} at ${at(c.system)}${c.cloud ? `, paying ${c.slot === undefined ? g.planet(c.system) : g.loot(seat, c.slot)}${c.slot === undefined ? "" : onCard(c.slot) || ` ${"⚷".repeat(RAID[c.slot])}`}` : ""}${c.flagship ? (c.judged ? " with the Judge's Flagship" : " with the Ship Crane") : ""}${c.yard === undefined ? "" : ` with ${g.buildings[c.system][c.yard]?.owner === seat ? "my" : "a Rival's"} ${g.buildings[c.system][c.yard]?.damaged ? "damaged" : "fresh"} starport`}${wrecks ? ", damaging the starport" : ""}`;
+        : `Build a ${c.cloud ? "cloud city" : c.piece} at ${at(c.system)}${c.cloud ? `, paying ${c.slot === undefined ? g.planet(c.system) : g.loot(seat, c.slot)}${c.slot === undefined ? "" : onCard(c.slot) || ` ${"⚷".repeat(RAID[c.slot])}`}` : ""}${c.flagship ? (c.judged ? " with the Judge's Flagship" : " with the Ship Crane") : ""}${c.yard === undefined ? "" : ` with ${g.buildings[c.system][c.yard]?.owner === seat ? "my" : "a Rival's"} ${g.buildings[c.system][c.yard]?.damaged ? "damaged" : "fresh"} starport`}${wrecks ? `, ${wrecks.damaged ? "destroying" : "damaging"} the starport` : ""}`;
     }
     case "annex": {
       const b = g.buildings[c.system][c.slot]!;

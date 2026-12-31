@@ -3,7 +3,7 @@ import test from "node:test";
 import { isDeepStrictEqual } from "node:util";
 import { COURT } from "../court.ts";
 import { describe } from "../describe.ts";
-import { blank, fleet, leads, s, turn } from "../test.ts";
+import { blank, fleet, leads, learns, s, turn } from "../test.ts";
 
 const weapons = (g: ReturnType<typeof blank>) => [...g.players[0].slots, ...g.players[0].extra].filter((r) => r === "weapon").length;
 
@@ -93,6 +93,30 @@ test("LEAD10 Ruthless: says what the hit does to the building", () => {
     turn(h, 0, "construction");
     h.stack = [{ t: "act", seat: 0 }];
     h.apply({ kind: "build", system: s("1.1"), piece: "ship" });
-    assert.equal(says(h), damaged ? "Destroy my starport at 1 weapon and build nothing" : "Build a ship at 1 weapon, damaging the starport");
+    assert.equal(says(h), `Build a ship at 1 weapon, ${damaged ? "destroying" : "damaging"} the starport`);
+  }
+});
+
+test("LEAD10 Ruthless: builds again even when the hit destroys the starport, and a new one there may build", () => {
+  // "you may hit the building to take that action again with it". The user ruled on 2026-12-31 that the ship still comes, as the FAQ has a destroyed city's tax
+  const at = s("1.1");
+  for (const owner of [0, 1]) {
+    const g = blank(3);
+    leads(g, 0, "LEAD10");
+    // Empath's Bond builds at a Rival's
+    if (owner) learns(g, 0, "L20");
+    g.markers[0].box = "empath";
+    g.buildings[at][0] = { owner, kind: "starport", damaged: true };
+    turn(g, 0, "construction", 3);
+    g.stack = [{ t: "act", seat: 0 }];
+    const ship = { kind: "build", system: at, piece: "ship" } as const;
+    g.apply(ship);
+    g.decision();
+    g.apply(ship);
+    g.decision();
+    assert.deepEqual([g.buildings[at][0], g.fresh[at][0] + g.damaged[at][0], g.turn!.built], [null, 2, []]);
+    if (owner) continue;
+    g.apply({ kind: "build", system: at, piece: "starport" });
+    assert.ok(g.decision()!.options.some((c) => isDeepStrictEqual(c, ship)));
   }
 });
