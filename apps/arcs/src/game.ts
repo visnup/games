@@ -22,16 +22,9 @@ const PLACE: Placement[] = [
   { ships: 3, building: "starport" },
   { ships: 2, building: null },
 ];
-/** Tactical and Charismatic: on a Copy or Pivot, the action a leader may take before or after the main one. */
-const ATTUNED: Record<string, Resource> = { LEAD02: "psionic", LEAD03: "fuel", LEAD15: "weapon" };
-const PAIRS: Record<string, [Action, Action]> = { LEAD06: ["move", "battle"], LEAD07: ["influence", "secure"] };
 /** The seven actions of the rulebook, the Flagship's Build, and moving Blight or Witnesses. Only a pip or a resource also pays for the new actions (rule 8.2). */
 export const standard = (c: Choice) => ["tax", "build", "repair", "move", "battle", "influence", "secure", "upgrade", "drift", "witness"].includes(c.kind);
 const copyOrPivot = (mode: Turn["mode"]) => mode === "copy" || mode === "pivot";
-/** Lore whose Prelude discards it to clear these Outrage. */
-export const CLEARS: Record<string, Resource[]> = { L19: ["psionic"], L21: ["relic"], L23: ["weapon"], L25: ["weapon"], L28: ["material", "fuel"] };
-/** Pretentious, Rigid and Pompous: the leader who discards a resource to play a card this way. */
-const TITHES: Record<Mode, string> = { copy: "LEAD18", pivot: "LEAD21", surpass: "LEAD22" };
 /** The keys that steal artifact `id`. */
 export const keysOf = (id: string) => (id === "KA12" ? 1 : 3);
 /** Steal slots from here on are the Material and Fuel in Captives (Evergreen Vaults). */
@@ -83,8 +76,6 @@ export const discards = (c: Court) => DISCARDS.get(c.id) ?? (DISCARDS.set(c.id, 
 /** Guild cards by id, grouped by what they do. */
 export const LOYAL: Record<string, Resource> = { BC01: "material", BC07: "fuel", BC15: "weapon", BC19: "psionic", BC21: "relic" };
 export const CARTELS: Record<string, Resource> = { BC03: "material", BC06: "fuel", KC32: "weapon" };
-/** The second Court deck's Guild cards, grouped by what they do. */
-const SMUGGLERS: Record<string, Resource> = { KC01: "material", KC06: "fuel" };
 
 type Building = { owner: number; kind: "city" | "starport"; damaged: boolean };
 
@@ -2169,7 +2160,7 @@ export class Game {
   /** Lore's Prelude actions: discarding a card to clear Outrage, then each card's own, in the cards' order. */
   rites(seat: number, out: Choice[]) {
     const { lore } = this.players[seat];
-    for (const card of lore) if (CLEARS[card]) out.push({ kind: "prelude", card, clear: true });
+    for (const card of lore) if (this.print(card)?.clears) out.push({ kind: "prelude", card, clear: true });
     for (const id of lore.toSorted()) this.print(id)?.prelude?.offers(this, seat, { id }, lore.indexOf(id), out);
   }
   /** What `seat` could use, as text, to tell whether it changed since they last used Tycoon's Charm. */
@@ -2273,8 +2264,8 @@ export class Game {
           if (this.is(t.seat, "LEAD19") && turn.suit === "construction") out.push(...this.actions(t.seat, allowed).filter((c) => c.kind !== "repair"));
           else this.actions(t.seat, allowed, false, out);
           // Tactical and Charismatic, first
-          const pair = PAIRS[this.players[t.seat].leader!];
-          if (pair && copyOrPivot(turn.mode) && allowed.includes(pair[1]) && this.actions(t.seat, [pair[0]]).some((c) => standard(c) && this.leaves(t.seat, c, pair[1]))) out.push({ kind: "first", action: pair[0] });
+          const pair = this.pair(t.seat);
+          if (pair && copyOrPivot(turn.mode) && allowed.includes(pair.to) && this.actions(t.seat, [pair.may]).some((c) => standard(c) && this.leaves(t.seat, c, pair.to))) out.push({ kind: "first", action: pair.may });
         }
         out.push({ kind: "done" });
         return out;
@@ -3130,7 +3121,7 @@ export class Game {
           this.when(seat, "seize");
         } else this.stack.push({ t: "seize", seat });
         if (c.mode !== "surpass") this.when(seat, "play");
-        if (p.leader === TITHES[c.mode]) this.stack.push({ t: "tithe", seat });
+        for (const [, { played }] of this.ordered(seat)) if (played?.mode === c.mode) played.does(this, seat);
         return;
       }
       case "seize": {
@@ -3212,8 +3203,8 @@ export class Game {
         const turn = this.turn!;
         this.endPrelude();
         turn.pips--;
-        const [first, then] = PAIRS[this.players[turn.seat].leader!];
-        this.stack.push({ t: "free", seat: turn.seat, allowed: [then], paired: true }, { t: "free", seat: turn.seat, allowed: [first], bare: true });
+        const { may, to } = this.pair(turn.seat)!;
+        this.stack.push({ t: "free", seat: turn.seat, allowed: [to], paired: true }, { t: "free", seat: turn.seat, allowed: [may], bare: true });
         return;
       }
       case "gain":
@@ -3423,8 +3414,8 @@ export class Game {
       this.endPrelude();
       turn.pips--;
       // Tactical and Charismatic, after
-      const pair = PAIRS[this.players[turn.seat].leader!];
-      if (pair && c.kind === pair[1] && copyOrPivot(turn.mode)) this.stack.push({ t: "extra", seat: turn.seat, allowed: [pair[0]], bare: true, cause: this.players[turn.seat].leader! });
+      const pair = this.pair(turn.seat);
+      if (pair && c.kind === pair.to && copyOrPivot(turn.mode)) this.stack.push({ t: "extra", seat: turn.seat, allowed: [pair.may], bare: true, cause: pair.id });
       // Efficient
       if (turn.mode === "copy" && !turn.doubled && this.is(turn.seat, "LEAD21")) {
         turn.doubled = true;
@@ -3511,7 +3502,7 @@ export class Game {
     const id = c.card;
     if (c.clear) {
       this.unlearn(seat, id);
-      for (const r of CLEARS[id]) this.calm(seat, r);
+      for (const r of this.print(id)!.clears!.outrage) this.calm(seat, r);
       return;
     }
     if (c.empty) return this.drop(seat, id);
@@ -3602,7 +3593,7 @@ export class Game {
         if (c.system !== undefined) this.place(seat, c.system, 1, true);
         else if (c.slot !== undefined) this.steal(seat, c.target!, c.slot);
         else if (c.target !== undefined) this.capture(seat, c.target);
-        else this.gain(seat, SMUGGLERS[c.card] ?? "weapon");
+        else this.gain(seat, this.print(c.card)?.actions?.find((x) => x.gains)?.gains ?? "weapon");
         return;
       case "influence":
         p.agents--;
@@ -3892,10 +3883,12 @@ export class Game {
   }
   /** Attuned, Insatiable and Firebrand: a Copy or Pivot's tax or nurture gains one more. */
   attuned(seat: number, pip: boolean) {
-    const p = this.players[seat];
     if (!pip || !copyOrPivot(this.turn!.mode)) return;
-    const extra = ATTUNED[p.leader ?? ""];
-    if (extra) this.award(seat, [extra], 1, ` from ${p.leader}`);
+    for (const [id, { taxed }] of this.records(seat)) if (taxed?.along) this.award(seat, [taxed.along], 1, ` from ${id}`);
+  }
+  /** Tactical and Charismatic: the action `seat` may take before or after another on a Copy or Pivot, with the card that says so. */
+  pair(seat: number) {
+    for (const [id, { pairs }] of this.records(seat)) if (pairs) return { id, ...pairs };
   }
   /** Tactical and Charismatic: the action the move or influence on top of the stack must leave legal. */
   paired(): Action | null {

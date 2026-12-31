@@ -3,12 +3,16 @@ import { shuffle } from "kit/rng.ts";
 import { WEAPON_CARTEL } from "../artifacts.ts";
 import { AMBITIONS, type Ambition, deck } from "../cards.ts";
 import type { Game } from "../game.ts";
-import { RESOURCES, SLOTS, TYPE } from "../map.ts";
+import { type Resource, RESOURCES, SLOTS, TYPE } from "../map.ts";
 import { play, type Rule } from "./rule.ts";
 
 /** Just, Violent, and Academic, for the ambition `a`. */
 const just = (a: Ambition, name: string): Rule<Game>["scoring"] => ({ says: `When you're scoring ${name}, gain no Power for second place, and gain Power for second place if you get first place.`, second: a });
 
+/** Attuned, Insatiable, and Firebrand, for the resource `r`. */
+const along = (name: string, r: Resource): Rule<Game>["taxed"] => ({ says: `When you Copy or Pivot in order to tax, you gain 1 ${name} along with the taxed resource.`, along: r });
+/** Pretentious, Rigid, and Pompous. */
+const tithe = (mode: "surpass" | "copy" | "pivot", name: string): Rule<Game>["played"] => ({ says: `When you ${name}, you must discard a resource.`, mode, does: (g, seat) => g.stack.push({ t: "tithe", seat }) });
 const GENEROUS = "To declare an ambition, you must give 1 Guild card to your Rival with the least Power.";
 
 export const LEADER_RULES: Record<string, Rule<Game>> = {
@@ -116,6 +120,7 @@ export const LEADER_RULES: Record<string, Rule<Game>> = {
   },
   // Fuel-Drinker
   LEAD03: {
+    taxed: along("Fuel", "fuel"),
     scoring: {
       says: "After scoring, you must discard all of your Fuel if the Tycoon ambition was scored.",
       after(g, seat, a) {
@@ -125,7 +130,15 @@ export const LEADER_RULES: Record<string, Rule<Game>> = {
     },
   },
   // Warrior
-  LEAD06: { scoring: just("empath", "Empath") },
+  LEAD06: { pairs: { says: "When you Copy or Pivot to battle, you may move before or after you battle.", may: "move", to: "battle" }, scoring: just("empath", "Empath") },
+  // Mystic
+  LEAD02: { taxed: along("Psionic", "psionic") },
+  // Agitator
+  LEAD15: { taxed: along("Weapon", "weapon") },
+  // Visionary, Bureaucrat, and Diplomat
+  LEAD18: { played: tithe("copy", "Copy") },
+  LEAD21: { played: tithe("pivot", "Pivot") },
+  LEAD22: { played: tithe("surpass", "Surpass") },
   // Archivist
   LEAD09: { scoring: just("tycoon", "Tycoon") },
   // Noble
@@ -149,6 +162,7 @@ export const LEADER_RULES: Record<string, Rule<Game>> = {
   },
   // Feastbringer
   LEAD07: {
+    pairs: { says: "When you Copy or Pivot in order to secure a card, you may influence before or after you secure.", may: "influence", to: "secure" },
     cannot: [{ says: GENEROUS, declares: (g, seat) => !g.players[seat].guild.length }],
     declared: { says: GENEROUS, placed: true, does: (g, seat) => g.stack.push({ t: "give", seat }) },
   },

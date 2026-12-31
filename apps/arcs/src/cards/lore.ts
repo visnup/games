@@ -1,7 +1,7 @@
 // The lore cards. A campaign plays them the same way.
 import { AMBITIONS } from "../cards.ts";
 import { AGENT, CRATES, DICE, face, type Game, LOYAL, RAID, SHIP, standard, STARPORT } from "../game.ts";
-import { isGate, name, SLOTS, TYPE } from "../map.ts";
+import { isGate, name, type Resource, SLOTS, TYPE } from "../map.ts";
 import type { Choice } from "../game.ts";
 import { play, type Rule } from "./rule.ts";
 
@@ -10,6 +10,8 @@ const gates = (g: Game, seat: number, piece: "city" | "starport", out: Choice[])
   if (!g.players[seat][piece === "city" ? "cities" : "starports"]) return;
   g.buildings.forEach((bs, s) => !g.blocked[s] && isGate(s) && g.founds(s, seat) && !bs.some((b) => b?.kind === piece) && out.push({ kind: "build", system: s, piece }));
 };
+
+const clears = (name: string, ...outrage: Resource[]) => ({ says: `You may discard this to clear your ${name} Outrage.`, outrage });
 
 export const LORE_RULES: Record<string, Rule<Game>> = {
   // Tool-Priests
@@ -245,6 +247,7 @@ export const LORE_RULES: Record<string, Rule<Game>> = {
   },
   // Empath's Vision
   L19: {
+    clears: clears("Psionic", "psionic"),
     rerolls: {
       says: "While Empath is declared, if you roll any dice (even outside battle), you may reroll any number of them once.",
       of: "any",
@@ -257,6 +260,7 @@ export const LORE_RULES: Record<string, Rule<Game>> = {
   },
   // Keeper's Trust
   L21: {
+    clears: clears("Relic", "relic"),
     guards: {
       says: "While Keeper is declared, Rivals cannot steal resources from you that are the same as resources they have already.",
       resource: (g, seat, thief, r) => g.live("keeper") && g.owned(thief, r) > 0,
@@ -270,7 +274,10 @@ export const LORE_RULES: Record<string, Rule<Game>> = {
     },
   },
   // Warlord's Cruelty
-  L23: { taxes: { says: "While Warlord is declared, you may tax cities that you already taxed this turn.", again: (g) => g.live("warlord") } },
+  L23: {
+    clears: clears("Weapon", "weapon"),
+    taxes: { says: "While Warlord is declared, you may tax cities that you already taxed this turn.", again: (g) => g.live("warlord") },
+  },
   // Warlord's Terror
   L24: {
     prelude: {
@@ -286,6 +293,7 @@ export const LORE_RULES: Record<string, Rule<Game>> = {
   },
   // Tyrant's Ego
   L25: {
+    clears: clears("Weapon", "weapon"),
     prelude: {
       says: "While Tyrant is declared, you may spend Captives in your Prelude, returning them, to secure once for each.",
       offers(g, seat, { id }, i, out) {
@@ -334,6 +342,7 @@ export const LORE_RULES: Record<string, Rule<Game>> = {
   },
   // Tycoon's Charm
   L28: {
+    clears: clears("Material and Fuel", "material", "fuel"),
     prelude: {
       says: "While Tycoon is declared, you may discard any number of Material and Fuel to gain 1 resource for each.",
       offers: (g, seat, { id }, i, out) => g.live("tycoon") && g.purse(seat, "material") + g.purse(seat, "fuel") && g.turn!.charmed !== g.means(seat) && out.push({ kind: "prelude", card: id }),

@@ -1,5 +1,5 @@
 import { type Ambition, AMBITIONS, type Card, declarable } from "./cards.ts";
-import { type Choice, CLEARS, type Decision, Game, type Of, type Policy, RAID, randomPolicy, type Target } from "./game.ts";
+import { type Choice, type Decision, Game, type Of, type Policy, RAID, randomPolicy, type Target } from "./game.ts";
 import { isGate, type Resource, RESOURCES, SLOTS } from "./map.ts";
 
 /** Picks an option by index, or passes the decision on with undefined. */
@@ -951,7 +951,7 @@ export function idle(g: Game, seat: number, c: Choice) {
     const w = turn?.went;
     return !!w && c.from === w.to && c.to === w.from && c.damaged === w.damaged && !c.imperial && !c.judged && !c.flagship;
   }
-  if (c.kind === "prelude") return !!c.clear && !CLEARS[c.card].some((r) => p.outrage.includes(r));
+  if (c.kind === "prelude") return !!c.clear && !g.print(c.card)!.clears!.outrage.some((r) => p.outrage.includes(r));
   // a leader, the second Court deck or a Liaison can make an empty tax pay
   if (c.kind !== "tax" || p.leader || g.vaults || ("fate" in g && turn?.mode === "copy") || g.buildings[c.system][c.slot]?.owner !== seat) return false;
   const r = c.as ?? g.planet(c.system);

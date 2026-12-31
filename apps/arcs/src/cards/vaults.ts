@@ -46,7 +46,7 @@ const SLIPS = { says: "When this card is stolen, shuffle it into the Court deck.
 const smuggler = (id: string, r: Resource, gain: string, recruit: string): Rule<Game> => ({
   stolen: SLIPS,
   actions: [
-    play({ says: gain, as: "move", kind: "use", offers: (g, seat, out) => g.supply[r] && out.push({ kind: "use", card: id }) }),
+    play({ says: gain, as: "move", kind: "use", gains: r, offers: (g, seat, out) => g.supply[r] && out.push({ kind: "use", card: id }) }),
     play({
       says: recruit,
       as: "influence",

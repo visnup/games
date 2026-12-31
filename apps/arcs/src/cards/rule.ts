@@ -80,6 +80,8 @@ export type Act<G extends Game = Campaign, K extends Choice["kind"] = Choice["ki
   /** The kind of choice it adds. */
   kind: K;
   offers(g: G, seat: number, out: Choice[]): unknown;
+  /** The resource that a choice of it with no target gains. The engine carries that choice out. */
+  gains?: Resource;
   /** `pip` is whether a card's pip paid for it. */
   does?(g: G, seat: number, c: Of<K>, pip: boolean): unknown;
 };
@@ -227,6 +229,8 @@ type Print<G extends Game> = {
   copied?: Quote & { does(g: G, seat: number, taken: Action): unknown };
   /** When its holder taxes a city. */
   taxed?: Quote & {
+    /** The resource its holder gains along with the taxed one, when they Copy or Pivot to tax. */
+    along?: Resource;
     /** Whether tax `c` captures an agent. It captures none if a card says no. */
     captive?(g: G, seat: number, c: Of<"tax">): boolean;
     /** Takes the tax's resource `r` its own way, and says whether it did. */
@@ -276,6 +280,12 @@ type Print<G extends Game> = {
     /** The task after they secure a Guild card. */
     guild?(g: G, seat: number): Task | undefined;
   };
+  /** A lore card's Prelude that discards it to clear its holder's Outrage of these types. */
+  clears?: Quote & { outrage: readonly Resource[] };
+  /** When its holder plays a card to Copy, Pivot, or Surpass. */
+  played?: Quote & { mode: "surpass" | "copy" | "pivot"; does(g: G, seat: number): unknown };
+  /** When its holder Copies or Pivots to take the action `to`: they may take the action `may` before or after it. */
+  pairs?: Quote & { may: Action; to: Action };
   /** The Empire's Laws that don't bind its holder. With `taxing`, only for a tax in a system where that holds. */
   ignores?: Quote & { laws: readonly ("presence" | "movement" | "truce")[]; taxing?(g: G, seat: number, s: number): boolean };
   /** "Bury this if" or "Scrap this if", on a card in a play area: whether it leaves its holder now, and where it goes. Null on a print that doesn't say so. */
