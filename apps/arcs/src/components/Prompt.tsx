@@ -10,7 +10,7 @@ import { defaultPolicy } from "../players.ts";
 import { DieFace, faceName } from "./Dice";
 import { SEATS, tint } from "./seats";
 import { useStored } from "./stored.ts";
-import { AmbitionIcon, CourtName, objectiveImage, WithIcons, WithPips } from "./Resource";
+import { AmbitionIcon, CourtName, fateImage, objectiveImage, WithIcons, WithPips } from "./Resource";
 
 type Option = { c: Choice; i: number };
 const of = <K extends Choice["kind"]>(options: Option[], kind: K) => options.filter((o) => o.c.kind === kind) as { c: Of<K>; i: number }[];
@@ -125,10 +125,17 @@ export function Prompt({
           {c.kind === "fate" ? (
             <>
               {describe(game, seat, c, who).replace(FATE_NAMES[c.fate], "")}
-              <span className="tip" data-tip={aim?.replace(/\*/g, "")} data-card={objectiveImage(c.fate, act)}>
+              <span className="tip" data-tip={`The ${FATE_NAMES[c.fate]}'s Fate card`} data-card={fateImage(c.fate)}>
                 {FATE_NAMES[c.fate]}
               </span>
-              {name && `: ${name}`}
+              {name && (
+                <>
+                  {": "}
+                  <span className="tip" data-tip={aim.replace(/\*/g, "")} data-card={objectiveImage(c.fate, act)}>
+                    {name}
+                  </span>
+                </>
+              )}
             </>
           ) : (
             <WithIcons text={describe(game, seat, c, who)} color={SEATS[seat]} damaged={hurt(c)} />
