@@ -63,6 +63,7 @@ const teach = (says: string) =>
 
 const LIBRARIANS = "After you secure a card, you may draw 1 lore card from the lore deck and attach it to the card that refilled the Court.";
 const INSIDERS = "When you secure a Guild card, you may flip the Imperial Council to In Session or you may influence the Imperial Council if it is already In Session.";
+const AUTHORITY = "You may tax any cities controlled by the Empire like they are Loyal, ignoring the Empire's Presence and Truce Laws.";
 const OUTLAWED: NonNullable<Rule["leaves"]> = { says: "Bury this if you're an Outlaw.", if: (g, seat) => !g.regent[seat], goes: "bury" };
 /** A Refugees card, for planets of type `r`. */
 const refugees = (id: string, r: Resource, gains: string): Rule => ({
@@ -307,6 +308,8 @@ export const FATE_RULES: Record<string, Rule> = {
       icon: (g, a, suit) => a === "warlord" && suit === "weapon",
     },
   },
+  // Guild Loyalty
+  F424: { provoked: { says: "When you Provoke Outrage, you do not discard Guild cards.", keeps: () => true } },
   // Guild Supremacy
   F425: {
     counts: {
@@ -445,9 +448,10 @@ export const FATE_RULES: Record<string, Rule> = {
   // Imperial Authority
   F102: {
     leaves: OUTLAWED,
+    ignores: { says: AUTHORITY, laws: ["truce"], taxing: (g, seat, s) => g.fresh[s][g.E] > 0 },
     actions: [
       act({
-        says: "You may tax any cities controlled by the Empire like they are Loyal, ignoring the Empire's Presence and Truce Laws.",
+        says: AUTHORITY,
         as: "tax",
         kind: "tax",
         offers(g, seat, out) {
@@ -1344,10 +1348,11 @@ export const FATE_RULES: Record<string, Rule> = {
   F408: liaison("keeper", "You may attach this to a Court card with no agents to declare the Keeper ambition.", "secure", "relic", "When you Copy to secure, you may gain 1 Relic."),
   F409: liaison("empath", "You may attach this to a Court card with no agents to declare the Empath ambition.", "influence", "psionic", "When you Copy to influence, you may gain 1 Psionic."),
   // Imperial Officers
-  F702: { leaves: { ...OUTLAWED, says: "Bury this if you are an Outlaw." } },
+  F702: { leaves: { ...OUTLAWED, says: "Bury this if you are an Outlaw." }, ignores: { says: "You ignore the Empire's Presence and Movement Laws.", laws: ["presence", "movement"] } },
   // Rogue Admirals
   ...copies(["F706", "F707"], {
     leaves: OUTLAWED,
+    ignores: { says: "You ignore the Empire's Presence, Movement, and Truce Laws.", laws: ["presence", "movement", "truce"] },
     prelude: {
       says: "You may discard this to place 3 Imperial ships in a system you control.",
       offers: (g, seat, { id }, i, out) => g.imperial && muster(g, seat, id, out),
@@ -1399,6 +1404,7 @@ export const FATE_RULES: Record<string, Rule> = {
   }),
   // Sycophants
   F1102: {
+    provoked: { says: "When you Provoke Outrage, keep this card", stays: true },
     tasks: {
       // `outrage` asks, for the printing `card`
       sycophants: {
@@ -1817,6 +1823,7 @@ export const FATE_RULES: Record<string, Rule> = {
   },
   // Guild Overseers
   F403: {
+    cannot: [{ says: "To use actions on Guild cards, you must be in first or second place for a declared ambition.", guild: (g, seat) => !g.placing(seat) }],
     secured: [{ says: "Search the Court deck and discard pile to take any 1 Guild card. If you searched the deck, shuffle it.", does: (g, seat) => g.stack.push({ t: "search", seat }) }],
     tasks: {
       search: {

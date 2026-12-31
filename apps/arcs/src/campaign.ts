@@ -1317,9 +1317,9 @@ export class Campaign extends Game {
     return f ? this.ports(f) - 1 : 0;
   }
   /** Whether a law of the Empire doesn't bind `seat`. */
-  ignores(seat: number, law: "presence" | "movement" | "truce") {
-    const p = this.players[seat];
-    return (law !== "truce" && this.has(p.seat, "F702")) || p.guild.some((c) => ROGUES.includes(c.id));
+  ignores(seat: number, law: "presence" | "movement" | "truce", taxed?: number) {
+    for (const [, { ignores }] of this.records(seat)) if (ignores?.laws.includes(law) && (ignores.taxing ? taxed !== undefined && ignores.taxing(this, seat, taxed) : true)) return true;
+    return false;
   }
   /** Merchant League's frozen resources, and the First Regent's Imperial Trust, count as resources their holder has. */
   holding(seat: number, r: Resource) {
@@ -1628,10 +1628,13 @@ export class Campaign extends Game {
   uses(seat: number, s: number) {
     return this.controls(s, seat) || (this.members[seat] && !this.fresh[s][this.E]);
   }
-  /** Sycophants stays. So does every card with Guild Loyalty, or Guild Revanchism's battle. */
   keeps(seat: number, _r: Resource, id: string) {
-    if (id === "F1102" || this.knows(seat, "F424")) return true;
-    return this.regent[seat] && this.laws.includes("RA14") && this.battle?.attacker === seat && this.battle.defender === this.F && !!this.battle.beside?.[this.battle.razed.length];
+    return !!this.print(id)?.provoked?.stays || [...this.records(seat)].some(([, rule]) => rule.provoked?.keeps?.(this, seat));
+  }
+  /** Whether a card of `seat`'s keeps them from the actions on Guild cards. */
+  overseen(seat: number) {
+    for (const x of this.cannot(seat)) if ("guild" in x && x.guild(this, seat)) return true;
+    return false;
   }
   /** Sycophants may place 2 ships once a turn. */
   outrage(seat: number, r: Resource, victim: number | null, spared = false) {
@@ -2961,9 +2964,8 @@ export class Campaign extends Game {
         if (c.kind !== "tax") return true;
         const o = this.buildings[c.system][c.slot]!.owner;
         if (o === seat && this.ire(seat, c.system)) return false;
-        // the Truce Law, which Imperial Authority ignores
-        if (this.knows(seat, "F102") && this.fresh[c.system][this.E]) return true;
-        return !(reg && o !== seat && o < this.n && this.regent[o] && this.truced(c.system) && !this.ignores(seat, "truce"));
+        // the Truce Law
+        return !(reg && o !== seat && o < this.n && this.regent[o] && this.truced(c.system) && !this.ignores(seat, "truce", c.system));
       });
       // Closed Economy
       if (this.magnate() >= 0) keep(out, start, (c) => c.kind !== "tax" || !this.closed(seat, c.system, c.as ?? TYPE[c.system]));
@@ -2980,8 +2982,7 @@ export class Campaign extends Game {
         keep(out, start, (c) => !((c.kind === "influence" || c.kind === "secure" || c.kind === "bargain") && c.card === council));
       }
     }
-    // Guild Overseers
-    if (this.has(seat, "F403") && !this.placing(seat)) keep(out, start, (c) => !GUILD_ACTIONS.has(c.kind));
+    if (this.overseen(seat)) keep(out, start, (c) => !GUILD_ACTIONS.has(c.kind));
   }
   standard(seat: number, a: Action, out: Choice[]) {
     const p = this.players[seat];
@@ -5861,8 +5862,8 @@ export class Campaign extends Game {
     if (this.judge(seat) >= 0) this.slips(seat, this.judge(seat), out);
     const p = this.players[seat];
     for (const [i, card] of p.guild.entries()) if (!this.turn!.secured.includes(card.id) && !BASE[card.id]) this.print(card.id)?.prelude?.offers(this, seat, card, i, out);
-    // Guild Overseers, which spares lore
-    const barred = this.has(p.seat, "F403") && !this.placing(seat);
+    // lore's actions are no Guild card's
+    const barred = this.overseen(seat);
     if (this.laws.includes("SP03") && !this.infiltrated) this.infiltrable(seat, out);
     const spied = this.spies ? p.guild.filter((c) => discards(c) && !p.guild.some((x) => x.id === c.id && x.spy === undefined)).map((c) => c.id) : [];
     return out.filter((c) => c.kind !== "prelude" || (!this.turn!.secured.includes(c.card) && !spied.includes(c.card) && (!barred || this.knows(p.seat, c.card))));

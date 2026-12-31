@@ -16,6 +16,7 @@ export function quotes(print: (typeof RULES)[string]) {
     "taxes",
     "shuns",
     "leaves",
+    "ignores",
     "securing",
     "provoked",
     "bonds",

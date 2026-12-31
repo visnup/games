@@ -266,6 +266,13 @@ export const HALLS_RULES: Record<string, Rule> = {
       },
     },
   },
+  // Guild Revanchism
+  RA14: {
+    provoked: {
+      says: "If a Regent provokes Outrage by destroying Free cities on a planet with a Cadre, they do not discard matching Guild cards.",
+      keeps: (g, seat) => g.regent[seat] && g.battle?.attacker === seat && g.battle.defender === g.F && !!g.battle.beside?.[g.battle.razed.length],
+    },
+  },
   // Growing Discontent
   RA13: {
     tasks: {

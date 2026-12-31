@@ -2009,10 +2009,10 @@ export class Game {
     const next = this.stack.findLast((t) => t.t === "turn" && t.seat === seat) as Extract<Task, { t: "turn" }> | undefined;
     if (next) next.secured = [...(next.secured ?? []), card.id];
   }
-  /** Generous: a Feastbringer declares only with a Guild card to give. */
+  /** Whether no card of `seat`'s keeps them from declaring any ambition. */
   canDeclare(seat: number) {
-    const p = this.players[seat];
-    return !this.is(p.seat, "LEAD07") || p.guild.length > 0;
+    for (const x of this.cannot(seat)) if ("declares" in x && x.declares(this, seat)) return false;
+    return true;
   }
 
   /** The system of a battle that's on, before its dice, or -1. */

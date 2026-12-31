@@ -9,6 +9,8 @@ import { play, type Rule } from "./rule.ts";
 /** Just, Violent, and Academic, for the ambition `a`. */
 const just = (a: Ambition, name: string): Rule<Game>["scoring"] => ({ says: `When you're scoring ${name}, gain no Power for second place, and gain Power for second place if you get first place.`, second: a });
 
+const GENEROUS = "To declare an ambition, you must give 1 Guild card to your Rival with the least Power.";
+
 export const LEADER_RULES: Record<string, Rule<Game>> = {
   // Lightbringer
   LEAD23: {
@@ -146,7 +148,10 @@ export const LEADER_RULES: Record<string, Rule<Game>> = {
     cannot: [{ says: "You cannot tax cities that you do not control.", tax: (g, seat, s) => !g.controls(s, seat), any: true }],
   },
   // Feastbringer
-  LEAD07: { declared: { says: "To declare an ambition, you must give 1 Guild card to your Rival with the least Power.", placed: true, does: (g, seat) => g.stack.push({ t: "give", seat }) } },
+  LEAD07: {
+    cannot: [{ says: GENEROUS, declares: (g, seat) => !g.players[seat].guild.length }],
+    declared: { says: GENEROUS, placed: true, does: (g, seat) => g.stack.push({ t: "give", seat }) },
+  },
   // Demagogue
   LEAD08: {
     declared: { says: "When you declare an ambition, you may influence any number of cards in the Court once.", placed: true, does: (g, seat) => g.stack.push({ t: "bold", seat, done: [] }) },

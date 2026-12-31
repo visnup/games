@@ -65,8 +65,9 @@ type Quote = { says: string | string[] };
 export type Secured<G extends Game = Campaign> = Quote & ({ does(g: G, seat: number, card: Court, loyal: number): unknown } | { goes: Goes });
 /** A step of a Crisis: `does` for a card in the Court, `holder` for a card in a play area. A Law's holder is the player with initiative. */
 export type Crisis<G extends Game = Campaign> = Quote & ({ does(g: G, card: Court): unknown } | { goes: Goes } | { holder(g: G, seat: number): unknown });
-/** Something a card's holder cannot do: declare `a`, or tax their Loyal cities in `s`. With `any`, its words are "cities": it bars a Rival's city that they tax like a Loyal one too. */
-export type Cannot<G extends Game = Campaign> = Quote & ({ declare(g: G, seat: number, a: Ambition): boolean } | { tax(g: G, seat: number, s: number): boolean; any?: true });
+/** Something a card's holder cannot do: declare `a`, declare any ambition (`declares`), use the actions on Guild cards (`guild`), or tax their Loyal cities in `s`. With `any`, its words are "cities": it bars a Rival's city that they tax like a Loyal one too. */
+export type Cannot<G extends Game = Campaign> = Quote &
+  ({ declare(g: G, seat: number, a: Ambition): boolean } | { declares(g: G, seat: number): boolean } | { guild(g: G, seat: number): boolean } | { tax(g: G, seat: number, s: number): boolean; any?: true });
 /** A Prelude action of a Guild card or a lore card. */
 export type Prelude<G extends Game = Campaign> = Quote & {
   /** Adds its choices to `out`, for card `i` of `seat`'s Guild cards, or of their lore. */
@@ -275,6 +276,8 @@ type Print<G extends Game> = {
     /** The task after they secure a Guild card. */
     guild?(g: G, seat: number): Task | undefined;
   };
+  /** The Empire's Laws that don't bind its holder. With `taxing`, only for a tax in a system where that holds. */
+  ignores?: Quote & { laws: readonly ("presence" | "movement" | "truce")[]; taxing?(g: G, seat: number, s: number): boolean };
   /** "Bury this if" or "Scrap this if", on a card in a play area: whether it leaves its holder now, and where it goes. Null on a print that doesn't say so. */
   leaves?: (Quote & { if(g: G, seat: number): boolean; goes: "bury" | "scrap" }) | null;
   /** "Discard this if you declare" an ambition. */
@@ -291,6 +294,10 @@ type Print<G extends Game> = {
     asks?(g: G, seat: number, r: Resource, victim: number | null): Task | undefined;
     /** Its holder discards it, whatever the Outrage's type. */
     discards?: true;
+    /** Its holder keeps it. */
+    stays?: true;
+    /** Whether its holder keeps every Guild card. A Law's holder is every player. */
+    keeps?(g: G, seat: number): boolean;
   };
   /** The dice of a battle that its holder attacks or defends in. */
   battle?: Dice<G>;
