@@ -974,6 +974,7 @@ The audit read the base game's, the leaders', the lore's, and Lost Vaults & Fate
 - Smuggle, Siphon, and Hijack's gain take the last resource of their type when the same Prelude spent it (8.1.1: the Prelude "ends once you spend an action pip", and 8.1.2 returns what it spent then). Manufacture and Synthesize already did.
 - The Oracle orders Prescient among their other powers on a declaration: Seeker, the Auditors, their artifacts, and Evergreen Vaults (22.1.2, and "A declaration by any means" above). Its questions are choices in the same list. [Farseers](https://buriedgiant.visnup.com/arcs/c/ARCS-BC17) still comes before that list.
 - Hijack's gain and its steal are one action for Efficient ("Hijack (Battle): Gain or steal 1 Weapon."; Efficient: "a second action that is the same as the first"). A Brainbox who gains may then steal, and the other way round.
+- [Pillager Gang](https://buriedgiant.visnup.com/arcs/c/ARCS-KC15)'s second tax is the same tax again. After a tax through Empath's Bond it takes no Captive either ("tax it again"; L20: "Don't take Captives.").
 
 ## Not in the engine yet
 

@@ -355,6 +355,23 @@ test("KC15: once a turn, may damage a fresh city it taxed to tax it again, takin
   assert.ok(!options(g).some((c) => c.kind === "tax"));
 });
 
+test("KC15 Pillager Gang: the second tax of a city taxed with Empath's Bond takes no Captive either", () => {
+  const g = start(1, "KC15");
+  g.players[1].lore = ["L20"];
+  g.markers[0].box = "empath";
+  g.buildings[material][0] = city(2);
+  g.fresh[material][2] = 2;
+  turn(g, 1, "administration");
+  g.stack = [{ t: "act", seat: 1 }];
+  pick(g, { kind: "tax", loyal: true });
+  while (options(g).some((c) => c.kind === "arrange")) g.apply(options(g)[0]);
+  // KC15: "when you tax a fresh city, you may damage it to tax it again."
+  pick(g, { kind: "use", card: "KC15" });
+  g.decision();
+  // L20: "you may tax any cities ... like they are Loyal. (Don't take Captives.)"
+  assert.deepEqual([held(g.players[1], "material"), g.players[1].captives[2], g.buildings[material][0]!.damaged], [2, 0, true]);
+});
+
 test("KC16: for a Secure, captures from a Rival who holds your agents as Captives, and goes when its player declares Tyrant", () => {
   const g = start(1, "KC16");
   g.players[2].captives[1] = 1;

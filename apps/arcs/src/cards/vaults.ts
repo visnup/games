@@ -330,7 +330,7 @@ export const VAULTS_RULES: Record<string, Rule<Game>> = {
           g.turn!.pillaged = true;
           g.buildings[t.system!][t.slot!]!.damaged = true;
           const types = TYPE[t.system!] ? [] : g.gateTypes(t.system!);
-          g.stack.push({ t: "again", seat: t.seat, system: t.system!, slot: t.slot!, types });
+          g.stack.push({ t: "again", seat: t.seat, system: t.system!, slot: t.slot!, types, ...(t.loyal && { loyal: true }) });
         },
       },
     ],

@@ -339,8 +339,9 @@ export type Task = { /** The card or leader whose words opened this. */ cause?: 
       lead?: true;
       /** The marker placed, by index. */ marker?: number;
       /** Declaring: the Guild cards held then. */ held?: string[];
+      /** A tax of a Rival's city like a Loyal one. */ loyal?: true;
     }
-  | { t: "again"; seat: number; system: number; slot: number; types: Resource[] }
+  | { t: "again"; seat: number; system: number; slot: number; types: Resource[]; /** The first tax was of a Rival's city like a Loyal one. */ loyal?: true }
   | { t: "spare"; seat: number; resource: Resource; victim: number | null }
   /** `placed`: the ships already at a starport by this card, which stay there. */
   | { t: "muster"; seat: number; placed: [system: number, fresh: number, damaged: number][] }
@@ -1557,7 +1558,7 @@ export class Game {
     this.when(seat, "seize");
   }
   /** Asks `seat` about the second Court deck's cards that work when `on` happens. */
-  when(seat: number, on: Extract<Task, { t: "when" }>["on"], more: { system?: number; slot?: number; lead?: true; marker?: number; done?: string[]; held?: string[] } = {}) {
+  when(seat: number, on: Extract<Task, { t: "when" }>["on"], more: { system?: number; slot?: number; lead?: true; marker?: number; done?: string[]; held?: string[]; loyal?: true } = {}) {
     const guild = this.players[seat].guild.length > 0;
     const { trove } = this;
     if ((this.vaults && guild) || trove?.artifacts.some((a) => a.seat === seat) || (on === "declare" && trove?.crates) || this.print(this.players[seat].leader ?? "")?.powers?.some((x) => x.on === on))
@@ -2521,8 +2522,8 @@ export class Game {
       case "when":
         return this.powers(t);
       case "again": {
-        const { system, slot } = t;
-        return t.types.length ? t.types.map((as): Choice => ({ kind: "tax", system, slot, as })) : [{ kind: "tax", system, slot }];
+        const tax: Of<"tax"> = { kind: "tax", system: t.system, slot: t.slot, ...(t.loyal && { loyal: true }) };
+        return t.types.length ? t.types.map((as): Choice => ({ ...tax, as })) : [tax];
       }
       case "muster": {
         const ports = this.berths(t.seat);
@@ -3519,7 +3520,7 @@ export class Game {
         // Inspiring taxes an empty slot
         const b = this.buildings[c.system][c.slot];
         if (this.vaults) {
-          if (b && !b.damaged && turn && !turn.pillaged && this.has(p.seat, "KC15")) this.when(seat, "tax", { system: c.system, slot: c.slot });
+          if (b && !b.damaged && turn && !turn.pillaged && this.has(p.seat, "KC15")) this.when(seat, "tax", { system: c.system, slot: c.slot, ...(c.loyal && { loyal: true }) });
           if (b?.owner === seat || c.loyal) this.toll(seat);
         }
         turn?.taxed.push(`${c.system}.${c.slot}`);
