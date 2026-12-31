@@ -30,17 +30,22 @@ const wheel = (campaign?: boolean) => {
 const swatch = (color?: Color) => (color ? HUES[COLORS.indexOf(color)] : "var(--any)");
 const Swatch = ({ color }: { color?: Color }) => <span className="size-3 shrink-0 rounded-full" style={{ background: swatch(color) }} />;
 
-/** Phosphor's filled person and robot (MIT, github.com/phosphor-icons/core). */
+/** Phosphor's filled person and robot (MIT, github.com/phosphor-icons/core), the person's outside arm on its own to wave. */
 const PERSON =
-  "M100,36a28,28,0,1,1,28,28A28,28,0,0,1,100,36ZM215.42,140.78l-45.25-51.3a28,28,0,0,0-21-9.48H106.83a28,28,0,0,0-21,9.48l-45.25,51.3a16,16,0,0,0,22.56,22.69L89,142.7l-19.7,74.88a16,16,0,0,0,29.08,13.35L128,180l29.58,51a16,16,0,0,0,29.08-13.35L167,142.7l25.9,20.77a16,16,0,0,0,22.56-22.69Z";
+  "<path d='M100,36a28,28,0,1,1,28,28A28,28,0,0,1,100,36ZM215.42,140.78l-45.25-51.3a28,28,0,0,0-21-9.48H106.83a28,28,0,0,0-21,9.48L89,142.7l-19.7,74.88a16,16,0,0,0,29.08,13.35L128,180l29.58,51a16,16,0,0,0,29.08-13.35L167,142.7l25.9,20.77a16,16,0,0,0,22.56-22.69Z'/>";
+const ARM = "<path d='M98,100L52,152' stroke='black' stroke-width='32' stroke-linecap='round'/>";
 const ROBOT =
-  "M200,48H136V16a8,8,0,0,0-16,0V48H56A32,32,0,0,0,24,80V192a32,32,0,0,0,32,32H200a32,32,0,0,0,32-32V80A32,32,0,0,0,200,48ZM172,96a12,12,0,1,1-12,12A12,12,0,0,1,172,96ZM96,184H80a16,16,0,0,1,0-32H96ZM84,120a12,12,0,1,1,12-12A12,12,0,0,1,84,120Zm60,64H112V152h32Zm32,0H160V152h16a16,16,0,0,1,0,32Z";
-/** A person or a bot, in their color. */
-const Glyph = ({ d, color }: { d: string; color?: Color }) => (
-  <span
-    className="block size-5 shrink-0"
-    style={{ background: swatch(color), mask: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Cpath d='${d}'/%3E%3C/svg%3E") center / contain no-repeat` }}
-  />
+  "<path d='M200,48H136V16a8,8,0,0,0-16,0V48H56A32,32,0,0,0,24,80V192a32,32,0,0,0,32,32H200a32,32,0,0,0,32-32V80A32,32,0,0,0,200,48ZM172,96a12,12,0,1,1-12,12A12,12,0,0,1,172,96ZM96,184H80a16,16,0,0,1,0-32H96ZM84,120a12,12,0,1,1,12-12A12,12,0,0,1,84,120Zm60,64H112V152h32Zm32,0H160V152h16a16,16,0,0,1,0,32Z'/>";
+const cut = (shape: string, color?: Color) => ({
+  background: swatch(color),
+  mask: `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'>${shape}</svg>`)}") center / contain no-repeat`,
+});
+const Robot = () => <span className="size-5 shrink-0" style={cut(ROBOT)} />;
+const Person = ({ color }: { color?: Color }) => (
+  <span className="relative block size-5 shrink-0">
+    <span className="absolute inset-0" style={cut(PERSON, color)} />
+    <span className="arm absolute inset-0" style={cut(ARM, color)} />
+  </span>
 );
 
 /** The color you last picked, if any. */
@@ -223,7 +228,7 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
               p._id === me ? (
                 <li key={p._id} className={row}>
                   <span className="relative -m-2 shrink-0 rounded-lg p-2 hover:bg-white/10 has-focus-visible:outline-2">
-                    <Glyph d={PERSON} color={colors[i]} />
+                    <Person color={colors[i]} />
                     <select
                       aria-label="Your color"
                       title="Your color"
@@ -252,8 +257,8 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
                   <span className="w-7 text-center text-sm opacity-75">you</span>
                 </li>
               ) : (
-                <li key={p._id} className={`${row} ${here && !here.includes(p._id) ? "joined" : ""}`}>
-                  <Glyph d={PERSON} color={colors[i]} />
+                <li key={p._id} className={`${row} ${here && !here.includes(p._id) ? "joined" : ""}`} onAnimationEnd={(e) => e.target === e.currentTarget && setHere([...(here ?? []), p._id])}>
+                  <Person color={colors[i]} />
                   {p.name ?? `Player ${p.seat + 1}`}
                 </li>
               ),
@@ -265,7 +270,7 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
           <ul aria-label="Bots" className="flex flex-col gap-1.5">
             {bots.map((kind, i) => (
               <li key={`bot${i}`} className={row}>
-                <Glyph d={ROBOT} />
+                <Robot />
                 <span className="flex-1">Bot</span>
                 <span role="group" aria-label="Bot level" className="flex rounded-lg bg-white/10 p-0.5">
                   {(Object.keys(LEVELS) as Level[])

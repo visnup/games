@@ -296,6 +296,31 @@
   animation: joined 2s ease-out;
 }
 
+/* they wave as they join, and when you point at them */
+.arm {
+  transform-origin: 38.3% 39%; /* the shoulder */
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .joined .arm,
+  li:hover .arm {
+    animation: wave 1.8s ease-in-out;
+  }
+}
+
+@keyframes wave {
+  20%,
+  50%,
+  80% {
+    rotate: 112deg;
+  }
+
+  35%,
+  65% {
+    rotate: 78deg;
+  }
+}
+
 @keyframes joined {
   from {
     background: color-mix(in oklab, var(--accent) 50%, transparent);
