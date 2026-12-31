@@ -293,7 +293,7 @@
 
 /* a player who just sat down in the lobby */
 .joined {
-  animation: joined 2s ease-out;
+  animation: joined 2s 0.4s ease-out backwards;
 }
 
 /* they wave as they join, and when you point at them */
@@ -305,6 +305,10 @@
   .joined .arm,
   li:hover .arm {
     animation: wave 1.8s ease-in-out;
+  }
+
+  .joined .arm {
+    animation-delay: 0.4s;
   }
 }
 

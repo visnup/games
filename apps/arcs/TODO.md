@@ -61,7 +61,6 @@ The user asked on 2026-12-23 for what makes a game over days easier or nicer. Se
   - Let Tab reach the log's picks. Only a click opens one.
   - Show a card on focus. Its text and picture come only on hover or a tap.
   - The cards in your hand, a resource you can spend, and a Flagship's slots say they're buttons, but Tab skips them. The decision box offers the same picks.
-  - Show focus on the lobby's table address. It has no ring.
 - Review the Fates' custom components with the user: the Twisted Passage, Golems, the Hoard, Conspiracies and the rest each Fate adds to the board. The user asked on 2026-12-21. The map draws the Twisted Passage in its center hole (`Map.tsx`).
 - Add the Flagships' screen prints. Each player color has its own design, and we have a photo of only the pink one. arcs_tts has none: its ships are plain tints, and its miniatures are 3D models.
 - Maybe mark the card that led. Only the crown by a player's Power shows who led now. The user wants to see it running first (2026-12-26).

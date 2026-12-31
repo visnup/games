@@ -16,6 +16,7 @@ import { setups } from "../map.ts";
 import { FEATURES } from "../features.ts";
 import { POLITICS } from "../politics.ts";
 import { useHydrated } from "./hydrated";
+import { useVisible } from "./visible";
 import { HUE_NAMES, HUES, type Level, LEVELS } from "./seats";
 import { useSky } from "./Sky";
 
@@ -40,7 +41,7 @@ const cut = (shape: string, color?: Color) => ({
   background: swatch(color),
   mask: `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'>${shape}</svg>`)}") center / contain no-repeat`,
 });
-const Robot = () => <span className="size-5 shrink-0" style={cut(ROBOT)} />;
+const Robot = ({ color }: { color?: Color }) => <span className="block size-5 shrink-0" style={cut(ROBOT, color)} />;
 const Person = ({ color }: { color?: Color }) => (
   <span className="relative block size-5 shrink-0">
     <span className="absolute inset-0" style={cut(PERSON, color)} />
@@ -50,6 +51,9 @@ const Person = ({ color }: { color?: Color }) => (
 
 /** The color you last picked, if any. */
 const savedColor = () => COLORS.find((c) => typeof localStorage !== "undefined" && c === localStorage.getItem("color"));
+
+/** An open seat's button, in line with the taken ones. */
+const OPEN = "flex min-h-10 w-full items-center gap-2 border-2 border-dashed border-white/30 bg-transparent px-[calc(0.75rem-2px)] py-1 text-left text-sm text-white/80";
 
 /** A lobby setting's row, and its menu. */
 const SETTING = "flex min-h-7 items-center justify-between gap-2 pl-3 text-sm opacity-75";
@@ -186,6 +190,7 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
   const players = active ?? [];
   // who was here when you came, less whoever left since: anyone else just joined
   const [here, setHere] = useState<string[]>();
+  const visible = useVisible(); // whoever joins while you're in another tab waves once you're back
   const still = active && (here ? here.filter((id) => active.some((p) => p._id === id)) : active.map((p) => p._id));
   if (still && still.length !== here?.length) setHere(still);
   const paint = useMutation(api.players.paint);
@@ -207,6 +212,8 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
   // people come before bots, and a bot is back once they leave
   const bots = settings.bots.slice(0, Math.max(0, seats - players.length));
   const total = players.length + bots.length;
+  const others = players.filter((p) => p._id !== me);
+  const company = [...(others.length > 2 ? [`${others.length} friends`] : others.map((p) => p.name ?? `Player ${p.seat + 1}`)), ...(bots.length ? [`${bots.length} bot${bots.length > 1 ? "s" : ""}`] : [])];
   const cards = campaign ? [] : setups(total);
   // the pick waits while the table has another number of players
   const card = cards.find((s) => s.name === settings.card)?.name;
@@ -257,16 +264,19 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
                   <span className="w-7 text-center text-sm opacity-75">you</span>
                 </li>
               ) : (
-                <li key={p._id} className={`${row} ${here && !here.includes(p._id) ? "joined" : ""}`} onAnimationEnd={(e) => e.target === e.currentTarget && setHere([...(here ?? []), p._id])}>
+                <li key={p._id} className={`${row} ${visible && here && !here.includes(p._id) ? "joined" : ""}`} onAnimationEnd={(e) => e.target === e.currentTarget && setHere([...(here ?? []), p._id])}>
                   <Person color={colors[i]} />
                   {p.name ?? `Player ${p.seat + 1}`}
                 </li>
               ),
             )}
+            {players.length < seats && (
+              <li>
+                <Invite key={players.length} />
+              </li>
+            )}
           </ul>
-          <p className="mt-3 mb-2 pl-3 text-sm opacity-75">Send this link to add a friend:</p>
-          <Share />
-          <h2 className="label mt-0 mb-2 pl-3">Bots</h2>
+          <h2 className="label mt-5 mb-2 pl-3">Bots</h2>
           <ul aria-label="Bots" className="flex flex-col gap-1.5">
             {bots.map((kind, i) => (
               <li key={`bot${i}`} className={row}>
@@ -294,7 +304,10 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
             ))}
             {total < seats && (
               <li>
-                <button className="w-full border-2 border-dashed border-white/30 bg-transparent py-1.5 text-sm text-white/80" onClick={() => set({ bots: [...bots, bots.at(-1) ?? "default"] })}>
+                <button className={OPEN} onClick={() => set({ bots: [...bots, bots.at(-1) ?? "default"] })}>
+                  <span className="opacity-50">
+                    <Robot color="white" />
+                  </span>
                   + Add a bot
                 </button>
               </li>
@@ -469,7 +482,7 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
               })
             }
           >
-            Start {total}-player game
+            {total < 2 ? "Invite a friend or add a bot to start" : `Start with ${new Intl.ListFormat("en").format(company)}`}
           </button>
           <p className="mt-3 mb-0 text-center text-sm opacity-75">
             New to Arcs? Read the{" "}
@@ -484,25 +497,38 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
   );
 }
 
-/** The table's address, with a button that copies it. */
-function Share() {
+/** An open seat for a friend. It opens the share sheet on a phone, and copies the link elsewhere. */
+function Invite() {
   const hydrated = useHydrated();
-  const url = hydrated ? location.href : "";
-  const can = hydrated && !!navigator.clipboard; // none over plain http, like a LAN address
-  const [copied, setCopied] = useState(false);
-  const copy = () =>
-    navigator.clipboard.writeText(url).then(() => {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
-    });
+  const [done, setDone] = useState<string>();
+  // neither works over plain http, like a LAN address
+  if (hydrated && !navigator.clipboard)
+    return (
+      <label className="flex items-center gap-2 pl-3 text-sm">
+        <span className="shrink-0 opacity-75">Send a friend this link:</span>
+        <input readOnly value={location.href} className="min-w-0 flex-1 rounded-lg bg-white/10 px-2 py-1 text-white" onFocus={(e) => e.target.select()} />
+      </label>
+    );
+  const invite = async () => {
+    const url = location.href;
+    try {
+      if ("share" in navigator && matchMedia("(pointer: coarse)").matches) {
+        await navigator.share({ url });
+        setDone("Your friend will show up here once they open the link.");
+      } else {
+        await navigator.clipboard.writeText(url);
+        setDone("Link copied. Send it to a friend, and they’ll show up here.");
+      }
+    } catch {
+      // they closed the share sheet
+    }
+  };
   return (
-    <div className="mb-4 flex items-center gap-2 rounded-lg bg-white/10 py-1 pr-1 pl-3">
-      <input aria-label="Table address" readOnly value={url} className="min-w-0 flex-1 bg-transparent text-sm text-white outline-none" onFocus={(e) => e.target.select()} />
-      {can && (
-        <button className="primary px-3 py-1 text-sm" onClick={copy}>
-          {copied ? "Copied" : "Copy"}
-        </button>
-      )}
-    </div>
+    <button className={OPEN} onClick={invite}>
+      <span className="opacity-50">
+        <Person color="white" />
+      </span>
+      <span aria-live="polite">{done ?? "+ Invite a friend"}</span>
+    </button>
   );
 }

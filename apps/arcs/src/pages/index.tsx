@@ -162,7 +162,7 @@ export default function Home() {
           <Image src="/favicon.svg" alt="" width={56} height={56} className="size-14" />
           Arcs
         </h1>
-        <p className="mt-3 mb-7 leading-relaxed text-balance opacity-75">A game of fleets, cities, and a fickle Court, for 2 to 5. Play with friends online, with bots in the empty seats.</p>
+        <p className="mt-3 mb-7 leading-relaxed text-balance opacity-75">A game of fleets, cities, and a fickle Court, for 2 to 5. Send friends a link to play together, with bots in the empty seats.</p>
         <button className="primary w-full py-2 text-lg" onClick={start}>
           Start a table
         </button>

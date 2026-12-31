@@ -18,7 +18,7 @@ try {
   page.on("pageerror", (e) => errors.push(String(e)));
   await page.addInitScript(() => localStorage.setItem("step", "off"));
   await page.goto(`${site}/smoke-test-${randomUUID().slice(0, 8)}`);
-  await page.getByRole("button", { name: "Start 3-player game" }).click();
+  await page.getByRole("button", { name: "Start with 2 bots" }).click();
   const box = page.locator("[data-decision]");
   const button = box.locator("button.option, [data-stop]").or(box.getByRole("button", { name: /^(Move|End my turn|Pass|Don’t seize)$/ }));
   const lit = page.locator("g[data-system]:has(.animate-pulse)");
