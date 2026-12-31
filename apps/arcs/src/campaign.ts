@@ -1,4 +1,4 @@
-import { type Action, ACTIONS, AMBITIONS, type Ambition, type Card, deck, FAITHFUL, highest, label, MACHINES } from "./cards.ts";
+import { type Action, ACTIONS, AMBITIONS, type Ambition, type Card, deck, FAITHFUL, label } from "./cards.ts";
 import type { Court } from "./court.ts";
 import {
   B_FATES,
@@ -2274,6 +2274,12 @@ export class Campaign extends Game {
     super.drop(seat, id);
     this.gone(seat, id);
   }
+  /** An agent of `seat`'s fills `rival`'s Outrage slot for `r`, which doesn't Provoke Outrage. */
+  sow(seat: number, rival: number, r: Resource) {
+    this.players[seat].agents--;
+    this.players[rival].outrage.push(r);
+    this.sown.push({ seat, on: rival, r });
+  }
   /** Places `r` on card `id`. */
   stock(id: string, r: Resource) {
     this.put(
@@ -3798,8 +3804,6 @@ export class Campaign extends Game {
       }
       case "society":
         return [{ kind: "stop" }, ...this.coins(t.seat, "psionic").map((slot): Choice => ({ kind: "society", slot }))];
-      case "court":
-        return this.court.some((x) => x.card === t.card) ? [{ kind: "stop" }, ...this.tokens(t.seat).map((fief): Choice => ({ kind: "court", fief }))] : null;
       case "ransack": {
         // Feudal Courts: a ransack secures a card with a Court token only for a city destroyed in its Fief, by its Lord or a Vassal
         const s = this.battle?.system;
@@ -3817,17 +3821,6 @@ export class Campaign extends Game {
               !this.courts.some((x) => x.card === this.court[c.card].card && (s === undefined || cluster(s) !== x.fief))),
         );
         return kept?.length ? kept : null;
-      }
-      case "sow": {
-        const out: Choice[] = [{ kind: "stop" }];
-        this.players.forEach((q, rival) => rival !== t.seat && RESOURCES.forEach((resource) => !q.outrage.includes(resource) && out.push({ kind: "sow", rival, resource })));
-        return out;
-      }
-      case "scheme": {
-        const p = this.players[t.seat];
-        const out: Choice[] = [{ kind: "stop" }];
-        for (const box of this.boxes(t.seat)) p.guild.forEach((c, card) => c.keys !== 0 && p.guild.findIndex((x) => x.id === c.id) === card && out.push({ kind: "scheme", card, box }));
-        return out;
       }
       case "arbiter": {
         const out: Choice[] = [{ kind: "stop" }];
@@ -4007,11 +4000,6 @@ export class Campaign extends Game {
           { kind: "titles", now: true },
           { kind: "titles", now: false },
         ];
-      case "speak": {
-        const out: Choice[] = [];
-        this.golems.forEach((g, golem) => g.awake && g.seat !== null && g.seat !== t.seat && out.push({ kind: "snatch", golem }));
-        return out.length ? out : null;
-      }
       case "seize": {
         // Partisan Seizing
         if (this.knows(t.seat, "F603") || this.laws.includes("F616")) {
@@ -4273,8 +4261,6 @@ export class Campaign extends Game {
         return [{ kind: "stop" }, { kind: "ambush" }];
       case "expose":
         return [{ kind: "stop" }, ...this.order().flatMap((of): Choice[] => (this.players[t.seat].guild.some((c) => c.spy === of) ? [{ kind: "expose", of }] : []))];
-      case "jam":
-        return [{ kind: "stop" }, { kind: "jam" }];
       case "act": {
         // before a Rival's action from the Machine's card, the Machine's
         const turn = this.turn!;
@@ -4326,8 +4312,6 @@ export class Campaign extends Game {
               ];
       case "boon":
         return this.payable(t.from).map((of): Choice => ({ kind: "boon", of }));
-      case "librarians":
-        return this.court[t.i] && this.loreDeck.length ? [{ kind: "stop" }, { kind: "shelve" }] : null;
       case "break":
         return t.slots.map((slot): Choice => ({ kind: "break", slot }));
       case "hosts": {
@@ -4403,10 +4387,6 @@ export class Campaign extends Game {
           else if (fresh || damaged) out.push({ kind: "scrapShip", system: s });
         }
         return out.length ? out : null;
-      }
-      case "apostasy": {
-        const open = BOXES.filter((a) => this.ideal(a) && !this.markers.some((m) => m.box === a));
-        return open.length ? [{ kind: "stop" }, ...open.map((ambition): Choice => ({ kind: "apostasy", ambition }))] : null;
       }
       case "decree":
         // Oath of Peace: "You cannot change Imperial Policy to War"
@@ -4536,9 +4516,6 @@ export class Campaign extends Game {
         if (this.partners && this.chapter > 1) this.stack.push({ t: "present", seat: this.fated("F27"), to: this.partners[0] });
         return;
       }
-      case "whisper":
-        this.stack.pop();
-        return this.inter(t.seat, "SP07");
       case "foment":
         this.stack.pop();
         return this.foment(t.chapter);
@@ -5078,12 +5055,6 @@ export class Campaign extends Game {
         return this.receive(c.to, golem, c.slot);
       }
       case "snatch": {
-        if (t.t === "speak") {
-          this.stack.pop();
-          this.receive(t.seat, c.golem);
-          if (t.seat !== this.hearth()) this.stack.push({ t: "arrange", seat: t.seat });
-          return;
-        }
         const { attacker, defender } = this.battle!;
         this.rumored(attacker, defender);
         (t as { keys: number }).keys -= this.ransom(c.golem);
@@ -5168,11 +5139,6 @@ export class Campaign extends Game {
         t.seat = (seat + 1) % n;
         return this.waltz(seat, c);
       }
-      case "jam":
-        this.log?.(`${(t as { seat: number }).seat} plays SP02`);
-        this.stack.pop();
-        this.jammed = true;
-        return;
       case "ambush": {
         const { seat, card, by } = t as Extract<Task, { t: "mob" }>;
         this.stack.pop();
@@ -5221,29 +5187,6 @@ export class Campaign extends Game {
         else p.starports--;
         this.buildings[c.system][c.slot] = { owner: seat, kind: piece, damaged: false };
         if (piece === "city") this.fit(seat);
-        return;
-      }
-      case "court": {
-        const { card } = t as Extract<Task, { t: "court" }>;
-        this.stack.pop();
-        this.courts.push({ card, fief: c.fief });
-        return;
-      }
-      case "sow": {
-        const { seat } = t as Extract<Task, { t: "sow" }>;
-        this.stack.pop();
-        this.players[seat].agents--;
-        this.players[c.rival].outrage.push(c.resource);
-        this.sown.push({ seat, on: c.rival, r: c.resource });
-        return;
-      }
-      case "scheme": {
-        const { seat } = t as Extract<Task, { t: "scheme" }>;
-        this.stack.pop();
-        const { i } = this.stack.pop() as Extract<Task, { t: "refill" }>;
-        const p = this.players[seat];
-        this.court.splice(i, 0, { card: p.guild.splice(c.card, 1)[0], agents: Array<number>(this.n).fill(0) });
-        this.stack.push({ t: "plot", seat, box: c.box });
         return;
       }
       case "bestow": {
@@ -5296,13 +5239,6 @@ export class Campaign extends Game {
         this.court[c.card].agents[owner]++;
         task.agents = task.agents.map((k, o) => (o === owner ? k - 1 : k));
         if (!task.agents.some(Boolean)) this.stack.pop();
-        return;
-      }
-      case "shelve": {
-        const { i } = t as Extract<Task, { t: "librarians" }>;
-        this.stack.pop();
-        this.attachments.push({ under: this.court[i].card, card: this.loreDeck.pop()! });
-        this.issued++;
         return;
       }
       case "gain":
@@ -5456,10 +5392,6 @@ export class Campaign extends Game {
       case "policy":
         this.stack.pop();
         this.govern = [c.policy, ...this.govern.filter((x) => x !== c.policy)];
-        return;
-      case "apostasy":
-        this.stack.pop();
-        this.ideals[BOXES.indexOf(c.ambition)] = null;
         return;
       case "anoint":
         this.stack.pop();
@@ -5652,11 +5584,6 @@ export class Campaign extends Game {
           if (!this.players[t.from].agents) return;
           this.tithes[t.from] = "favor";
           return this.favor(t.from, t.seat);
-        }
-        if (t.t === "scheme") {
-          this.stack.pop();
-          const { i } = this.stack.pop() as Extract<Task, { t: "refill" }>;
-          return this.refill(i);
         }
         if (t.t === "alt") {
           this.stack.pop();

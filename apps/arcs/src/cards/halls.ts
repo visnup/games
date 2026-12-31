@@ -554,6 +554,24 @@ export const HALLS_RULES: Record<string, Rule> = {
       },
     },
   },
+  // Comms Jamming
+  SP02: {
+    tasks: {
+      jam: {
+        says: "When you pass the initiative, you may place this near the card play area:",
+        options: () => [{ kind: "stop" }, { kind: "jam" }],
+        apply: {
+          jam(g, t) {
+            g.log?.(`${t.seat} plays SP02`);
+            g.stack.pop();
+            g.jammed = true;
+          },
+        },
+      },
+    },
+  },
+  // Whisperers: the burial waits for Finder
+  SP07: { tasks: { whisper: { says: "Bury this if you declare Tyrant.", auto: (g, t) => g.inter(t.seat, "SP07") } } },
   // Spies
   SP03: {
     kit: {

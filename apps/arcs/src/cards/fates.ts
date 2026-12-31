@@ -4,7 +4,7 @@ import { type Action, AMBITIONS, type Ambition, highest } from "../cards.ts";
 import { AGENT, type Choice, CITY, type Of, pull, same, SHIP, type Target, type Task } from "../game.ts";
 import { cluster, isGate, name, type Resource, RESOURCES, SYSTEMS, TYPE } from "../map.ts";
 import { shuffle } from "kit/rng.ts";
-import { act, ARSENAL, type Asked, box, BURY, CAPTIVE, copies, DISCARD, type Doing, HOARD, LEAGUE, type Rule, type Tasks, TWISTED, TYPED, VAULT, WELL } from "./rule.ts";
+import { act, ARSENAL, type Asked, box, BOXES, BURY, CAPTIVE, copies, DISCARD, type Doing, HOARD, LEAGUE, type Rule, type Tasks, TWISTED, TYPED, VAULT, WELL } from "./rule.ts";
 
 /** Whether Golem `kind` is out of play: no player has it, and it isn't on the map. */
 const gone = (kind: number) => (g: Campaign) => !g.golems.some((x) => x.kind === kind && (x.seat !== null || x.system !== null));
@@ -975,6 +975,17 @@ export const FATE_RULES: Record<string, Rule> = {
   F513: {
     crisis: [{ says: "The player holding this card must attach it to a card in the Court.", holder: (g, seat) => g.stack.push({ t: "shelf", seat }) }],
     tasks: {
+      librarians: {
+        says: "After you secure a card, you may draw 1 lore card from the lore deck and attach it to the card that refilled the Court.",
+        options: (g, t) => (g.court[t.i] && g.loreDeck.length ? [{ kind: "stop" }, { kind: "shelve" }] : null),
+        apply: {
+          shelve(g, t) {
+            g.stack.pop();
+            g.attachments.push({ under: g.court[t.i].card, card: g.loreDeck.pop()! });
+            g.issued++;
+          },
+        },
+      },
       shelf: {
         says: "The player holding this card must attach it to a card in the Court.",
         options: (g) => g.bare().map((card): Choice => ({ kind: "shelf", card })),
@@ -1139,6 +1150,21 @@ export const FATE_RULES: Record<string, Rule> = {
         does: (g, seat) => g.stack.push({ t: "speakers", seat }),
       },
       tasks: {
+        speak: {
+          says: "If you roll Edicts, steal an Awake Golem.",
+          options(g, t) {
+            const out: Choice[] = [];
+            g.golems.forEach((x, golem) => x.awake && x.seat !== null && x.seat !== t.seat && out.push({ kind: "snatch", golem }));
+            return out.length ? out : null;
+          },
+          apply: {
+            snatch(g, t, c) {
+              g.stack.pop();
+              g.receive(t.seat, c.golem);
+              if (t.seat !== g.hearth()) g.stack.push({ t: "arrange", seat: t.seat });
+            },
+          },
+        },
         speakers: {
           says: "When you declare an ambition, you may roll the event die. If you roll Crises, resolve them. If you roll Edicts, steal an Awake Golem.",
           options: () => [{ kind: "stop" }, { kind: "hush" }],
@@ -1729,6 +1755,29 @@ export const FATE_RULES: Record<string, Rule> = {
   // Conspiracies
   F2303: {
     tasks: {
+      // the Guild card goes where the secured card was, in place of the `refill` that waits
+      scheme: {
+        says: "When you secure a card, you may refill the Court with a Guild card you have to place a Conspiracy facedown in an ambition box with no ambition marker.",
+        options(g, t) {
+          const p = g.players[t.seat];
+          const out: Choice[] = [{ kind: "stop" }];
+          for (const box of g.boxes(t.seat)) p.guild.forEach((c, card) => c.keys !== 0 && p.guild.findIndex((x) => x.id === c.id) === card && out.push({ kind: "scheme", card, box }));
+          return out;
+        },
+        apply: {
+          scheme(g, t, c) {
+            g.stack.pop();
+            const { i } = g.stack.pop() as Doing<"refill">;
+            g.court.splice(i, 0, { card: g.players[t.seat].guild.splice(c.card, 1)[0], agents: Array<number>(g.n).fill(0) });
+            g.stack.push({ t: "plot", seat: t.seat, box: c.box });
+          },
+          stop(g) {
+            g.stack.pop();
+            const { i } = g.stack.pop() as Doing<"refill">;
+            g.refill(i);
+          },
+        },
+      },
       // the token is one of a player color's two
       plot: {
         says: ["Instead, you place a Conspiracy from your supply facedown in the declared ambition box.", "place a Conspiracy facedown in an ambition box with no ambition marker."],
@@ -2650,6 +2699,58 @@ export const FATE_RULES: Record<string, Rule> = {
           anoint(g, t, c) {
             g.stack.pop();
             g.chosen = c.seat;
+          },
+        },
+      },
+    },
+  },
+  // Sower of Division
+  F625: {
+    tasks: {
+      sow: {
+        says: "At the end of a round, when you get the initiative marker from Surpassing, you may place a Loyal agent on a Rival's empty Outrage slot.",
+        options(g, t) {
+          const out: Choice[] = [{ kind: "stop" }];
+          g.players.forEach((q, rival) => rival !== t.seat && RESOURCES.forEach((resource) => !q.outrage.includes(resource) && out.push({ kind: "sow", rival, resource })));
+          return out;
+        },
+        apply: {
+          sow(g, t, c) {
+            g.stack.pop();
+            g.sow(t.seat, c.rival, c.resource);
+          },
+        },
+      },
+    },
+  },
+  // Breaking the Faith
+  F831: {
+    tasks: {
+      apostasy: {
+        says: "the destroying player may remove 1 Ideal token from an undeclared ambition.",
+        options(g) {
+          const open = BOXES.filter((a) => g.ideal(a) && !g.markers.some((m) => m.box === a));
+          return open.length ? [{ kind: "stop" }, ...open.map((ambition): Choice => ({ kind: "apostasy", ambition }))] : null;
+        },
+        apply: {
+          apostasy(g, t, c) {
+            g.stack.pop();
+            g.ideals[BOXES.indexOf(c.ambition)] = null;
+          },
+        },
+      },
+    },
+  },
+  // Feudal Courts
+  F1618: {
+    tasks: {
+      court: {
+        says: "When you influence an empty card in the Court except the Imperial Council, you may also place the Court token from the supply for a Fief where you are a Lord or Vassal.",
+        options: (g, t) => (g.court.some((x) => x.card === t.card) ? [{ kind: "stop" }, ...g.tokens(t.seat).map((fief): Choice => ({ kind: "court", fief }))] : null),
+        apply: {
+          court(g, t, c) {
+            g.stack.pop();
+            g.courts.push({ card: t.card, fief: c.fief });
           },
         },
       },
