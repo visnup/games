@@ -567,6 +567,25 @@ test("F2206 Passage Storms: drawn in a round that a Rival seized, the seizer att
   assert.deepEqual(g.stack, [{ t: "storms", seat: 2, cause: "F2206" }]);
 });
 
+test("a seize between rounds moves the initiative marker at once: the seizer leads next, and a Rival may seize in that round", () => {
+  // 5.2.3.1: "To seize the initiative, take the initiative marker and lay it down to show it is seized. For the rest of this round, players cannot seize the initiative."
+  // No round is under way while an Edict resolves. Lords Gain Power (F1619) lets a Lord secure Song of Freedom there, which may seize.
+  const g = start();
+  g.initiative = 2;
+  g.lead = null;
+  g.stack = [{ t: "lead" }, { t: "initiative", seat: 0 }];
+  g.decision();
+  g.apply({ kind: "initiative" });
+  assert.deepEqual([g.initiative, g.seized], [0, null]);
+  assert.deepEqual([g.decision()!.seat, g.stack.at(-1)!.t], [0, "lead"]);
+  assert.deepEqual([g.canSeize(0), g.canSeize(1)], [false, true]);
+  // after a chapter's last round too
+  g.stack = [{ t: "endChapter" }, { t: "initiative", seat: 1 }];
+  g.decision();
+  g.apply({ kind: "initiative" });
+  assert.deepEqual([g.initiative, g.seized], [1, null]);
+});
+
 test("Green Vault and Arsenal Keepers take from a Demand for the Imperial Trust", () => {
   const g = start();
   const [p, q] = g.players;

@@ -390,6 +390,7 @@ The engine departs from the judge on two:
 **Seizing and passing**
 
 - Any seize triggers "when you seize the initiative", a card's included. A seize that can't happen triggers nothing (rule 23.1.25: "You cannot do this if you have the initiative marker or if someone has already seized the initiative this round").
+- A seizer has the marker at once (5.2.3.1: "take the initiative marker and lay it down to show it is seized"). In the round, the player who led still leads it, and a card that asks "the player with initiative" asks the seizer, as Passage Storms does when it's drawn. Between rounds no round is left to finish: a Lord who secures Song of Freedom in Lords Gain Power and seizes leads the next round, and a Rival may seize in that round. "While you have the initiative" still means leading (the Socialite, below).
 - Both ways of passing trigger "when you pass the initiative": by choice, and with no cards left (rule 5.1.2). A skipped turn isn't a pass.
 - Labor Boss seizes at the end of a Pivot's turn, if no pip was spent. The Prelude's resource actions spend no pips. A Mandate isn't a Construction card.
 - Mercenary Outfit and Data Eater may be discarded for all the pips after someone has seized. They don't seize then.

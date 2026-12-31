@@ -1556,7 +1556,9 @@ export class Game {
   /** `seat` takes the initiative marker, if nobody has this round. */
   seizes(seat: number) {
     if (!this.canSeize(seat)) return;
-    this.seized = seat;
+    // between rounds, with the next lead or the chapter's end waiting, no round is left to finish: the seizer leads, and a Rival may seize in that round
+    if (this.stack.some((t) => t.t === "lead" || t.t === "endChapter")) this.initiative = seat;
+    else this.seized = seat;
     this.log?.(`${seat} seizes the initiative`);
     this.when(seat, "seize");
   }
