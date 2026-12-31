@@ -6858,7 +6858,7 @@ export class Campaign extends Game {
   fateSetup(seat: number) {
     for (const step of this.setupCard(seat, 1)) step.does?.(this, seat);
   }
-  /** Campaign Kit One: `seat` takes the initiative in setup, before the placements in turn order (3.2.2.7). */
+  /** `seat` takes the initiative in setup, before the placements in turn order (3.2.2.7). */
   opens(seat: number) {
     this.initiative = seat;
     const order = this.order();

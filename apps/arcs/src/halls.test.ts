@@ -1648,6 +1648,18 @@ test("CO03 Council Inquisitor: once a Summit it steals from the Trust with any R
   ]);
 });
 
+test("CO01 Councilor Act I setup: the starting placements follow the initiative the Councilor gave", () => {
+  // 3.2.2.3 comes before 3.2.2.7: "In turn order, each player places 3 ships and 1 building". RULINGS.md has the same for the Steward and the Admiral
+  const g = council();
+  pick(g, "endorse", (c) => c.to === 2);
+  const seats: number[] = [];
+  for (let d = g.decision()!; g.stack.some((t) => t.t === "settle"); d = g.decision()!) {
+    if (g.stack.at(-1)!.t === "settle") seats.push(d.seat);
+    g.apply(d.options[0]);
+  }
+  assert.deepEqual(seats, [2, 0, 1, 1, 0, 2]);
+});
+
 test("CO04 the Councilor's Act I Resolution: both Auditors either way, and a failure scraps Council Seat", () => {
   for (const done of [true, false]) {
     const g = seated();

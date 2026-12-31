@@ -1782,7 +1782,8 @@ export const ACTS: Record<string, { 1?: Stage; 2?: Stage; 3?: Stage }> = {
                 apply: {
                   endorse(g, t, c) {
                     g.stack.pop();
-                    [g.first, g.initiative] = [c.to, c.to];
+                    g.first = c.to;
+                    g.opens(c.to);
                   },
                 },
               },

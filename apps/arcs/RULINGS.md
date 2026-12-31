@@ -908,7 +908,7 @@ Leaders & Lore:
 
 Act I and Campaign Kit One:
 
-- With the kit, starting placements follow the initiative the Steward or the Admiral took in setup. 3.2.2.3 comes before 3.2.2.7.
+- With the kit, starting placements follow the initiative the Steward or the Admiral took in setup. 3.2.2.3 comes before 3.2.2.7. The same goes for the Regent the Councilor chooses.
 - When Imperial ships run short for the kit's Escalation, the player with initiative picks which Regents' starports get them (22.1.2). The same goes for Requisition Ships.
 - An Event card doesn't resolve once the Council was secured that round, even if the Council flipped back (16.2.2).
 - A Vox card drawn during the Court Crises waits for the next Crises. Its space has already been passed (18.3, 18.3.3).
