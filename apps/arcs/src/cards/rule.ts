@@ -338,8 +338,13 @@ type Print<G extends Game> = {
   won?: Quote & { does(g: G, seat: number, a: Ambition): unknown };
   /** How its holder builds ships. */
   building?: Quote & { ships: "fresh" };
-  /** Whether its holder returns a Trophy of `owner`'s as they gain it. */
-  trophies?: Quote & { returns(g: G, seat: number, owner: number): boolean };
+  /** The Trophies its holder returns. */
+  trophies?: Quote & {
+    /** Whether they return a Trophy of `owner`'s as they gain it. */
+    returns?(g: G, seat: number, owner: number): boolean;
+    /** The resource they gain for a Trophy they take now, and return. */
+    yields?(g: G, seat: number): Resource | undefined;
+  };
   /** Whether its holder may secure the card in the Court's slot `i` without the most agents there. */
   secures?: Quote & { tied(g: G, seat: number, i: number): boolean };
   /** What a raid steals from its holder beyond their resources and Guild cards. */

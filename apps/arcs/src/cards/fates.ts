@@ -582,7 +582,19 @@ export const FATE_RULES: Record<string, Rule> = {
   F1108: refugees("F1108", "relic", "Relic"),
   F1109: refugees("F1109", "psionic", "Psionic"),
   // Well of Empathy
-  F1403: { store: { says: ["You may hold any number of Psionic here.", "Their raid cost is key key each."], at: WELL, keys: 2, in: "well", of: "psionic", takes: ["psionic"], counts: TYPED } },
+  F1403: {
+    store: { says: ["You may hold any number of Psionic here.", "Their raid cost is key key each."], at: WELL, keys: 2, in: "well", of: "psionic", takes: ["psionic"], counts: TYPED },
+    trophies: {
+      says: "When defending in battle, if you take Trophies, return them and gain 1 Psionic for each Trophy returned.",
+      yields: (g, seat) => (g.battle?.defender === seat ? "psionic" : undefined),
+    },
+    kit: {
+      trophies: {
+        says: "If you take Trophies, return them and gain 1 Psionic for each Trophy returned unless you were attacking.",
+        yields: (g, seat) => (g.battle?.attacker !== seat ? "psionic" : undefined),
+      },
+    },
+  },
   // Pirate Hoard
   F1202: {
     store: {

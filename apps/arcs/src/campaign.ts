@@ -1431,9 +1431,13 @@ export class Campaign extends Game {
     else this.on(s, seat).splice(slot - s.at, 1);
     return r;
   }
+  /** `seat`'s card that holds what they steal. */
+  stash(seat: number) {
+    return STORES.find((s) => s.id && s.steals && this.wields(seat, s.id));
+  }
   /** A card that holds what its holder steals takes it. */
   stolen(seat: number, r: Resource) {
-    const s = STORES.find((s) => s.id && s.steals && this.wields(seat, s.id));
+    const s = this.stash(seat);
     if (s) this.stack.push({ t: "stow", seat, r, to: s.in as "hoard" });
     else this.hold(seat, r);
   }
@@ -1547,7 +1551,9 @@ export class Campaign extends Game {
     const p = this.players[seat];
     const of = (x: readonly (Resource | null)[]) => x.filter((r) => r === "relic").length;
     const held = this.monopolizes(seat, "relic");
-    return [this.first === seat ? of(this.trust) : 0, this.has(p.seat, "F302") ? of(this.league) : 0, this.knows(p.seat, "F1202") ? of(this.hoard) : 0, held ? this.supply.relic : 0, of(p.slots)];
+    const kept = this.kept(seat);
+    const on = (at: number, pile: readonly Resource[]) => (kept.some((s) => s.at === at) ? of(pile) : 0);
+    return [on(TRUST, this.trust), on(LEAGUE, this.league), on(HOARD, this.hoard), held ? this.supply.relic : 0, of(p.slots)];
   }
   /** Whether `seat` has the supply of `r`, on a Monopoly or Cartel. */
   monopolizes(seat: number, r: Resource) {
@@ -1859,7 +1865,7 @@ export class Campaign extends Game {
   /** Material and Fuel in `seat`'s Captives that aren't frozen: the Green Vault's once the card has left whoever froze them, and what War's Demand took from it. */
   thawed(seat: number): readonly { r: Resource; slot: number }[] {
     if (!this.vault.length && !this.cells.length) return [];
-    const vault = this.keeper === seat && !this.knows(seat, "F2002") ? this.vault.map((r, i) => ({ r, slot: VAULT + i })) : [];
+    const vault = this.keeper === seat && !this.ices(shelf(VAULT), seat) ? this.vault.map((r, i) => ({ r, slot: VAULT + i })) : [];
     return [...vault, ...(this.cells[seat] ?? []).map((r, i) => ({ r, slot: CELLS + i }))];
   }
   /** The Green Vault's next resource is `seat`'s. What another player froze stays in their Captives, thawed (F2002 FAQ). */
@@ -1869,8 +1875,9 @@ export class Campaign extends Game {
   }
   /** A Material or Fuel that was a Rival's Captive becomes `seat`'s. Only a Green Vault of their own freezes it. */
   jail(seat: number, r: Resource): void {
-    if (this.knows(seat, "F2002")) this.keep(seat);
-    this.put(shelf(this.knows(seat, "F2002") ? VAULT : CELLS), seat, r);
+    const freezes = this.ices(shelf(VAULT), seat);
+    if (freezes) this.keep(seat);
+    this.put(shelf(freezes ? VAULT : CELLS), seat, r);
   }
   /** The slots `thawed` has, one per type. */
   thaws(seat: number) {
@@ -1914,10 +1921,10 @@ export class Campaign extends Game {
   purse(seat: number, r: Resource) {
     return super.purse(seat, r) + this.stored(seat, r, (s) => !this.ices(s, seat));
   }
-  /** The Pirate Hoard holds any number of stolen resources, once the supply runs out. */
+  /** A card that holds what its holder steals holds any number of them, once the supply runs out. */
   capacity(seat: number, r: Resource) {
     const room = super.capacity(seat, r);
-    if (!this.knows(seat, "F1202") || this.supply[r] > room) return room;
+    if (!this.stash(seat) || this.supply[r] > room) return room;
     const theirs = this.players.reduce(
       (k, q) => k + (q.seat === seat || this.guarded(q.seat) ? 0 : this.purse(q.seat, r) + this.iced(q.seat, r) + (this.first === q.seat ? this.trust.filter((x) => x === r).length : 0)),
       0,
@@ -2502,7 +2509,7 @@ export class Campaign extends Game {
     }
     if (k >= BANNER) {
       this.hoist(from, k, -1);
-      if (owner !== to && !this.says(to, "trophies").some((x) => x.returns(this, to, owner))) this.hoist(to, k, 1);
+      if (owner !== to && !this.says(to, "trophies").some((x) => x.returns?.(this, to, owner))) this.hoist(to, k, 1);
       return;
     }
     p.trophies[owner][k]--;
@@ -2553,7 +2560,7 @@ export class Campaign extends Game {
     else super.relinquish(seat, owner, k);
   }
   mount(seat: number, owner: number, k: number, n = 1) {
-    if (this.says(seat, "trophies").some((x) => x.returns(this, seat, owner))) return this.discharge(owner, k, n);
+    if (this.says(seat, "trophies").some((x) => x.returns?.(this, seat, owner))) return this.discharge(owner, k, n);
     super.mount(seat, owner, k, n);
   }
   /** Whoever controls a system controls the cities on a Flagship there (the designer on GitHub, LederCards/cards#162). */
@@ -2564,9 +2571,12 @@ export class Campaign extends Game {
   postable() {
     return this.court.flatMap(({ card }, i) => (card.kind === "council" && !this.session ? [] : [i]));
   }
-  /** Whether Well of Empathy returns a Trophy `by` takes now: defending, or with Campaign Kit One any time but attacking. */
+  /** The resource that `by` gains for a Trophy they take now, and return. */
   wells(by: number) {
-    return this.knows(by, "F1403") && (this.kit ? this.battle?.attacker !== by : this.battle?.defender === by);
+    for (const x of this.says(by, "trophies")) {
+      const r = x.yields?.(this, by);
+      if (r) return r;
+    }
   }
   /** `by` destroyed a piece of `owner`'s, or takes one from a Rival's Trophies. The First Regent takes what the Empire destroys. Blight and the Free States take nothing. */
   trophy(by: number, owner: number, k: number) {
@@ -2578,10 +2588,10 @@ export class Campaign extends Game {
     // a Regent attacker's too (the designer on GitHub, LederCards/cards#106)
     if (by === this.E) by = this.first ?? by;
     if (by >= this.n || by === owner) return this.discharge(owner, k);
-    // Well of Empathy
-    if (this.wells(by)) {
+    const well = this.wells(by);
+    if (well) {
       this.discharge(owner, k);
-      return this.gain(by, "psionic");
+      return this.gain(by, well);
     }
     this.mount(by, owner, k);
     this.admiral(by, owner, 1);
@@ -2599,9 +2609,9 @@ export class Campaign extends Game {
   prize(by: number, owner: number, k: number) {
     if (by === this.E) by = this.first ?? by;
     if (by >= this.n) return;
-    if (this.says(by, "trophies").some((x) => x.returns(this, by, owner))) return;
-    // Well of Empathy
-    if (this.wells(by)) return this.gain(by, "psionic");
+    if (this.says(by, "trophies").some((x) => x.returns?.(this, by, owner))) return;
+    const well = this.wells(by);
+    if (well) return this.gain(by, well);
     this.hoist(by, k, 1);
     this.admiral(by, owner, 1);
   }
@@ -3967,7 +3977,7 @@ export class Campaign extends Game {
       case "call":
         return [{ kind: "stop" }, { kind: "summit" }];
       case "loot": {
-        if ((t.n === undefined ? !this.empty(this.players[t.seat]) && !this.knows(t.seat, "F1202") : !t.n) || !this.trust.length || this.guarded(this.first!)) return null;
+        if ((t.n === undefined ? !this.empty(this.players[t.seat]) && !this.stash(t.seat) : !t.n) || !this.trust.length || this.guarded(this.first!)) return null;
         // the Trust is the First Regent's, so their Keeper's Trust covers it
         const spared = t.spared ?? this.trusted(t.seat);
         const loot = [...new Set(this.trust)].filter((resource) => !spared.includes(resource));
