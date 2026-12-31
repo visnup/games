@@ -646,18 +646,7 @@ export const ACTS: Record<string, { 1?: Stage; 2?: Stage; 3?: Stage }> = {
                 g.fed |= 1;
                 p.lore = p.lore.filter((x) => x !== c.lore);
                 g.issued--;
-                // resources on a scrapped card return to the supply (9.3.1)
-                if (c.lore === "F1202") for (const r of g.hoard.splice(0)) g.restock(r);
-                if (c.lore === "F1403") {
-                  g.restock("psionic", g.well);
-                  g.well = 0;
-                }
-                // Ancient Holdings' resource returns to the supply, and a Golem in its slot leaves play
-                if (c.lore === "L13") {
-                  if (p.slots[6]) g.restock(p.slots[6]);
-                  p.slots = p.slots.slice(0, 6);
-                  for (const x of g.golems) if (x.seat === t.seat && x.slot === 6) [x.seat, x.slot] = [null, null];
-                }
+                g.gone(t.seat, c.lore!);
               },
               stop: (g, t) => (t.lore ? (t.lore = false) : g.stack.pop()),
             },
@@ -1231,7 +1220,7 @@ export const ACTS: Record<string, { 1?: Stage; 2?: Stage; 3?: Stage }> = {
                   },
                   stop(g) {
                     g.stack.pop();
-                    for (const r of g.hoard.splice(0)) g.restock(r);
+                    g.unstock("F1202");
                     for (const r of g.turn?.spent ?? []) g.expend(r);
                     g.turn = null;
                   },
@@ -1250,9 +1239,7 @@ export const ACTS: Record<string, { 1?: Stage; 2?: Stage; 3?: Stage }> = {
           },
           {
             says: "Return all resources from your Pirate Hoard to the supply.",
-            does(g) {
-              for (const r of g.hoard.splice(0)) g.restock(r);
-            },
+            does: (g) => g.unstock("F1202"),
           },
         ],
       },
@@ -1414,9 +1401,7 @@ export const ACTS: Record<string, { 1?: Stage; 2?: Stage; 3?: Stage }> = {
           {
             says: "Add your Arsenal Keepers (03), if you have it, to the Court deck.",
             does(g, seat) {
-              if (!g.reclaim(seat, "F1503")) return;
-              g.restock("weapon", g.arsenal);
-              g.arsenal = 0;
+              if (g.reclaim(seat, "F1503")) g.unstock("F1503");
             },
           },
         ],

@@ -480,9 +480,7 @@ export const FATE_RULES: Record<string, Rule> = {
     crisis: [
       {
         says: "Discard all resources from here.",
-        holder(g) {
-          for (const r of g.league.splice(0)) g.expend(r);
-        },
+        holder: (g) => g.unstock("F302", true),
       },
     ],
     declared: { says: "When you declare an ambition, you may gain any 2 resources onto here.", does: (g, seat) => g.stack.push({ t: "league", seat, n: 2 }) },
@@ -514,6 +512,7 @@ export const FATE_RULES: Record<string, Rule> = {
       of: "weapon",
       frozen: () => true,
       takes: ["weapon"],
+      lapses: "supply",
     },
   },
   // Green Vault: what its holder froze stays with them, thawed, once the card leaves (F2002 FAQ)
@@ -2272,7 +2271,7 @@ export const FATE_RULES: Record<string, Rule> = {
           sate(g, t, c) {
             const [card] = g.players[t.seat].guild.splice(c.card, 1);
             g.scrapped.push(card);
-            if (card.id === "F302") g.unload();
+            g.gone(t.seat, card.id);
             if (--t.n <= 0 || !g.players[t.seat].guild.length) g.stack.pop();
           },
         },

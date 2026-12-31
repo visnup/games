@@ -2155,12 +2155,8 @@ export class Campaign extends Game {
     if (this.spies) this.exfiltrate();
     if (this.duty) this.tuck();
     this.shun();
-    // Arsenal Keepers' Weapons return to the supply once nobody holds the card: Weapons Outrage, Ransacking
-    if (this.sympathy && !this.players.some((p) => this.has(p.seat, "RA12"))) {
-      this.expend("psionic", this.sympathy);
-      this.sympathy = 0;
-    }
-    if (this.arsenal && !this.players.some((p) => this.has(p.seat, "F1503"))) [this.supply.weapon, this.arsenal] = [this.supply.weapon + this.arsenal, 0];
+    // Weapons Outrage and a Ransack take Arsenal Keepers without discarding it
+    for (const s of CARDED) if (s.lapses && !this.players.some((p) => this.has(p.seat, s.id!))) this.unstock(s.id!, s.lapses === "discard");
   }
   /** Whether Court card `c` says to scrap it now: an Unstable card with its Golem out of play, or Against Hegemony with no Banners on the map. */
   moot(c: Court) {
@@ -2276,11 +2272,27 @@ export class Campaign extends Game {
   drop(seat: number, id: string) {
     if (this.spies && this.players[seat].guild.find((c) => c.id === id)!.spy !== undefined) return;
     super.drop(seat, id);
-    if (id === "F302") this.unload();
+    this.gone(seat, id);
   }
-  /** Rule 9.3.2: the resources on a buried, discarded or scrapped Merchant League return to the supply. */
-  unload() {
-    for (const r of this.league.splice(0)) this.restock(r);
+  /** The resources on card `id` return to the supply, or go as a discard. */
+  unstock(id: string, discard = false) {
+    const s = CARDED.find((x) => x.id === id)!;
+    const pile = this.on(s, 0).slice();
+    for (const r of new Set(pile)) this.clear(s, 0, r);
+    for (const r of pile)
+      if (discard) this.expend(r);
+      else this.restock(r);
+  }
+  /** `seat`'s card `id` was buried, discarded or scrapped: the resources on it return to the supply (9.3.2). */
+  gone(seat: number, id: string) {
+    const s = CARDED.find((x) => x.id === id);
+    if (s && !s.held && !s.lapses) this.unstock(id);
+    if (id !== "L13") return;
+    // Ancient Holdings' slot goes, and a Golem in it leaves play
+    const p = this.players[seat];
+    if (p.slots[6]) this.restock(p.slots[6]);
+    p.slots = p.slots.slice(0, 6);
+    for (const x of this.golems) if (x.seat === seat && x.slot === 6) [x.seat, x.slot] = [null, null];
   }
   jobs(seat: number, a: Action, out: Choice[]) {
     super.jobs(seat, a, out);
@@ -6671,10 +6683,9 @@ export class Campaign extends Game {
         }),
       );
     }
-    for (const r of [...this.trust.splice(0), ...this.league.splice(0)]) this.restock(r);
-    // Arsenal Keepers' frozen Weapons
-    this.restock("weapon", this.arsenal);
-    this.arsenal = 0;
+    for (const r of this.trust.splice(0)) this.restock(r);
+    this.unstock("F302");
+    this.unstock("F1503");
     for (const r of this.boxed.splice(0)) {
       this.restock(r);
       this.neutral![box(r)]--;

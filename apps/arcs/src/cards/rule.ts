@@ -36,6 +36,8 @@ export type Store<G extends Game = Campaign> = {
   steals?: true;
   /** The keys a raid pays for one, and the Favors that force one in a Summit. Without it, no raid reaches the store. */
   keys?: number;
+  /** Its resources go once nobody holds the card, to the supply or as a discard. A card without this empties as it leaves its holder. */
+  lapses?: "supply" | "discard";
   /** Whether an `r` here adds to what its holder has for ambition `a`. */
   counts?(a: Ambition, r: Resource): boolean;
 } & (
