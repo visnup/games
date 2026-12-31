@@ -1887,6 +1887,11 @@ export class Campaign extends Game {
     if (this.vault.length && this.keeper !== null && this.keeper !== seat) (this.cells[this.keeper] ??= []).push(...this.vault.splice(0));
     this.keeper = seat;
   }
+  /** A Material or Fuel that was a Rival's Captive becomes `seat`'s. Only a Green Vault of their own freezes it. */
+  jail(seat: number, r: Resource): void {
+    if (this.knows(seat, "F2002")) this.keep(seat);
+    this.put(shelf(this.knows(seat, "F2002") ? VAULT : CELLS), seat, r);
+  }
   /** The slots `thawed` has, one per type. */
   thaws(seat: number) {
     return this.thawed(seat).flatMap(({ r, slot }, i, all) => (all.findIndex((x) => x.r === r) === i ? [slot] : []));
@@ -3785,7 +3790,8 @@ export class Campaign extends Game {
           if (to === t.seat) return;
           for (const { owner, k } of this.taken(t.seat)) out.push({ kind: "bestow", to, what: "trophy", owner, k });
           for (const { owner, k } of this.jailed(t.seat)) out.push({ kind: "bestow", to, what: "captive", owner, k });
-          for (const [k, r] of this.givable(t.seat)) if (t.room[to] || this.stows(to, r)) out.push({ kind: "bestow", to, what: "resource", owner: t.seat, k });
+          // Material and Fuel in Captives go as Captives (F2002 FAQ)
+          for (const [k, r] of this.givable(t.seat)) if (captive(k) || t.room[to] || this.stows(to, r)) out.push({ kind: "bestow", to, what: "resource", owner: t.seat, k });
         });
         return out.length > 1 ? out : null;
       }
@@ -5188,6 +5194,7 @@ export class Campaign extends Game {
         const a = t as Extract<Task, { t: "arbiter" }>;
         if (c.what !== "resource") return this.hand(a.seat, c.to, c.what, c.owner, c.k);
         const r = this.vacate(a.seat, c.k);
+        if (captive(c.k)) return this.jail(c.to, r);
         if (!this.stows(c.to, r)) a.room = a.room.map((k, o) => (o === c.to ? k - 1 : k));
         return this.hold(c.to, r);
       }
@@ -5195,11 +5202,7 @@ export class Campaign extends Game {
         (t as { keys: number }).keys--;
         const thief = this.battle!.attacker;
         if (c.what !== "resource") return this.hand(c.from, thief, c.what, c.owner, c.k);
-        // it stays a Captive, and only the thief's own Green Vault freezes it
-        const r = this.vacate(c.from, c.k);
-        if (!this.knows(thief, "F2002")) return this.put(shelf(CELLS), thief, r);
-        this.keep(thief);
-        return void this.vault.push(r);
+        return this.jail(thief, this.vacate(c.from, c.k));
       }
       case "society": {
         const { seat } = t as Extract<Task, { t: "society" }>;

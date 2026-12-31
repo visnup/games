@@ -4771,6 +4771,25 @@ test("The Arbiter can't give the Judge's Arsenal, and a Rival's Well of Empathy 
   census(g);
 });
 
+test("F2403 The Arbiter: Material in the Judge's Captives goes to a Rival's Captives, whatever their empty slots", () => {
+  // F2403 FAQ: "Do resource slots limit the number of Captives or Trophies I can give? A: No, the limit of resource slots refers only to giving resources."
+  // F2002 FAQ: "Your resources in your Captives box are still Captives, but they are no longer frozen". Judge 209 ruled it
+  const g = start();
+  g.era = 3;
+  g.fate[0] = "F24";
+  g.thirdSetup(0);
+  const q = g.players[1];
+  g.cells[0] = ["material"];
+  g.supply.material--;
+  const [slots, tyrant] = [[...q.slots], g.count("tyrant", 1)];
+  g.stack = [{ t: "arbiter", seat: 0, room: [0, 0, 0] }];
+  const give = { kind: "bestow", to: 1, what: "resource", owner: 0, k: CELLS } as const;
+  assert.ok(g.options(g.stack[0])!.some((c) => c.kind === "bestow" && c.to === 1 && c.k === CELLS));
+  g.apply(give);
+  assert.deepEqual([g.cells[0], g.cells[1], q.slots, g.count("tyrant", 1) - tyrant], [[], ["material"], slots, 1]);
+  assert.deepEqual(g.stack, [{ t: "arbiter", seat: 0, room: [0, 0, 0] }]);
+});
+
 test("F2403 The Arbiter", () => {
   // Rules FAQ on 17.2.1.4: "Can I give away frozen resources or protected Guild cards? No."
   const g = start();
@@ -6767,8 +6786,9 @@ test("The Arbiter gives a thawed Green Vault's resources and Council Sympathizer
   p.slots = p.slots.map(() => null);
   p.guild.push(HALLS_CARDS.RA12);
   [g.sympathy, g.keeper, g.vault] = [1, 0, ["fuel"]];
-  const gifts = (g.options({ t: "arbiter", seat: 0, room: [0, 1, 0] }) ?? []).flatMap((c) => (c.kind === "bestow" && c.what === "resource" ? [c.k] : []));
-  assert.deepEqual(gifts, [SYMPATHY, VAULT]);
+  // Rival 2 has no empty slot, and may still get the Fuel as a Captive. F2403 FAQ: "the limit of resource slots refers only to giving resources" (judge 209)
+  const gifts = (to: number) => (g.options({ t: "arbiter", seat: 0, room: [0, 1, 0] }) ?? []).flatMap((c) => (c.kind === "bestow" && c.what === "resource" && c.to === to ? [c.k] : []));
+  assert.deepEqual([gifts(1), gifts(2)], [[SYMPATHY, VAULT], [VAULT]]);
   // "After scoring, you must scrap 1 Monopoly you have and all of your resources of that Monopoly type."
   g.riches(0, RESOURCES.indexOf("psionic"));
   assert.equal(g.sympathy, 0);

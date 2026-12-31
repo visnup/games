@@ -723,6 +723,7 @@ The second audit added these readings. Nobody has confirmed them:
 - Call to Action's Crisis: on a tie for the most resources, the first tied player in turn order draws (rule 22.1.1). Taking the When Secured action discards the card.
 - Mass Uprising's Crisis destroys damaged ships only, not Flagship pieces or Blight. Blight isn't a ship.
 - The Arbiter gives from the board, the Well and the Hoard. It doesn't give frozen resources: the Arsenal's, the Green Vault's or Merchant League's (rules FAQ on 17.2.1.4: "Can I give away frozen resources or protected Guild cards? No."). It doesn't give the Trust's or a Cartel's or Monopoly's supply.
+- The Arbiter gives unfrozen Material and Fuel in the Judge's Captives as Captives. Each goes to the Rival's Captives, never a resource slot, and the Rival's empty slots don't limit it (card FAQ: "the limit of resource slots refers only to giving resources"; judge 209). Only a Rival with a Green Vault of their own freezes it.
 - Breaking Gates counts the Slipstream Drive as used only on the Drive's own Prelude move. A pip's Move uses a starport (20.3.4.3: "Once per turn, in your Prelude, you may Catapult move"). Where a starport could also have launched the Drive's move, the Wraith picks one.
 - An agent on a Rumor, True or False, is a Loyal piece in the Rumor's system, for building and for the Pirate's Haven alike (F1211's FAQ: "Do my agents on Rumor tokens count as Loyal pieces for things like building in the system?" "Yes!").
 - Happy Hosts' holder may keep fewer Captives than the Banners allow.
