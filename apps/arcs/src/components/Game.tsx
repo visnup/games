@@ -21,8 +21,13 @@ import { useSky } from "./Sky";
 
 const notice = "m-0 grid min-h-dvh place-items-center text-xl font-semibold tracking-wide opacity-75";
 
-/** A color's dot, or a spectrum for whichever is left. */
-const swatch = (color?: Color) => (color ? HUES[COLORS.indexOf(color)] : "conic-gradient(#ef6f4f, #f2b134, #8fc866, #3fb8af, #6f8fe8, #f08cc4, #ef6f4f)");
+/** The game's colors blended around a circle, by hue. */
+const wheel = (campaign?: boolean) => {
+  const [red, teal, gold, ...rest] = palette(campaign).map((_, i) => HUES[i]);
+  return `conic-gradient(${[red, gold, teal, ...rest, red].join(", ")})`;
+};
+/** A color's dot, or the lobby's `wheel` for whichever is left. */
+const swatch = (color?: Color) => (color ? HUES[COLORS.indexOf(color)] : "var(--any)");
 const Swatch = ({ color }: { color?: Color }) => <span className="size-3 shrink-0 rounded-full" style={{ background: swatch(color) }} />;
 
 /** The color you last picked, if any. */
@@ -184,7 +189,7 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
   const card = cards.find((s) => s.name === settings.card)?.name;
   const row = "flex min-h-10 items-center gap-2 rounded-lg bg-white/10 px-3 py-1";
   return (
-    <div className="grid min-h-dvh place-items-center p-4">
+    <div className="grid min-h-dvh place-items-center p-4" style={{ ["--any" as string]: wheel(campaign) }}>
       <section className="panel relative mx-auto w-full max-w-sm p-6 md:grid md:max-w-3xl md:grid-cols-2 md:grid-rows-[auto_auto_1fr] md:gap-x-8">
         <Link href="/" className="absolute top-6 left-4.5 text-sm leading-9 opacity-75 hover:opacity-100">
           ← Home
