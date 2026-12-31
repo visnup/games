@@ -61,6 +61,7 @@ import { cluster, isGate, name, RESOURCES, type Resource, SLOTS, SYSTEMS, TYPE }
 import { ARSENAL, box, BOXES, CAPTIVE, captive, CELLS, type Goes, HOARD, LEAGUE, type Rule, type Store, SYMPATHY, TRUST, TWISTED, VAULT, WELL } from "./cards/rule.ts";
 import { ACTS } from "./cards/acts.ts";
 import { ordered } from "./cards/order.ts";
+import { held, LAWS, NOBODY, saying } from "./cards/held.ts";
 import { ADDED, BASE, KINDS, PRELUDES, RULES } from "./cards/rules.ts";
 
 type Piece = { kind: "city" | "starport"; damaged: boolean };
@@ -1089,6 +1090,10 @@ export class Campaign extends Game {
     const { lore, guild } = super.sources(seat);
     return seat in this.players ? { lore, guild, laws: this.laws, abilities: this.abilities(seat) } : { lore, guild };
   }
+  /** What the Laws say about `key`, where the question names no player. */
+  decrees<K extends keyof Rule<this>>(key: K) {
+    return saying(held<this>(this.printing, LAWS, { lore: NOBODY.lore, guild: NOBODY.guild, laws: this.laws }, this), key);
+  }
   /** Whether a card of `seat`'s, or Doctrinal Faith after a Faithful card this round, keeps them from declaring `a`. */
   barred(seat: number, a: Ambition, leads?: boolean) {
     for (const x of this.cannot(seat)) if ("declare" in x && x.declare(this, seat, a) && !(x.tile && this.undecided(a))) return true;
@@ -1450,15 +1455,16 @@ export class Campaign extends Game {
     const x = this.courts.find((x) => x.card === card);
     return !x || this.lord(x.fief) === seat || this.vassal(seat, x.fief);
   }
-  /** Feudal Courts: the Fiefs whose Court token `seat` may place, as a Lord or Vassal, with the token in the supply. */
+  /** The Fiefs whose Court token `seat` may place, as a Lord or Vassal, with the token in the supply. */
   tokens(seat: number) {
-    if (!this.laws.includes("F1618")) return [];
     return this.seats.flatMap((_, c) => ((this.lord(c) === seat || this.vassal(seat, c)) && !this.courts.some((x) => x.fief === c) ? [c] : []));
   }
-  /** Feudal Courts: `seat` influencing the empty Court card `i` may place a Court token. */
+  /** What the cards say follows as `seat` influences Court card `i`, before their agent is on it. */
   annex(seat: number, i: number) {
-    const { card, agents } = this.court[i];
-    if (this.laws.includes("F1618") && card.kind !== "council" && !agents.some(Boolean) && this.tokens(seat).length) this.stack.push({ t: "court", seat, card });
+    for (const x of this.says(seat, "influenced")) {
+      const t = x.asks(this, seat, i);
+      if (t) this.stack.push(t);
+    }
   }
   /** Claim Fief: above a card with no attached card, and a Seat whenever there's a city for one. A forced claim with no such card ignores that requirement. */
   fiefs(seat: number, forced = false): Choice[] {
@@ -4494,7 +4500,7 @@ export class Campaign extends Game {
         if (!t.asked)
           for (const p of this.players)
             for (const x of this.says(p.seat, "crises")) {
-              const asks = x.asks(this, p.seat);
+              const asks = x.asks?.(this, p.seat);
               if (!asks) continue;
               t.asked = true;
               this.stack.push(asks);
@@ -5685,11 +5691,12 @@ export class Campaign extends Game {
   /** Conspiracies: the ambition boxes with no marker, where a secure may place a Conspiracy, while the Conspirator has one left. */
   boxes(seat: number): Box[] {
     if (this.role("Conspirator") !== seat || this.plots.length >= 8) return [];
-    return BOXES.filter((a) => (a !== "edenguard" || this.laws.includes("F2004")) && (a !== "blightkin" || this.laws.includes("F2104")) && !this.markers.some((m) => m.box === a));
+    const tiles = this.decrees("tile");
+    return BOXES.filter((a) => (AMBITIONS.includes(a as Ambition) || tiles.some((x) => x.box === a)) && !this.markers.some((m) => m.box === a));
   }
   /** Edenguard for Tycoon, and Blightkin for Empath: whether a player declaring `a` may still declare the other instead. */
   undecided(a: Ambition) {
-    return (a === "tycoon" && this.laws.includes("F2004")) || (a === "empath" && this.laws.includes("F2104"));
+    return this.decrees("tile").some((x) => x.box === TILES[a]);
   }
   shuns(seat: number, a: Ambition) {
     if (!this.undecided(a)) super.shuns(seat, a);
@@ -6026,8 +6033,7 @@ export class Campaign extends Game {
     for (let s = 0; s < (only === undefined ? this.fresh.length : SYSTEMS); s++) {
       if (only !== undefined && cluster(s) !== only) continue;
       let hits = 3 * this.fresh[s][this.B] + this.damaged[s][this.B];
-      // Imperial Protectors
-      if (!hits || (this.fresh[s][this.E] && this.laws.includes("F108"))) continue;
+      if (!hits || this.decrees("crises").some((x) => x.spared?.(this, s))) continue;
       if (this.spared !== null && this.ships(s, this.spared)) continue;
       // Protect Against the Blight
       if (this.bunkers.includes(s)) this.advance(this.role("Survivalist"), 1, 3);

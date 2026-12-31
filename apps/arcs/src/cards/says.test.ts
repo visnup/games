@@ -42,6 +42,8 @@ export function quotes(print: (typeof RULES)[string]) {
     "guards",
     "fought",
     "harms",
+    "tile",
+    "influenced",
     "tends",
     "powers",
     "everyone",

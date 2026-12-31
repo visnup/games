@@ -11,6 +11,8 @@ export type Sources = { leader?: string | null; lore: string[]; guild: { id: str
 
 const last: Partial<Record<Printing, Held<never>[]>> = {};
 
+/** The seat that the Laws alone are looked up at. */
+export const LAWS = 9;
 /** A seat with no player, like the Empire's. */
 export const NOBODY: Sources = { lore: [], guild: [] };
 

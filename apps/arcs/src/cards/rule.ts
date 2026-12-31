@@ -250,8 +250,17 @@ type Print<G extends Game> = {
   humbles?: Quote & { ambitions: readonly Ambition[] };
   /** After the First Regent enforces Imperial Policy `policy`. */
   enforced?: Quote & { does(g: G, seat: number, policy: Govern): unknown };
-  /** In Blight Crises: the task that asks its holder before they resolve. */
-  crises?: Quote & { asks(g: G, seat: number): Task | undefined };
+  /** In Blight Crises. */
+  crises?: Quote & {
+    /** The task that asks its holder before they resolve. */
+    asks?(g: G, seat: number): Task | undefined;
+    /** A Law's: whether none happens in `s`. */
+    spared?(g: G, s: number): boolean;
+  };
+  /** A Law's: the tile a player may declare in place of the ambition whose box it joins. */
+  tile?: Quote & { box: "edenguard" | "blightkin" };
+  /** As its holder influences the card in the Court's slot `i`, before their agent is on it: the task that asks them. A Law's holder is every player. */
+  influenced?: Quote & { asks(g: G, seat: number, i: number): Task | undefined };
   /** When Revealed, for the card with `id`: a card on top of the Court deck can be revealed there. */
   revealed?: Quote & { does(g: G, id: string): unknown };
   /** When Drawn, for the Court's slot `i`. */

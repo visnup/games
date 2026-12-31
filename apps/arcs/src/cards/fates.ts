@@ -284,6 +284,7 @@ const tops = (says: string, tied: (g: Campaign, t: Doing<"tops">, among: number[
   },
 });
 /** Peace Dividends' Power. */
+const FEUDAL = "When you influence an empty card in the Court except the Imperial Council, you may also place the Court token from the supply for a Fief where you are a Lord or Vassal.";
 const dividends = (g: Campaign) =>
   g.players.forEach((p, seat) => {
     for (let s = 0; s < SYSTEMS; s++) if (g.peace[cluster(s)] && (g.fresh[s][g.E] ? g.first === seat && g.govern[0] === "peace" : g.controller(s) === seat)) p.power += 2;
@@ -1498,6 +1499,12 @@ export const FATE_RULES: Record<string, Rule> = {
   F407: liaison("warlord", "You may attach this to a Court card with no agents to declare the Warlord ambition.", "battle", "weapon", "When you Copy to battle, you may gain 1 Weapon."),
   F408: liaison("keeper", "You may attach this to a Court card with no agents to declare the Keeper ambition.", "secure", "relic", "When you Copy to secure, you may gain 1 Relic."),
   F409: liaison("empath", "You may attach this to a Court card with no agents to declare the Empath ambition.", "influence", "psionic", "When you Copy to influence, you may gain 1 Psionic."),
+  // Imperial Protectors
+  F108: { crises: { says: "Blight Crises do not happen in systems controlled by the Empire.", spared: (g, s) => g.fresh[s][g.E] > 0 } },
+  // Edenguard Ambition
+  F2004: { tile: { says: "When a player would declare Tycoon, they may declare Edenguard instead.", box: "edenguard" } },
+  // Blightkin Ambition
+  F2104: { tile: { says: "When a player would declare Empath, they may declare Blightkin instead.", box: "blightkin" } },
   // Empathy for All
   F1409: {
     harms: {
@@ -3125,9 +3132,16 @@ export const FATE_RULES: Record<string, Rule> = {
   },
   // Feudal Courts
   F1618: {
+    influenced: {
+      says: FEUDAL,
+      asks(g, seat, i) {
+        const { card, agents } = g.court[i];
+        return card.kind !== "council" && !agents.some(Boolean) && g.tokens(seat).length ? { t: "court", seat, card } : undefined;
+      },
+    },
     tasks: {
       court: {
-        says: "When you influence an empty card in the Court except the Imperial Council, you may also place the Court token from the supply for a Fief where you are a Lord or Vassal.",
+        says: FEUDAL,
         options: (g, t) => (g.court.some((x) => x.card === t.card) ? [{ kind: "stop" }, ...g.tokens(t.seat).map((fief): Choice => ({ kind: "court", fief }))] : null),
         apply: {
           court(g, t, c) {
