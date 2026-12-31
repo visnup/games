@@ -131,7 +131,12 @@ export const LEADER_RULES: Record<string, Rule<Game>> = {
   // Upstart
   LEAD04: { cannot: [{ says: "You cannot tax cities that you do not control.", tax: (g, seat, s) => !g.controls(s, seat), any: true }] },
   // Rebel
-  LEAD05: { battle: { says: "In battle, you collect 2 extra dice.", more: () => 2, always: true } },
+  LEAD05: {
+    battle: { says: "In battle, you collect 2 extra dice.", more: () => 2, always: true },
+    moving: { says: "You cannot move more than 2 ships at a time.", most: 2 },
+  },
+  // Shaper
+  LEAD14: { moving: { says: "You cannot Catapult move from starports, but you can Catapult move from gates.", catapult: "gates" } },
   // Corsair
   LEAD11: {
     battle: { says: "When attacking in battle, you cannot collect more assault dice than skirmish dice.", wary: true },
@@ -152,6 +157,7 @@ export const LEADER_RULES: Record<string, Rule<Game>> = {
   // Anarchist
   LEAD13: {
     cannot: [{ says: "You cannot tax Loyal cities.", tax: () => true }],
+    taxes: { says: "In systems with Loyal ships, you may tax Rival cities ignoring control", rival: (g, seat, s) => g.ships(s, seat) > 0 },
     actions: [
       play({
         says: "In systems with Loyal ships, you may tax Rival cities ignoring control, and you may tax empty building slots like Loyal cities.",

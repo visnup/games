@@ -60,8 +60,18 @@ export const LORE_RULES: Record<string, Rule<Game>> = {
       drills: (g, seat, s, attacks) => attacks && g.damaged[s][seat] > 0,
     },
   },
+  // Sprinter Drives
+  L03: { moving: { says: "When you move fresh Loyal ships, you may move any of them one more time.", again: true } },
   // Gate Ports
-  L08: { actions: [play({ says: "You may build starports on gates, max 1 per gate.", as: "build", kind: "build", offers: (g, seat, out) => gates(g, seat, "starport", out) })] },
+  L08: {
+    moving: {
+      says: "When Rival ships take a move into a gate you control with a fresh Loyal starport, capture 1 agent of that Rival.",
+      entered(g, seat, by, c) {
+        if (isGate(c.to) && g.port(seat, c.to)) for (const o of g.sails(by, c)) if (o !== seat) g.capture(seat, o);
+      },
+    },
+    actions: [play({ says: "You may build starports on gates, max 1 per gate.", as: "build", kind: "build", offers: (g, seat, out) => gates(g, seat, "starport", out) })],
+  },
   // Cloud Cities
   L09: {
     actions: [
@@ -241,6 +251,26 @@ export const LORE_RULES: Record<string, Rule<Game>> = {
       max: (g, seat) => (g.visionary(seat) ? Infinity : 0),
     },
   },
+  // Empath's Bond
+  L20: {
+    bonds: { says: "While Empath is declared, you may tax any cities, and build ships and Catapult move with any starports, like they are Loyal.", if: (g) => g.live("empath") },
+  },
+  // Keeper's Trust
+  L21: {
+    guards: {
+      says: "While Keeper is declared, Rivals cannot steal resources from you that are the same as resources they have already.",
+      resource: (g, seat, thief, r) => g.live("keeper") && g.owned(thief, r) > 0,
+    },
+  },
+  // Keeper's Solidarity
+  L22: {
+    guards: {
+      says: "While Keeper is declared, Rivals cannot steal Guild cards from you while you have any resources of the same type.",
+      card: (g, seat, suit) => g.live("keeper") && g.owned(seat, suit) > 0,
+    },
+  },
+  // Warlord's Cruelty
+  L23: { taxes: { says: "While Warlord is declared, you may tax cities that you already taxed this turn.", again: (g) => g.live("warlord") } },
   // Warlord's Terror
   L24: {
     prelude: {

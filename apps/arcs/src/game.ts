@@ -89,7 +89,6 @@ export const CARTELS: Record<string, Resource> = { BC03: "material", BC06: "fuel
 /** The second Court deck's Guild cards, grouped by what they do. */
 const SMUGGLERS: Record<string, Resource> = { KC01: "material", KC06: "fuel" };
 /** "When this card is stolen, shuffle it into the Court deck." */
-const SLIPPERY = ["KC01", "KC06", "KC11"];
 /** "Discard this if you declare" this ambition. */
 const SHUNS: Record<string, Ambition> = { KC02: "tycoon", KC07: "tycoon", KC16: "tyrant", KC19: "warlord", KC22: "empath", KC24: "empath" };
 /** The Vox that let any card number declare an ambition while they're in the Court. */
@@ -1269,7 +1268,11 @@ export class Game {
   }
   /** Sworn Guardians: Rivals can steal only the Guardians themselves. */
   guarded(seat: number) {
-    return this.has(seat, "BC22");
+    return [...this.records(seat)].some(([, rule]) => rule.guards?.all);
+  }
+  /** Whether Guild card `id` is one its holder's Rivals steal past the card that guards the rest. */
+  guard(id: string) {
+    return !!this.print(id)?.guards?.all;
   }
 
   place(seat: number, s: number, k: number, damaged = false) {
@@ -1667,15 +1670,14 @@ export class Game {
     if (this.shown) this.shown = "";
   }
   /** Steals Guild card `i`. Stolen Sworn Guardians are buried. */
-  pinch(seat: number, from: number, i: number) {
+  pinch(seat: number, from: number, i: number): void {
     const [card] = this.players[from].guild.splice(i, 1);
     this.log?.(`${seat} steals ${card.id} from ${from}`);
     if (this.vaults && this.battle) (this.battle.stolen ??= []).push(card.id);
-    if (SLIPPERY.includes(card.id)) this.shuffleIn(card);
-    else if (card.id === "BC22") {
-      this.bury(card);
-      this.log?.("BC22 is buried");
-    } else this.players[seat].guild.push(card);
+    const goes = this.print(card.id)?.stolen?.goes;
+    if (!goes) return void this.players[seat].guild.push(card);
+    this.send(card, goes);
+    if (goes === "bury") this.log?.(`${card.id} is buried`);
   }
   /** Hits a piece: a fresh one is damaged, a damaged one destroyed and taken as a trophy by `by`. */
   hit(s: number, owner: number, target: Target, by: number, _self?: true, slot?: number) {
@@ -1804,8 +1806,7 @@ export class Game {
   }
   /** Empath's Bond: `seat` uses any city and starport like they are Loyal. */
   bonded(seat: number) {
-    const p = this.players[seat];
-    return p.lore.length > 0 && this.knows(p.seat, "L20") && this.live("empath");
+    return [...this.records(seat)].some(([, rule]) => rule.bonds?.if(this, seat));
   }
   /** Players whose ships Force Beams and Survival Overrides may act on. */
   navies() {
@@ -1878,7 +1879,7 @@ export class Game {
   /** An Interest: gains `k` of `r`, stealing what the supply lacks. */
   interest(seat: number, r: Resource, k: number) {
     const gained = Math.min(k, this.supply[r]);
-    const spared = this.players.flatMap((q) => (q.seat !== seat && this.knows(q.seat, "L21") && this.live("keeper") && this.owned(seat, r) > 0 ? [q.seat] : []));
+    const spared = this.players.flatMap((q) => (q.seat !== seat && this.entrusted(seat, q.seat, r) ? [q.seat] : []));
     if (gained) this.award(seat, [r], gained);
     if (k > gained) this.stack.push({ t: "rob", seat, what: r, n: k - gained, optional: false, spared });
   }
@@ -1888,7 +1889,7 @@ export class Game {
   }
   /** Whether Keeper's Trust, Solidarity and Honor Guard leave `seat` a `what` to steal once Guild card `i` is discarded. A discarded Cartel's supply goes first (rule 9.3.1). */
   robs(seat: number, i: number, what: Resource | "any") {
-    if (!this.players.some((q) => q.seat !== seat && (this.knows(q.seat, "L21") || this.knows(q.seat, "L22") || this.has(q.seat, "F705")))) return true;
+    if (!this.players.some((q) => q.seat !== seat && [...this.records(q.seat)].some(([, { guards }]) => guards?.resource || guards?.card))) return true;
     const p = this.players[seat];
     const { guild } = p;
     p.guild = guild.filter((_, j) => j !== i);
@@ -1896,18 +1897,16 @@ export class Game {
     p.guild = guild;
     return !!left;
   }
-  /** Keeper's Trust and Solidarity: whether `c` would steal what its holder keeps from `thief`. */
+  /** Whether `c` would steal what a card of its holder's keeps from `thief`. */
   honored(thief: number, c: Choice) {
     if (c.kind !== "steal" && c.kind !== "take") return false;
-    const d = this.players[c.from];
-    if (!d.lore.length || !this.live("keeper")) return false;
     if (c.kind === "steal") return this.entrusted(thief, c.from, this.loot(c.from, c.slot));
-    const suit = d.guild[c.card].suit;
-    return this.knows(d.seat, "L22") && !!suit && this.owned(c.from, suit) > 0;
+    const suit = this.players[c.from].guild[c.card].suit;
+    return !!suit && [...this.records(c.from)].some(([, rule]) => rule.guards?.card?.(this, c.from, suit));
   }
   /** Keeper's Trust: whether `from` keeps an `r` from `thief`. */
   entrusted(thief: number, from: number, r: Resource | null) {
-    return !!r && this.knows(from, "L21") && this.live("keeper") && this.owned(thief, r) > 0;
+    return !!r && [...this.records(from)].some(([, rule]) => rule.guards?.resource?.(this, from, thief, r));
   }
   is(seat: number, leader: string) {
     return this.players[seat]?.leader === leader;
@@ -2054,9 +2053,8 @@ export class Game {
       const gate = this.feature?.gate;
       if (gate !== undefined && this.ships(gate, seat) && !turn.taxed.includes(`${gate}.-1`)) out.push({ kind: "tax", system: gate, slot: -1, as: "psionic" });
       if (this.feature?.covered && this.controls(VOID, seat) && !turn.taxed.includes(`${VOID}.-1`)) for (const as of RESOURCES) out.push({ kind: "tax", system: VOID, slot: -1, as });
-      // Inspiring's Rival cities
-      const anarchist = this.is(p.seat, "LEAD13");
-      const cruel = p.lore.length > 0 && this.knows(p.seat, "L23") && this.live("warlord");
+      const taxes = [...this.records(seat)].flatMap(([, rule]) => rule.taxes ?? []);
+      const cruel = this.retaxes(seat);
       const bond = this.bonded(seat);
       for (let s = 0; s < this.buildings.length; s++) {
         const bs = this.buildings[s];
@@ -2065,7 +2063,7 @@ export class Game {
           const spent = !cruel && turn.taxed.length > 0 && turn.taxed.includes(`${s}.${slot}`);
           if (b?.kind !== "city") continue;
           const own = b.owner === seat;
-          const ruled = own ? !this.ire(seat, s) : this.controls(s, seat) || (anarchist && !this.ownerless(b.owner) && this.ships(s, seat) > 0);
+          const ruled = own ? !this.ire(seat, s) : this.controls(s, seat) || (!this.ownerless(b.owner) && taxes.some((x) => x.rival?.(this, seat, s)));
           // Empath's Bond, which Callow limits to cities the Upstart controls (Upstart FAQ)
           const loyal = !ruled && !own && bond && !this.ire(seat, s, false);
           if (!spent && (ruled || loyal) && (!(own || loyal) || this.taxable(seat))) {
@@ -2405,7 +2403,7 @@ export class Game {
         const guarded = this.guarded(from);
         const out: Choice[] = [];
         if (!guarded) d.slots.forEach((r, slot) => r && RAID[slot] <= t.keys && this.copies(from, r).includes(slot) && out.push({ kind: "steal", from, slot }));
-        d.guild.forEach((c, card) => c.keys !== 0 && (c.keys ?? 0) <= t.keys && (!guarded || c.id === "BC22") && out.push({ kind: "take", from, card }));
+        d.guild.forEach((c, card) => c.keys !== 0 && (c.keys ?? 0) <= t.keys && (!guarded || this.guard(c.id)) && out.push({ kind: "take", from, card }));
         for (const a of this.trove?.artifacts ?? []) if (a.seat === from && t.keys >= keysOf(a.id)) out.push({ kind: "pilfer", from, artifact: a.id });
         const legal = d.lore.length ? out.filter((c) => !this.honored(this.battle!.attacker, c)) : out;
         return legal.length ? [{ kind: "stop" }, ...legal] : null;
@@ -2419,7 +2417,7 @@ export class Game {
           if (t.what !== "guild" && !guarded) d.slots.forEach((r, slot) => r && (t.what === "any" || r === t.what) && this.copies(from, r).includes(slot) && out.push({ kind: "steal", from, slot }));
           const box = this.trove?.crates?.[from] ?? [];
           if (t.what !== "guild" && !guarded) box.forEach((r, i) => (t.what === "any" || r === t.what) && box.indexOf(r) === i && out.push({ kind: "steal", from, slot: CRATES + i }));
-          if (t.what === "any" || t.what === "guild" || t.cards) d.guild.forEach((c, card) => c.keys !== 0 && (!t.cards || c.suit === t.what) && (!guarded || c.id === "BC22") && out.push({ kind: "take", from, card }));
+          if (t.what === "any" || t.what === "guild" || t.cards) d.guild.forEach((c, card) => c.keys !== 0 && (!t.cards || c.suit === t.what) && (!guarded || this.guard(c.id)) && out.push({ kind: "take", from, card }));
         }
         const legal = this.players.some((q) => q.lore.length) ? out.filter((c) => (t.spared ? !(c.kind === "steal" && t.spared.includes(c.from)) : !this.honored(t.seat, c))) : out;
         // the last ones go whichever comes first
@@ -2645,7 +2643,7 @@ export class Game {
   pilfer(thief: number, a: Artifact) {
     this.log?.(`${thief} steals ${a.id}`);
     a.seat = thief;
-    this.print(a.id)?.stolen?.does(this, thief, a);
+    this.print(a.id)?.stolen?.does?.(this, thief, a);
   }
   /** `seat` rearranges the resources taken into `extra`, and discards what doesn't fit. */
   stow(seat: number) {
@@ -2661,9 +2659,13 @@ export class Game {
   idle(seat: number, s: number, built: number[]) {
     return this.buildings[s].filter((b) => b?.owner === seat && b.kind === "starport").length - built.filter((x) => x === s).length;
   }
-  /** Whether `seat` taxed `slot` in `s` this turn, and can't again. Warlord's Cruelty lets them. */
+  /** Whether a card of `seat`'s lets them tax a city they taxed this turn. */
+  retaxes(seat: number) {
+    return [...this.records(seat)].some(([, rule]) => rule.taxes?.again?.(this, seat));
+  }
+  /** Whether `seat` taxed `slot` in `s` this turn, and can't again. */
   tapped(seat: number, s: number, slot: number) {
-    return !!this.turn?.taxed.includes(`${s}.${slot}`) && !(this.knows(seat, "L23") && this.live("warlord"));
+    return !!this.turn?.taxed.includes(`${s}.${slot}`) && !this.retaxes(seat);
   }
   /** Tax Riots, secured: the Loyal cities `seat` may still tax this turn. */
   dues(seat: number): [system: number, slot: number][] {
@@ -3070,7 +3072,7 @@ export class Game {
     }
     if (t.t === "sensors" && c.kind === "move") {
       t.done = [...t.done, c.from];
-      return this.hop(t.seat, c, false, 0, c.fresh > 0 && this.knows(t.seat, "L03") ? [] : null);
+      return this.hop(t.seat, c, false, 0, this.drives(t.seat, c));
     }
     switch (c.kind) {
       case "mulligan": {
@@ -3821,7 +3823,11 @@ export class Game {
   }
   /** Sprinter Drives: starts the list of ships `c` moves that may move once more. */
   drives(seat: number, c: { fresh: number }): Moved | null {
-    return c.fresh > 0 && this.knows(seat, "L03") ? [] : null;
+    return c.fresh > 0 && this.travels(seat).some((x) => x.again) ? [] : null;
+  }
+  /** What `seat`'s cards change about their moves. */
+  travels(seat: number) {
+    return [...this.records(seat)].flatMap(([, rule]) => rule.moving ?? []);
   }
   /** Moves ships one hop; from a Loyal starport they keep going through gates nobody else controls. Then Sprinter Drives' move, with `sprint`, the ships dropped so far. */
   hop(seat: number, c: Of<"move">, catapult: boolean, hops: number, sprint: Moved | null = null) {
@@ -3831,8 +3837,7 @@ export class Game {
     this.damaged[c.from][seat] -= c.damaged;
     this.fresh[c.to][seat] += c.fresh;
     this.damaged[c.to][seat] += c.damaged;
-    // Gate Ports
-    if (isGate(c.to) && guards && this.knows(ctl, "L08") && this.port(ctl, c.to)) for (const o of this.sails(seat, c)) if (o !== ctl) this.capture(ctl, o);
+    if (guards) for (const x of this.travels(ctl)) x.entered?.(this, ctl, seat, c);
     if (catapult && isGate(c.to) && !this.halts(seat, c.to, ctl)) this.stack.push({ t: "catapult", seat, at: c.to, fresh: c.fresh, damaged: c.damaged, hops: hops + 1, sprint });
     else if (sprint) this.sprint(seat, c.fresh ? [...sprint, [c.to, c.fresh]] : sprint);
   }
@@ -3844,7 +3849,7 @@ export class Game {
   }
   /** Moves of up to `fresh` and `damaged` ships from `from` to each neighbor, 2 at most for the Rebel (Disorganized). */
   moves(seat: number, from: number, fresh: number, damaged: number, out: Choice[]) {
-    const most = this.is(seat, "LEAD05") ? 2 : Infinity;
+    const most = Math.min(Infinity, ...this.travels(seat).map((x) => x.most ?? Infinity));
     for (const to of this.adj[from]) for (let i = 0; i <= fresh; i++) for (let j = 0; j <= damaged && i + j <= most; j++) if (i || j) out.push({ kind: "move", from, to, fresh: i, damaged: j });
   }
   /** Fire Rifles from `s`, with every die, then with fewer. */
@@ -3898,9 +3903,9 @@ export class Game {
   harbored(def: number, s: number) {
     return this.dicing(def).some((x) => x.harbors?.(this, def, s));
   }
-  /** Whether a move from `s` may Catapult: from a Loyal starport, any starport with Empath's Bond, or only from gates for the Shaper (Ancient). */
+  /** Whether a move from `s` may Catapult: from a Loyal starport, any starport with Empath's Bond, or only from gates where a card says so. */
   catapults(seat: number, s: number) {
-    if (this.is(seat, "LEAD14")) return isGate(s);
+    if (this.travels(seat).some((x) => x.catapult === "gates")) return isGate(s);
     const bond = this.bonded(seat);
     return this.buildings[s].some((b) => b?.kind === "starport" && (b.owner === seat || bond));
   }

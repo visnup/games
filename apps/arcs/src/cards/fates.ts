@@ -752,6 +752,10 @@ export const FATE_RULES: Record<string, Rule> = {
   },
   // Song of the Banner
   F1004: {
+    moving: {
+      says: "You may move between planets with Banners as if they were adjacent.",
+      lanes: (g, seat, s) => (g.banners.includes(s) ? g.banners.filter((x) => x !== s && !g.adj[s].includes(x)) : []),
+    },
     actions: [
       act({
         says: "Call Spirits (Tax): Once per turn, gain 2 resources of a planet with a Banner.",
@@ -904,8 +908,19 @@ export const FATE_RULES: Record<string, Rule> = {
       }),
     ],
   },
+  // Honor Guard
+  F705: { guards: { says: "Your Weapon Guild cards cannot be stolen while you have any Weapons.", card: (g, seat, suit) => suit === "weapon" && g.owned(seat, "weapon") > 0 } },
+  // Catapult Overdrive
+  F2202: {
+    moving: {
+      says: ["You may Catapult move with Rival starports you control.", "When you Catapult move into the Twisted Passage, you may continue your Catapult move, ignoring control and Blight."],
+      borrows: (g, seat, s) => g.controls(s, seat),
+      through: (g, seat, to) => (to === TWISTED ? "all" : undefined),
+    },
+  },
   // Spore Ships
   F1302: {
+    moving: { says: "When you take a Catapult move, Blight no longer ends it.", through: () => "blight" },
     actions: [
       act({
         says: "Spawn (Build): Damage 1 fresh Blight you control to place 1 damaged Blight in the same system.",
@@ -953,6 +968,7 @@ export const FATE_RULES: Record<string, Rule> = {
   },
   // Witnesses
   F1402: {
+    present: { says: "Witness tokens are your Loyal pieces.", in: (g, seat, s) => g.witnesses.includes(s) },
     actions: [
       act({
         says: "You may move Witnesses you control.",

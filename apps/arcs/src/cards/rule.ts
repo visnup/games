@@ -193,8 +193,13 @@ type Print<G extends Game> = {
   chosen?: Quote & { does(g: G, seat: number): unknown };
   /** An artifact's: as a player first takes it, in setup or from a Vault. */
   found?: Quote & { does(g: G, seat: number): unknown };
-  /** An artifact's: when `thief` steals it. */
-  stolen?: Quote & { does(g: G, thief: number, a: Artifact): unknown };
+  /** When `thief` steals it. */
+  stolen?: Quote & {
+    /** What an artifact does. */
+    does?(g: G, thief: number, a: Artifact): unknown;
+    /** Where a Guild card goes, in place of the thief's play area. */
+    goes?: Goes;
+  };
   /** An artifact's: the ambition marker it keeps, which only its holder places. */
   keeps?: Quote & { marker: "highest" };
   /** An artifact's: the ambitions a Rival of its holder declares with the lowest Available marker. */
@@ -219,6 +224,43 @@ type Print<G extends Game> = {
     captive?(g: G, seat: number, c: Of<"tax">): boolean;
     /** Takes the tax's resource `r` its own way, and says whether it did. */
     gain?(g: G, seat: number, c: Of<"tax">, r: Resource): boolean;
+  };
+  /** What it lets its holder tax beyond their Loyal cities, once each a turn. */
+  taxes?: Quote & {
+    /** Whether its holder may tax a Rival's city in `s` that they don't control. */
+    rival?(g: G, seat: number, s: number): boolean;
+    /** Whether its holder may tax a city they taxed this turn. */
+    again?(g: G, seat: number): boolean;
+  };
+  /** Its holder uses any city and starport like a Loyal one, while `if` holds. */
+  bonds?: Quote & { if(g: G, seat: number): boolean };
+  /** What it changes about its holder's moves. */
+  moving?: Quote & {
+    /** The most ships its holder moves at a time. */
+    most?: number;
+    /** Its holder may move the fresh ships of a move one more time. */
+    again?: true;
+    /** Where its holder's Catapult moves start, in place of starports. */
+    catapult?: "gates";
+    /** Whether its holder may Catapult with a Rival's starport in `s`. */
+    borrows?(g: G, seat: number, s: number): boolean;
+    /** What no longer ends its holder's Catapult move into gate `to`: Blight, or Blight and a Rival's control. */
+    through?(g: G, seat: number, to: number): "blight" | "all" | undefined;
+    /** The systems its holder moves to from `s` as if they were adjacent. */
+    lanes?(g: G, seat: number, s: number): number[];
+    /** After `by`'s ships take move `c` into a system its holder controls. */
+    entered?(g: G, seat: number, by: number, c: Of<"move">): unknown;
+  };
+  /** Where its holder has Loyal pieces beyond their ships, buildings, and agents. */
+  present?: Quote & { in(g: G, seat: number, s: number): boolean };
+  /** What its holder's Rivals cannot steal from them. */
+  guards?: Quote & {
+    /** Their resources, and every Guild card but this one. */
+    all?: true;
+    /** Whether `thief` cannot steal an `r`. */
+    resource?(g: G, seat: number, thief: number, r: Resource): boolean;
+    /** Whether nobody steals a Guild card of `suit`. */
+    card?(g: G, seat: number, suit: Resource): boolean;
   };
   /** The dice of a battle that its holder attacks or defends in. */
   battle?: Dice<G>;

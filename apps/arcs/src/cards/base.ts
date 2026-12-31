@@ -95,6 +95,11 @@ export const MUSTER: Prelude<Game> = {
 };
 
 export const BASE_RULES: Record<string, Rule<Game>> = {
+  // Sworn Guardians
+  BC22: {
+    guards: { says: "Rivals cannot steal your resources and other Guild cards.", all: true },
+    stolen: { says: "If this card is stolen, bury it.", goes: "bury" },
+  },
   // Mining Interest
   BC02: {
     actions: [

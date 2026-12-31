@@ -1628,18 +1628,16 @@ export class Campaign extends Game {
     return this.fresh[s][this.E] ? !this.controls(s, seat) : super.hostile(s, seat);
   }
   halts(seat: number, to: number, ctl: number | null) {
-    // Catapult Overdrive
-    if (to === TWISTED && this.knows(seat, "F2202")) return false;
-    // Spore Ships
-    if (this.ships(to, this.B) && !this.has(seat, "F1302")) return true;
+    const through = this.travels(seat).map((x) => x.through?.(this, seat, to));
+    if (through.includes("all")) return false;
+    if (this.ships(to, this.B) && !through.includes("blight")) return true;
     if (this.fresh[to][this.E]) return !this.regent[seat] || this.martial(seat);
     if (ctl === null || ctl === seat) return false;
     return !(this.regent[ctl] && this.moving > 0);
   }
   catapults(seat: number, s: number) {
     if (super.catapults(seat, s) || (this.buildings[s].some((b) => b?.owner === this.F && b.kind === "starport") && this.uses(seat, s))) return true;
-    // Catapult Overdrive
-    return this.knows(seat, "F2202") && this.controls(s, seat) && this.buildings[s].some((b) => b && b.owner < this.n && b.kind === "starport");
+    return this.borrows(seat, s) && this.buildings[s].some((b) => b && b.owner < this.n && b.kind === "starport");
   }
   /** Whether `seat` may act with `s`'s Free buildings like they are Loyal: by controlling `s`, or as a Member of the Commonwealth where the Empire doesn't. */
   uses(seat: number, s: number) {
@@ -1738,7 +1736,7 @@ export class Campaign extends Game {
   }
   /** Banners are the Hegemon's Loyal pieces, Bunkers the Survivalist's, Pilgrims the Pathfinder's, Witnesses the Pacifist's, and an agent on a Rumor its owner's (F1211's FAQ). */
   present(s: number, seat: number) {
-    return this.defends(s, seat) || (this.knows(seat, "F1402") && this.witnesses.includes(s)) || (this.plays(seat, "F9") && this.pilgrims.includes(s));
+    return this.defends(s, seat) || [...this.records(seat)].some(([, rule]) => rule.present?.in(this, seat, s)) || (this.plays(seat, "F9") && this.pilgrims.includes(s));
   }
   /** A Witness or a Pilgrim alone makes no defender: nothing harms those tokens, and choosing a defender is harm (13.5.1, 13.4). */
   defends(s: number, seat: number) {
@@ -1870,11 +1868,6 @@ export class Campaign extends Game {
   /** The Imperial Trust's resources that the First Regent's Keeper's Trust keeps from `thief`. */
   trusted(thief: number) {
     return RESOURCES.filter((r) => this.entrusted(thief, this.first!, r));
-  }
-  /** Honor Guard: whether `c` takes a Weapon Guild card from its holder while they have any Weapons. */
-  honored(thief: number, c: Choice) {
-    if (super.honored(thief, c)) return true;
-    return c.kind === "take" && this.players[c.from].guild[c.card].suit === "weapon" && this.has(c.from, "F705") && this.owned(c.from, "weapon") > 0;
   }
   /** Material and Fuel in `seat`'s Captives that aren't frozen: the Green Vault's once the card has left whoever froze them, and what War's Demand took from it. */
   thawed(seat: number): readonly { r: Resource; slot: number }[] {
@@ -2266,14 +2259,14 @@ export class Campaign extends Game {
   heist(by?: number) {
     if (by !== undefined)
       for (const { seat, guild } of this.players) {
-        const i = guild.findIndex((c) => c.id === "BC22" && c.spy === by && c.keys);
+        const i = guild.findIndex((c) => this.guard(c.id) && c.spy === by && c.keys);
         if (i >= 0 && seat !== by) this.pinch(by, seat, i);
       }
     const safe = this.players.map(({ seat }) => this.guarded(seat));
     for (const { seat, guild } of this.players)
       for (let i = guild.length - 1; i >= 0; i--) {
         const { spy, keys, id } = guild[i];
-        if (spy === undefined || spy === seat || (by ?? spy) !== spy || !keys || (safe[seat] && id !== "BC22")) continue;
+        if (spy === undefined || spy === seat || (by ?? spy) !== spy || !keys || (safe[seat] && !this.guard(id))) continue;
         this.pinch(spy, seat, i);
       }
     this.recall();
@@ -3325,8 +3318,7 @@ export class Campaign extends Game {
   /** Where `seat` can move to from `s`. With Song of the Banner, planets with Banners are adjacent. */
   lanes(seat: number, s: number) {
     const adj = this.adj[s];
-    if (!this.knows(seat, "F1004") || !this.banners.includes(s)) return adj;
-    const more = this.banners.filter((x) => x !== s && !adj.includes(x));
+    const more = this.travels(seat).flatMap((x) => x.lanes?.(this, seat, s) ?? []);
     return more.length ? [...adj, ...more] : adj;
   }
   /** The Movement Law: a Regent moves 1 Imperial ship for each Loyal ship moving along. */
@@ -3439,10 +3431,14 @@ export class Campaign extends Game {
     top.flagship = !!c.flagship;
   }
 
+  /** Whether a card lets `seat` Catapult with a Rival's starport in `s`. */
+  borrows(seat: number, s: number) {
+    return this.travels(seat).some((x) => x.borrows?.(this, seat, s));
+  }
   /** Breaking Gates: what let `seat` Catapult from `s`, each starport's slot, or null for the Flagship's Slipstream Drive. */
   launchers(seat: number, s: number): (number | null)[] {
     const out: (number | null)[] = [];
-    const overdrive = this.bonded(seat) || (this.knows(seat, "F2202") && this.controls(s, seat));
+    const overdrive = this.bonded(seat) || this.borrows(seat, s);
     this.buildings[s].forEach((b, i) => {
       if (b?.kind !== "starport") return;
       if (b.owner === seat || (b.owner === this.F ? this.bonded(seat) || this.uses(seat, s) : b.owner < this.n && overdrive)) out.push(i);

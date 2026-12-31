@@ -42,7 +42,9 @@ const audit = (r: Resource, says: string): Prelude<Game> => ({
 });
 
 /** A Smuggler's two actions, for the resource `r`. */
+const SLIPS = { says: "When this card is stolen, shuffle it into the Court deck.", goes: "shuffle" } as const;
 const smuggler = (id: string, r: Resource, gain: string, recruit: string): Rule<Game> => ({
+  stolen: SLIPS,
   actions: [
     play({ says: gain, as: "move", kind: "use", offers: (g, seat, out) => g.supply[r] && out.push({ kind: "use", card: id }) }),
     play({
@@ -142,7 +144,7 @@ export const VAULTS_RULES: Record<string, Rule<Game>> = {
           out.push(...moves.filter((c) => c.kind !== "move" || (!c.imperial?.[1] && !c.judged?.[1])));
         },
         // Sprinter Drives
-        moved: (g, t, c) => g.hop(t.seat, c, g.catapults(t.seat, c.from), 0, g.knows(t.seat, "L03") ? [] : null),
+        moved: (g, t, c) => g.hop(t.seat, c, g.catapults(t.seat, c.from), 0, g.drives(t.seat, { fresh: 1 })),
       },
     ],
   },
@@ -276,6 +278,7 @@ export const VAULTS_RULES: Record<string, Rule<Game>> = {
   },
   // Underworld Goons, Court Sergeant, Mercenary Outfit, Data Eater and Pillager Gang
   KC11: {
+    stolen: SLIPS,
     prelude: MUSTER,
     actions: [
       play({
