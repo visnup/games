@@ -76,6 +76,24 @@ test("F802 Faithful Disciples' extra pip doesn't pay a Liaison again", () => {
   influence();
   assert.ok(!g.stack.some((t) => t.t === "liaison"));
 });
+test("F802 Faithful Disciples' extra pip doesn't pay a Liaison the Copy's pip didn't", () => {
+  // Same FAQ. Josh Yearsley, LederCards/cards#118: "only the card's pip should trigger the ability"
+  const pays = (declared: "before" | "after") => {
+    const g = start("F8");
+    g.players[0].guild = [FATE_CARDS.F802, LIAISONS.find((c) => c.suit === "psionic")!];
+    turn(g, 0, "administration", 1);
+    g.turn!.mode = "copy";
+    g.stack = [{ t: "act", seat: 0 }];
+    // declared before the Copy's pip is spent, the extra pip can go first
+    if (declared === "before") g.turn!.pips++;
+    g.apply(g.actions(0, ["repair", "tax"]).find((c) => c.kind === "tax" || c.kind === "repair")!);
+    if (declared === "after") g.turn!.pips++;
+    g.stack = [{ t: "act", seat: 0 }];
+    g.apply(of(g.actions(0, ["influence"]), "influence")[0]);
+    return g.stack.some((t) => t.t === "liaison");
+  };
+  assert.deepEqual([pays("before"), pays("after")], [true, false]);
+});
 
 // Rules FAQ on 6: "c. Advance objectives that happen at the end of a chapter. d. Resolve effects that happen after scoring. ... 2. Clean Up"
 test("Chapter end: an objective advances before a Rival's Cartel takes what it counts", () => {

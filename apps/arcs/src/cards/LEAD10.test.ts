@@ -82,6 +82,26 @@ test("LEAD10 Ruthless: a destroyed Rival city ransacks the Court before the tax 
   assert.equal(g.players[0].captives[1], 2);
 });
 
+test("LEAD10 Ruthless: may build with no ships in supply to hit the starport", () => {
+  // Card FAQ: "Yes, you may hit a building to tax or build even if the action yields nothing."
+  const at = s("1.1");
+  const ship = { kind: "build", system: at, piece: "ship" } as const;
+  const g = setup(false);
+  g.buildings[at][0] = { owner: 0, kind: "starport", damaged: false };
+  g.players[0].ships = 0;
+  turn(g, 0, "construction", 2);
+  g.stack = [{ t: "act", seat: 0 }];
+  const offered = () => g.decision()!.options.find((c) => isDeepStrictEqual(c, ship));
+  assert.equal(describe(g, 0, offered()!), "Build a ship at 1 weapon (supply empty)");
+  g.apply(ship);
+  assert.equal(g.stack.at(-1)!.t, "ruthless");
+  g.apply(ship);
+  assert.equal(g.buildings[at][0]!.damaged, true);
+  assert.deepEqual([g.fresh[at][0], g.players[0].ships, g.turn!.built], [0, 0, []]);
+  // Ruthless is used up, so building for nothing isn't worth offering
+  assert.equal(offered(), undefined);
+});
+
 test("LEAD10 Ruthless: says what the hit does to the building", () => {
   const says = (g: ReturnType<typeof blank>) => describe(g, 0, g.decision()!.options.at(-1)!);
   for (const damaged of [false, true]) {

@@ -309,6 +309,7 @@ export const HALLS_RULES: Record<string, Rule> = {
         if (!g.supply.psionic) return;
         g.supply.psionic--;
         g.put(SYMPATHIZER, seat, "psionic");
+        g.tidy(seat);
       },
     },
   },

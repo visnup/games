@@ -302,7 +302,8 @@ test("Magnate: Merchant League gains 2 resources on a declare and loses them in 
   g.apply({ kind: "gain", resource: "relic" });
   assert.deepEqual(g.league, ["relic", "relic"]);
   assert.equal(g.count("keeper", 0), 2 + g.players[0].slots.filter((r) => r === "relic").length);
-  assert.notEqual(g.stack.at(-1)!.t, "league");
+  // "The intended rearrange window is when you take a resource in any way" (LederCards/cards#176)
+  assert.deepEqual(g.stack.at(-1), { t: "arrange", seat: 0 });
   assert.ok(g.deals(0, 1).some((d) => d.a === "league"));
   g.fateCrises();
   assert.deepEqual([g.league, g.supply.relic], [[], relic]);
@@ -443,8 +444,11 @@ test("Freedom Fighters: under an Armistice, a Member can't Incite Revolt against
   assert.deepEqual(revolts(), []);
   g.damaged[s][2]++;
   g.players[2].ships--;
+  // "When Armistice is in court, can I use this if it would destroy a ship of a Commonwealth member? A: No" (LederCards/cards#102)
+  assert.deepEqual(revolts(), []);
+  g.damaged[s][1]--;
+  g.players[1].ships++;
   assert.equal(revolts().length, 1);
-  assert.deepEqual(g.revolted(0, s), [2]);
 });
 
 test("Knowledge Set Free transfers any lore card, and the Golems on the Golem Hearth go with it", () => {

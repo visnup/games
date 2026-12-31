@@ -420,7 +420,7 @@ export type Turn = {
   preludes: number;
   /** Court cards secured in this Prelude, whose Prelude actions wait. */
   secured: string[];
-  /** Whether a Copy paid a Liaison. */
+  /** Whether the Copy's own pip can't pay a Liaison any more. */
   liaised?: true;
   /** How many Relic Fences they used. */
   fenced: number;
@@ -2126,13 +2126,14 @@ export class Game {
     }
     if (a === "build") {
       const bond = this.bonded(seat);
+      const idle = !p.ships && !this.says(seat, "building").some((x) => x.idle?.(this, seat));
       for (let s = 0; s < this.buildings.length; s++) {
         if (this.blocked[s]) continue;
         if (SLOTS[s] && this.buildings[s].includes(null) && this.founds(s, seat)) {
           if (p.cities) out.push({ kind: "build", system: s, piece: "city" });
           if (p.starports) out.push({ kind: "build", system: s, piece: "starport" });
         }
-        if (!p.ships) continue;
+        if (idle) continue;
         let ports = 0;
         for (const b of this.buildings[s]) if (b?.kind === "starport" && (b.owner === seat || bond)) ports++;
         for (const x of turn.built) if (x === s) ports--;
@@ -3464,10 +3465,10 @@ export class Game {
       }
       case "build": {
         const damaged = this.hostile(c.system, seat);
-        this.log?.(`${seat} builds a ${c.piece} at ${name(c.system)}`);
+        this.log?.(`${seat} builds ${c.piece === "ship" && !p.ships ? "no ship" : `a ${c.piece}`} at ${name(c.system)}`);
         if (c.piece === "ship") {
           if (c.summon) turn.summoned = true;
-          else turn?.built.push(c.system);
+          else if (p.ships) turn?.built.push(c.system);
           this.place(seat, c.system, 1, (damaged && !this.shipwright(p.seat)) || (!c.summon && this.sitting("build") === "damaged"));
         } else {
           if (c.cloud) {
@@ -3692,9 +3693,10 @@ export class Game {
   /** Takes the action again that Ruthless repeats. */
   retake({ seat, c, of }: Extract<Task, { t: "retake" }>) {
     if (of !== undefined) this.capture(seat, of);
+    const built = this.turn!.built.length;
     this.act(seat, c, false);
     // the same starport built again
-    if (c.kind === "build") this.turn!.built.splice(this.turn!.built.lastIndexOf(c.system), 1);
+    this.turn!.built.length = built;
   }
   /** Ruthless: hits the city `c` taxed, or the starport it built at. A destroyed Loyal city Provokes Outrage. Returns a destroyed Rival's building. */
   wreck(seat: number, c: Of<"tax"> | Of<"nurture"> | Of<"build">): Building | undefined {

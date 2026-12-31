@@ -291,7 +291,11 @@ export const LEADER_RULES: Record<string, Rule<Game>> = {
         g.players[seat].agents -= 3;
       },
     },
-    building: { says: RUTHLESS, after: (g, seat, c) => c.piece === "ship" && !c.summon && !c.flagship && g.turn && !g.turn.ruthless && g.stack.push({ t: "ruthless", seat, c }) },
+    building: {
+      says: RUTHLESS,
+      idle: (g) => !g.turn?.ruthless,
+      after: (g, seat, c) => c.piece === "ship" && !c.summon && !c.flagship && g.turn && !g.turn.ruthless && g.stack.push({ t: "ruthless", seat, c }),
+    },
     taxed: {
       says: RUTHLESS,
       after: (g, seat, c) => g.turn && !g.turn.ruthless && c.slot >= 0 && g.stack.push({ t: "ruthless", seat, c }),

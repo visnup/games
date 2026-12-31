@@ -2646,7 +2646,11 @@ test("RA12 Council Sympathizer: War and Escalation add a Psionic, Peace returns 
   enforce("peace");
   assert.equal(g.sympathy, 0);
   enforce("war");
+  g.players[0].slots[0] = "relic";
   enforce("escalation");
+  // LederCards/cards#176
+  assert.ok(g.stack.some((t) => t.t === "arrange" && t.seat === 0));
+  g.players[0].slots[0] = null;
   assert.deepEqual([g.sympathy, g.supply.psionic, g.owned(0, "psionic"), g.count("empath", 0)], [2, psionic - 2, 2, 3], "the card is Psionic too");
   enforce("peace");
   assert.deepEqual([g.sympathy, g.supply.psionic], [1, psionic - 1]);

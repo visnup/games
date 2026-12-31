@@ -176,7 +176,6 @@ const LIAISON: Tasks["liaison"] = {
   apply: {
     gain(g, t, c) {
       g.stack.pop();
-      // only the Copy's own action, not Faithful Disciples' extra one (F802 FAQ)
       if (g.turn) g.turn.liaised = true;
       g.gain(t.seat, c.resource);
     },
@@ -647,7 +646,9 @@ export const FATE_RULES: Record<string, Rule> = {
           gain(g, t, c) {
             g.supply[c.resource]--;
             g.stock("F302", c.resource);
-            if (!--t.n) g.stack.pop();
+            g.stack.pop();
+            g.tidy(t.seat);
+            if (--t.n) g.stack.push(t);
           },
         },
       },
@@ -738,8 +739,12 @@ export const FATE_RULES: Record<string, Rule> = {
         as: "battle",
         kind: "revolt",
         offers(g, seat, out) {
-          for (let s = 0; s < SYSTEMS; s++)
-            if (g.buildings[s].some((b) => b?.owner === g.F && b.kind === "city" && !b.damaged) && g.revolted(seat, s).length && g.mayHarm(seat, s, g.revolted(seat, s))) out.push({ kind: "revolt", system: s });
+          for (let s = 0; s < SYSTEMS; s++) {
+            const revolted = g.revolted(seat, s);
+            // the Armistice blocks it whole, not only for Members (LederCards/cards#102)
+            const spared = revolted.some((o) => g.spares(seat, o));
+            if (g.buildings[s].some((b) => b?.owner === g.F && b.kind === "city" && !b.damaged) && revolted.length && !spared && g.mayHarm(seat, s, revolted)) out.push({ kind: "revolt", system: s });
+          }
         },
         does(g, seat, c) {
           const revolted = g.revolted(seat, c.system);

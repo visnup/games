@@ -343,6 +343,8 @@ type Print<G extends Game> = {
   building?: Quote & {
     /** The ships they build are fresh. */
     ships?: "fresh";
+    /** Whether building a ship is worth it to them with none in supply. */
+    idle?(g: G, seat: number): boolean;
     /** After they build with `c`. */
     after?(g: G, seat: number, c: Of<"build">): unknown;
   };

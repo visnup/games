@@ -3200,8 +3200,7 @@ export class Campaign extends Game {
   /** Incite Revolt's targets in `s`: the owners of damaged Rival and Imperial ships. */
   revolted(seat: number, s: number) {
     const out: number[] = [];
-    // the Armistice spares Members (card FAQ)
-    for (let o = 0; o <= this.E; o++) if (o !== seat && this.damaged[s][o] && !this.spares(seat, o)) out.push(o);
+    for (let o = 0; o <= this.E; o++) if (o !== seat && this.damaged[s][o]) out.push(o);
     return out;
   }
   /** Whether cluster `c` has Imperial ships. */
@@ -5482,7 +5481,11 @@ export class Campaign extends Game {
     this.culled = false;
     if (this.turn) this.turn.went = undefined;
     // Liaisons: a new action counts only if it contains the standard action (rules FAQ on 5.2.2), so Bargain and Resettle do, and Nurture and Fire Rifles don't
-    if (pip && this.turn?.mode === "copy" && !this.turn.liaised) for (const [, rule] of this.ordered(seat)) rule.copied?.does(this, seat, (STANDARD[c.kind] ?? c.kind) as Action);
+    if (pip && this.turn?.mode === "copy" && !this.turn.liaised) {
+      for (const [, rule] of this.ordered(seat)) rule.copied?.does(this, seat, (STANDARD[c.kind] ?? c.kind) as Action);
+      // only the Copy's own pip counts, not a later one from Faithful Disciples (F802 FAQ)
+      if (!this.turn.pips) this.turn.liaised = true;
+    }
     if (c.kind === "rifles") {
       this.ceasefire(seat, c.target, [c.defender]);
       const feud = c.defender < this.n ? this.feud(c.target, c.defender, seat) : [];

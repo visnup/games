@@ -863,7 +863,9 @@ These come from the designer's answers on GitHub (`rules/github.yml`), with two 
 - **Conspiracies on Edenguard and Blightkin.** Each tile is a box of its own (the user ruled 2026-12-28: "they come with pieces that are clearly boxes"). The Conspirator may declare either ambition in place of Tycoon or Empath, and may pick either tile after securing. A Conspiracy there concerns only that ambition.
 - **Self-hits** harm nobody. The defender still takes the ships as Trophies. Intercepts are the defender's harm. The judges split on intercepts.
 - **Tool-Priests** summon at a system their player controls when a Flagship there has a city, whoever owns the Flagship (LederCards/cards#162).
-- **Taking a resource** lets the taker rearrange their slots, wherever the resource goes (LederCards/cards#176).
+- **Taking a resource** lets the taker rearrange their slots, wherever the resource goes (LederCards/cards#176). That includes Merchant League and Council Sympathizer.
+- **Freedom Fighters** can't be used at all where it would destroy a Member's ship, for a Member under an Armistice (LederCards/cards#102).
+- **A Liaison on a Copy** pays only for the Copy's own pip (F802's FAQ, LederCards/cards#118). An extra pip gained before that one is spent may go first.
 - **The Pirate Hoard** has no limit on steals. An Interest can steal any number onto it, once the supply runs out (LederCards/cards#111).
 - **Several cards attached to one Court card.** When it leaves, the first attached card slides in. The rest stay attached to that one (LederCards/cards#61).
 - **The event dice.** Empath's Vision lets the player with initiative reroll the event die, the number die or both, once, for Event cards and Court Crises. It doesn't touch Planet-Eater Loose's Crisis.
@@ -898,7 +900,7 @@ The base game:
 - An Outrage provoked in a battle never discards a Guild card ransacked in that battle, Outrage Spreads' included (card FAQ).
 - A pip ends the Prelude and returns what it spent (8.1.2). So a pip's Manufacture or Synthesize can gain that token.
 - At 5 players, a Mandate that Pivots isn't of the lead card's suit (5.2.2.3). So a Union can't go beside it.
-- The player may build a ship with none in supply (FAQ on 7.2.1). Nothing is placed and the starport isn't used up. The engine doesn't offer it.
+- The player may build a ship with none in supply (FAQ on 7.2.1). Nothing is placed and the starport isn't used up. The engine offers it only to an Overseer who can still use Ruthless.
 
 Leaders & Lore:
 

@@ -16,7 +16,7 @@ test("an option that names a system is in that system's box", () => {
   };
   const missing = new Set<string>();
   const kinds = new Set<string>();
-  for (const seed of [2, 4])
+  for (const seed of [4, 11])
     replay({ players: 3, seed, bots: ["default", "default", "default"], campaign: true }, [], { "campaign default": bot }, (g, d) => {
       for (const c of d.options) {
         if (c.kind === "stop" || kinds.has(c.kind)) continue;
