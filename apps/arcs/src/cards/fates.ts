@@ -1056,6 +1056,7 @@ export const FATE_RULES: Record<string, Rule> = {
   F1305: { battle: { says: "When attacking in battle, you can damage and destroy Blight by dealing only 1 hit", blight: 1 } },
   // Blight Fury
   F1304: {
+    tends: { says: "You can move and repair Blight you control.", pieces: "blight" },
     actions: [
       act({
         says: "Anger (Battle): Roll the number die.",
@@ -1497,6 +1498,17 @@ export const FATE_RULES: Record<string, Rule> = {
   F407: liaison("warlord", "You may attach this to a Court card with no agents to declare the Warlord ambition.", "battle", "weapon", "When you Copy to battle, you may gain 1 Weapon."),
   F408: liaison("keeper", "You may attach this to a Court card with no agents to declare the Keeper ambition.", "secure", "relic", "When you Copy to secure, you may gain 1 Relic."),
   F409: liaison("empath", "You may attach this to a Court card with no agents to declare the Empath ambition.", "influence", "psionic", "When you Copy to influence, you may gain 1 Psionic."),
+  // Empathy for All
+  F1409: {
+    harms: {
+      says: "When a player harms anything at a planet that matches a resource they have, they Provoke Outrage of that planet type.",
+      at(g, seat, s) {
+        const r = TYPE[s];
+        // Outraged already, it matters only for resources they can still discard
+        if (r && (g.players[seat].outrage.includes(r) ? g.purse(seat, r) : g.owned(seat, r))) g.outrage(seat, r, null);
+      },
+    },
+  },
   // Martial Law
   F720: {
     cannot: [
@@ -1662,6 +1674,16 @@ export const FATE_RULES: Record<string, Rule> = {
   },
   // Blight Society
   F2102: {
+    tends: { says: "You can repair and move Blight you control.", pieces: "blight" },
+    harms: {
+      says: "Once per action, if you damage or destroy Blight, scrap 1 Loyal agent from your supply.",
+      blight(g, seat) {
+        if (g.culled || !g.players[seat].agents) return;
+        g.culled = true;
+        g.players[seat].agents--;
+        g.eaten[seat] = (g.eaten[seat] ?? 0) + 1;
+      },
+    },
     crises: {
       says: "In Blight Crises, you may spend 1 Psionic to prevent them in all systems with Loyal ships.",
       asks: (g, seat) => (g.coins(seat, "psionic").length ? { t: "society", seat } : undefined),
@@ -3081,6 +3103,10 @@ export const FATE_RULES: Record<string, Rule> = {
   },
   // Breaking the Faith
   F831: {
+    harms: {
+      says: "When a Rival of the Believer destroys a Loyal city of the Believer, the destroying player may remove 1 Ideal token from an undeclared ambition.",
+      city: (g, seat, owner) => seat !== owner && g.role("Believer") === owner && g.stack.push({ t: "apostasy", seat }),
+    },
     tasks: {
       apostasy: {
         says: "the destroying player may remove 1 Ideal token from an undeclared ambition.",

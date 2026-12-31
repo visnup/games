@@ -41,6 +41,8 @@ export function quotes(print: (typeof RULES)[string]) {
     "present",
     "guards",
     "fought",
+    "harms",
+    "tends",
     "powers",
     "everyone",
     "counts",

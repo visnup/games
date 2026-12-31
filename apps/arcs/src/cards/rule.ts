@@ -314,6 +314,17 @@ type Print<G extends Game> = {
     /** Whether nobody steals a Guild card of `suit`. */
     card?(g: G, seat: number, suit: Resource): boolean;
   };
+  /** After its holder harms. A Law's holder is every player. */
+  harms?: Quote & {
+    /** After they harm anything in `s`. */
+    at?(g: G, seat: number, s: number): unknown;
+    /** After they damage or destroy Blight. */
+    blight?(g: G, seat: number): unknown;
+    /** After they destroy a city of `owner`'s. */
+    city?(g: G, seat: number, owner: number): unknown;
+  };
+  /** The pieces its holder repairs and moves where they control them, beyond their Loyal ones. */
+  tends?: Quote & { pieces: "blight" };
   /** When its holder wins ambition `a`. */
   won?: Quote & { does(g: G, seat: number, a: Ambition): unknown };
   /** How its holder builds ships. */

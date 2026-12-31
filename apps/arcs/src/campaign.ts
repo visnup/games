@@ -1488,12 +1488,9 @@ export class Campaign extends Game {
     if (!((by === lord && this.vassal(owner, c)) || (owner === lord && this.vassal(by, c)))) return [];
     return [1, 2, 3].flatMap((k) => (this.buildings[4 * c + k].some((b) => b?.kind === "city") ? [TYPE[4 * c + k]!] : []));
   }
-  /** Empathy for All: `by`, who harmed something in `s`, Provokes Outrage of its type if they have that resource. */
+  /** What the cards say follows when `by` harms something in `s`. */
   empathize(s: number, by: number) {
-    const r = TYPE[s];
-    if (by >= this.n || !r || !this.laws.includes("F1409")) return;
-    // Outraged already, it matters only for resources they can still discard
-    if (this.players[by].outrage.includes(r) ? this.purse(by, r) : this.owned(by, r)) this.outrage(by, r, null);
+    if (by < this.n) for (const x of this.says(by, "harms")) x.at?.(this, by, s);
   }
   /** What `by` harming `owner` in `s` sets off, with or without a hit. Choosing a defender does this once, at the battle's outrage step. */
   harm(s: number, owner: number, by: number) {
@@ -2506,9 +2503,9 @@ export class Campaign extends Game {
     if (owner === to) this.discharge(to, k);
     else this.mount(to, owner, k);
   }
-  /** Blight Society and Blight Fury: `seat` moves and repairs the Blight in `s` when they control it. */
+  /** Whether `seat` moves and repairs the Blight in `s`, which they control. */
   tends(seat: number, s: number) {
-    return (this.knows(seat, "F2102") || this.knows(seat, "F1304")) && this.controls(s, seat);
+    return this.says(seat, "tends").length > 0 && this.controls(s, seat);
   }
   /** The Gate Wraith in Act III, or -1. */
   wraith() {
@@ -2583,12 +2580,9 @@ export class Campaign extends Game {
     this.mount(by, owner, k);
     this.admiral(by, owner, 1);
   }
-  /** Blight Society: damaging or destroying Blight scraps an agent from the supply, once an action. */
+  /** What the cards say follows when `by` damages or destroys Blight. */
   cull(by: number) {
-    if (this.culled || !this.knows(by, "F2102") || !this.players[by].agents) return;
-    this.culled = true;
-    this.players[by].agents--;
-    this.eaten[by] = (this.eaten[by] ?? 0) + 1;
+    for (const x of this.says(by, "harms")) x.blight?.(this, by);
   }
   /** The Admiral: `k` Trophies of `owner`'s that `by` took in battle. */
   admiral(by: number, owner: number, k: number) {
@@ -2713,9 +2707,9 @@ export class Campaign extends Game {
       this.battle.razed.push(types);
     } else this.fall(by, types, owner);
   }
-  /** Breaking the Faith: `by` destroyed a city of `owner`'s. */
+  /** What the cards say follows when `by` destroys a city of `owner`'s. */
   apostatize(by: number, owner: number) {
-    if (this.laws.includes("F831") && by < this.n && by !== owner && this.role("Believer") === owner) this.stack.push({ t: "apostasy", seat: by });
+    if (by < this.n) for (const x of this.says(by, "harms")) x.city?.(this, by, owner);
   }
   /** Places up to `k` Blight in `s`. An empty supply takes it from the player with the most Blight Trophies. */
   infest(s: number, k: number, damaged: boolean) {
