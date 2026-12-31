@@ -1062,6 +1062,11 @@ export class Game {
     const creed = this.trove?.creed;
     return creed ? [...deck(this.n).filter((x) => !creed.out.some((y) => same(x, y))), ...CREED] : deck(this.n);
   }
+  /** Whether `card` could Surpass the lead card: any card but a Mandate Surpasses a Mandate. */
+  surpasses(card: Card) {
+    const lead = this.lead!;
+    return (card.suit === lead.suit || !!lead.mandate) && !card.mandate && card.number > this.leadNumber;
+  }
   /** `hand` with one Mandate at most, since they're all alike. */
   distinct(hand: Card[]) {
     return this.n < 5 ? hand : hand.filter((x, i) => !x.mandate || hand.findIndex((y) => y.mandate) === i);
@@ -2243,7 +2248,7 @@ export class Game {
         // Last Testament: the side away from the Doctrine's is a Pivot
         const other = this.artifact("KA12")?.seat === t.seat ? this.sided(this.distinct(p.hand), true).slice(hand.length) : [];
         const out = hand.flatMap((card): Choice[] => [
-          ...(!this.truce && (card.suit === lead.suit || lead.mandate) && !card.mandate && card.number > this.leadNumber ? [{ kind: "play", card, mode: "surpass" } as const] : []),
+          ...(!this.truce && this.surpasses(card) ? [{ kind: "play", card, mode: "surpass" } as const] : []),
           { kind: "play", card, mode: "copy" },
           ...(card.suit !== lead.suit ? [{ kind: "play", card, mode: "pivot" } as const] : []),
         ]);
@@ -2260,7 +2265,7 @@ export class Game {
         const crafty =
           this.is(p.seat, "LEAD22") && under?.t === "turn" && under.mode !== "surpass" && !this.truce
             ? this.sided(p.hand)
-                .filter((x) => x.suit === this.lead!.suit && x.number > this.leadNumber)
+                .filter((x) => this.surpasses(x))
                 .map((card): Choice => ({ kind: "seize", card, reveal: true }))
             : [];
         return [{ kind: "seize", card: null }, ...this.distinct(p.hand).map((card): Choice => ({ kind: "seize", card })), ...provoke, ...crafty, ...this.heralds(t.seat)];

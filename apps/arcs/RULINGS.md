@@ -976,6 +976,7 @@ The audit read the base game's, the leaders', the lore's, and Lost Vaults & Fate
 - Hijack's gain and its steal are one action for Efficient ("Hijack (Battle): Gain or steal 1 Weapon."; Efficient: "a second action that is the same as the first"). A Brainbox who gains may then steal, and the other way round.
 - [Pillager Gang](https://buriedgiant.visnup.com/arcs/c/ARCS-KC15)'s second tax is the same tax again. After a tax through Empath's Bond it takes no Captive either ("tax it again"; L20: "Don't take Captives.").
 - A Guild card taken in a battle survives that battle's later Outrage, however it came: ransacked, raided, or taken by a ransacked Vox like [War Propaganda](https://buriedgiant.visnup.com/arcs/c/ARCS-KC26) (FAQ on 7.7.4: "does Provoking Outrage discard anything I take from Ransacking the Court or raiding in the same battle?" "Nope!"). That covers a ransacked [Brainwasher](https://buriedgiant.visnup.com/arcs/c/ARCS-KC18) too (judge 216: "the 7.7.4 FAQ says that Outrage discards nothing taken from Ransacking"). A later battle's Outrage discards it.
+- After a Mandate lead, the Schemer's Crafty may reveal any card but a Mandate ("a card from your hand that you could have played to Surpass"; the Mandate: "any card may Surpass it").
 
 ## Not in the engine yet
 

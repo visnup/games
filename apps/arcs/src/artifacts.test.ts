@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { type Artifact, ARTIFACTS, VAULTS_LEADERS } from "./artifacts.ts";
 import { load, save } from "./board.ts";
-import type { Ambition } from "./cards.ts";
+import { type Ambition, MANDATE } from "./cards.ts";
 import type { Choice } from "./game.ts";
 import { AGENT, face, Game, mulberry32, SHIP } from "./game.ts";
 import { LEADERS } from "./leaders.ts";
@@ -723,6 +723,22 @@ test("Brainbox: a card's action repeats as itself: Smuggle, then only Smuggle", 
   pick(g, { kind: "seize", card: null });
   pick(g, { kind: "use", card: "KC01" });
   assert.deepEqual(options(g), [{ kind: "stop" }, { kind: "use", card: "KC01" }]);
+});
+
+test("Schemer: after a Mandate lead, Crafty reveals any card but a Mandate", () => {
+  const g = blank(5);
+  g.leaders = [];
+  g.trove = { artifacts: [], offers: [], stack: [], peeks: [] };
+  fleet(g);
+  leads(g, 1, "LEAD22");
+  const high = card("aggression", 5);
+  // the Mandate: "If you lead with this card, any card may Surpass it."
+  follow(g, MANDATE, [card("mobilization", 2), high, MANDATE], "copy");
+  // Crafty: "reveal a card from your hand that you could have played to Surpass"
+  assert.deepEqual(
+    options(g).filter((c) => c.kind === "seize" && c.reveal),
+    [{ kind: "seize", card: high, reveal: true }],
+  );
 });
 
 test("Schemer: on a Copy or Pivot, seizes by revealing a card that could have Surpassed, and keeps it", () => {
