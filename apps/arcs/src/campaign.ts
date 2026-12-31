@@ -17,7 +17,6 @@ import {
   type Govern,
   GRAND,
   LORE_COURT,
-  lores,
   REFUGEES,
   ROGUES,
   SLIPSTREAM,
@@ -580,6 +579,8 @@ const PIECELESS: Deal["a"][] = ["petition", "invite", "peace", "share", "ball", 
 const UNFORCED: Deal["a"][] = ["favor", "owed", "partner", "honor"];
 /** The Councilor's seat cards by Act: Council Seat, High Council Seat, and Prime Council Seat. */
 export const SEATS = ["CO02", "CO08", "CO19"];
+/** The cards that add a Negotiation action, in the order a Summit lists them: the taker's Council cards, then the Laws. */
+const DEALS = [...SEATS, "CO03", "CO09", "F414", "F1411", "F1212", "F1511", "F514"];
 /** The printed numbers on the Edict cards, which resolve "from lowest number to highest" (rule 19). */
 export const EDICTS = [0, 2, 3, 5, 6, 10, 15, 20, 25, 34, 35, 45, 55, 60, 65, 70, 75, 80, 85, 90, 95];
 /** The campaign's Cartels. The Material and Fuel ones are the base game's. */
@@ -3510,42 +3511,15 @@ export class Campaign extends Game {
     this.favors[from].forEach((k, of) => k && out.push({ a: "owed", of }));
     p.slots.forEach((r, slot) => r && this.copies(from, r).includes(slot) && out.push({ a: "resource", slot }));
     for (const slot of this.stores(from)) out.push({ a: "resource", slot });
-    if (this.has(p.seat, "F302")) this.league.forEach((r, k) => this.league.indexOf(r) === k && out.push({ a: "league", k }));
+    for (const slot of this.shelves(from, (s) => !!s.summits)) out.push({ a: "league", k: slot - LEAGUE });
     // Campaign Kit One: Becoming a Regent needs no Imperial Trophies
     if (this.first === from && !this.regent[to] && !(this.kit && q.trophies[this.E].some(Boolean))) out.push({ a: "invite" });
     if (this.kit && this.first === from && !this.session) out.push({ a: "petition" });
     if (this.ball?.length && q.hand.length && from === this.host()) out.push({ a: "ball" });
     if (this.partners && this.plays(from, "F27") && this.partners[1] !== to) out.push({ a: "partner" });
-    if (this.halls) {
-      const talks = this.stack.findLast((x) => x.t === "talks");
-      const shapes =
-        !this.agreed && (this.knows(to, "CO02") ? this.first === from : this.knows(to, "CO08") ? this.first === from || (this.regent[from] && talks?.caller === to) : this.knows(to, "CO19") && this.regent[from]);
-      if (shapes) for (const policy of this.permits(to)) out.push({ a: "shape", policy });
-      if (this.has(q.seat, "CO03") && this.regent[from] && !talks?.audited && this.first !== null && this.first !== to && !this.guarded(this.first))
-        for (const resource of new Set(this.trust)) if (!this.entrusted(to, this.first, resource)) out.push({ a: "audit", resource });
-      if (this.knows(to, "CO09") && this.regent[from]) {
-        if (this.probate[from]) out.push({ a: "pardon" });
-        else if (!this.senior[from] && !talks?.pardoned?.includes(from)) out.push({ a: "honor" });
-      }
-    }
-    // Guild Negotiations
-    if (this.laws.includes("F414")) p.guild.forEach((c, card) => c.keys !== 0 && out.push({ a: "guild", card }));
-    // Reconcile with the Outraged: anyone takes a Rival's Outrage as a Favor
-    if (this.laws.includes("F1411")) for (const r of p.outrage) out.push({ a: "forgive", r });
-    // Sharing Rumors: a Rival of the Pirate lets another place an agent on a Rumor with their agent
-    if (this.laws.includes("F1212") && ![from, to].includes(this.fated("F12")) && q.agents) this.rumors.forEach((r, token) => r.agents[from] && !r.agents[to] && out.push({ a: "share", token }));
-    // Peace Accords: Broker Peace, with the consent of players who control 2 systems of the cluster between them
-    if (this.laws.includes("F1511"))
-      this.peace.forEach((at, c) => {
-        if (at) return;
-        let k = 0;
-        for (let s = 4 * c; s < 4 * c + 4; s++) if (this.holds(s, from) || this.holds(s, to)) k++;
-        if (k >= 2) out.push({ a: "peace", cluster: c });
-      });
-    // Knowledge Set Free
-    if (this.laws.includes("F514")) {
-      for (const id of p.lore) if (lores([id])) out.push({ a: "lore", id });
-      this.golems.forEach((g, golem) => g.seat === from && out.push({ a: "golem", golem }));
+    for (const id of DEALS) {
+      const deals = this.print(id)?.deals;
+      if (deals && this.heeds(deals.taker ? to : from, id)) deals.offers(this, from, to, out);
     }
     return out;
   }

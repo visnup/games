@@ -8,7 +8,27 @@ import { corpus, plain, section, words } from "./text.ts";
 /** Each quote in `print`, with the part of the record it's on. */
 export function quotes(print: (typeof RULES)[string]) {
   const out: [part: string, says: string][] = [];
-  for (const part of ["store", "cannot", "prelude", "battle", "fought", "rerolls", "declared", "scored", "revealed", "drawn", "moot", "secured", "crisis", "court", "copied", "taxed", "edict", "actions"] as const)
+  for (const part of [
+    "store",
+    "cannot",
+    "prelude",
+    "battle",
+    "fought",
+    "deals",
+    "rerolls",
+    "declared",
+    "scored",
+    "revealed",
+    "drawn",
+    "moot",
+    "secured",
+    "crisis",
+    "court",
+    "copied",
+    "taxed",
+    "edict",
+    "actions",
+  ] as const)
     for (const x of [print[part] ?? []].flat()) for (const says of [x.says].flat()) out.push([part, says]);
   for (const [name, task] of Object.entries(print.tasks ?? {})) for (const says of [task.says ?? []].flat()) out.push([`tasks.${name}`, says]);
   return out;

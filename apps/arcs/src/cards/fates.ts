@@ -1,5 +1,5 @@
 import type { Campaign, CampaignTask } from "../campaign.ts";
-import { ARMISTICES, BANNER, FAITH, FATE_CARDS, ROGUES } from "../fates.ts";
+import { ARMISTICES, BANNER, FAITH, FATE_CARDS, lores, ROGUES } from "../fates.ts";
 import { type Action, AMBITIONS, type Ambition, highest } from "../cards.ts";
 import { AGENT, type Choice, CITY, type Of, pull, same, SHIP, type Target, type Task } from "../game.ts";
 import { cluster, isGate, name, type Resource, RESOURCES, SYSTEMS, TYPE } from "../map.ts";
@@ -294,6 +294,55 @@ const requisition = (g: Campaign, seat: number, c: Of<"foundry">) => {
 
 /** The Fate cards' rules, by id. */
 export const FATE_RULES: Record<string, Rule> = {
+  // Guild Negotiations
+  F414: {
+    deals: {
+      says: ["In Summits, you can take a new Negotiation action, Transfer Guild Support:", "Give a Guild card."],
+      offers: (g, from, to, out) => g.players[from].guild.forEach((c, card) => c.keys !== 0 && out.push({ a: "guild", card })),
+    },
+  },
+  // Reconcile with the Outraged
+  F1411: {
+    deals: {
+      says: "In Summits, you can take a new Negotiation action, Forgive: Take a Rival's Outrage as a Favor.",
+      offers(g, from, to, out) {
+        for (const r of g.players[from].outrage) out.push({ a: "forgive", r });
+      },
+    },
+  },
+  // Sharing Rumors
+  F1212: {
+    deals: {
+      says: "In Summits, Rivals of the Pirate can take a new Negotiation action, Share Rumor: A Rival places their Loyal agent on a Rumor token that has your Loyal agent.",
+      offers(g, from, to, out) {
+        if (![from, to].includes(g.fated("F12")) && g.players[to].agents) g.rumors.forEach((r, token) => r.agents[from] && !r.agents[to] && out.push({ a: "share", token }));
+      },
+    },
+  },
+  // Peace Accords
+  F1511: {
+    deals: {
+      says: "In Summits, you can take a new Negotiation action, Broker Peace: Flip a Ceasefire token from War to Peace, with the consent of players who control at least 2 systems in total in that cluster, including yourself.",
+      offers(g, from, to, out) {
+        g.peace.forEach((at, c) => {
+          if (at) return;
+          let k = 0;
+          for (let s = 4 * c; s < 4 * c + 4; s++) if (g.holds(s, from) || g.holds(s, to)) k++;
+          if (k >= 2) out.push({ a: "peace", cluster: c });
+        });
+      },
+    },
+  },
+  // Knowledge Set Free
+  F514: {
+    deals: {
+      says: ["In Summits, you can take these new Negotiation actions:", "Transfer Lore: Give a lore card to a Rival.", "Transfer Golem: Give a Golem to a Rival."],
+      offers(g, from, to, out) {
+        for (const id of g.players[from].lore) if (lores([id])) out.push({ a: "lore", id });
+        g.golems.forEach((x, golem) => x.seat === from && out.push({ a: "golem", golem }));
+      },
+    },
+  },
   // Spirit of Freedom
   F224: {
     actions: [
@@ -476,7 +525,7 @@ export const FATE_RULES: Record<string, Rule> = {
   },
   // Merchant League
   F302: {
-    store: { says: "These resources are frozen except for the Transfer Asset action in Summits.", at: LEAGUE, in: "league", frozen: () => true },
+    store: { says: "These resources are frozen except for the Transfer Asset action in Summits.", at: LEAGUE, in: "league", frozen: () => true, summits: true },
     crisis: [
       {
         says: "Discard all resources from here.",

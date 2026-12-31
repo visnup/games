@@ -1,4 +1,4 @@
-import type { Campaign } from "../campaign.ts";
+import type { Campaign, Deal } from "../campaign.ts";
 import { type Action, AMBITIONS, type Ambition } from "../cards.ts";
 import type { Court } from "../court.ts";
 import type { Box, Choice, Game, Of, Task } from "../game.ts";
@@ -36,6 +36,8 @@ export type Store<G extends Game = Campaign> = {
   steals?: true;
   /** The keys a raid pays for one, and the Favors that force one in a Summit. Without it, no raid reaches the store. */
   keys?: number;
+  /** Its holder may give its resources in a Summit, frozen or not. */
+  summits?: true;
   /** Its resources return to the supply once nobody holds the card (9.3.2). A card without this empties as it leaves its holder. */
   lapses?: true;
   /** Whether an `r` here adds to what its holder has for ambition `a`. */
@@ -185,6 +187,13 @@ type Print<G extends Game> = {
     of: "assault" | "skirmish" | "raid" | "any";
     /** The most of them, for the battle under way. */
     max(g: G, seat: number): number;
+  };
+  /** The Negotiation actions it adds to a Summit. */
+  deals?: Quote & {
+    /** Its holder is the player who gets what the action gives. Without this, its holder gives. */
+    taker?: true;
+    /** Adds the actions `from` can take for `to`. */
+    offers(g: G, from: number, to: number, out: Deal[]): void;
   };
   /** After a battle that its holder is in. */
   fought?: Quote & {

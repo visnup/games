@@ -548,8 +548,59 @@ export const HALLS_RULES: Record<string, Rule> = {
       },
     },
   },
+  // Council Seat, High Council Seat, and Prime Council Seat
+  CO02: {
+    deals: {
+      says: "Shape Policy (Summit): With a Rival First Regent's consent, flip this card and change or keep the Imperial Policy.",
+      taker: true,
+      offers(g, from, to, out) {
+        if (!g.agreed && g.first === from) for (const policy of g.permits(to)) out.push({ a: "shape", policy });
+      },
+    },
+  },
+  CO08: {
+    deals: {
+      says: "Shape Policy (Summit): Flip this card and change or keep the Imperial Policy, with the First Regent's consent, or any Rival Regent's consent if you called the Summit.",
+      taker: true,
+      offers(g, from, to, out) {
+        if (!g.agreed && (g.first === from || (g.regent[from] && g.stack.findLast((x) => x.t === "talks")?.caller === to))) for (const policy of g.permits(to)) out.push({ a: "shape", policy });
+      },
+    },
+  },
+  CO19: {
+    deals: {
+      says: "Shape Policy (Summit): With a Rival Regent's consent, flip this card and change or keep the Imperial Policy.",
+      taker: true,
+      offers(g, from, to, out) {
+        if (!g.agreed && g.regent[from]) for (const policy of g.permits(to)) out.push({ a: "shape", policy });
+      },
+    },
+  },
+  // Council Privilege
+  CO09: {
+    deals: {
+      says: [
+        "Forgive (Summit): Flip a Regent Probate title to Imperial Regent, with their consent.",
+        "Honor (Summit): Replace an Imperial Regent title with Senior Regent, with their consent, unless they became an Imperial Regent this Summit.",
+      ],
+      taker: true,
+      offers(g, from, to, out) {
+        if (!g.regent[from]) return;
+        if (g.probate[from]) out.push({ a: "pardon" });
+        else if (!g.senior[from] && !g.stack.findLast((x) => x.t === "talks")?.pardoned?.includes(from)) out.push({ a: "honor" });
+      },
+    },
+  },
   // Council Inquisitor
   CO03: {
+    deals: {
+      says: "Administer (Summit): Once per Summit, steal a resource from the Imperial Trust, ignoring frozen, with a Rival Regent's consent.",
+      taker: true,
+      offers(g, from, to, out) {
+        if (g.regent[from] && !g.stack.findLast((x) => x.t === "talks")?.audited && g.first !== null && g.first !== to && !g.guarded(g.first))
+          for (const resource of new Set(g.trust)) if (!g.entrusted(to, g.first, resource)) out.push({ a: "audit", resource });
+      },
+    },
     crisis: [{ says: "Take 1 Favor from a Regent's supply.", holder: (g, seat) => g.stack.push({ t: "tribute", seat }) }],
     tasks: {
       tribute: {
