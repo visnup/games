@@ -7149,3 +7149,89 @@ test("21.1.1 Resolve Fate: a Resolution card's choices come before the Court and
     census(g);
   }
 });
+
+test("Vow of Survival: the Bunkers may keep Material and Fuel in the Survivalist's Captives", () => {
+  // RULINGS.md: "Material and Fuel in Captives are Captives."
+  // F1802: "When returning Captives, you keep 1 Captive for each Bunker on the map."
+  const ends = (bunkers: number[]) => {
+    const g = start();
+    g.era = 3;
+    g.fate[0] = "F18";
+    g.thirdSetup(0);
+    g.bunkers = bunkers;
+    g.worn = bunkers.map(() => 0);
+    g.markers.forEach((m) => (m.box = null));
+    g.markers[0].box = "tyrant";
+    g.players[0].captives[1] = 1;
+    g.players[1].agents--;
+    g.cells[0] = ["fuel", "material"];
+    g.supply.fuel--;
+    g.supply.material--;
+    g.chapter = 1;
+    g.endChapter();
+    return g;
+  };
+  const planets = TYPE.flatMap((r, s) => (r ? [s] : []));
+  const g = ends(planets.slice(0, 1));
+  const p = g.players[0];
+  const vow = g.stack.findLast((t) => t.t === "vow")!;
+  assert.deepEqual([vow, p.captives, g.cells[0]], [{ t: "vow", seat: 0, left: 1, safe: [0, 1, 0], cells: ["fuel", "material"] }, [0, 0, 0], []]);
+  g.stack = [vow];
+  assert.deepEqual(g.options(vow), [
+    { kind: "claim", what: "captive", of: 1, k: AGENT },
+    { kind: "claim", what: "captive", of: 0, k: AGENT, crate: "fuel" },
+    { kind: "claim", what: "captive", of: 0, k: AGENT, crate: "material" },
+  ]);
+  assert.equal(describe(g, 0, { kind: "claim", what: "captive", of: 0, k: AGENT, crate: "fuel" }), "Keep the fuel in your Captives");
+  const material = g.supply.material;
+  g.apply({ kind: "claim", what: "captive", of: 0, k: AGENT, crate: "fuel" });
+  g.decision();
+  assert.deepEqual([p.captives, g.cells[0], g.supply.material, g.stack], [[0, 0, 0], ["fuel"], material + 1, []]);
+  census(g);
+  // a Bunker for each Captive keeps them all, with nobody asked
+  const all = ends(planets.slice(0, 3));
+  assert.deepEqual([all.players[0].captives, all.cells[0], all.stack.some((t) => t.t === "vow")], [[0, 1, 0], ["fuel", "material"], false]);
+});
+
+test("Building Bunkers: a Rival who destroys a Bunker may scrap Material or Fuel in the Survivalist's Captives", () => {
+  // F1803: "When a Rival destroys a Bunker, they scrap 1 Captive that you have."
+  const g = start();
+  g.era = 3;
+  g.fate[0] = "F18";
+  g.thirdSetup(0);
+  const p = g.players[0];
+  const s = TYPE.findIndex(Boolean);
+  g.bunkers = [s];
+  g.worn = [3];
+  p.captives = [0, 1, 0];
+  g.players[1].agents--;
+  g.cells[0] = ["fuel"];
+  g.supply.fuel--;
+  g.stack = [];
+  g.hit(s, 0, "bunker", 2);
+  const d = g.decision()!;
+  assert.deepEqual(
+    [d.seat, d.options],
+    [
+      2,
+      [
+        { kind: "eat", of: 1 },
+        { kind: "eat", of: 0, crate: "fuel" },
+      ],
+    ],
+  );
+  assert.equal(describe(g, 2, d.options[1]), "Scrap the fuel in seat 1's Captives");
+  const fuel = g.supply.fuel;
+  g.apply(d.options[1]);
+  assert.deepEqual([p.captives, g.cells[0], g.supply.fuel, g.removed[RESOURCES.indexOf("fuel")]], [[0, 1, 0], [], fuel, 1]);
+  // with no other Captive, the one resource goes without a choice
+  p.captives = [0, 0, 0];
+  g.players[1].agents++;
+  g.cells[0] = ["material"];
+  g.supply.material--;
+  g.bunkers = [s];
+  g.worn = [3];
+  g.stack = [];
+  g.hit(s, 0, "bunker", 2);
+  assert.deepEqual([g.cells[0], g.removed[RESOURCES.indexOf("material")], g.stack], [[], 1, []]);
+});

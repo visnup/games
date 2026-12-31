@@ -153,7 +153,7 @@ export type CampaignChoice =
   | { kind: "enforce" }
   | { kind: "policy"; policy: Govern }
   | { kind: "demand"; resource: Resource; slot?: number }
-  | { kind: "claim"; what: "captive" | "trophy"; of: number; k: number }
+  | { kind: "claim"; what: "captive" | "trophy"; of: number; k: number; /** Material or Fuel in Captives, in place of a piece. */ crate?: Resource }
   | { kind: "exile" }
   | { kind: "requisition"; system: number }
   | { kind: "plunder"; /** At a gate, whose cities can have several types. */ resource?: Resource }
@@ -265,7 +265,7 @@ export type CampaignChoice =
   | { kind: "unclue"; clue: number }
   | { kind: "stow"; card: boolean }
   | { kind: "extort"; slot: number }
-  | { kind: "eat"; of: number; ship?: true }
+  | { kind: "eat"; of: number; ship?: true; /** Material or Fuel in Captives, in place of a piece. */ crate?: Resource }
   | { kind: "haven"; system: number }
   | { kind: "spread"; system: number; says: "cluster" | "symbol" | "false" }
   | { kind: "banner" }
@@ -523,7 +523,7 @@ export type CampaignTask =
   | { t: "librarians"; seat: number; i: number }
   | { t: "shelf"; seat: number }
   | { t: "storms"; seat: number }
-  | { t: "vow"; seat: number; left: number; safe: number[]; ships?: number[] }
+  | { t: "vow"; seat: number; left: number; safe: number[]; ships?: number[]; cells?: Resource[] }
   | { t: "break"; seat: number; system: number; slots: (number | null)[]; owner?: number }
   | { t: "precede"; seat: number; redeemer: number }
   | { t: "hosts"; seat: number; left: number; ships: number[]; agents: number[] }
@@ -2687,8 +2687,15 @@ export class Campaign extends Game {
   /** `by` destroyed `owner`'s Bunker, and scraps one of their Captives. */
   unbar(by: number, owner: number) {
     const held = this.jailed(owner);
-    if (held.length === 1) this.devour(owner, held[0].owner, held[0].k);
-    else if (held.length) this.stack.push({ t: "eat", seat: by, owner });
+    const crates = [...new Set(this.cells[owner])];
+    if (held.length + crates.length > 1) this.stack.push({ t: "eat", seat: by, owner });
+    else if (held.length) this.devour(owner, held[0].owner, held[0].k);
+    else if (crates.length) this.dump(owner, crates[0]);
+  }
+  /** Scraps an `r` from the Material and Fuel in `seat`'s Captives. */
+  dump(seat: number, r: Resource) {
+    this.vacate(seat, CELLS + this.cells[seat].indexOf(r));
+    this.removed[RESOURCES.indexOf(r)]++;
   }
   hit(s: number, owner: number, target: Target, by: number, self?: true, slot?: number) {
     // Warden's Levy: its ships take an attacking Warden's hits first, fresh ones first, and destroyed ones return to their Vassal
@@ -4360,6 +4367,7 @@ export class Campaign extends Game {
         const out = [
           ...(t.ships ?? []).flatMap((k, of): Choice[] => (k ? [{ kind: "claim", what: "captive", of, k: SHIP }] : [])),
           ...t.safe.flatMap((k, of): Choice[] => (k && this.players[of].agents ? [{ kind: "claim", what: "captive", of, k: AGENT }] : [])),
+          ...[...new Set(t.cells)].map((crate): Choice => ({ kind: "claim", what: "captive", of: t.seat, k: AGENT, crate })),
         ];
         return t.left && out.length ? out : null;
       }
@@ -4465,7 +4473,10 @@ export class Campaign extends Game {
         return t.from !== t.seat && !p.agents ? [{ kind: "stop" }, { kind: "exile" }] : null;
       }
       case "eat":
-        return this.jailed(t.owner).map(({ owner: of, k }): Choice => ({ kind: "eat", of, ...(k === SHIP && { ship: true }) }));
+        return [
+          ...this.jailed(t.owner).map(({ owner: of, k }): Choice => ({ kind: "eat", of, ...(k === SHIP && { ship: true }) })),
+          ...[...new Set(this.cells[t.owner])].map((crate): Choice => ({ kind: "eat", of: t.owner, crate })),
+        ];
       case "stow":
         return [
           { kind: "stow", card: true },
@@ -4816,6 +4827,10 @@ export class Campaign extends Game {
       case "outlaws":
         this.stack.pop();
         this.flipTitles();
+        return;
+      case "vow":
+        this.stack.pop();
+        for (const r of t.cells ?? []) this.restock(r);
         return;
     }
     super.auto(t);
@@ -5293,7 +5308,7 @@ export class Campaign extends Game {
       }
       case "eat": {
         const { owner } = this.stack.pop() as Extract<Task, { t: "eat" }>;
-        return this.devour(owner, c.of, c.ship ? SHIP : AGENT);
+        return c.crate ? this.dump(owner, c.crate) : this.devour(owner, c.of, c.ship ? SHIP : AGENT);
       }
       case "extort": {
         const { seat, r, then } = this.stack.pop() as Extract<Task, { t: "extort" }>;
@@ -5584,6 +5599,10 @@ export class Campaign extends Game {
       case "claim": {
         if (t.t === "vow") {
           t.left--;
+          if (c.crate) {
+            t.cells = t.cells!.toSpliced(t.cells!.indexOf(c.crate), 1);
+            return this.put(shelf(CELLS), t.seat, c.crate);
+          }
           if (c.k === SHIP) t.ships = t.ships!.map((k, o) => (o === c.of ? k - 1 : k));
           else t.safe = t.safe.map((k, o) => (o === c.of ? k - 1 : k));
           return this.retain(t.seat, c.of, 1, c.k);
@@ -6475,6 +6494,8 @@ export class Campaign extends Game {
       [this.spoils, this.wrecks] = [[], []];
       for (const c of this.cadres) if (c.by !== null && c.by >= 0) c.by = null;
     }
+    // Material and Fuel in Captives are Captives, which Vow of Survival may keep
+    const crates = survivalist < 0 ? [] : (this.cells[survivalist]?.splice(0) ?? []);
     // Green Vault empties when Tyrant scores
     if (this.called[AMBITIONS.indexOf("tyrant")]) for (const pile of [this.vault, ...this.cells]) for (const r of pile?.splice(0) ?? []) this.restock(r);
     const hosted = tyrant ? this.hosts.splice(0) : [];
@@ -6483,10 +6504,11 @@ export class Campaign extends Game {
     const total = (...rows: number[][]) => rows.flat().reduce((x, k) => x + k, 0);
     // Vow of Survival keeps a Captive for each Bunker on the map, which the Survivalist chooses
     const guests = hosted[survivalist] ?? none;
-    if (total(safe, guests) <= this.bunkers.length) {
+    if (total(safe, guests) + crates.length <= this.bunkers.length) {
       safe.forEach((k, o) => this.retain(survivalist, o, k));
       guests.forEach((k, o) => k && this.retain(survivalist, o, k, SHIP));
-    } else this.stack.push({ t: "vow", seat: survivalist, left: this.bunkers.length, safe, ...(total(guests) && { ships: guests }) });
+      for (const r of crates) this.put(shelf(CELLS), survivalist, r);
+    } else this.stack.push({ t: "vow", seat: survivalist, left: this.bunkers.length, safe, ...(total(guests) && { ships: guests }), ...(crates.length && { cells: crates }) });
     // Blight Hunger returns its pieces after scoring
     this.hunger.forEach((t, owner) => t?.forEach((count, k) => (k === SHIP ? this.perish(owner, count) : this.restore(owner, k, count))));
     this.hunger = [];

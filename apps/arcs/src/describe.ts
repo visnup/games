@@ -1119,6 +1119,7 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
     case "demand":
       return `${t?.from !== undefined && t.from !== seat ? `Take ${who(t.from)}'s` : "Pay"} ${c.resource}${onCard(c.slot).replace("on", "from")}${t?.from === undefined ? "" : copy(g, t.from, c.resource, c.slot)}`;
     case "claim":
+      if (c.crate) return `Keep the ${c.crate} in your Captives`;
       return `Claim ${c.what === "captive" ? captive(c.of, c.k === SHIP, who) : trophy(g, c.k, c.of, who)}`;
     case "exile":
       if (g.kit && !g.probate[t?.from ?? seat]) return `Flip ${who(t?.from ?? seat)}'s title to Regent Probate`;
@@ -1427,7 +1428,7 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
     case "portal":
       return `Hide the Portal at ${at(c.system)}`;
     case "eat":
-      return `Scrap ${who(c.of)}'s Captive`;
+      return c.crate ? `Scrap the ${c.crate} in ${who(c.of)}'s Captives` : `Scrap ${who(c.of)}'s Captive`;
     case "stow": {
       const t = g.stack.at(-1) as { r?: string; to?: string; trust?: true };
       return c.card ? `Place the ${t.r} on the ${t.to === "hoard" ? "Pirate Hoard" : t.to === "well" ? "Well of Empathy" : "Arsenal Keepers"}` : `Keep the ${t.r} in ${t.trust ? "the Imperial Trust" : "my slots"}`;
