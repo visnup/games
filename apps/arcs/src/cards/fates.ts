@@ -328,9 +328,19 @@ export const FATE_RULES: Record<string, Rule> = {
   // Reconcile with the Outraged
   F1411: {
     deals: {
-      says: "In Summits, you can take a new Negotiation action, Forgive: Take a Rival's Outrage as a Favor.",
+      says: [
+        "In Summits, you can take a new Negotiation action, Forgive: Take a Rival's Outrage as a Favor.",
+        "In the Call to Order, the player who called the Summit may Forgive a Rival without their consent by giving a Psionic to that Rival.",
+      ],
       offers(g, from, to, out) {
         for (const r of g.players[from].outrage) out.push({ a: "forgive", r });
+      },
+      called(g, seat, out) {
+        for (const { slot } of g.tender(seat).filter((x) => x.r === "psionic"))
+          g.players.forEach((q, from) => {
+            if (from === seat || g.consents(seat, from, { a: "resource", slot }, null).length) return;
+            for (const r of q.outrage) out.push({ kind: "absolve", from, r, slot });
+          });
       },
     },
   },
@@ -353,6 +363,25 @@ export const FATE_RULES: Record<string, Rule> = {
           let k = 0;
           for (let s = 4 * c; s < 4 * c + 4; s++) if (g.holds(s, from) || g.holds(s, to)) k++;
           if (k >= 2) out.push({ a: "peace", cluster: c });
+        });
+      },
+      // alone, or by returning a Favor of each Rival whose systems it takes
+      unasked(g, seat, t, out) {
+        g.peace.forEach((at, cluster) => {
+          if (at) return;
+          const held = (o: number) => [0, 1, 2, 3].filter((k) => g.holds(4 * cluster + k, o)).length;
+          const own = held(seat);
+          if (own >= 2) return void out.push({ kind: "broker", cluster, favors: [] });
+          // a Favor is -1, and an Info Dealer's Spy is its card
+          const pays = (o: number) => [...(g.favors[seat][o] ? [-1] : []), ...(t.caller === seat ? g.bribes(seat, o).flatMap((x) => (x.length === 1 ? x : [])) : [])];
+          const rivals = g.players.flatMap((_, o) => (o !== seat && pays(o).length && held(o) ? [o] : []));
+          const broker = (...favors: number[]) => {
+            for (const spies of favors.reduce<number[][]>((sets, o) => sets.flatMap((x) => pays(o).map((i) => [...x, i])), [[]]))
+              out.push({ kind: "broker", cluster, favors, ...(spies.some((i) => i >= 0) && { spies }) });
+          };
+          for (const [i, a] of rivals.entries())
+            if (own + held(a) >= 2) broker(a);
+            else for (const b of rivals.slice(i + 1)) if (own + held(a) + held(b) >= 2 && own + held(b) < 2) broker(a, b);
         });
       },
     },

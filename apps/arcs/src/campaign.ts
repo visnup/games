@@ -4005,7 +4005,7 @@ export class Campaign extends Game {
             ceded.add(deal.system);
             return this.cedes(from, t.seat, deal.system).map((forced) => ({ ...deal, piece: forced[0], forced }));
           });
-          if (this.laws.includes("F1411")) for (const r of this.players[t.seat].outrage) deals.push({ a: "forgive", r });
+          for (const deal of this.deals(t.seat, from)) if (deal.a === "forgive") deals.push(deal);
           // a returned Spy can replace an agent
           if (this.kit && !agents && moles.some((x) => x.length)) this.court.forEach((c, card) => c.agents[from] && deals.push({ a: "delegate", card }));
           for (const deal of deals) {
@@ -4027,13 +4027,7 @@ export class Campaign extends Game {
             if (this.returnable(t.seat, holder)) out.push({ kind: "compel", holder });
             for (const spies of this.bribes(t.seat, holder)) if (spies.length === 1) out.push({ kind: "compel", holder, spies });
           }
-        // Reconcile with the Outraged: the caller forces a Forgive by giving a Psionic
-        const paid = this.laws.includes("F1411") ? this.tender(t.seat).filter((x) => x.r === "psionic") : [];
-        for (const { slot } of paid)
-          this.players.forEach((q, from) => {
-            if (from === t.seat || this.consents(t.seat, from, { a: "resource", slot }, null).length) return;
-            for (const r of q.outrage) out.push({ kind: "absolve", from, r, slot });
-          });
+        for (const x of this.says(t.seat, "deals")) x.called?.(this, t.seat, out);
         return out;
       }
       case "talks": {
@@ -4067,32 +4061,10 @@ export class Campaign extends Game {
               }
             }
         }
-        // Peace Accords: Broker Peace alone, or by returning a Favor of each Rival whose systems it takes
-        if (this.laws.includes("F1511"))
-          this.peace.forEach((at, cluster) => {
-            if (at) return;
-            const held = (seat: number) => [0, 1, 2, 3].filter((k) => this.holds(4 * cluster + k, seat)).length;
-            const own = held(t.seat);
-            if (own >= 2) return void out.push({ kind: "broker", cluster, favors: [] });
-            // a Favor is -1, and an Info Dealer's Spy is its card
-            const pays = (o: number) => [...(this.favors[t.seat][o] ? [-1] : []), ...(t.caller === t.seat ? this.bribes(t.seat, o).flatMap((x) => (x.length === 1 ? x : [])) : [])];
-            const rivals = this.players.flatMap((_, o) => (o !== t.seat && pays(o).length && held(o) ? [o] : []));
-            const broker = (...favors: number[]) => {
-              for (const spies of favors.reduce<number[][]>((sets, o) => sets.flatMap((x) => pays(o).map((i) => [...x, i])), [[]]))
-                out.push({ kind: "broker", cluster, favors, ...(spies.some((i) => i >= 0) && { spies }) });
-            };
-            for (const [i, a] of rivals.entries())
-              if (own + held(a) >= 2) broker(a);
-              else for (const b of rivals.slice(i + 1)) if (own + held(a) + held(b) >= 2 && own + held(b) < 2) broker(a, b);
-          });
+        for (const x of this.says(t.seat, "deals")) x.unasked?.(this, t.seat, t, out);
         if (t.made[t.seat] >= PROPOSALS) return out;
         if (this.host() === t.seat) out.push(...this.waltzes(t.seat));
-        // High Council Seat asks for the First Regent's consent, who may be its player, and Council Privilege for the title's player's
-        if (!this.agreed && this.first === t.seat && this.knows(t.seat, "CO08")) for (const policy of this.permits(t.seat)) out.push({ kind: "shape", policy });
-        if (this.knows(t.seat, "CO09") && this.regent[t.seat]) {
-          if (this.probate[t.seat]) out.push({ kind: "pardon" });
-          else if (!this.senior[t.seat] && !t.pardoned?.includes(t.seat)) out.push({ kind: "honor" });
-        }
+        for (const x of this.says(t.seat, "deals")) x.alone?.(this, t.seat, t, out);
         if (this.tradeless) return out;
         for (let to = 0; to < n; to++) {
           if (to === t.seat) continue;

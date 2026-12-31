@@ -657,6 +657,10 @@ export const HALLS_RULES: Record<string, Rule> = {
       offers(g, from, to, out) {
         if (!g.agreed && (g.first === from || (g.regent[from] && g.stack.findLast((x) => x.t === "talks")?.caller === to))) for (const policy of g.permits(to)) out.push({ a: "shape", policy });
       },
+      // the First Regent may be its player
+      alone(g, seat, t, out) {
+        if (!g.agreed && g.first === seat) for (const policy of g.permits(seat)) out.push({ kind: "shape", policy });
+      },
     },
   },
   CO19: {
@@ -680,6 +684,12 @@ export const HALLS_RULES: Record<string, Rule> = {
         if (!g.regent[from]) return;
         if (g.probate[from]) out.push({ a: "pardon" });
         else if (!g.senior[from] && !g.stack.findLast((x) => x.t === "talks")?.pardoned?.includes(from)) out.push({ a: "honor" });
+      },
+      // the title may be its player's
+      alone(g, seat, t, out) {
+        if (!g.regent[seat]) return;
+        if (g.probate[seat]) out.push({ kind: "pardon" });
+        else if (!g.senior[seat] && !t.pardoned?.includes(seat)) out.push({ kind: "honor" });
       },
     },
   },

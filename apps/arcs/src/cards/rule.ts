@@ -386,6 +386,12 @@ type Print<G extends Game> = {
     taker?: true;
     /** Adds the actions `from` can take for `to`. */
     offers(g: G, from: number, to: number, out: Deal[]): void;
+    /** Adds what its holder may propose in Summit `t` with nobody's consent but their own. */
+    alone?(g: G, seat: number, t: Doing<"talks">, out: Choice[]): void;
+    /** Adds the ways its holder takes the action in Summit `t` with no proposal: on their own consent, or by returning Favors. */
+    unasked?(g: G, seat: number, t: Doing<"talks">, out: Choice[]): void;
+    /** Adds what the Summit's caller may do with it in the Call to Order. */
+    called?(g: G, seat: number, out: Choice[]): void;
   };
   /** It's every player's card while `if` holds. Each of them may use its powers. */
   everyone?: Quote & { if(g: G): boolean };
