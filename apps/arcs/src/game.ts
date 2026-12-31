@@ -1259,6 +1259,11 @@ export class Game {
     );
   }
   /** The ambitions Galactic Bards lets `turn`'s player declare. */
+  /** Galactic Bards at the choice to seize: declaring may come first (card FAQ). */
+  heralds(seat: number): Choice[] {
+    const under = this.stack.at(-2);
+    return under?.t === "turn" && this.placeable(seat) && this.canDeclare(seat) ? this.bards(under).map((ambition) => ({ kind: "declare", ambition })) : [];
+  }
   bards(turn: Extract<Task, { t: "turn" }>) {
     return (turn.mode === "surpass" || turn.mode === "pivot") && this.has(turn.seat, "BC25") && !this.declared ? this.declarables(turn.card) : [];
   }
@@ -2329,9 +2334,7 @@ export class Game {
         const r = this.trove?.seizing?.shown;
         const provoke: Choice[] = r && !p.outrage.includes(r) ? [{ kind: "outrage", resource: r }] : [];
         if (!this.canSeize(t.seat) || !(p.hand.length || provoke.length)) return null;
-        // Galactic Bards: declaring may come first (card FAQ)
         const under = this.stack.at(-2);
-        const bards = under?.t === "turn" && this.placeable(t.seat) && this.canDeclare(t.seat) ? this.bards(under) : [];
         // Crafty
         const crafty =
           this.is(p.seat, "LEAD22") && under?.t === "turn" && under.mode !== "surpass" && !this.truce
@@ -2339,7 +2342,7 @@ export class Game {
                 .filter((x) => x.suit === this.lead!.suit && x.number > this.leadNumber)
                 .map((card): Choice => ({ kind: "seize", card, reveal: true }))
             : [];
-        return [{ kind: "seize", card: null }, ...this.distinct(p.hand).map((card): Choice => ({ kind: "seize", card })), ...provoke, ...crafty, ...bards.map((ambition): Choice => ({ kind: "declare", ambition }))];
+        return [{ kind: "seize", card: null }, ...this.distinct(p.hand).map((card): Choice => ({ kind: "seize", card })), ...provoke, ...crafty, ...this.heralds(t.seat)];
       }
       case "act": {
         const turn = this.turn!;

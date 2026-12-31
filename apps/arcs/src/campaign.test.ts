@@ -10,7 +10,7 @@ import { AGENT, CITY, type Choice, face, Game, mulberry32, type Of, PIECE, RAID,
 import { HALLS_CARDS } from "./halls.ts";
 import { LEADERS, LORE } from "./leaders.ts";
 import { cluster, isGate, type Resource, RESOURCES, SYSTEMS, TYPE } from "./map.ts";
-import { campaignCensus as census, court, turn } from "./test.ts";
+import { campaignCensus as census, card, court, turn } from "./test.ts";
 
 /** Every Fate's Edicts at once, as if none changed what the next one does. */
 const fateEdicts = (g: Campaign) => EDICTS.filter((k) => k > 3).flatMap((k) => g.edict(k));
@@ -2147,6 +2147,33 @@ test("Founder's Resolution and Act II: Book of Liberation builds Free buildings 
   const free = g.buildings.reduce((k, bs, s) => k + (g.fresh[s][g.E] ? 0 : bs.filter((b) => b?.owner === g.F && b.kind === "city").length), 0);
   g.chapterEnd();
   assert.equal(g.objective[0], Math.max(0, 10 - free));
+});
+
+test("F610 Galactic Bards: under Partisan Seizing, declaring may come before the choice to seize", () => {
+  // F610 FAQ: "In what order do you choose to seize the initiative and declare an ambition? Either order."
+  // F603: "you may seize the initiative by Provoking Outrage". Relic Outrage discards the Bards, a Relic card.
+  const g = fated("F6");
+  const seat = 1;
+  g.players[seat].guild.push(CAMPAIGN_CARDS.get("BC25")!);
+  g.laws.push("F616");
+  g.lead = card("aggression", 2);
+  g.leadNumber = 2;
+  g.declared = false;
+  g.initiative = 0;
+  g.seized = null;
+  const c = card("construction", 4);
+  g.players[seat].hand = [c, card("mobilization", 2)];
+  g.stack = [{ t: "endRound" }, { t: "follow", seat }];
+  g.apply({ kind: "play", card: c, mode: "pivot" });
+  const options = g.decision()!.options;
+  assert.ok(options.some((o) => o.kind === "outrage" && o.resource === "relic"));
+  const declare = options.find((o) => o.kind === "declare")!;
+  assert.ok(declare);
+  g.apply(declare);
+  assert.ok(g.declared);
+  while (g.stack.at(-1)!.t !== "seize") g.apply({ kind: "stop" });
+  g.apply({ kind: "outrage", resource: "relic" });
+  assert.deepEqual([g.seized, g.has(seat, "BC25")], [seat, false]);
 });
 
 test("F513 Librarians: the lore goes on the card that refilled the Court when the secure also returns the Council", () => {

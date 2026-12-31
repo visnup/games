@@ -944,6 +944,7 @@ The audit read every card record against the card's printed words. Judges ruled 
 - Founder of the Commonwealth (F213) and the Commonwealth Ambition marker stay with a Founder who completes Act II and takes a new Fate (judge 198: "Only the failed branch of F223 scraps F213 and the marker."). `founder` holds the seat.
 - The Founder may place the Commonwealth Ambition marker on Edenguard or Blightkin (judge 199: "Declaring Edenguard or Blightkin is declaring an ambition"). The tile then scores as F214 says.
 - [Pilgrims](https://buriedgiant.visnup.com/arcs/c/ARCS-F908)' moves are one Prelude action, once a turn ("You cannot interrupt this Prelude action with other ones, like spending Fuel."). After the first Pilgrim moves, the player moves others or ends the action. No Pilgrim moves later that turn.
+- [Galactic Bards](https://buriedgiant.visnup.com/arcs/c/ARCS-F610)' declaration may come before the choice to seize by Provoking Outrage too (F610 FAQ: "Either order."). Relic Outrage discards the Bards, so the order matters.
 
 ## Not in the engine yet
 

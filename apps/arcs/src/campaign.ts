@@ -4012,7 +4012,7 @@ export class Campaign extends Game {
         // Partisan Seizing
         if (this.knows(t.seat, "F603") || this.laws.includes("F616")) {
           const free = RESOURCES.filter((r) => !this.players[t.seat].outrage.includes(r));
-          return this.canSeize(t.seat) && free.length ? [{ kind: "seize", card: null }, ...free.map((resource): Choice => ({ kind: "outrage", resource }))] : null;
+          return this.canSeize(t.seat) && free.length ? [{ kind: "seize", card: null }, ...free.map((resource): Choice => ({ kind: "outrage", resource })), ...this.heralds(t.seat)] : null;
         }
         const out = super.options(t);
         return out && out.filter((c) => !(c.kind === "seize" && c.card?.event));
