@@ -797,6 +797,24 @@ export const FATE_RULES: Record<string, Rule> = {
   }),
   // Sycophants
   F1102: {
+    tasks: {
+      // `outrage` asks, for the printing `card`
+      sycophants: {
+        says: "When you Provoke Outrage, keep this card, and you may place 2 fresh ships at a planet of the Outrage type once per turn.",
+        options(g, t) {
+          const out: Choice[] = [{ kind: "stop" }];
+          if (!g.fawned.includes(t.card) && g.players[t.seat].ships) for (let s = 0; s < SYSTEMS; s++) if (TYPE[s] === t.resource) out.push({ kind: "fawn", system: s });
+          return out.length > 1 ? out : null;
+        },
+        apply: {
+          fawn(g, t, c) {
+            g.stack.pop();
+            g.fawned = [...g.fawned, t.card];
+            g.place(t.seat, c.system, Math.min(2, g.players[t.seat].ships));
+          },
+        },
+      },
+    },
     prelude: {
       says: "You may discard this to place 3 ships in a system you control.",
       offers: (g, seat, { id }, i, out) => g.players[seat].ships && muster(g, seat, id, out),
@@ -1058,6 +1076,62 @@ export const FATE_RULES: Record<string, Rule> = {
           guess(g, t, c) {
             g.stack.pop();
             if (c.system === g.haven) g.finders.push(t.seat);
+          },
+        },
+      },
+    },
+  },
+  // Guild Overseers
+  F403: {
+    tasks: {
+      // `hired` asks
+      search: {
+        says: "Search the Court deck and discard pile to take any 1 Guild card. If you searched the deck, shuffle it.",
+        options(g) {
+          const seen = new Set<string>();
+          const out: Choice[] = [];
+          for (const discard of [false, true]) (discard ? g.courtDiscard : g.courtDeck).forEach((x, card) => x.kind === "guild" && !seen.has(x.id) && seen.add(x.id) && out.push({ kind: "search", discard, card }));
+          return out.length ? out : null;
+        },
+        apply: {
+          search(g, t, c) {
+            g.stack.pop();
+            g.players[t.seat].guild.push(...(c.discard ? g.courtDiscard : g.courtDeck).splice(c.card, 1));
+            if (!c.discard) g.shuffleIn();
+          },
+        },
+      },
+    },
+  },
+  // Council Insiders
+  F116: {
+    tasks: {
+      // `hired` asks
+      insiders: {
+        says: "When you secure a Guild card, you may flip the Imperial Council to In Session or you may influence the Imperial Council if it is already In Session.",
+        options: (g, t) => (!g.session || (!g.jammed && g.players[t.seat].agents && g.court.some((c) => c.card.kind === "council")) ? [{ kind: "stop" }, { kind: "insiders" }] : null),
+        apply: {
+          insiders(g, t) {
+            g.stack.pop();
+            if (!g.session) return g.convene();
+            g.court.find((x) => x.card.kind === "council")!.agents[t.seat]++;
+            g.players[t.seat].agents--;
+          },
+        },
+      },
+    },
+  },
+  // Conspiracies
+  F2303: {
+    tasks: {
+      // the token is one of a player color's two
+      plot: {
+        says: ["Instead, you place a Conspiracy from your supply facedown in the declared ambition box.", "place a Conspiracy facedown in an ambition box with no ambition marker."],
+        options: (g) => [0, 1, 2, 3].filter((of) => g.plots.filter((x) => x.of === of).length < 2).map((of): Choice => ({ kind: "plot", of })),
+        apply: {
+          plot(g, t, c) {
+            g.stack.pop();
+            g.plots.push({ box: t.box, of: c.of, seen: { places: g.places(t.box), power: g.players.map((p) => p.power) } });
           },
         },
       },

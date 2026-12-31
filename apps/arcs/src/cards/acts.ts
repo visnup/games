@@ -5,7 +5,7 @@ import type { Court } from "../court.ts";
 import { AMBITIONS, type Ambition, FAITHFUL } from "../cards.ts";
 import { DEFENSE, FAITH, FATE_CARDS, HULL, LIAISONS, lores, RESOLUTION, RESOLUTION2, SLIPSTREAM, SYCOPHANTS, TRACTOR, UNSTABLE } from "../fates.ts";
 import { HALLS_CARDS, HALLS_RESOLUTION, HALLS_RESOLUTION2, HERALD_EDICTS, HERALDS } from "../halls.ts";
-import { AGENT, type Choice, PIECE, type Player } from "../game.ts";
+import { AGENT, type Choice, type Of, PIECE, type Player } from "../game.ts";
 import { cluster, isGate, type Resource, RESOURCES, SYSTEMS, TYPE } from "../map.ts";
 import { box, BOXES, HOARD, type Tasks } from "./rule.ts";
 
@@ -40,6 +40,8 @@ type Objective = {
   /** When ambition `a` scores, whoever wins it: `place` is each seat's place, and `before` each seat's Power before it scored. */
   scored?: { says: string; advance(g: Campaign, seat: number, a: Ambition, place: number[], before: number[]): number };
   grand?: [Grand, Grand];
+  /** The tasks it opens, where no other card opens them. */
+  tasks?: Tasks;
 };
 /** One Act of a Fate. */
 export type Stage = {
@@ -620,7 +622,47 @@ export const ACTS: Record<string, { 1?: Stage; 2?: Stage; 3?: Stage }> = {
     3: {
       objective: {
         card: "Caretaker Act III Objective (F520B)",
-        // the "feed" task scraps them, and `fed` remembers which it did this chapter
+        // `fed` remembers which it did this chapter
+        tasks: {
+          // a lore card first, then a Golem
+          feed: {
+            says: ["At the end of a chapter, you have a Golem and choose to scrap 1 lore card you have except the Golem Hearth.", "At the end of a chapter, you choose to scrap 1 Golem you have."],
+            options(g, t) {
+              const lore = t.lore ? g.players[t.seat].lore.filter((x) => x !== "F503").toReversed() : [];
+              if (lore.length) return [...lore.map((x): Choice => ({ kind: "feed", lore: x })), { kind: "stop" }];
+              const golems = g.golems.flatMap((x, i): Choice[] => (x.seat === t.seat ? [{ kind: "feed", golem: i }] : []));
+              return golems.length ? [...golems, { kind: "stop" }] : null;
+            },
+            apply: {
+              feed(g, t, c) {
+                const p = g.players[t.seat];
+                if (c.golem !== undefined) {
+                  g.stack.pop();
+                  [g.golems[c.golem].seat, g.golems[c.golem].slot] = [null, null];
+                  g.fed |= 2;
+                  return;
+                }
+                t.lore = false;
+                g.fed |= 1;
+                p.lore = p.lore.filter((x) => x !== c.lore);
+                g.issued--;
+                // resources on a scrapped card return to the supply (9.3.1)
+                if (c.lore === "F1202") for (const r of g.hoard.splice(0)) g.restock(r);
+                if (c.lore === "F1403") {
+                  g.restock("psionic", g.well);
+                  g.well = 0;
+                }
+                // Ancient Holdings' resource returns to the supply, and a Golem in its slot leaves play
+                if (c.lore === "L13") {
+                  if (p.slots[6]) g.restock(p.slots[6]);
+                  p.slots = p.slots.slice(0, 6);
+                  for (const x of g.golems) if (x.seat === t.seat && x.slot === 6) [x.seat, x.slot] = [null, null];
+                }
+              },
+              stop: (g, t) => (t.lore ? (t.lore = false) : g.stack.pop()),
+            },
+          },
+        },
         grand: [
           { says: "At the end of a chapter, you have a Golem and choose to scrap 1 lore card you have except the Golem Hearth.", met: (g) => !!(g.fed & 1) },
           { says: "At the end of a chapter, you choose to scrap 1 Golem you have.", met: (g) => !!(g.fed & 2) },
@@ -1557,6 +1599,37 @@ export const ACTS: Record<string, { 1?: Stage; 2?: Stage; 3?: Stage }> = {
     3: {
       objective: {
         card: "Redeemer Act III Objective (F1901B)",
+        tasks: {
+          // `finale` asks, and after Relic Cartel when the player with initiative puts that first
+          relics: {
+            says: ["After scoring, if you won any ambitions, you may scrap any number of Relics you have.", "For each you scrap, advance `symbol:clock`2."],
+            options(g, t) {
+              const held = g.reliquaries(t.seat);
+              const k = held.reduce((x, y) => x + y, 0);
+              /** `c`, once for each mix of `n` Relics from the board. */
+              const each = (c: Of<"relics">, n: number) => {
+                const mixes = g.mixes(t.seat, "relic", n);
+                return mixes.length > 1 ? mixes.map((slots): Choice => ({ ...c, slots })) : [c];
+              };
+              if (held.filter(Boolean).length < 2) return Array.from({ length: k + 1 }, (_, k) => each({ kind: "relics", k }, held[4] && k)).flat();
+              const ways = held.reduce<number[][]>((out, n) => out.flatMap((x) => Array.from({ length: n + 1 }, (_, i) => [...x, i])), [[]]);
+              return ways.flatMap((from) => each({ kind: "relics", k: from.reduce((x, y) => x + y, 0), from }, from[4]));
+            },
+            apply: {
+              relics(g, { seat }, c) {
+                g.stack.pop();
+                const from = c.from ?? g.reliquaries(seat).map((n) => n && c.k);
+                [g.trust, g.league, g.hoard].forEach((pile, i) => {
+                  for (let k = from[i]; k > 0; k--) pile.splice(pile.lastIndexOf("relic"), 1);
+                });
+                g.supply.relic -= from[3];
+                for (const slot of c.slots ?? g.mixes(seat, "relic", from[4])[0]) g.vacate(seat, slot);
+                g.removed[RESOURCES.indexOf("relic")] += c.k;
+                g.advance(seat, 2 * c.k, 3);
+              },
+            },
+          },
+        },
         ends: [{ says: "After scoring, if you won Keeper or it was not declared, advance `symbol:clock`3.", advance: (g, seat) => (free(g, seat, "keeper") ? 3 : 0) }],
       },
       setup: {

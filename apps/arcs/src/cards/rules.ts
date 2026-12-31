@@ -32,7 +32,11 @@ function index() {
     }
   };
   for (const rule of Object.values(RULES)) for (const print of [rule, rule.kit]) own(print?.tasks);
-  for (const acts of Object.values(ACTS)) for (const { setup, resolution } of Object.values(acts)) for (const step of [setup?.steps, setup?.kit?.steps, resolution?.done, resolution?.failed].flat()) own(step?.tasks);
+  for (const acts of Object.values(ACTS))
+    for (const { setup, objective, resolution } of Object.values(acts)) {
+      own(objective?.tasks);
+      for (const step of [setup?.steps, setup?.kit?.steps, resolution?.done, resolution?.failed].flat()) own(step?.tasks);
+    }
   return out;
 }
 /** The entry for task `t`, if a card owns it. */

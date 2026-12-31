@@ -3802,12 +3802,6 @@ export class Campaign extends Game {
         for (const box of this.boxes(t.seat)) p.guild.forEach((c, card) => c.keys !== 0 && p.guild.findIndex((x) => x.id === c.id) === card && out.push({ kind: "scheme", card, box }));
         return out;
       }
-      case "feed": {
-        const lore = t.lore ? this.players[t.seat].lore.filter((x) => x !== "F503").toReversed() : [];
-        if (lore.length) return [...lore.map((x): Choice => ({ kind: "feed", lore: x })), { kind: "stop" }];
-        const golems = this.golems.flatMap((g, i): Choice[] => (g.seat === t.seat ? [{ kind: "feed", golem: i }] : []));
-        return golems.length ? [...golems, { kind: "stop" }] : null;
-      }
       case "arbiter": {
         const out: Choice[] = [{ kind: "stop" }];
         // only resources count against the Rival's empty slots
@@ -3845,11 +3839,6 @@ export class Campaign extends Game {
         add(false);
         if (!out.length) add(true);
         return out.length ? out : null;
-      }
-      case "sycophants": {
-        const out: Choice[] = [{ kind: "stop" }];
-        if (!this.fawned.includes(t.card) && this.players[t.seat].ships) for (let s = 0; s < SYSTEMS; s++) if (TYPE[s] === t.resource) out.push({ kind: "fawn", system: s });
-        return out.length > 1 ? out : null;
       }
       case "resist": {
         if (this.hammer === null) return null;
@@ -4003,14 +3992,6 @@ export class Campaign extends Game {
       case "rebel":
         // Parade Fleets may have made them an Outlaw first, and only a Regent title places this
         return this.regent[t.seat] ? [{ kind: "stop" }, { kind: "leave" }] : null;
-      case "forfeit":
-        return this.favors[t.seat].flatMap((k, seat): Choice[] => (k ? [{ kind: "anoint", seat }] : []));
-      case "poach": {
-        const r = t.rivals[0];
-        const out: Choice[] = this.players[r].agents ? [{ kind: "anoint", seat: r }] : [];
-        this.court.forEach((c, card) => c.agents[r] && out.push({ kind: "place", card }));
-        return out.length ? out : null;
-      }
       case "revolt":
         return this.supply[t.r] && t.left ? [{ kind: "stop" }, { kind: "gain", resource: t.r }] : null;
       case "throne":
@@ -4295,18 +4276,6 @@ export class Campaign extends Game {
           { kind: "answer", accept: false },
           { kind: "answer", accept: true },
         ];
-      case "fiasco": {
-        const p = this.players[t.seat];
-        if (p.guild.length <= p.agents) return null;
-        const out: Choice[] = [];
-        p.guild.forEach((c, card) => c.keys !== 0 && c.spy === undefined && out.push({ kind: "drop", card }));
-        return out.length ? out : null;
-      }
-      case "anthem": {
-        const out: Choice[] = [];
-        this.buildings.forEach((bs, system) => bs.forEach((b, slot) => b?.owner === t.seat && b.kind === "city" && out.push({ kind: "liberate", system, slot })));
-        return out.length ? out : null;
-      }
       case "agents": {
         if (!t.n || !this.players[t.seat].agents) return null;
         return [{ kind: "stop" }, ...this.postable().map((card): Choice => ({ kind: "place", card }))];
@@ -4417,12 +4386,6 @@ export class Campaign extends Game {
         const from = this.players.findIndex(({ guild }) => guild.some((c) => c.id === "BC22" && c.spy !== undefined) && guild.some((c) => c.id !== "BC22" && c.spy !== undefined && c.keys));
         return from < 0 ? null : [true, false].map((first): Choice => ({ kind: "heist", from, first }));
       }
-      case "search": {
-        const seen = new Set<string>();
-        const out: Choice[] = [];
-        for (const discard of [false, true]) (discard ? this.courtDiscard : this.courtDeck).forEach((x, card) => x.kind === "guild" && !seen.has(x.id) && seen.add(x.id) && out.push({ kind: "search", discard, card }));
-        return out.length ? out : null;
-      }
       case "pass": {
         const out: Choice[] = [];
         this.players[t.seat].guild.forEach((x, card) => x.keys !== 0 && !this.gifts.includes(x) && out.push({ kind: "gift", card }));
@@ -4494,18 +4457,6 @@ export class Campaign extends Game {
         const suits = [...new Set(this.players[t.seat].guild.flatMap((c) => c.suit ?? []))].map((suit): Choice => ({ kind: "pilgrimage", suit }));
         return suits.length ? suits : [{ kind: "stop" }];
       }
-      case "relics": {
-        const held = this.reliquaries(t.seat);
-        const k = held.reduce((x, y) => x + y, 0);
-        /** `c`, once for each mix of `n` Relics from the board. */
-        const each = (c: Of<"relics">, n: number) => {
-          const mixes = this.mixes(t.seat, "relic", n);
-          return mixes.length > 1 ? mixes.map((slots): Choice => ({ ...c, slots })) : [c];
-        };
-        if (held.filter(Boolean).length < 2) return Array.from({ length: k + 1 }, (_, k) => each({ kind: "relics", k }, held[4] && k)).flat();
-        const ways = held.reduce<number[][]>((out, n) => out.flatMap((x) => Array.from({ length: n + 1 }, (_, i) => [...x, i])), [[]]);
-        return ways.flatMap((from) => each({ kind: "relics", k: from.reduce((x, y) => x + y, 0), from }, from[4]));
-      }
       case "freeze": {
         // Green Vault: the Material or Fuel just taken, into the Captives
         const p = this.players[t.seat];
@@ -4574,8 +4525,6 @@ export class Campaign extends Game {
           { kind: "ransom", yield: true },
           { kind: "ransom", yield: false },
         ];
-      case "plot":
-        return [0, 1, 2, 3].filter((of) => this.plots.filter((x) => x.of === of).length < 2).map((of): Choice => ({ kind: "plot", of }));
       case "foil": {
         const out: Choice[] = [{ kind: "stop" }];
         this.plots.forEach((_, plot) => {
@@ -4675,8 +4624,6 @@ export class Campaign extends Game {
         const armed = (c: number) => !truce && (!this.navy(c) || this.mayHarm(t.seat, 4 * c, [this.E]));
         return [{ kind: "stop" }, ...[0, 1, 2, 3, 4, 5].flatMap((cluster): Choice[] => [false, true].flatMap((imperial) => (!imperial || armed(cluster) ? [{ kind: "reprisal", cluster, imperial }] : [])))];
       }
-      case "insiders":
-        return !this.session || (!this.jammed && this.players[t.seat].agents && this.court.some((c) => c.card.kind === "council")) ? [{ kind: "stop" }, { kind: "insiders" }] : null;
       case "sway": {
         const out = this.actions(t.seat, ["influence"]).filter((c) => c.kind === "influence");
         return out.length ? out : null;
@@ -5190,10 +5137,6 @@ export class Campaign extends Game {
         if (x && this.court.some((c) => c.card === x.card)) this.stack.push({ t: "fealty", seat: lord, card: x.card });
         return;
       }
-      case "poach":
-        t.rivals.shift();
-        if (!t.rivals.length) this.stack.pop();
-        return;
       case "outlaws":
         this.stack.pop();
         this.flipTitles();
@@ -5452,12 +5395,6 @@ export class Campaign extends Game {
         task.placed = [...task.placed, c.system];
         return this.place(task.seat, c.system, 1);
       }
-      case "fawn": {
-        const { seat, card } = t as Extract<Task, { t: "sycophants" }>;
-        this.stack.pop();
-        this.fawned = [...this.fawned, card];
-        return this.place(seat, c.system, Math.min(2, this.players[seat].ships));
-      }
       case "battle":
         if (t.t !== "resist") break;
         this.stack.pop();
@@ -5657,13 +5594,6 @@ export class Campaign extends Game {
         this.stack.pop();
         return this.clash(seat, card, by);
       }
-      case "search": {
-        const { seat } = t as { seat: number };
-        this.stack.pop();
-        this.players[seat].guild.push(...(c.discard ? this.courtDiscard : this.courtDeck).splice(c.card, 1));
-        if (!c.discard) this.shuffleIn();
-        return;
-      }
       case "gift": {
         const { seat } = t as { seat: number };
         this.stack.pop();
@@ -5825,14 +5755,6 @@ export class Campaign extends Game {
           for (let k = 0; k < damaged; k++) this.hit(s, this.E, "damaged", seat);
           for (let k = 0; k < fresh; k++) this.hit(s, this.E, "fresh", seat);
         }
-        return;
-      }
-      case "insiders": {
-        const { seat } = t as Extract<Task, { t: "insiders" }>;
-        this.stack.pop();
-        if (!this.session) return this.convene();
-        this.court.find((x) => x.card.kind === "council")!.agents[seat]++;
-        this.players[seat].agents--;
         return;
       }
       case "cluster":
@@ -6090,17 +6012,9 @@ export class Campaign extends Game {
           this.stack.pop();
           return this.inter(seat, id);
         }
-        if (t.t === "fiasco" && t.once) this.stack.pop();
         return this.drop(seat, id);
       }
       case "place": {
-        if (t.t === "poach") {
-          const r = t.rivals.shift()!;
-          if (!t.rivals.length) this.stack.pop();
-          this.court[c.card].agents[r]--;
-          this.favors[t.seat][r]++;
-          return;
-        }
         const agents = t as Extract<Task, { t: "agents" }>;
         agents.n--;
         this.players[agents.seat].agents--;
@@ -6166,33 +6080,6 @@ export class Campaign extends Game {
         this.golems[c.golem].awake = true;
         return;
       }
-      case "feed": {
-        const task = t as Extract<Task, { t: "feed" }>;
-        const p = this.players[task.seat];
-        if (c.golem !== undefined) {
-          this.stack.pop();
-          [this.golems[c.golem].seat, this.golems[c.golem].slot] = [null, null];
-          this.fed |= 2;
-          return;
-        }
-        task.lore = false;
-        this.fed |= 1;
-        p.lore = p.lore.filter((x) => x !== c.lore);
-        this.issued--;
-        // resources on a scrapped card return to the supply (9.3.1)
-        if (c.lore === "F1202") for (const r of this.hoard.splice(0)) this.restock(r);
-        if (c.lore === "F1403") {
-          this.restock("psionic", this.well);
-          this.well = 0;
-        }
-        // Ancient Holdings' resource returns to the supply, and a Golem in its slot leaves play
-        if (c.lore === "L13") {
-          if (p.slots[6]) this.restock(p.slots[6]);
-          p.slots = p.slots.slice(0, 6);
-          for (const x of this.golems) if (x.seat === task.seat && x.slot === 6) [x.seat, x.slot] = [null, null];
-        }
-        return;
-      }
       case "sate": {
         const task = t as Extract<Task, { t: "sate" }>;
         const [card] = this.players[task.seat].guild.splice(c.card, 1);
@@ -6236,19 +6123,6 @@ export class Campaign extends Game {
         return;
       }
       case "anoint":
-        if (t.t === "forfeit") {
-          this.stack.pop();
-          this.favors[t.seat][c.seat]--;
-          this.restore(c.seat, AGENT);
-          return;
-        }
-        if (t.t === "poach") {
-          t.rivals.shift();
-          if (!t.rivals.length) this.stack.pop();
-          this.players[c.seat].agents--;
-          this.favors[t.seat][c.seat]++;
-          return;
-        }
         this.stack.pop();
         if (t.t === "leaving") {
           this.outlaw(c.seat);
@@ -6281,18 +6155,6 @@ export class Campaign extends Game {
         theirs.push(given);
         if (given !== taken) this.glimpsed.push({ by: seat, of: rival, cards: [given] }, { by: rival, of: seat, cards: [taken] });
         return;
-      }
-      case "relics": {
-        const { seat } = t as Extract<Task, { t: "relics" }>;
-        this.stack.pop();
-        const from = c.from ?? this.reliquaries(seat).map((n) => n && c.k);
-        [this.trust, this.league, this.hoard].forEach((pile, i) => {
-          for (let k = from[i]; k > 0; k--) pile.splice(pile.lastIndexOf("relic"), 1);
-        });
-        this.supply.relic -= from[3];
-        for (const slot of c.slots ?? this.mixes(seat, "relic", from[4])[0]) this.vacate(seat, slot);
-        this.removed[RESOURCES.indexOf("relic")] += c.k;
-        return this.advance(seat, 2 * c.k, 3);
       }
       case "freeze": {
         const { seat, r, trust } = t as Extract<Task, { t: "freeze" }>;
@@ -6377,12 +6239,6 @@ export class Campaign extends Game {
         this.release(seat, rival, this.players[seat].captives[rival]);
         this.restore(rival, SHIP, this.hosts[seat]?.[rival] ?? 0);
         if (this.hosts[seat]) this.hosts[seat][rival] = 0;
-        return;
-      }
-      case "plot": {
-        const { box } = t as Extract<Task, { t: "plot" }>;
-        this.stack.pop();
-        this.plots.push({ box, of: c.of, seen: { places: this.places(box), power: this.players.map((p) => p.power) } });
         return;
       }
       case "foil": {
@@ -6527,10 +6383,6 @@ export class Campaign extends Game {
         if (t.t === "defectors") {
           this.stack.pop();
           this.stack.push({ t: "inter", seat: t.seat, card: t.card });
-          return;
-        }
-        if (t.t === "feed" && t.lore) {
-          t.lore = false;
           return;
         }
         if (t.t === "reprisal") {

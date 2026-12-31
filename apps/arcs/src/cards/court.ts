@@ -2,7 +2,8 @@
 import { AMBITIONS } from "../cards.ts";
 import { cluster, RESOURCES, SYSTEMS, TYPE } from "../map.ts";
 import { BASE_RULES } from "./base.ts";
-import { BURY, type Crisis, DISCARD, type Rule } from "./rule.ts";
+import { AGENT, type Choice } from "../game.ts";
+import { BURY, type Crisis, DISCARD, type Rule, type Tasks } from "./rule.ts";
 
 /** Blight Looms' Crisis: its repairs, then its new Blight as either print words it. */
 const MENDS: Crisis = {
@@ -27,6 +28,22 @@ const looms = (says: string): Crisis => ({
     );
   },
 });
+
+/** The seat named replaces one of its Loyal cities with a Free city. */
+const ANTHEM: Tasks["anthem"] = {
+  options(g, t) {
+    const out: Choice[] = [];
+    g.buildings.forEach((bs, system) => bs.forEach((b, slot) => b?.owner === t.seat && b.kind === "city" && out.push({ kind: "liberate", system, slot })));
+    return out.length ? out : null;
+  },
+  apply: {
+    liberate(g, t, c) {
+      g.stack.pop();
+      g.convert(c.system, c.slot, g.F);
+      g.freed(t.seat);
+    },
+  },
+};
 
 export const COURT_RULES: Record<string, Rule> = {
   // Mass Uprising
@@ -135,6 +152,25 @@ export const COURT_RULES: Record<string, Rule> = {
       },
     ],
     secured: [{ says: "Rivals resolve the Crisis.", does: (g, seat) => g.each((rival) => rival !== seat && { t: "fiasco", seat: rival }) }, BURY],
+    tasks: {
+      // Campaign Kit One's Envoys Depart asks each player `once`
+      fiasco: {
+        says: "In turn order, each player with more Guild cards than agents in their supply must discard Guild cards until their Guild cards equal their agents.",
+        options(g, t) {
+          const p = g.players[t.seat];
+          if (p.guild.length <= p.agents) return null;
+          const out: Choice[] = [];
+          p.guild.forEach((c, card) => c.keys !== 0 && c.spy === undefined && out.push({ kind: "drop", card }));
+          return out.length ? out : null;
+        },
+        apply: {
+          drop(g, t, c) {
+            if (t.once) g.stack.pop();
+            g.drop(t.seat, g.players[t.seat].guild[c.card].id);
+          },
+        },
+      },
+    },
     kit: {
       crisis: [{ says: "In turn order, each player must return 1 Favor.", does: (g) => g.each((seat) => g.favors[seat].some(Boolean) && { t: "forfeit", seat }) }],
       secured: [
@@ -147,6 +183,48 @@ export const COURT_RULES: Record<string, Rule> = {
         },
         BURY,
       ],
+      tasks: {
+        forfeit: {
+          says: "In turn order, each player must return 1 Favor.",
+          options: (g, t) => g.favors[t.seat].flatMap((k, seat): Choice[] => (k ? [{ kind: "anoint", seat }] : [])),
+          apply: {
+            anoint(g, t, c) {
+              g.stack.pop();
+              g.favors[t.seat][c.seat]--;
+              g.restore(c.seat, AGENT);
+            },
+          },
+        },
+        // a Rival of `rivals` at a time
+        poach: {
+          says: "Take 1 agent of each Rival as a Favor from their supply or a card in the Court.",
+          options(g, t) {
+            const r = t.rivals[0];
+            const out: Choice[] = g.players[r].agents ? [{ kind: "anoint", seat: r }] : [];
+            g.court.forEach((c, card) => c.agents[r] && out.push({ kind: "place", card }));
+            return out.length ? out : null;
+          },
+          apply: {
+            anoint(g, t, c) {
+              t.rivals.shift();
+              if (!t.rivals.length) g.stack.pop();
+              g.players[c.seat].agents--;
+              g.favors[t.seat][c.seat]++;
+            },
+            place(g, t, c) {
+              const r = t.rivals.shift()!;
+              if (!t.rivals.length) g.stack.pop();
+              g.court[c.card].agents[r]--;
+              g.favors[t.seat][r]++;
+            },
+          },
+          // a Rival with no agent to take
+          auto(g, t) {
+            t.rivals.shift();
+            if (t.rivals.length) g.stack.push(t);
+          },
+        },
+      },
     },
   },
   // Song of Freedom
@@ -156,8 +234,10 @@ export const COURT_RULES: Record<string, Rule> = {
       { says: "You may replace any Loyal or Rival city you control with a Free city. If you do, you may seize the initiative.", does: (g, seat) => g.stack.push({ t: "song", seat }) },
       { says: "Shuffle this card into the Court deck.", goes: "shuffle" },
     ],
+    tasks: { anthem: { says: "The player with the most Power must replace a Loyal city with a Free city.", ...ANTHEM } },
     // Free States Revolt
     kit: {
+      tasks: { anthem: { says: "The First Regent must replace a Loyal city with a Free city.", ...ANTHEM } },
       crisis: [{ says: "The First Regent must replace a Loyal city with a Free city.", does: (g) => g.first !== null && g.stack.push({ t: "anthem", seat: g.first }) }],
       secured: [{ says: "You may replace any city you control with a Free city to gain any number of matching resources.", does: (g, seat) => g.stack.push({ t: "song", seat }) }, BURY],
     },
