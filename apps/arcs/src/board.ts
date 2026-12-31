@@ -121,6 +121,12 @@ export function load<G extends Game>(game: G, board: string): G {
   if (broken.passages?.length) broken.pilgrims = broken.pilgrims?.map((s) => (broken.passages!.includes(s) ? SYSTEMS : s));
   // until 2026-12-29 the Weapons War ran short of went out one at a time
   for (const t of (fields as { stack: { t: string; picked?: number[] }[] }).stack) if (t.t === "arms") t.picked ??= [];
+  // until 2026-12-31 Resilient named only who repairs, and Logistics Chief how far down the map it was
+  const { stack, battle } = fields as { stack: { t: string; seat: number; of?: number; system?: number; placed?: unknown[] }[]; battle?: { attacker: number; system: number } | null };
+  for (const t of stack) {
+    if (t.t === "resilient" && t.of === undefined) Object.assign(t, { seat: battle!.attacker, of: t.seat, system: battle!.system });
+    if (t.t === "muster") t.placed ??= [];
+  }
   // until 2026-12-30 the Founder's Fate stood for the Founder of the Commonwealth title
   const titled = fields as { founder?: number | null; laws?: string[]; fate?: (string | null)[] };
   if (!("founder" in titled) && titled.laws?.includes("F214") && titled.fate?.includes("F2")) titled.founder = titled.fate.indexOf("F2");
