@@ -20,6 +20,8 @@ for (const [id, rule] of Object.entries(RULES)) for (const x of [...(rule.action
 /** The card whose Prelude adds each kind of choice beyond "prelude". */
 export const PRELUDES: Partial<Record<Choice["kind"], string>> = {};
 for (const [id, rule] of Object.entries(RULES)) if (rule.prelude?.kind) PRELUDES[rule.prelude.kind] = id;
+/** The base game's cards that can be every player's. */
+export const SHARED = Object.keys(BASE).filter((id) => BASE[id].everyone);
 /** The kinds of choice that records add. */
 export const KINDS = Object.keys(ADDED) as Choice["kind"][];
 /** The game a task is looked up for: the base game, a campaign, or a campaign with Campaign Kit One's cards. */

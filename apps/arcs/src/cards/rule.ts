@@ -385,6 +385,8 @@ type Print<G extends Game> = {
     /** Adds the actions `from` can take for `to`. */
     offers(g: G, from: number, to: number, out: Deal[]): void;
   };
+  /** It's every player's card while `if` holds. Each of them may use its powers. */
+  everyone?: Quote & { if(g: G): boolean };
   /** The powers its holder may use, each at its moment. An artifact's holder is the player who has it. */
   powers?: Power<G>[];
   /** After a battle that its holder is in. */

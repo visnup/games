@@ -6,7 +6,7 @@ import { COURT, type Court } from "./court.ts";
 import type { Goes, Rule, Sitting } from "./cards/rule.ts";
 import { held, inOrder, NOBODY, saying, type Sources } from "./cards/held.ts";
 import { ordered } from "./cards/order.ts";
-import { ADDED, BASE, owned, type Printing } from "./cards/rules.ts";
+import { ADDED, BASE, owned, type Printing, SHARED } from "./cards/rules.ts";
 import { FEATURES } from "./features.ts";
 import { POLITICS } from "./politics.ts";
 import { VAULTS_COURT } from "./vaults.ts";
@@ -1579,11 +1579,20 @@ export class Game {
     this.log?.(`${seat} seizes the initiative`);
     this.when(seat, "seize");
   }
+  /** The cards in play that are every player's. */
+  commons() {
+    return SHARED.filter((id) => this.print(id)!.everyone!.if(this));
+  }
   /** Asks `seat` about the second Court deck's cards that work when `on` happens. */
   when(seat: number, on: Extract<Task, { t: "when" }>["on"], more: { system?: number; slot?: number; lead?: true; marker?: number; done?: string[]; held?: string[]; loyal?: true } = {}) {
     const guild = this.players[seat].guild.length > 0;
     const { trove } = this;
-    if ((this.vaults && guild) || trove?.artifacts.some((a) => a.seat === seat) || (on === "declare" && trove?.crates) || this.print(this.players[seat].leader ?? "")?.powers?.some((x) => x.on === on))
+    if (
+      (this.vaults && guild) ||
+      trove?.artifacts.some((a) => a.seat === seat) ||
+      this.commons().some((id) => this.print(id)!.powers?.some((x) => x.on === on)) ||
+      this.print(this.players[seat].leader ?? "")?.powers?.some((x) => x.on === on)
+    )
       this.stack.push({ t: "when", seat, on, done: [], ...more });
   }
   /** Cordial Politics: the slots `seat` may give an `r` from, one for each raid cost, and their Captives under Evergreen Vaults. */
@@ -2669,8 +2678,7 @@ export class Game {
     }
     if (this.trove) {
       for (const { id, seat: owner } of this.trove.artifacts) if (owner === seat && !t.done.includes(id)) ask(id);
-      // Evergreen Vaults is every player's
-      if (this.trove.crates && !t.done.includes("FL14")) ask("FL14");
+      for (const id of this.commons()) if (!t.done.includes(id)) ask(id);
       if (p.leader && !t.done.includes(p.leader)) ask(p.leader);
     }
     if (must) return out.slice(1);

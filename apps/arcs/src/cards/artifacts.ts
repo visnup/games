@@ -264,6 +264,7 @@ export const ARTIFACT_RULES: Record<string, Rule<Game>> = {
   },
   // Evergreen Vaults
   FL14: {
+    everyone: { says: "Players may hold Material or Fuel in their Captives.", if: (g) => !!g.trove?.crates },
     powers: [
       {
         says: "When you declare an ambition, you may place any number of Material or Fuel from your resource slots into your Captives (but not the reverse).",
