@@ -772,6 +772,20 @@ test("Act III setup turns the Doctrine to the Ideal with more markers whoever ho
   assert.equal(g.doctrine, "wisdom");
 });
 
+test("F318 Gain Monopolies: scrapped resources aren't in play", () => {
+  // F318: "if they have more than half of the total resources of its type in play. ... Some Fates add resources or scrap them, removing them from play."
+  const g = fated("F3");
+  const i = RESOURCES.indexOf("relic");
+  for (const p of g.players) p.slots = p.slots.map(() => null);
+  g.monopolies.fill(null);
+  // the Redeemer scrapped 2 Relics
+  g.removed[i] = 2;
+  g.supply.relic = 1;
+  g.players[1].slots[0] = g.players[1].slots[1] = "relic";
+  g.monopolize();
+  assert.equal(g.monopolies[i], 1, "2 of the 3 in play");
+});
+
 test("Content with Your Riches: the Magnate chooses the Monopoly to scrap, with its resources in the Trust", () => {
   const g = start();
   const p = g.players[0];

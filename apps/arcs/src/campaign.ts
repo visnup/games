@@ -1577,7 +1577,7 @@ export class Campaign extends Game {
   /** Gain Monopolies: a player with more than half of a type's resources in play takes its Monopoly. */
   monopolize() {
     RESOURCES.forEach((r, i) => {
-      const total = 5 - this.boxed.filter((x) => x === r).length + (r === "psionic" ? this.minted : 0);
+      const total = 5 - this.boxed.filter((x) => x === r).length - this.removed[i] + (r === "psionic" ? this.minted : 0);
       const seat = this.order().find((s) => 2 * this.owned(s, r) > total);
       if (seat === undefined || this.monopolies[i] === seat || this.retired.includes(i)) return;
       if (this.monopolies[i] === null && this.plays(seat, "F3")) this.advance(seat, 1, 2);
