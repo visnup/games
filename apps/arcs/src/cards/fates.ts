@@ -1,7 +1,7 @@
 import type { Campaign, CampaignTask } from "../campaign.ts";
 import { BANNER, COUNCIL, FAITH, ROGUES } from "../fates.ts";
 import { type Action, AMBITIONS, type Ambition, highest } from "../cards.ts";
-import { type Choice, pull, same, SHIP, type Target, type Task } from "../game.ts";
+import { AGENT, type Choice, CITY, type Of, pull, same, SHIP, type Target, type Task } from "../game.ts";
 import { cluster, isGate, name, type Resource, RESOURCES, SYSTEMS, TYPE } from "../map.ts";
 import { shuffle } from "kit/rng.ts";
 import { act, ARSENAL, box, BURY, CAPTIVE, copies, DISCARD, HOARD, LEAGUE, type Rule, type Tasks, TWISTED, TYPED, VAULT, WELL } from "./rule.ts";
@@ -16,6 +16,7 @@ const muster = (g: Campaign, seat: number, id: string, out: Choice[]) => {
 /** A Guild Liaison, whose Prelude declares `a`, and whose holder may gain an `r` on a Copy to `action`. */
 const liaison = (a: Ambition, says: string, action: Action, r: Resource, copy: string): Rule => ({
   copied: { says: copy, does: (g, seat, taken) => taken === action && g.stack.push({ t: "liaison", seat, resource: r }) },
+  tasks: { liaison: { says: copy, ...LIAISON } },
   prelude: {
     says,
     offers(g, seat, { id }, i, out) {
@@ -29,7 +30,10 @@ const liaison = (a: Ambition, says: string, action: Action, r: Resource, copy: s
   },
 });
 /** A Guildmaster of `suit`. */
-const guildmaster = (suit: Resource, says: string): Rule => ({ declared: { says, does: (g, seat, a) => box(suit) === a && g.stack.push({ t: "guildmaster", seat, suit }) } });
+const guildmaster = (suit: Resource, says: string): Rule => ({
+  declared: { says, does: (g, seat, a) => box(suit) === a && g.stack.push({ t: "guildmaster", seat, suit }) },
+  tasks: { guildmaster: { says, ...GUILDMASTER } },
+});
 /** A Cartel, whose Prelude steals an `r`. */
 const cartel = (r: Resource, says: string): Rule => ({
   prelude: {
@@ -154,6 +158,104 @@ const DEFECTORS: Tasks["defectors"] = {
     stop(g, t) {
       g.stack.pop();
       g.stack.push({ t: "inter", seat: t.seat, card: t.card });
+    },
+  },
+};
+const INTER: Tasks["inter"] = {
+  says: "Bury or discard this card.",
+  options: () => [
+    { kind: "inter", bury: true },
+    { kind: "inter", bury: false },
+  ],
+  apply: {
+    inter(g, t, c) {
+      g.stack.pop();
+      if (c.bury) g.bury(t.card);
+      else g.ditch(t.card);
+    },
+  },
+};
+/** A Guild Liaison's gain on a Copy. */
+const LIAISON: Tasks["liaison"] = {
+  options: (g, t) => (g.supply[t.resource] ? [{ kind: "gain", resource: t.resource }, { kind: "stop" }] : null),
+  apply: {
+    gain(g, t, c) {
+      g.stack.pop();
+      // only the Copy's own action, not Faithful Disciples' extra one (F802 FAQ)
+      if (g.turn) g.turn.liaised = true;
+      g.gain(t.seat, c.resource);
+    },
+  },
+};
+/** A Guildmaster's steal: a Guild card of its suit. */
+const GUILDMASTER: Tasks["guildmaster"] = {
+  options(g, t) {
+    const takes = g.options({ t: "rob", seat: t.seat, what: "guild", n: 1, optional: false }) ?? [];
+    const out = takes.filter((c) => c.kind === "take" && g.players[c.from].guild[c.card].suit === t.suit);
+    return out.length ? [{ kind: "stop" }, ...out] : null;
+  },
+  apply: {
+    take(g, t, c) {
+      g.stack.pop();
+      g.pinch(t.seat, c.from, c.card);
+    },
+  },
+};
+/** A Loyal agent at a time from the card just secured onto another Court card. */
+export const AGENTS: Tasks["agents"] = {
+  options(g, t) {
+    if (!t.n || !g.players[t.seat].agents) return null;
+    return [{ kind: "stop" }, ...g.postable().map((card): Choice => ({ kind: "place", card }))];
+  },
+  apply: {
+    place(g, t, c) {
+      t.n--;
+      g.players[t.seat].agents--;
+      g.court[c.card].agents[t.seat]++;
+    },
+  },
+};
+/** A Guild card each player must bury, or discard. */
+const WITHDRAW: Tasks["withdraw"] = {
+  options(g, t) {
+    const cards = g.players[t.seat].guild.flatMap((c, card): Choice[] => (c.keys === 0 || (t.discard && c.spy !== undefined) ? [] : [{ kind: "withdraw", card }]));
+    return cards.length ? cards : null;
+  },
+  apply: {
+    withdraw(g, t, c) {
+      g.stack.pop();
+      const { id } = g.players[t.seat].guild[c.card];
+      if (t.discard) g.drop(t.seat, id);
+      else g.inter(t.seat, id);
+    },
+  },
+};
+/** Blight Looms' When Secured, and Blight Panic's, which is mandatory. With Campaign Kit One, either card's places ships as the Kit's Blight Looms says. */
+export const LOOMS: Tasks["looms"] = {
+  options(g, t) {
+    if (g.kit) return Array.from({ length: SYSTEMS }, (_, system): Choice => ({ kind: "parade", system })).filter((c) => !g.blocked[(c as Of<"parade">).system]);
+    const out: Choice[] = [{ kind: "stop" }];
+    for (let c = 0; c < 6; c++) {
+      const systems = [0, 1, 2, 3].map((k) => c * 4 + k);
+      if (systems.some((s) => g.present(s, t.seat)) && systems.some((s) => g.damaged[s][g.B])) out.push({ kind: "purge", cluster: c });
+    }
+    if (t.keep) out.shift();
+    return out.length > (t.keep ? 0 : 1) ? out : null;
+  },
+  apply: {
+    parade(g, t, c) {
+      g.stack.pop();
+      const k = Array.from({ length: 4 }, (_, j) => cluster(c.system) * 4 + j).reduce((x, s) => x + g.ships(s, g.B), 0);
+      g.place(t.seat, c.system, k);
+    },
+    purge(g, t, c) {
+      g.stack.pop();
+      g.cull(t.seat);
+      for (let s = c.cluster * 4; s < c.cluster * 4 + 4; s++) {
+        if (g.damaged[s][g.B]) g.harm(s, g.B, t.seat);
+        for (let k = g.damaged[s][g.B]; k > 0; k--) g.trophy(t.seat, g.B, SHIP);
+        g.damaged[s][g.B] = 0;
+      }
     },
   },
 };
@@ -342,6 +444,23 @@ export const FATE_RULES: Record<string, Rule> = {
       },
     ],
     declared: { says: "When you declare an ambition, you may gain any 2 resources onto here.", does: (g, seat) => g.stack.push({ t: "league", seat, n: 2 }) },
+    tasks: {
+      league: {
+        says: "When you declare an ambition, you may gain any 2 resources onto here.",
+        options(g, t) {
+          const out: Choice[] = [{ kind: "stop" }];
+          if (t.n) for (const resource of RESOURCES) if (g.supply[resource]) out.push({ kind: "gain", resource });
+          return out.length > 1 ? out : null;
+        },
+        apply: {
+          gain(g, t, c) {
+            g.supply[c.resource]--;
+            g.league.push(c.resource);
+            if (!--t.n) g.stack.pop();
+          },
+        },
+      },
+    },
   },
   // Arsenal Keepers
   F1503: {
@@ -394,6 +513,28 @@ export const FATE_RULES: Record<string, Rule> = {
         },
       }),
     ],
+    tasks: {
+      bargain: {
+        says: "You influence once for each agent they had on the card, then you secure once.",
+        options(g, t) {
+          const all = g.actions(t.seat, t.n ? ["influence", "secure"] : ["secure"]);
+          const influences = all.filter((c) => c.kind === "influence");
+          const out = influences.length ? influences : all.filter((c) => c.kind === "secure");
+          return out.length ? out : null;
+        },
+        apply: {
+          influence(g, t, c) {
+            t.n--;
+            g.players[t.seat].agents--;
+            g.court[c.card].agents[t.seat]++;
+          },
+          secure(g, t, c) {
+            g.stack.pop();
+            g.secure(t.seat, c.card, "captives");
+          },
+        },
+      },
+    },
   },
   // Freedom Fighters
   F227: {
@@ -476,6 +617,19 @@ export const FATE_RULES: Record<string, Rule> = {
         },
       }),
     ],
+    tasks: {
+      inform: {
+        says: "After you do, they must give you their action card of highest number.",
+        options: (g, t) => highest(g.players[t.seat].hand).map((card) => ({ kind: "hand", card })),
+        apply: {
+          hand(g, t, c) {
+            g.stack.pop();
+            g.players[t.seat].hand = g.players[t.seat].hand.filter((x) => !same(x, c.card));
+            g.players[t.to].hand = [...g.players[t.to].hand, c.card];
+          },
+        },
+      },
+    },
   },
   // Spreading the Faith
   F803: {
@@ -539,6 +693,29 @@ export const FATE_RULES: Record<string, Rule> = {
         },
       }),
     ],
+    tasks: {
+      manage: {
+        says: "Peek at their hand, take 1 card from it, then give any card from your hand.",
+        options(g, t) {
+          const { hand } = g.players[t.seat];
+          // giving back the card they took changes nothing, whichever it was
+          const out: Choice[] = [{ kind: "manipulate", rival: t.rival, take: 0, give: hand.length }];
+          g.players[t.rival].hand.forEach((_, take) => hand.forEach((_, give) => out.push({ kind: "manipulate", rival: t.rival, take, give })));
+          return out;
+        },
+        apply: {
+          manipulate(g, { seat, rival }, c) {
+            g.stack.pop();
+            const [mine, theirs] = [g.players[seat].hand, g.players[rival].hand];
+            const [taken] = theirs.splice(c.take!, 1);
+            mine.push(taken);
+            const [given] = mine.splice(c.give!, 1);
+            theirs.push(given);
+            if (given !== taken) g.glimpsed.push({ by: seat, of: rival, cards: [given] }, { by: rival, of: seat, cards: [taken] });
+          },
+        },
+      },
+    },
   },
   // Happy Hosts
   F1012: {
@@ -560,6 +737,33 @@ export const FATE_RULES: Record<string, Rule> = {
         },
       }),
     ],
+  },
+  // Breaking Worlds, the side of the Planet Breaker's card that Break World resolves
+  F1103B: {
+    tasks: {
+      resist: {
+        says: "In turn order, each Rival may choose to battle you at the planet with the Hammer token.",
+        options(g, t) {
+          if (g.hammer === null) return null;
+          const out: Choice[] = [];
+          g.battles(t.seat, out);
+          const fights = out.filter((c) => c.kind === "battle" && c.system === g.hammer && c.defender === t.against);
+          return fights.length ? [{ kind: "stop" }, ...fights] : null;
+        },
+        apply: {
+          battle(g, t, c) {
+            g.stack.pop();
+            g.act(t.seat, c, false);
+          },
+        },
+      },
+      shatter: {
+        says: "After these battles, if you control the planet, flip the Hammer token to its Broken World side and resolve this.",
+        auto(g, t) {
+          if (g.hammer !== null && g.controls(g.hammer, t.seat)) g.shatter(t.seat);
+        },
+      },
+    },
   },
   // Planet Hammer
   F1104: {
@@ -687,6 +891,33 @@ export const FATE_RULES: Record<string, Rule> = {
         does: (g, seat) => g.stack.push({ t: "seed", seat, rolled: Math.floor(g.rng() * 6) }),
       }),
     ],
+    tasks: {
+      seed: {
+        says: "For each Loyal agent you choose to return from the Court, change the roll by 1—“6” wraps to “1” and vice versa. In the rolled cluster, place 1 damaged Blight in a system with no Blight.",
+        options(g, t) {
+          const agents = g.court.reduce((x, c) => x + c.agents[t.seat], 0);
+          const out: Choice[] = [];
+          for (let s = 0; s < SYSTEMS; s++) {
+            const d = Math.min((cluster(s) - t.rolled + 6) % 6, (t.rolled - cluster(s) + 6) % 6);
+            const at = g.spot(s);
+            if (d <= agents && at !== null && !g.fresh[at][g.B] && !g.damaged[at][g.B]) out.push({ kind: "seeded", system: s });
+          }
+          if (g.visionary(t.seat) && !t.again) out.push({ kind: "reroll", hits: 0, blanks: 1 }, ...(out.length ? [] : [{ kind: "stop" } as const]));
+          return out.length ? out : null;
+        },
+        apply: {
+          reroll(g, t) {
+            [t.rolled, t.again] = [Math.floor(g.rng() * 6), true];
+          },
+          seeded(g, { seat, rolled }, c) {
+            g.stack.pop();
+            const k = Math.min((cluster(c.system) - rolled + 6) % 6, (rolled - cluster(c.system) + 6) % 6);
+            if (k) g.stack.push({ t: "spores", seat, k, system: c.system });
+            else g.infest(c.system, 1, true);
+          },
+        },
+      },
+    },
   },
   // Golem Hearth
   F503: {
@@ -727,6 +958,18 @@ export const FATE_RULES: Record<string, Rule> = {
         does: (g, seat, c) => g.enfeoff(seat, c),
       }),
     ],
+    tasks: {
+      fief: {
+        says: "The player holding this card must take the Claim Fief action.",
+        options: (g, t) => (g.court.length && g.knows(t.seat, "F1602") ? g.fiefs(t.seat, true) : null),
+        apply: {
+          fief(g, t, c) {
+            g.stack.pop();
+            g.enfeoff(t.seat, c);
+          },
+        },
+      },
+    },
   },
   // Monopolies
   F319: {
@@ -743,6 +986,18 @@ export const FATE_RULES: Record<string, Rule> = {
           },
         },
       ],
+      tasks: {
+        unmonopoly: {
+          says: "The player with initiative breaks ties.",
+          options: (g, t) => t.tied.map((i): Choice => ({ kind: "gain", resource: RESOURCES[i] })),
+          apply: {
+            gain(g, t, c) {
+              g.stack.pop();
+              g.monopolies[RESOURCES.indexOf(c.resource)] = null;
+            },
+          },
+        },
+      },
     },
   },
   // Parade Fleets
@@ -750,6 +1005,33 @@ export const FATE_RULES: Record<string, Rule> = {
     declared: {
       says: "When you declare an ambition, you may place 2 fresh ships at a Free city. Then, if you are a Regent, you may become an Outlaw.",
       does: (g, seat) => g.stack.push({ t: "defect", seat }, { t: "parade", seat }),
+    },
+    tasks: {
+      parade: {
+        says: "When you declare an ambition, you may place 2 fresh ships at a Free city.",
+        options(g, t) {
+          if (!g.players[t.seat].ships) return null;
+          const out: Choice[] = [{ kind: "stop" }];
+          for (let s = 0; s < g.fresh.length; s++) if (g.buildings[s].some((b) => b?.owner === g.F && b.kind === "city")) out.push({ kind: "parade", system: s });
+          return out.length > 1 ? out : null;
+        },
+        apply: {
+          parade(g, { seat }, c) {
+            g.stack.pop();
+            g.place(seat, c.system, Math.min(2, g.players[seat].ships));
+          },
+        },
+      },
+      defect: {
+        says: "Then, if you are a Regent, you may become an Outlaw.",
+        options: (g, t) => (g.regent[t.seat] ? [{ kind: "stop" }, { kind: "leave" }] : null),
+        apply: {
+          leave(g, t) {
+            g.stack.pop();
+            g.outlaw(t.seat);
+          },
+        },
+      },
     },
   },
   // Commonwealth Ambition
@@ -782,10 +1064,52 @@ export const FATE_RULES: Record<string, Rule> = {
       says: "When you declare an ambition, you may end your turn immediately. If you do, take any Golems from Rivals, then roll the event die and resolve Crises if you roll it.",
       does: (g, seat) => g.stack.push({ t: "speakers", seat }),
     },
+    tasks: {
+      speakers: {
+        says: "When you declare an ambition, you may end your turn immediately. If you do, take any Golems from Rivals, then roll the event die and resolve Crises if you roll it.",
+        options(g, t) {
+          // a declaration on another player's turn, as after a Bargain, leaves no turn to end
+          if (g.turn?.seat !== t.seat && !g.stack.some((x) => x.t === "turn" && x.seat === t.seat)) return null;
+          const theirs = g.golems.flatMap((x, k) => (x.seat !== null && x.seat !== t.seat ? [k] : []));
+          const out: Choice[] = [{ kind: "stop" }];
+          for (let m = (1 << theirs.length) - 1; m >= 0; m--) out.push({ kind: "hush", golems: theirs.filter((_, j) => m & (1 << j)) });
+          return out;
+        },
+        apply: {
+          // the turn ends: one not begun leaves the stack, and one under way loses its pips and Prelude
+          hush(g, { seat }, c) {
+            g.stack.pop();
+            const i = g.stack.findLastIndex((x) => x.t === "turn" && x.seat === seat);
+            if (i >= 0) g.stack.splice(i, 1);
+            else if (g.turn?.seat === seat) {
+              g.endPrelude();
+              g.turn.pips = 0;
+            }
+            g.golems.forEach((x, k) => x.seat !== null && x.seat !== seat && (c.golems ?? [k]).includes(k) && g.receive(seat, k));
+            g.stack.push({ t: "hushed", seat });
+            g.cast(seat);
+          },
+        },
+      },
+    },
     kit: {
       declared: {
         says: "When you declare an ambition, you may roll the event die. If you roll Crises, resolve them. If you roll Edicts, steal an Awake Golem.",
         does: (g, seat) => g.stack.push({ t: "speakers", seat }),
+      },
+      tasks: {
+        speakers: {
+          says: "When you declare an ambition, you may roll the event die. If you roll Crises, resolve them. If you roll Edicts, steal an Awake Golem.",
+          options: () => [{ kind: "stop" }, { kind: "hush" }],
+          apply: {
+            // the turn goes on
+            hush(g, { seat }) {
+              g.stack.pop();
+              g.stack.push({ t: "hushed", seat });
+              g.cast(seat);
+            },
+          },
+        },
       },
     },
   },
@@ -794,6 +1118,25 @@ export const FATE_RULES: Record<string, Rule> = {
     declared: {
       says: "When you declare an ambition, you may clear 1 Outrage you have as long as you have more Guild cards of the Outrage type than each Rival.",
       does: (g, seat) => g.stack.push({ t: "hero", seat }),
+    },
+    tasks: {
+      hero: {
+        says: "When you declare an ambition, you may clear 1 Outrage you have as long as you have more Guild cards of the Outrage type than each Rival.",
+        options(g, t) {
+          const p = g.players[t.seat];
+          const cards = (q: typeof p, r: Resource) => q.guild.filter((c) => c.suit === r).length;
+          const out: Choice[] = [{ kind: "stop" }];
+          for (const resource of p.outrage) if (g.players.every((q) => q === p || cards(p, resource) > cards(q, resource))) out.push({ kind: "calm", resource });
+          return out.length > 1 ? out : null;
+        },
+        apply: {
+          calm(g, { seat }, c) {
+            g.stack.pop();
+            g.calm(seat, c.resource);
+            if (g.plays(seat, "F6")) g.advance(seat, g.players[seat].guild.length, 2);
+          },
+        },
+      },
     },
   },
   // Faithful Disciples
@@ -851,7 +1194,26 @@ export const FATE_RULES: Record<string, Rule> = {
         g.placed(k, seat);
       },
     },
-    kit: { prelude: null, crisis: [{ says: "Bury any Guild card you hold.", holder: (g, seat) => g.stack.push({ t: "rogue", seat }) }] },
+    kit: {
+      prelude: null,
+      crisis: [{ says: "Bury any Guild card you hold.", holder: (g, seat) => g.stack.push({ t: "rogue", seat }) }],
+      tasks: {
+        rogue: {
+          says: "Bury any Guild card you hold.",
+          options(g, t) {
+            const out: Choice[] = [];
+            g.players[t.seat].guild.forEach((c, card) => c.keys !== 0 && out.push({ kind: "drop", card }));
+            return out.length ? out : null;
+          },
+          apply: {
+            drop(g, { seat }, c) {
+              g.stack.pop();
+              g.inter(seat, g.players[seat].guild[c.card].id);
+            },
+          },
+        },
+      },
+    },
   }),
   // The Young Light, The Prodigal One and The Prophet
   ...copies(["F816", "F818", "F825"], {
@@ -964,6 +1326,15 @@ export const FATE_RULES: Record<string, Rule> = {
         does: (g, seat, card) => g.stack.push({ t: "mend", card }, { t: "rob", seat, what: "guild", n: 1, optional: true }),
       },
     ],
+    tasks: {
+      mend: {
+        says: "Shuffle all Guild cards from the Court discard pile into the Court deck. Bury Guild Struggle.",
+        auto(g, t) {
+          g.shuffleIn(...g.dredge((c) => c.kind === "guild"));
+          g.bury(t.card);
+        },
+      },
+    },
   },
   // Guild Fair
   F416: {
@@ -983,6 +1354,7 @@ export const FATE_RULES: Record<string, Rule> = {
   F422: {
     crisis: [BURY, { says: "If a hex or arrow was rolled, each player in turn order must bury 1 Guild card.", does: (g) => g.rolled.symbol !== 2 && g.each((seat) => ({ t: "withdraw", seat })) }],
     secured: [{ says: "Each Rival must bury 1 Guild card.", does: (g, seat) => g.each((rival) => rival !== seat && { t: "withdraw", seat: rival }) }, BURY],
+    tasks: { withdraw: { says: ["each player in turn order must bury 1 Guild card.", "Each Rival must bury 1 Guild card."], ...WITHDRAW } },
   },
   // Call to Pilgrimage
   F905: {
@@ -993,6 +1365,27 @@ export const FATE_RULES: Record<string, Rule> = {
         does: (g, seat, card) => g.stack.push({ t: "pilgrimage", seat, card }),
       },
     ],
+    tasks: {
+      withdraw: { says: "each player in turn order must discard 1 Guild card.", ...WITHDRAW },
+      pilgrimage: {
+        says: "Choose a suit of a Guild card you have. Clockwise from you, each Rival must discard all of their Guild cards of that suit. Shuffle Call to Pilgrimage into the Court deck.",
+        options(g, t) {
+          const suits = [...new Set(g.players[t.seat].guild.flatMap((c) => c.suit ?? []))].map((suit): Choice => ({ kind: "pilgrimage", suit }));
+          return suits.length ? suits : [{ kind: "stop" }];
+        },
+        apply: {
+          pilgrimage(g, { seat, card }, c) {
+            g.stack.pop();
+            g.shuffleIn(card);
+            for (const q of g.players) if (q.seat !== seat) for (const x of q.guild.filter((x) => x.suit === c.suit && x.keys !== 0)) g.drop(q.seat, x.id);
+          },
+          stop(g, t) {
+            g.stack.pop();
+            g.shuffleIn(t.card);
+          },
+        },
+      },
+    },
   },
   // Seek the Portal
   ...copies(["F909", "F910", "F911"], {
@@ -1003,6 +1396,32 @@ export const FATE_RULES: Record<string, Rule> = {
         does: (g, seat, card) => g.stack.push({ t: "seek", seat, card }),
       },
     ],
+    tasks: {
+      // a ship at a time
+      seek: {
+        says: "If you control the Portal token, scrap any number of any ships in its system. Gain 2 Power per ship scrapped. Shuffle this card into the Court deck.",
+        options(g, t) {
+          const out: Choice[] = [{ kind: "stop" }];
+          const s = g.portal!;
+          if (g.opened && g.controls(s, t.seat))
+            for (let owner = 0; owner <= g.E; owner++) {
+              if ((owner < g.n ? g.loose(s, owner) : g.fresh[s][owner]) > 0) out.push({ kind: "seek", owner, damaged: false });
+              if (g.damaged[s][owner]) out.push({ kind: "seek", owner, damaged: true });
+            }
+          return out;
+        },
+        apply: {
+          seek(g, t, c) {
+            g.scuttle(g.portal!, c.owner, c.damaged);
+            g.players[t.seat].power += 2;
+          },
+          stop(g, t) {
+            g.stack.pop();
+            g.shuffleIn(t.card);
+          },
+        },
+      },
+    },
   }),
   // Golem Worship
   ...copies(["F517", "F518", "F519"], {
@@ -1014,6 +1433,48 @@ export const FATE_RULES: Record<string, Rule> = {
       },
     ],
     secured: [{ says: "Take any Golem and flip it to Awake.", does: (g, seat) => g.stack.push({ t: "idol", seat }) }, DISCARD],
+    tasks: {
+      worship: {
+        says: "In turn order, each player with any Golems must return 1 Loyal city to their player board.",
+        options(g, t) {
+          const out: Choice[] = [];
+          g.buildings.forEach((bs, system) => bs.forEach((b, slot) => b?.owner === t.seat && b.kind === "city" && out.push({ kind: "worship", system, slot })));
+          // a city on the Flagship, but never an Upgrade from under its Armor
+          const f = g.flagship[t.seat];
+          f?.armor.forEach((x, slot) => x?.kind === "city" && out.push({ kind: "dismantle", slot, armor: true }));
+          f?.upgrades.forEach((x, slot) => x?.kind === "city" && !f.armor[slot] && out.push({ kind: "dismantle", slot, armor: false }));
+          return out.length ? out : null;
+        },
+        apply: {
+          worship(g, t, c) {
+            g.stack.pop();
+            g.raze(c.system, c.slot);
+            g.restore(t.seat, CITY);
+          },
+          dismantle(g, t, c) {
+            g.stack.pop();
+            const f = g.flagship[t.seat]!;
+            (c.armor ? f.armor : f.upgrades)[c.slot] = null;
+            g.restore(t.seat, CITY);
+          },
+        },
+      },
+      idol: {
+        says: "Take any Golem and flip it to Awake.",
+        options(g) {
+          const out: Choice[] = [];
+          g.golems.forEach((x, golem) => (x.seat !== null || x.system !== null) && out.push({ kind: "idol", golem }));
+          return out.length ? out : null;
+        },
+        apply: {
+          idol(g, t, c) {
+            g.stack.pop();
+            if (g.golems[c.golem].seat !== t.seat) g.receive(t.seat, c.golem);
+            g.golems[c.golem].awake = true;
+          },
+        },
+      },
+    },
   }),
   // Terror Strike
   ...copies(["F620", "F621"], {
@@ -1104,6 +1565,7 @@ export const FATE_RULES: Record<string, Rule> = {
       },
     ],
     secured: [{ says: "You may take any Loyal agents from here and place them on other Court cards.", does: (g, seat, card, loyal) => g.stack.push({ t: "agents", seat, n: loyal }) }, BURY],
+    tasks: { agents: { says: "You may take any Loyal agents from here and place them on other Court cards.", ...AGENTS } },
   },
   // Navy Reprisal
   F115: {
@@ -1114,6 +1576,34 @@ export const FATE_RULES: Record<string, Rule> = {
         does: (g, seat, card) => g.stack.push({ t: "reprisal", seat, card }),
       },
     ],
+    tasks: {
+      reprisal: {
+        says: "You may resolve the Crisis in one cluster you choose, or you may hit all Imperial ships in a cluster you choose. Bury this card.",
+        options(g, t) {
+          // Ceasefires: hitting Imperial ships in a cluster at Peace needs a Weapon
+          const truce = g.regent[t.seat] && !g.ignores(t.seat, "truce");
+          const armed = (c: number) => !truce && (!g.navy(c) || g.mayHarm(t.seat, 4 * c, [g.E]));
+          return [{ kind: "stop" }, ...[0, 1, 2, 3, 4, 5].flatMap((cluster): Choice[] => [false, true].flatMap((imperial) => (!imperial || armed(cluster) ? [{ kind: "reprisal", cluster, imperial }] : [])))];
+        },
+        apply: {
+          reprisal(g, { seat, card }, c) {
+            g.stack.pop();
+            g.bury(card);
+            if (!c.imperial) return g.reprisal(4 * c.cluster, 4 * c.cluster + 4);
+            if (g.navy(c.cluster)) g.ceasefire(seat, 4 * c.cluster, [g.E]);
+            for (let s = 4 * c.cluster; s < 4 * c.cluster + 4; s++) {
+              const [fresh, damaged] = [g.fresh[s][g.E], g.damaged[s][g.E]];
+              for (let k = 0; k < damaged; k++) g.hit(s, g.E, "damaged", seat);
+              for (let k = 0; k < fresh; k++) g.hit(s, g.E, "fresh", seat);
+            }
+          },
+          stop(g, t) {
+            g.stack.pop();
+            g.bury(t.card);
+          },
+        },
+      },
+    },
   },
   // Rumors Spread
   ...copies(["F1209", "F1210"], {
@@ -1288,6 +1778,26 @@ export const FATE_RULES: Record<string, Rule> = {
       },
     ],
     secured: [{ says: "Destroy all damaged Blight in a cluster with Loyal pieces, taking them as Trophies.", does: (g, seat) => g.stack.push({ t: "looms", seat, keep: true }) }, BURY],
+    tasks: {
+      panic: {
+        says: "In turn order, each player must return 1 Loyal agent from the Court for each Blight at a Loyal building or Flagship. Bury this card.",
+        options(g, t) {
+          const out = g.court.flatMap(({ agents }, card): Choice[] => (agents[t.seat] ? [{ kind: "recall", card }] : []));
+          return out.length ? out : null;
+        },
+        apply: {
+          recall(g, t, c) {
+            g.court[c.card].agents[t.seat]--;
+            g.restore(t.seat, AGENT);
+            if (--t.k) return;
+            g.stack.pop();
+            g.panicked(t.card);
+          },
+        },
+        auto: (g, t) => g.panicked(t.card),
+      },
+      looms: { says: "Destroy all damaged Blight in a cluster with Loyal pieces, taking them as Trophies.", ...LOOMS },
+    },
   },
   // Planet-Eater Loose
   F1111: {
@@ -1336,7 +1846,7 @@ export const FATE_RULES: Record<string, Rule> = {
   ...copies(["F710", "F711"], {
     crisis: [{ says: "In the rolled cluster, replace all Imperial ships with ships of the Outlaw earliest in turn order.", does: (g) => g.defect(g.rolled.cluster) }, BURY],
     secured: [{ says: "You may resolve the Crisis in a cluster of your choice. Bury or discard this card.", does: (g, seat, card) => g.stack.push({ t: "defectors", seat, card }) }],
-    tasks: { defectors: DEFECTORS },
+    tasks: { defectors: DEFECTORS, inter: INTER },
   }),
   // Command Chaos
   F713: {
@@ -1357,6 +1867,32 @@ export const FATE_RULES: Record<string, Rule> = {
       { says: "Influence once. You may become a Regent.", does: (g, seat) => g.stack.push({ t: "enlist", seat }, { t: "sway", seat }) },
       { says: "Shuffle this card into the Court deck.", goes: "shuffle" },
     ],
+    tasks: {
+      sway: {
+        says: "Influence once.",
+        options(g, t) {
+          const out = g.actions(t.seat, ["influence"]).filter((c) => c.kind === "influence");
+          return out.length ? out : null;
+        },
+        apply: {
+          influence(g, t, c) {
+            g.stack.pop();
+            g.players[t.seat].agents--;
+            g.court[c.card].agents[t.seat]++;
+          },
+        },
+      },
+      enlist: {
+        says: "You may become a Regent.",
+        options: (g, t) => (g.regent[t.seat] ? null : [{ kind: "stop" }, { kind: "enlist" }]),
+        apply: {
+          enlist(g, t) {
+            g.stack.pop();
+            g.regent[t.seat] = true;
+          },
+        },
+      },
+    },
   },
   // Unstable Harvester
   F508: {

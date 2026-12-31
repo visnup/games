@@ -1,9 +1,44 @@
 // The base game's Court cards. A campaign plays them the same way.
 import { AMBITIONS } from "../cards.ts";
 import { COURT } from "../court.ts";
-import { type Choice, CITY, type Game } from "../game.ts";
+import { AGENT, type Choice, CITY, type Game } from "../game.ts";
 import { RESOURCES, TYPE } from "../map.ts";
-import { DISCARD, play, type Rule } from "./rule.ts";
+import { DISCARD, play, type Rule, type Tasks } from "./rule.ts";
+
+/** Prison Wardens' Captives, one at a time: Pressgang returns one for a resource, and Execute moves one to the Trophies. */
+export const WARDENS: NonNullable<Tasks<Game>["captives"]> = {
+  says: ["Return any number of your Captives to gain any 1 resource for each.", "Move any number of your Captives to your Trophies."],
+  options(g, t) {
+    const p = g.players[t.seat];
+    const out: Choice[] = [{ kind: "stop" }];
+    p.captives.forEach((k, owner) => {
+      if (!k) return;
+      out.push({ kind: "captive", owner, resource: null });
+      if (t.as === "pressgang") for (const resource of RESOURCES) if (g.supply[resource]) out.push({ kind: "captive", owner, resource });
+    });
+    if (t.as === "pressgang")
+      for (const crate of new Set(g.trove?.crates?.[t.seat]))
+        for (const resource of [null, ...RESOURCES]) if (!resource || g.supply[resource] || resource === crate) out.push({ kind: "captive", owner: t.seat, resource, crate });
+    return out.length > 1 ? out : null;
+  },
+  apply: {
+    captive(g, { seat, as }, c) {
+      if (c.crate) {
+        g.uncrate(seat, c.crate);
+        g.expend(c.crate);
+        if (c.resource) g.gain(seat, c.resource);
+        return;
+      }
+      if (as === "pressgang") {
+        g.release(seat, c.owner);
+        if (c.resource) g.gain(seat, c.resource);
+      } else {
+        g.parole(seat, c.owner, AGENT);
+        g.mount(seat, c.owner, AGENT);
+      }
+    },
+  },
+};
 
 export const BASE_RULES: Record<string, Rule<Game>> = {
   // Mining Interest
@@ -42,6 +77,7 @@ export const BASE_RULES: Record<string, Rule<Game>> = {
         does: (g, seat) => g.stack.push({ t: "captives", seat, as: "execute" }),
       }),
     ],
+    tasks: { captives: WARDENS },
   },
   // Court Enforcers
   BC14: {

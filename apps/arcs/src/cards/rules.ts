@@ -40,7 +40,7 @@ function index(printing: Printing) {
   };
   for (const rule of Object.values(BASE)) own(rule.tasks, true);
   if (printing === "base") return out;
-  for (const [id, rule] of Object.entries(RULES)) if (!(id in BASE)) own({ ...rule.tasks, ...(printing === "kit" && rule.kit?.tasks) });
+  for (const [id, rule] of Object.entries(RULES)) if (rule !== BASE[id]) own({ ...rule.tasks, ...(printing === "kit" && rule.kit?.tasks) });
   for (const acts of Object.values(ACTS))
     for (const { setup, objective, resolution } of Object.values(acts)) {
       own(objective?.tasks);

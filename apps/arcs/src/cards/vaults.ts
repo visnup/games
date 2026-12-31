@@ -1,6 +1,32 @@
 import { AMBITIONS } from "../cards.ts";
-import type { Game } from "../game.ts";
-import { DISCARD, RIOTS, type Rule, STRIKES } from "./rule.ts";
+import type { Court } from "../court.ts";
+import { type Choice, type Game, pull } from "../game.ts";
+import { DISCARD, RIOTS, type Rule, STRIKES, type Tasks } from "./rule.ts";
+
+/** War Propaganda's Weapon card, and Violent Rhetoric's, which searches the Court deck by choice. */
+export const PROPAGANDA: Tasks<Game>["propaganda"] = {
+  options(g, t) {
+    const steals = g.options({ t: "rob", seat: t.seat, what: "guild", n: 1, optional: false })?.filter((c) => c.kind === "take" && g.players[c.from].guild[c.card].suit === "weapon") ?? [];
+    const pile = (cards: Court[]) => cards.filter((c) => c.suit === "weapon").map((c): Choice => ({ kind: "fetch", card: c.id }));
+    const out = [...steals, ...pile(g.courtDiscard)];
+    const all = t.search ? [...out, ...pile(g.courtDeck)] : out.length ? out : pile(g.courtDeck);
+    return all.length ? all : null;
+  },
+  apply: {
+    take(g, t, c) {
+      g.stack.pop();
+      g.pinch(t.seat, c.from, c.card);
+    },
+    fetch(g, t, c) {
+      g.stack.pop();
+      const from = g.courtDiscard.some((x) => x.id === c.card) ? g.courtDiscard : g.courtDeck;
+      const [card] = pull(from, (x) => x.id === c.card);
+      g.players[t.seat].guild.push(card);
+      g.log?.(`${t.seat} takes ${card.id}`);
+      if (from === g.courtDeck) g.shuffleIn();
+    },
+  },
+};
 
 /** Lost Vaults' Court cards, by id. */
 export const VAULTS_RULES: Record<string, Rule<Game>> = {
@@ -14,6 +40,7 @@ export const VAULTS_RULES: Record<string, Rule<Game>> = {
       },
       DISCARD,
     ],
+    tasks: { propaganda: { says: ["Steal a Weapon card or take one from the Court discard pile.", "If there are none, search and take one from the Court deck, then shuffle it."], ...PROPAGANDA } },
   },
   // Peace Talks
   KC27: {
@@ -41,6 +68,23 @@ export const VAULTS_RULES: Record<string, Rule<Game>> = {
     revealed: { says: "Damage all starports. (Destroyed ones don't become Trophies.)", does: (g, id) => g.crumble(id, "starport") },
     court: STRIKES,
     secured: [{ says: "You may build 1 ship with each Loyal starport. (Ignore above power.)", does: (g, seat) => g.stack.push({ t: "strikes", seat, done: [] }) }, DISCARD],
+    tasks: {
+      strikes: {
+        says: "You may build 1 ship with each Loyal starport. (Ignore above power.)",
+        options(g, t) {
+          if (!g.players[t.seat].ships) return null;
+          const out: Choice[] = [{ kind: "stop" }];
+          for (const s of new Set(g.berths(t.seat))) if (g.idle(t.seat, s, [...(g.turn?.built ?? []), ...(g.turn ? [] : t.done)]) > 0) out.push({ kind: "build", system: s, piece: "ship" });
+          return out.length > 1 ? out : null;
+        },
+        apply: {
+          build(g, t, c) {
+            t.done = [...t.done, c.system];
+            g.act(t.seat, c, false);
+          },
+        },
+      },
+    },
   },
   // Sweeping Protests
   KC30: {

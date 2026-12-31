@@ -1269,7 +1269,7 @@ test("L16 Force Beams: the Movement Law limits the Imperial ships a Regent guide
     g.apply({ kind: "guide", from: 1, to: 0, owner: 0, fresh, damaged });
     g.apply({ kind: "guide", from: 1, to: 0, owner: 1, fresh: 1, damaged: 0 });
     const t = g.stack.at(-1)!;
-    const out = t.t === "guide" ? (g.guides(t) ?? []) : [];
+    const out = t.t === "guide" ? (g.options(t) ?? []) : [];
     return Math.max(0, ...out.map((c) => (c.kind === "guide" ? c.fresh! + c.damaged! : 0)));
   };
   assert.equal(most(setup(), 1, 1), 2);

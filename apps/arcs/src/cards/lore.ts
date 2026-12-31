@@ -152,6 +152,37 @@ export const LORE_RULES: Record<string, Rule<Game>> = {
         does: (g, seat, c) => g.stack.push({ t: "guide", seat, from: c.from, to: c.to, owner: 0 }),
       }),
     ],
+    tasks: {
+      // one owner's ships at a time
+      guide: {
+        says: "Move any number of any ships (even if not Loyal) from a system with a fresh Loyal starport to an adjacent system, or vice versa, ignoring move modifiers in play areas.",
+        options(g, t) {
+          const out: Choice[] = [];
+          for (let o = t.owner; o < g.navies() && !out.length; o++) {
+            const [f, d] = [g.fresh[t.from][o], g.damaged[t.from][o]];
+            const guide = { kind: "guide", from: t.from, to: t.to, owner: o } as const;
+            const loose = g.loose(t.from, o);
+            const most = g.guidable(t.seat, o, t.loyal ?? 0);
+            if (f + d && most) for (let fresh = 0; fresh <= Math.min(loose, most); fresh++) for (let damaged = 0; damaged <= Math.min(d, most - fresh); damaged++) out.push({ ...guide, fresh, damaged });
+            if (f > loose) for (let fresh = 1; fresh <= f; fresh++) for (let damaged = 0; damaged <= d; damaged++) out.push({ ...guide, fresh, damaged, flagship: true });
+          }
+          if (!out.length) return null;
+          const then = g.paired();
+          return then ? out.filter((c) => g.leaves(t.seat, c, then)) : out;
+        },
+        apply: {
+          guide(g, t, c) {
+            const o = c.owner!;
+            t.owner = o + 1;
+            if (o === t.seat) t.loyal = c.fresh! + c.damaged!;
+            g.fresh[c.from][o] -= c.fresh!;
+            g.damaged[c.from][o] -= c.damaged!;
+            g.fresh[c.to][o] += c.fresh!;
+            g.damaged[c.to][o] += c.damaged!;
+          },
+        },
+      },
+    },
   },
   // Survival Overrides
   L18: {

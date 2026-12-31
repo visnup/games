@@ -2543,19 +2543,6 @@ export class Game {
         for (let s = 0; s < this.systems; s += 4) if (!this.blocked[s]) out.push({ kind: "gate", system: s });
         return out;
       }
-      case "captives": {
-        const p = this.players[t.seat];
-        const out: Choice[] = [{ kind: "stop" }];
-        p.captives.forEach((k, owner) => {
-          if (!k) return;
-          out.push({ kind: "captive", owner, resource: null });
-          if (t.as === "pressgang") for (const resource of RESOURCES) if (this.supply[resource]) out.push({ kind: "captive", owner, resource });
-        });
-        if (t.as === "pressgang")
-          for (const crate of new Set(this.trove?.crates?.[t.seat]))
-            for (const resource of [null, ...RESOURCES]) if (!resource || this.supply[resource] || resource === crate) out.push({ kind: "captive", owner: t.seat, resource, crate });
-        return out.length > 1 ? out : null;
-      }
       case "declare":
         return this.placeable(t.seat) && this.canDeclare(t.seat) ? [...(t.must ? [] : [{ kind: "stop" } as const]), ...t.ambitions.map((ambition): Choice => ({ kind: "declare", ambition }))] : null;
       case "farseers": {
@@ -2606,11 +2593,6 @@ export class Game {
         const legal = out.filter((c) => c.kind === "move" && c.to === t.system && !c.damaged && !c.imperial && !c.judged);
         return legal.length ? [{ kind: "stop" }, ...legal] : null;
       }
-      case "guide": {
-        const then = this.paired();
-        const out = this.guides(t);
-        return then ? (out?.filter((c) => this.leaves(t.seat, c, then)) ?? null) : out;
-      }
       case "charm": {
         const out: Choice[] = [{ kind: "stop" }];
         for (const give of ["material", "fuel"] as const)
@@ -2641,13 +2623,6 @@ export class Game {
       }
       case "hoard":
         return [{ kind: "stop" }, ...RESOURCES.filter((r) => this.supply[r]).map((resource): Choice => ({ kind: "gain", resource }))];
-      case "propaganda": {
-        const steals = this.options({ t: "rob", seat: t.seat, what: "guild", n: 1, optional: false })?.filter((c) => c.kind === "take" && this.players[c.from].guild[c.card].suit === "weapon") ?? [];
-        const pile = (cards: Court[]) => cards.filter((c) => c.suit === "weapon").map((c): Choice => ({ kind: "fetch", card: c.id }));
-        const out = [...steals, ...pile(this.courtDiscard)];
-        const all = t.search ? [...out, ...pile(this.courtDeck)] : out.length ? out : pile(this.courtDeck);
-        return all.length ? all : null;
-      }
       case "riots": {
         if (t.left) {
           // each tax takes an agent while Tax Riots is in the Court, so a player short of them picks the cities
@@ -2659,13 +2634,6 @@ export class Game {
           });
         }
         return this.dues(t.seat).length ? [{ kind: "stop" }, { kind: "use", card: "KC28" }] : null;
-      }
-      case "strikes": {
-        const p = this.players[t.seat];
-        if (!p.ships) return null;
-        const out: Choice[] = [{ kind: "stop" }];
-        for (const s of new Set(this.berths(t.seat))) if (this.idle(t.seat, s, [...(this.turn?.built ?? []), ...(this.turn ? [] : t.done)]) > 0) out.push({ kind: "build", system: s, piece: "ship" });
-        return out.length > 1 ? out : null;
       }
       default:
         return this.trove ? this.offers(t) : null;
@@ -3405,10 +3373,6 @@ export class Game {
       }
       return;
     }
-    if (t.t === "strikes" && c.kind === "build") {
-      t.done = [...t.done, c.system];
-      return this.act(t.seat, c, false);
-    }
     if (t.t === "hoard" && c.kind === "gain") {
       this.supply[c.resource]--;
       this.players[t.seat].extra.push(c.resource);
@@ -3437,16 +3401,6 @@ export class Game {
     if (t.t === "sensors" && c.kind === "move") {
       t.done = [...t.done, c.from];
       return this.hop(t.seat, c, false, 0, c.fresh > 0 && this.knows(t.seat, "L03") ? [] : null);
-    }
-    if (t.t === "guide" && c.kind === "guide") {
-      const o = c.owner!;
-      t.owner = o + 1;
-      if (o === t.seat) t.loyal = c.fresh! + c.damaged!;
-      this.fresh[c.from][o] -= c.fresh!;
-      this.damaged[c.from][o] -= c.damaged!;
-      this.fresh[c.to][o] += c.fresh!;
-      this.damaged[c.to][o] += c.damaged!;
-      return;
     }
     switch (c.kind) {
       case "mulligan": {
@@ -3663,10 +3617,9 @@ export class Game {
       }
       case "steal":
       case "take": {
-        const thief = t.t === "rob" || t.t === "propaganda" ? t.seat : this.battle!.attacker;
+        const thief = t.t === "rob" ? t.seat : this.battle!.attacker;
         if (t.t === "raid") t.keys -= c.kind === "steal" ? (RAID[c.slot] ?? 2) : (this.players[c.from].guild[c.card].keys ?? 0);
         else if (t.t === "rob" && --t.n <= 0) this.stack.pop();
-        else if (t.t === "propaganda") this.stack.pop();
         if (c.kind === "steal") this.steal(thief, c.from, c.slot);
         else {
           // a card stolen by a ransacked Guild Struggle survives this battle's Outrage too (FAQ on 7.7.4)
@@ -3734,24 +3687,6 @@ export class Game {
         }
         return this.shake(c);
       }
-      case "captive": {
-        const { seat, as } = t as { seat: number; as: "pressgang" | "execute" };
-        const p = this.players[seat];
-        if (c.crate) {
-          this.uncrate(seat, c.crate);
-          this.expend(c.crate);
-          if (c.resource) this.gain(seat, c.resource);
-          return;
-        }
-        if (as === "pressgang") {
-          this.release(seat, c.owner);
-          if (c.resource) this.gain(seat, c.resource);
-        } else {
-          p.captives[c.owner]--;
-          this.mount(seat, c.owner, AGENT);
-        }
-        return;
-      }
       case "declare": {
         const { seat } = t as { seat: number };
         if (t.t !== "seize") this.stack.pop();
@@ -3800,16 +3735,6 @@ export class Game {
         const { seat } = t as { seat: number };
         this.stack.pop();
         return this.seizes(seat);
-      }
-      case "fetch": {
-        const { seat } = t as { seat: number };
-        this.stack.pop();
-        const from = this.courtDiscard.some((x) => x.id === c.card) ? this.courtDiscard : this.courtDeck;
-        const [card] = pull(from, (x) => x.id === c.card);
-        this.players[seat].guild.push(card);
-        this.log?.(`${seat} takes ${card.id}`);
-        if (from === this.courtDeck) this.shuffleIn();
-        return;
       }
     }
 
@@ -4395,19 +4320,6 @@ export class Game {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   guidable(seat: number, owner: number, loyal: number) {
     return Infinity;
-  }
-  /** The ships Force Beams may guide, one owner at a time. */
-  guides(t: Extract<Task, { t: "guide" }>): Choice[] | null {
-    const out: Choice[] = [];
-    for (let o = t.owner; o < this.navies() && !out.length; o++) {
-      const [f, d] = [this.fresh[t.from][o], this.damaged[t.from][o]];
-      const guide = { kind: "guide", from: t.from, to: t.to, owner: o } as const;
-      const loose = this.loose(t.from, o);
-      const most = this.guidable(t.seat, o, t.loyal ?? 0);
-      if (f + d && most) for (let fresh = 0; fresh <= Math.min(loose, most); fresh++) for (let damaged = 0; damaged <= Math.min(d, most - fresh); damaged++) out.push({ ...guide, fresh, damaged });
-      if (f > loose) for (let fresh = 1; fresh <= f; fresh++) for (let damaged = 0; damaged <= d; damaged++) out.push({ ...guide, fresh, damaged, flagship: true });
-    }
-    return out.length ? out : null;
   }
   /** Whether `then` is still legal after `c`, or after some way to go on with its move. */
   leaves(seat: number, c: Choice, then: Action, left = Infinity): boolean {

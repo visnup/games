@@ -1,8 +1,9 @@
 // The Court cards of the base game and the campaign, as the campaign plays them.
 import { AMBITIONS } from "../cards.ts";
 import { cluster, RESOURCES, SYSTEMS, TYPE } from "../map.ts";
-import { BASE_RULES } from "./base.ts";
-import { AGENT, type Choice } from "../game.ts";
+import { BASE_RULES, WARDENS } from "./base.ts";
+import { AGENTS, LOOMS } from "./fates.ts";
+import { AGENT, type Choice, SHIP } from "../game.ts";
 import { BURY, type Crisis, DISCARD, type Rule, type Tasks } from "./rule.ts";
 
 /** Blight Looms' Crisis: its repairs, then its new Blight as either print words it. */
@@ -64,8 +65,45 @@ export const REVOLT: Tasks["song"] = {
     },
   },
 };
+/** Free States Revolt's gains, one at a time, of each type the freed city's planet has. */
+export const MATCHING: Tasks["revolt"] = {
+  says: "gain any number of matching resources.",
+  options: (g, t) => (g.supply[t.r] && t.left ? [{ kind: "stop" }, { kind: "gain", resource: t.r }] : null),
+  apply: {
+    gain(g, t, c) {
+      t.left--;
+      g.gain(t.seat, c.resource);
+    },
+  },
+};
 
 export const COURT_RULES: Record<string, Rule> = {
+  // Prison Wardens: a Captive ship counts too
+  BC12: {
+    ...BASE_RULES.BC12,
+    tasks: {
+      captives: {
+        says: WARDENS.says,
+        options(g, t) {
+          const out = WARDENS.options!(g, t) ?? [{ kind: "stop" }];
+          g.hosts[t.seat]?.forEach((k, owner) => {
+            if (!k) return;
+            for (const resource of t.as === "execute" ? [null] : [null, ...RESOURCES.filter((r) => g.supply[r])]) out.push({ kind: "captive", owner, resource, ship: true });
+          });
+          return out.length > 1 ? out : null;
+        },
+        apply: {
+          captive(g, t, c) {
+            if (!c.ship) return WARDENS.apply!.captive!(g, t, c);
+            g.parole(t.seat, c.owner, SHIP);
+            if (t.as === "execute") return g.mount(t.seat, c.owner, SHIP);
+            g.restore(c.owner, SHIP);
+            if (c.resource) g.gain(t.seat, c.resource);
+          },
+        },
+      },
+    },
+  },
   // Mass Uprising
   BC26: {
     ...BASE_RULES.BC26,
@@ -153,6 +191,7 @@ export const COURT_RULES: Record<string, Rule> = {
       { says: "You may move any Loyal agents from here to other Court cards (even the Council).", does: (g, seat, card, loyal) => g.stack.push({ t: "agents", seat, n: loyal }) },
       BURY,
     ],
+    tasks: { agents: { says: "You may move any Loyal agents from here to other Court cards (even the Council).", ...AGENTS } },
     // Guild Conspiracy
     kit: {
       crisis: [{ says: "Bury this card, and refill the Court using the topmost Guild card from the discard pile if possible. Shuffle the Court deck.", goes: "conspire" }],
@@ -271,7 +310,7 @@ export const COURT_RULES: Record<string, Rule> = {
     },
     // Free States Revolt
     kit: {
-      tasks: { anthem: { says: "The First Regent must replace a Loyal city with a Free city.", ...ANTHEM }, song: REVOLT },
+      tasks: { anthem: { says: "The First Regent must replace a Loyal city with a Free city.", ...ANTHEM }, song: REVOLT, revolt: MATCHING },
       crisis: [{ says: "The First Regent must replace a Loyal city with a Free city.", does: (g) => g.first !== null && g.stack.push({ t: "anthem", seat: g.first }) }],
       secured: [{ says: "You may replace any city you control with a Free city to gain any number of matching resources.", does: (g, seat) => g.stack.push({ t: "song", seat }) }, BURY],
     },
@@ -280,9 +319,11 @@ export const COURT_RULES: Record<string, Rule> = {
   CC15: {
     crisis: [MENDS, looms("Place 1 damaged Blight at each planet of the rolled symbol with no Blight."), BURY],
     secured: [{ says: "You may destroy all damaged Blight in a cluster with Loyal pieces.", does: (g, seat) => g.stack.push({ t: "looms", seat }) }, BURY],
+    tasks: { looms: { says: "You may destroy all damaged Blight in a cluster with Loyal pieces.", ...LOOMS } },
     kit: {
       crisis: [MENDS, looms("Place 1 damaged Blight at each planet of the rolled symbol with none."), BURY],
       secured: [{ says: "Choose a system. Place 1 fresh ship there for each Blight in its cluster.", does: (g, seat) => g.stack.push({ t: "looms", seat }) }, BURY],
+      tasks: { looms: { says: "Choose a system. Place 1 fresh ship there for each Blight in its cluster.", ...LOOMS } },
     },
   },
 };

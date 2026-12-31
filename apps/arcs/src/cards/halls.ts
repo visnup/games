@@ -1,7 +1,8 @@
 import { name, RESOURCES, SYSTEMS, TYPE } from "../map.ts";
 import { label, MACHINES } from "../cards.ts";
 import { type Choice, pull, same, twin } from "../game.ts";
-import { REVOLT } from "./court.ts";
+import { MATCHING, REVOLT } from "./court.ts";
+import { PROPAGANDA } from "./vaults.ts";
 import { act, BURY, copies, RIOTS, type Rule, STRIKES, SYMPATHY, TWISTED, TYPED } from "./rule.ts";
 
 const TUCK = { says: "Tuck this card.", goes: "tuck" } as const;
@@ -85,6 +86,48 @@ export const HALLS_RULES: Record<string, Rule> = {
         }),
       ],
     },
+    tasks: {
+      // an item at a time, each of a kind not yet spent
+      fee: {
+        says: ["then spend a number of different resources, Captives, and Trophies equal to the number of cards tucked here.", "Any Captives or Trophies spent are returned to their owners."],
+        options(g, t) {
+          const items = g.items(t.seat);
+          return items.slice(t.from, items.length - t.left + 1).flat();
+        },
+        apply: {
+          fee(g, t, c) {
+            g.stack.pop();
+            const at = g.items(t.seat).findIndex((group) => group.some((x) => x.what === c.what && x.owner === c.owner && x.k === c.k));
+            const left = g.items(t.seat).length;
+            if (c.what === "resource") {
+              const r = g.vacate(t.seat, c.k);
+              // spent in the Prelude, the resource waits for it to end
+              if (g.turn!.prelude) g.turn!.spent.push(r);
+              else g.expend(r);
+            } else if (c.what === "captive") {
+              g.parole(t.seat, c.owner, c.k);
+              g.restore(c.owner, c.k);
+            } else g.relinquish(t.seat, c.owner, c.k);
+            const gone = g.items(t.seat).length < left;
+            if (t.left > 1) g.stack.push({ ...t, left: t.left - 1, from: gone ? at : at + 1 });
+          },
+        },
+      },
+      forge: {
+        says: "Draw a Machine action card of your choice.",
+        options: (g) => MACHINES.filter((c) => !g.forged.some((x) => same(x, c))).map((card): Choice => ({ kind: "forge", card })),
+        apply: {
+          forge(g, { seat }, c) {
+            g.stack.pop();
+            g.log?.(`${seat} draws ${c.card.event ? "the Machine's Event" : label(c.card)}`);
+            g.forged.push(c.card);
+            g.seen.push(c.card);
+            g.players[seat].hand.push(c.card);
+            g.advance(g.fated("F30"), 3, 3);
+          },
+        },
+      },
+    },
   },
   // Reach Congress
   RA21: {
@@ -92,6 +135,17 @@ export const HALLS_RULES: Record<string, Rule> = {
       declared: {
         says: "When you declare an ambition you're winning, you may place resources you hold onto that ambition box.",
         does: (g, seat, a) => g.pledges.length && a !== "edenguard" && a !== "blightkin" && g.places(a)[seat] === 1 && g.stack.push({ t: "pledge", seat, a }),
+      },
+    },
+    tasks: {
+      // a resource at a time
+      pledge: {
+        says: "When you declare an ambition you're winning, you may place resources you hold onto that ambition box.",
+        options(g, t) {
+          const out = g.tender(t.seat).flatMap(({ r, slot }): Choice[] => (g.holders(r).includes(t.a) ? [{ kind: "pledge", slot }] : []));
+          return out.length ? [{ kind: "stop" }, ...out] : null;
+        },
+        apply: { pledge: (g, t, c) => g.pledge(t.a, g.vacate(t.seat, c.slot)) },
       },
     },
   },
@@ -142,7 +196,7 @@ export const HALLS_RULES: Record<string, Rule> = {
       },
     ],
     secured: [{ says: "You may replace any city you control with a Free city to gain any number of matching resources.", does: (g, seat) => g.stack.push({ t: "song", seat }) }, TUCK],
-    kit: { tasks: { song: REVOLT } },
+    kit: { tasks: { song: REVOLT, revolt: MATCHING } },
     tasks: {
       freeing: {
         says: "The player with Solidarity chooses a Regent city to replace with a Free city, or damages each Imperial ship at a Free piece.",
@@ -186,6 +240,23 @@ export const HALLS_RULES: Record<string, Rule> = {
             g.stack.pop();
             g.convert(c.system, c.slot, g.F);
             g.freed(t.seat);
+          },
+        },
+      },
+      // from the supply, or from here
+      source: {
+        says: "Players can only gain these resources by taxing or raiding Free cities.",
+        options: () => [
+          { kind: "tap", discontent: false },
+          { kind: "tap", discontent: true },
+        ],
+        apply: {
+          tap(g, { seat, r, stolen }, c) {
+            g.stack.pop();
+            if (c.discontent) return g.siphon(seat, r, stolen);
+            if (!stolen) return g.procure(seat, r);
+            g.supply[r]--;
+            g.stolen(seat, r);
           },
         },
       },
@@ -451,6 +522,26 @@ export const HALLS_RULES: Record<string, Rule> = {
         },
       ],
     },
+    tasks: {
+      heist: {
+        says: "Players steal Guild cards (unless Protected) with spies, returning them.",
+        // stealing Sworn Guardians first bares the holder's other cards
+        options(g) {
+          const from = g.players.findIndex(({ guild }) => guild.some((c) => c.id === "BC22" && c.spy !== undefined) && guild.some((c) => c.id !== "BC22" && c.spy !== undefined && c.keys));
+          return from < 0 ? null : [true, false].map((first): Choice => ({ kind: "heist", from, first }));
+        },
+        apply: {
+          heist(g, t, c) {
+            const { guild } = g.players[c.from];
+            const i = guild.findIndex((x) => x.id === "BC22");
+            if (c.first) return g.pinch(guild[i].spy!, c.from, i);
+            g.stack.pop();
+            g.heist();
+          },
+        },
+        auto: (g) => g.heist(),
+      },
+    },
   },
   // Violent Rhetoric
   BO05: {
@@ -459,6 +550,7 @@ export const HALLS_RULES: Record<string, Rule> = {
       { says: "Steal a Weapon card, take one from the discard pile, or search and take one from the Court deck.", does: (g, seat) => g.stack.push({ t: "propaganda", seat, search: true }) },
       { says: "Shuffle this into the Court deck.", goes: "shuffle" },
     ],
+    tasks: { propaganda: { says: "Steal a Weapon card, take one from the discard pile, or search and take one from the Court deck.", ...PROPAGANDA } },
     court: { says: "Players may declare Warlord or Tyrant with any card number.", declare: ["warlord", "tyrant"] },
   },
 };
