@@ -1518,6 +1518,15 @@ export class Game {
       if (rule) yield [id, rule];
     }
   }
+  /** What `seat`'s cards say they cannot do. */
+  *cannot(seat: number) {
+    for (const [, rule] of this.records(seat)) yield* rule.cannot ?? [];
+  }
+  /** Whether a card of `seat`'s keeps them from taxing a city in `s`: a Loyal one, or with `own` false a Rival's that they tax like a Loyal one. */
+  ire(seat: number, s: number, own = true) {
+    for (const x of this.cannot(seat)) if ("tax" in x && (own || x.any) && x.tax(this, seat, s)) return true;
+    return false;
+  }
   /** Adds the actions that `seat`'s cards `ids` add to `a`, in that order, each once. */
   offer(seat: number, a: Action, out: Choice[], offered: Set<unknown>, ids: readonly string[]) {
     for (const id of ids)
@@ -2046,12 +2055,10 @@ export class Game {
         const gate = this.feature?.gate;
         if (gate !== undefined && this.ships(gate, seat) && !turn.taxed.includes(`${gate}.-1`)) out.push({ kind: "tax", system: gate, slot: -1, as: "psionic" });
         if (this.feature?.covered && this.controls(VOID, seat) && !turn.taxed.includes(`${VOID}.-1`)) for (const as of RESOURCES) out.push({ kind: "tax", system: VOID, slot: -1, as });
-        const callow = this.is(p.seat, "LEAD04");
-        // Inspiring's Rival cities, and Principled
+        // Inspiring's Rival cities
         const anarchist = this.is(p.seat, "LEAD13");
         const cruel = p.lore.length > 0 && this.knows(p.seat, "L23") && this.live("warlord");
-        // Empath's Bond, which Callow limits to cities the Upstart controls (Upstart FAQ)
-        const bond = !callow && this.bonded(seat);
+        const bond = this.bonded(seat);
         for (let s = 0; s < this.buildings.length; s++) {
           const bs = this.buildings[s];
           for (let slot = 0; slot < bs.length; slot++) {
@@ -2059,8 +2066,9 @@ export class Game {
             const spent = !cruel && turn.taxed.length > 0 && turn.taxed.includes(`${s}.${slot}`);
             if (b?.kind !== "city") continue;
             const own = b.owner === seat;
-            const ruled = own ? !anarchist && (!callow || this.controls(s, seat)) : this.controls(s, seat) || (anarchist && !this.ownerless(b.owner) && this.ships(s, seat) > 0);
-            const loyal = !ruled && !own && bond;
+            const ruled = own ? !this.ire(seat, s) : this.controls(s, seat) || (anarchist && !this.ownerless(b.owner) && this.ships(s, seat) > 0);
+            // Empath's Bond, which Callow limits to cities the Upstart controls (Upstart FAQ)
+            const loyal = !ruled && !own && bond && !this.ire(seat, s, false);
             if (!spent && (ruled || loyal) && (!(own || loyal) || this.taxable(seat))) {
               const types = TYPE[s] ? [] : this.gateTypes(s);
               const tax: Of<"tax"> = loyal ? { kind: "tax", system: s, slot, loyal } : { kind: "tax", system: s, slot };
@@ -2820,12 +2828,7 @@ export class Game {
   }
   /** Tax Riots, secured: the Loyal cities `seat` may still tax this turn. */
   dues(seat: number): [system: number, slot: number][] {
-    const p = this.players[seat];
-    // Principled, and Callow
-    if (this.is(p.seat, "LEAD13")) return [];
-    return this.buildings.flatMap((bs, s) =>
-      bs.flatMap((b, slot): [number, number][] => (b?.owner === seat && b.kind === "city" && !this.tapped(seat, s, slot) && (!this.is(p.seat, "LEAD04") || this.controls(s, seat)) ? [[s, slot]] : [])),
-    );
+    return this.buildings.flatMap((bs, s) => bs.flatMap((b, slot): [number, number][] => (b?.owner === seat && b.kind === "city" && !this.tapped(seat, s, slot) && !this.ire(seat, s) ? [[s, slot]] : [])));
   }
   /** The second Court deck's cards `t`'s player may use now, each once. */
   powers(t: Extract<Task, { t: "when" }>): Choice[] | null {

@@ -62,8 +62,8 @@ type Quote = { says: string | string[] };
 export type Secured<G extends Game = Campaign> = Quote & ({ does(g: G, seat: number, card: Court, loyal: number): unknown } | { goes: Goes });
 /** A step of a Crisis: `does` for a card in the Court, `holder` for a card in a play area. A Law's holder is the player with initiative. */
 export type Crisis<G extends Game = Campaign> = Quote & ({ does(g: G, card: Court): unknown } | { goes: Goes } | { holder(g: G, seat: number): unknown });
-/** Something a card's holder cannot do: declare `a`, or tax their Loyal cities in `s`. */
-export type Cannot<G extends Game = Campaign> = Quote & ({ declare(g: G, seat: number, a: Ambition): boolean } | { tax(g: G, seat: number, s: number): boolean });
+/** Something a card's holder cannot do: declare `a`, or tax their Loyal cities in `s`. With `any`, its words are "cities": it bars a Rival's city that they tax like a Loyal one too. */
+export type Cannot<G extends Game = Campaign> = Quote & ({ declare(g: G, seat: number, a: Ambition): boolean } | { tax(g: G, seat: number, s: number): boolean; any?: true });
 /** A Prelude action of a Guild card or a lore card. */
 export type Prelude<G extends Game = Campaign> = Quote & {
   /** Adds its choices to `out`, for card `i` of `seat`'s Guild cards, or of their lore. */

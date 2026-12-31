@@ -4,6 +4,8 @@ import { SLOTS } from "../map.ts";
 import { play, type Rule } from "./rule.ts";
 
 export const LEADER_RULES: Record<string, Rule<Game>> = {
+  // Upstart
+  LEAD04: { cannot: [{ says: "You cannot tax cities that you do not control.", tax: (g, seat, s) => !g.controls(s, seat), any: true }] },
   // Rebel
   LEAD05: { battle: { says: "In battle, you collect 2 extra dice.", more: () => 2, always: true } },
   // Corsair
@@ -17,6 +19,7 @@ export const LEADER_RULES: Record<string, Rule<Game>> = {
   },
   // Anarchist
   LEAD13: {
+    cannot: [{ says: "You cannot tax Loyal cities.", tax: () => true }],
     actions: [
       play({
         says: "In systems with Loyal ships, you may tax Rival cities ignoring control, and you may tax empty building slots like Loyal cities.",

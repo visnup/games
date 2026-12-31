@@ -13,8 +13,8 @@ export function words(id: string, kit = false): string | undefined {
   return (CAMPAIGN_CARDS.get(id) ?? FATE_CARDS[id] ?? HALLS_CARDS[id] ?? [...COURT, ...VAULTS_COURT, WEAPON_CARTEL].find((c) => c.id === id) ?? [...LORE, ...LEADERS].find((c) => c.id === id))?.text ?? corpus(id);
 }
 let parts: string[] | undefined;
-/** A Fate's lore card has its words only in `rules/corpus.md`, under a heading that ends with its ids. */
-function corpus(id: string) {
+/** Card `id`'s words in `rules/corpus.md`, under a heading that ends with its ids. A Fate's lore card has its words only there, and so has a card that the errata correct. */
+export function corpus(id: string) {
   parts ??= readFileSync(new URL("../../rules/corpus.md", import.meta.url), "utf8").split(/\n(?=#{1,6} )/);
   // a Halls card's heading spells its id out, like "(SO Summit 03)"
   const [, set, number] = /^([A-Z]{2})(\d\d)$/.exec(id) ?? [];

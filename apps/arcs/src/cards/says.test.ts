@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ACTS, type Step } from "./acts.ts";
 import { RULES } from "./rules.ts";
-import { plain, section, words } from "./text.ts";
+import { corpus, plain, section, words } from "./text.ts";
 
 /** Each quote in `print`, with the part of the record it's on. */
 export function quotes(print: (typeof RULES)[string]) {
@@ -24,7 +24,8 @@ test("every quote is in its card's text", () => {
       if (!print) continue;
       // a Halls card has one print, which only a game with the Kit plays
       const text = plain(words(id, kit) ?? words(id) ?? "");
-      for (const [part, says] of quotes(print)) if (!text.includes(plain(says))) missing.push(`${id}${kit ? " (Kit)" : ""} ${part}: ${says}`);
+      const corrected = kit ? "" : plain(corpus(id) ?? "");
+      for (const [part, says] of quotes(print)) if (!text.includes(plain(says)) && !corrected.includes(plain(says))) missing.push(`${id}${kit ? " (Kit)" : ""} ${part}: ${says}`);
     }
   assert.deepEqual(missing, []);
 });

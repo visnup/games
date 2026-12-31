@@ -1111,10 +1111,6 @@ export class Campaign extends Game {
       if (rule) yield [id, rule];
     }
   }
-  /** What `seat`'s cards say they cannot do. */
-  *cannot(seat: number) {
-    for (const [, rule] of this.records(seat)) yield* rule.cannot ?? [];
-  }
   /** Whether a card of `seat`'s, or Doctrinal Faith after a Faithful card this round, keeps them from declaring `a`. */
   barred(seat: number, a: Ambition, leads?: boolean) {
     for (const x of this.cannot(seat)) if ("declare" in x && x.declare(this, seat, a)) return true;
@@ -1706,14 +1702,9 @@ export class Campaign extends Game {
     const i = card ? this.court.findIndex((c) => c.card === card) : -1;
     if (i >= 0) this.bury(this.remove(i));
   }
-  /** Whether a card of `seat`'s keeps them from taxing their Loyal cities in `s`: Ire of the Keepers and Ire of the Tycoons. */
-  ire(seat: number, s: number) {
-    for (const x of this.cannot(seat)) if ("tax" in x && x.tax(this, seat, s)) return true;
-    return false;
-  }
-  /** Living Structures' Nurture taxes one of these, so the Ires bar it too. */
+  /** Living Structures' Nurture taxes one of these, so a Closed Economy bars it too. */
   dues(seat: number) {
-    return this.untaxed(seat, () => super.dues(seat)).filter(([s]) => !this.ire(seat, s) && !this.closed(seat, s));
+    return this.untaxed(seat, () => super.dues(seat)).filter(([s]) => !this.closed(seat, s));
   }
   /** The Magnate while an Economy law is out, or -1. */
   magnate() {
