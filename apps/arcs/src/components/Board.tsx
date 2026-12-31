@@ -1496,7 +1496,7 @@ function Seats({
                         <CourtName name={((game as Partial<Campaign>).kit && kitCard(id)?.name) || cardTitle(id)} id={id} />
                       )}
                       {asleep(game, id) && (
-                        <span className="ml-1 inline-flex" data-tip={`Asleep until ${capitalize(asleep(game, id)!)} is declared`}>
+                        <span className="ml-1 inline-flex align-[-0.25em]" data-tip={`Asleep until ${capitalize(asleep(game, id)!)} is declared`}>
                           <AmbitionIcon a={asleep(game, id)!} className="size-3.5 opacity-50" />
                         </span>
                       )}
