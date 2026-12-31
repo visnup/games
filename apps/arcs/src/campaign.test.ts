@@ -4666,6 +4666,34 @@ test("F2402 Vow of Fairness: a raid steals Material or Fuel in the Judge's Capti
   assert.deepEqual([g.cells[0], g.keeper, g.vault], [[], 1, ["fuel"]]);
 });
 
+test("BC22 Sworn Guardians: no raid steals Material in the Judge's Captives through Vow of Fairness until the card is stolen", { todo: true }, () => {
+  // BC22: "Rivals cannot steal your resources and other Guild cards. (In battle they can steal this first and then spend keys.)"
+  // F2402: "Your Trophies and Captives can be stolen." 22.4.2: "cannot" is absolute unless a card says "ignore". Judge 210
+  const g = start();
+  g.era = 3;
+  g.fate[0] = "F24";
+  g.thirdSetup(0);
+  const [p, q] = g.players;
+  p.guild = [COURT.find((c) => c.id === "BC22")!];
+  g.cells[0] = ["material"];
+  g.supply.material--;
+  p.captives[1] = 1;
+  p.trophies[1][SHIP] = 1;
+  const s = g.fresh.findIndex((row) => row[0] > 0);
+  g.fresh[s][1]++;
+  q.ships--;
+  g.battle = { attacker: 1, defender: 0, system: s, roll: face(""), razed: [], fresh: true, assaults: 0, assault: null };
+  g.stack = [{ t: "raid", keys: 2 }];
+  const fair = () => g.options(g.stack[0])!.flatMap((c) => (c.kind === "fairness" ? [c.what] : []));
+  // the Captive agent and the Trophy are neither resources nor Guild cards
+  assert.deepEqual(fair(), ["trophy", "captive"]);
+  g.apply({ kind: "take", from: 0, card: 0 });
+  assert.deepEqual([p.guild, g.courtDeck.at(-1)!.id, g.stack], [[], "BC22", [{ t: "raid", keys: 1 }]]);
+  assert.deepEqual(fair(), ["trophy", "captive", "resource"]);
+  g.apply({ kind: "fairness", from: 0, what: "resource", owner: 0, k: CELLS });
+  assert.deepEqual([g.cells[0], g.cells[1]], [[], ["material"]]);
+});
+
 test("F2402 Vow of Fairness", () => {
   // F2402: "Your Trophies and Captives can be stolen. Their raid cost is 1 key each." 7.7.5: "one at a time"
   const g = start();
