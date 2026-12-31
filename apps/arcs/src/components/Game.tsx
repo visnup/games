@@ -53,7 +53,7 @@ const Person = ({ color }: { color?: Color }) => (
 const savedColor = () => COLORS.find((c) => typeof localStorage !== "undefined" && c === localStorage.getItem("color"));
 
 /** An open seat's button, in line with the taken ones. */
-const OPEN = "flex min-h-10 w-full items-center gap-2 border-2 border-dashed border-white/30 bg-transparent px-[calc(0.75rem-2px)] py-1 text-left text-sm text-white/80";
+const OPEN = "flex min-h-10 w-full items-center gap-2 border-2 border-dashed border-white/30 bg-transparent px-[calc(0.75rem-2px)] py-0 text-left text-sm leading-tight text-white/80";
 
 /** A lobby setting's row, and its menu. */
 const SETTING = "flex min-h-7 items-center justify-between gap-2 pl-3 text-sm opacity-75";
@@ -517,7 +517,7 @@ function Invite() {
         setDone("Your friend will show up here.");
       } else {
         await navigator.clipboard.writeText(url);
-        setDone("Link copied. Friends show up here.");
+        setDone("Link copied. Share it and they’ll show up here.");
       }
     } catch {
       // they closed the share sheet
