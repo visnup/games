@@ -2179,7 +2179,8 @@ export const FATE_RULES: Record<string, Rule> = {
         g.refill(i);
         if (!g.court.length) return void g.court.splice(i, 0, g.seated(card));
         g.attachments.push({ under: g.court[Math.min(i, g.court.length - 1)].card, card });
-        g.stack.push({ t: "storms", seat: g.initiative, cause: card.id });
+        // a seizer has the marker for the rest of the round (5.2.3.1)
+        g.stack.push({ t: "storms", seat: g.order()[0], cause: card.id });
       },
     },
     crisis: [

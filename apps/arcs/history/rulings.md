@@ -298,3 +298,4 @@ The audits found most of them. The second audit's 36 counts bullets, so it's low
 - 2026-12-30, Council Sympathizer (source: the records audit). Its Psionic went out as a discard once nobody held the card, so Growing Discontent took it. It returns to the supply (9.3.2).
 - 2026-12-30, Judge's Chosen (source: judge 205). The Chosen's Repair action listed the Judge's ships and never the Judge's Flagship. It now lists each damaged Upgrade and Armor there.
 - 2026-12-30, Spies (the user's ruling, over judges 197 and 207). An expose rolled at most 6 dice, and a 7th Spy stayed on its card. The dice only flip a coin for each Spy, so the supply doesn't limit them. An expose rolls for every Spy again.
+- 2026-12-30, Passage Storms (source: visnup/games issue 1 by hprabowo076). Drawn in a round after a seize, it asked the player who led the round. The seizer has the marker (5.2.3.1), so the seizer attaches it.

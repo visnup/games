@@ -554,6 +554,19 @@ test("Passage Storms: When Drawn, the player with initiative attaches it to a Co
   assert.deepEqual([g.attachments.at(-1)!.under, g.stack], [g.court[0].card, []]);
 });
 
+test("F2206 Passage Storms: drawn in a round that a Rival seized, the seizer attaches it", () => {
+  // F2206: "The player with initiative attaches this to a card in the Court."
+  // 5.2.3.1: "To seize the initiative, take the initiative marker and lay it down to show it is seized."
+  const g = start();
+  g.initiative = 0;
+  g.lead = { suit: "administration", number: 3, pips: 3 };
+  g.seizes(2);
+  g.courtDeck.unshift(FATE_CARDS.F2206);
+  g.stack = [];
+  g.refill(g.court.length);
+  assert.deepEqual(g.stack, [{ t: "storms", seat: 2, cause: "F2206" }]);
+});
+
 test("Green Vault and Arsenal Keepers take from a Demand for the Imperial Trust", () => {
   const g = start();
   const [p, q] = g.players;
