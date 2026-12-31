@@ -5,7 +5,7 @@ import type { Printing } from "./rules.ts";
 
 type Entry<G extends Game> = [string, Rule<G>];
 /** The records in play for a player, and what rules have picked out of them. */
-type Held<G extends Game> = { ids: string[]; records: Entry<G>[]; ordered?: Entry<G>[]; cannot?: Cannot<G>[]; says: Partial<Record<keyof Rule<G>, unknown[]>> };
+type Held<G extends Game> = { ids: string[]; records: Entry<G>[]; ordered?: Entry<G>[]; cannot?: Cannot<G>[]; says: (unknown[] | undefined)[] };
 /** Everything a player's records come from, in the order the engine asks them. */
 export type Sources = { leader?: string | null; lore: string[]; guild: { id: string }[]; laws?: string[]; abilities?: readonly string[] };
 
@@ -35,10 +35,16 @@ export function held<G extends Game>(printing: Printing, seat: number, from: Sou
     const rule = game.print(id);
     return rule ? [[id, rule]] : [];
   });
-  return (seats[seat] = { ids, records, says: {} });
+  return (seats[seat] = { ids, records, says: [] });
 }
 export const inOrder = <G extends Game>(h: Held<G>) => (h.ordered ??= ordered(h.records));
+/** Each part's place in a player's `says`. An array is quicker than an object that every part adds a key to. */
+const PLACE = new Map<string, number>();
 /** What the records say about `key`. */
-export const saying = <G extends Game, K extends keyof Rule<G>>(h: Held<G>, key: K) => (h.says[key] ??= h.records.flatMap(([, rule]) => (rule[key] === undefined ? [] : [rule[key]]))) as NonNullable<Rule<G>[K]>[];
+export function saying<G extends Game, K extends keyof Rule<G>>(h: Held<G>, key: K) {
+  let i = PLACE.get(key);
+  if (i === undefined) PLACE.set(key, (i = PLACE.size));
+  return (h.says[i] ??= h.records.flatMap(([, rule]) => (rule[key] === undefined ? [] : [rule[key]]))) as NonNullable<Rule<G>[K]>[];
+}
 /** Everything the records say their holder cannot do. */
 export const forbidden = <G extends Game>(h: Held<G>) => (h.cannot ??= saying(h, "cannot").flat());
