@@ -2908,12 +2908,6 @@ export class Campaign extends Game {
     const top = Math.max(...k);
     return regents.filter((_, i) => k[i] === top);
   }
-  /** Hunter Squads */
-  rerolls(seat: number) {
-    const p = this.players[seat];
-    const def = this.battle!.defender;
-    return this.has(p.seat, "F107") && def < this.n && !this.regent[def] ? this.weapons(p) : 0;
-  }
   /** Collect Demand: the First Regent takes from each Regent, and from themself unless the Policy is War. */
   demands(seat: number) {
     this.tithes = [];

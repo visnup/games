@@ -1219,8 +1219,13 @@ export const FATE_RULES: Record<string, Rule> = {
       },
     },
   },
-  // Imperial Officers
+  // Hunter Squads
   F107: {
+    rerolls: {
+      says: "When attacking an Outlaw in battle, you may reroll assault dice up to your total Weapons resources and cards.",
+      of: "assault",
+      max: (g, seat) => (g.battle!.defender < g.n && !g.regent[g.battle!.defender] ? g.weapons(g.players[seat]) : 0),
+    },
     prelude: {
       says: "You may discard this to place 3 ships in a system you control.",
       offers: (g, seat, { id }, i, out) => g.players[seat].ships && muster(g, seat, id, out),

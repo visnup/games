@@ -164,6 +164,13 @@ type Print<G extends Game> = {
     /** Takes the tax's resource `r` its own way, and says whether it did. */
     gain?(g: G, seat: number, c: Of<"tax">, r: Resource): boolean;
   };
+  /** After its holder rolls as the attacker in a battle: the dice they may reroll. */
+  rerolls?: Quote & {
+    /** The kind of die, or every kind. */
+    of: "assault" | "skirmish" | "raid" | "any";
+    /** The most of them, for the battle under way. */
+    max(g: G, seat: number): number;
+  };
   /** The actions it adds for its holder. A Law adds them for every player. */
   actions?: Act<G>[];
   edict?: Edict<G>;

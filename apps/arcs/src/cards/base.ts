@@ -160,7 +160,14 @@ export const BASE_RULES: Record<string, Rule<Game>> = {
     prelude: MUSTER,
   },
   // Skirmishers
-  BC13: { prelude: MUSTER },
+  BC13: {
+    rerolls: {
+      says: "After you roll in battle, you may reroll a number of skirmish dice up to your total Weapon icons from resources and cards.",
+      of: "skirmish",
+      max: (g, seat) => (g.battle!.cadre ? 0 : g.weapons(g.players[seat])),
+    },
+    prelude: MUSTER,
+  },
   // Court Enforcers
   BC14: {
     actions: [

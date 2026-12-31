@@ -129,6 +129,14 @@ export const LORE_RULES: Record<string, Rule<Game>> = {
   },
   // Gate Stations
   L11: { actions: [play({ says: "You may build cities on gates, max 1 per gate.", as: "build", kind: "build", offers: (g, seat, out) => gates(g, seat, "city", out) })] },
+  // Seeker Torpedoes
+  L14: {
+    rerolls: {
+      says: "When attacking in battle, after rolling dice, you may reroll up to 1 assault die for each fresh Loyal attacking ship.",
+      of: "assault",
+      max: (g, seat) => g.fresh[g.battle!.system][seat],
+    },
+  },
   // Force Beams
   L16: {
     actions: [
@@ -212,6 +220,14 @@ export const LORE_RULES: Record<string, Rule<Game>> = {
         },
       }),
     ],
+  },
+  // Empath's Vision
+  L19: {
+    rerolls: {
+      says: "While Empath is declared, if you roll any dice (even outside battle), you may reroll any number of them once.",
+      of: "any",
+      max: (g, seat) => (g.visionary(seat) ? Infinity : 0),
+    },
   },
   // Warlord's Terror
   L24: {

@@ -39,6 +39,8 @@ const HUMBLES: Record<string, Ambition[]> = { KA05: ["keeper"], KA06: ["empath"]
 export const keysOf = (id: string) => (id === "KA12" ? 1 : 3);
 /** Steal slots from here on are the Material and Fuel in Captives (Evergreen Vaults). */
 export const CRATES = 7;
+/** The order a player's cards reroll in, when they have more than one. */
+const REROLLS = ["L19", "L14", "F107", "BC13", "LEAD11"];
 /** Assault faces that differ, for Seeker Torpedoes' rerolls. */
 const ASSAULT = [0, 1, 2, 4, 5];
 /** Open slots by how many open, the most costly to raid first. */
@@ -3945,10 +3947,15 @@ export class Game {
     }
   }
 
-  /** Assault dice `seat` may reroll in the battle under way, besides Seeker Torpedoes'. */
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  rerolls(seat: number) {
-    return 0;
+  /** The dice of each kind that card `id` lets `seat` reroll, of those rolled. Null when it rerolls none. */
+  rerolls(seat: number, id: string, assault: number, skirmish: number, raid: number) {
+    const x = this.heeds(seat, id) ? this.print(id)?.rerolls : undefined;
+    const max = x?.max(this, seat);
+    if (!x || !max) return null;
+    const any = x.of === "any";
+    const of = (kind: typeof x.of, k: number) => (any || x.of === kind ? Math.min(k, max) : 0);
+    const k = { assault: of("assault", assault), skirmish: of("skirmish", skirmish), raid: of("raid", raid), any };
+    return any || k.assault + k.skirmish + k.raid ? k : null;
   }
   /** The hits an intercept would land in the battle under way: the defender's fresh ships, or the Irregular's Weapons instead. */
   interception() {
@@ -3970,11 +3977,10 @@ export class Game {
     const { assault, skirmish, raid } = c;
     const roll = b.roll;
     let [hits, blanks] = [0, 0];
-    const seeker = this.knows(p.seat, "L14");
-    const vision = this.visionary(seat);
-    const tricky = this.is(p.seat, "LEAD11");
-    const counts = seeker || vision || this.rerolls(seat) ? [0, 0, 0, 0, 0, 0] : null;
-    const raided = (tricky || vision) && raid ? [0, 0, 0, 0, 0, 0] : null;
+    const cards = REROLLS.filter((id) => this.rerolls(seat, id, assault, skirmish, raid));
+    const rerolled = (kind: "assault" | "raid") => (cards.some((id) => this.rerolls(seat, id, assault, skirmish, raid)![kind]) ? [0, 0, 0, 0, 0, 0] : null);
+    const counts = rerolled("assault");
+    const raided = rerolled("raid");
     const dice: [keyof typeof DICE, number][] = [
       ["assault", assault],
       ["skirmish", skirmish],
@@ -3995,13 +4001,6 @@ export class Game {
     b.assault = counts;
     if (raided) b.raided = raided;
     this.stack.push({ t: "rolled" });
-    const cards = [
-      vision && "L19",
-      seeker && this.fresh[b.system][seat] && assault && "L14",
-      assault && this.rerolls(seat) && "F107",
-      skirmish && this.has(p.seat, "BC13") && !b.cadre && this.weapons(p) && "BC13",
-      tricky && raid && this.varied(seat) && "LEAD11",
-    ].filter((x) => typeof x === "string");
     if (!cards.length) return;
     const t: Extract<Task, { t: "recasts" }> = { t: "recasts", seat, cards, hits, blanks, raid };
     if (cards.length > 1) this.stack.push(t);
@@ -4011,22 +4010,15 @@ export class Game {
   varied(seat: number) {
     return RESOURCES.filter((r) => this.owned(seat, r) > 0).length;
   }
-  /** Asks `t.seat` which dice `card` rerolls. */
+  /** Asks `t.seat` which dice `card` rerolls. Empath's Vision rerolls any of each kind. */
   recast({ seat, hits, blanks, raid }: Extract<Task, { t: "recasts" }>, card: string) {
-    const b = this.battle!;
-    const skirmish = hits + blanks;
-    // Seeker Torpedoes and Hunter Squads
-    if (card === "L14") this.stack.push({ t: "torpedo", seat, max: Math.min(b.assaults, this.fresh[b.system][seat]) });
-    if (card === "F107") this.stack.push({ t: "torpedo", seat, max: Math.min(b.assaults, this.rerolls(seat)) });
-    if (card === "BC13") this.stack.push({ t: "reroll", seat, max: Math.min(skirmish, this.weapons(this.players[seat])), hits, blanks });
-    // Tricky
-    if (card === "LEAD11") this.stack.push({ t: "torpedo", seat, max: Math.min(raid, this.varied(seat)), raid: true });
-    // Empath's Vision: any of each kind of die
-    if (card !== "L19") return;
-    this.stack.push({ t: "vision" });
-    if (raid) this.stack.push({ t: "torpedo", seat, max: raid, raid: true, vision: true });
-    if (skirmish) this.stack.push({ t: "reroll", seat, max: skirmish, hits, blanks, vision: true });
-    if (b.assaults) this.stack.push({ t: "torpedo", seat, max: b.assaults, vision: true });
+    const k = this.rerolls(seat, card, this.battle!.assaults, hits + blanks, raid);
+    if (!k) return;
+    const vision = k.any && { vision: true as const };
+    if (vision) this.stack.push({ t: "vision" });
+    if (k.raid) this.stack.push({ t: "torpedo", seat, max: k.raid, raid: true, ...vision });
+    if (k.skirmish) this.stack.push({ t: "reroll", seat, max: k.skirmish, hits, blanks, ...vision });
+    if (k.assault) this.stack.push({ t: "torpedo", seat, max: k.assault, ...vision });
   }
   /** Rerolls the assault or raid dice `c` names. */
   torpedo(c: Of<"torpedo">) {

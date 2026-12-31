@@ -851,7 +851,7 @@ test("Weapons resources and cards count the Trust: Court Enforcers' Abduct and H
   p.guild.push(CAMPAIGN_CARDS.get("F107")!);
   g.battle = { defender: 1 } as Campaign["battle"];
   g.regent[1] = false;
-  assert.equal(g.rerolls(0), 4);
+  assert.equal(g.print("F107")!.rerolls!.max(g, 0), 4);
 });
 
 test("Terror Strike destroys damaged Flagship Armor and Upgrades at planets of matching Outrage (card FAQ)", () => {
@@ -1441,12 +1441,12 @@ test("Steward's Resolution: a completed objective adds Council Intrigue, Tax Col
   // Hunter Squads
   p.slots = ["weapon", null, null, null, null, null];
   g.battle = { attacker: 0, defender: 1, system: at, roll: face(""), razed: [], fresh: true, assaults: 0, assault: null };
-  assert.equal(g.rerolls(0), 2);
+  assert.equal(g.print("F107")!.rerolls!.max(g, 0), 2);
   g.fresh[at][0] = 3;
   g.roll({ kind: "battle", system: at, defender: 1, assault: 3, skirmish: 0, raid: 0 });
   assert.deepEqual(g.stack.at(-1), { t: "torpedo", seat: 0, max: 2 });
   g.battle.defender = 2;
-  assert.equal(g.rerolls(0), 0);
+  assert.equal(g.print("F107")!.rerolls!.max(g, 0), 0);
   g.turn!.prelude = true;
   assert.ok(g.preludes(0).some((c) => c.kind === "prelude" && c.card === "F107" && c.system !== undefined));
   g.outlaw(0);

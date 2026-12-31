@@ -4,6 +4,14 @@ import { SLOTS } from "../map.ts";
 import { play, type Rule } from "./rule.ts";
 
 export const LEADER_RULES: Record<string, Rule<Game>> = {
+  // Corsair
+  LEAD11: {
+    rerolls: {
+      says: "When attacking in battle, you may reroll raid dice up to the number of different resources you have.",
+      of: "raid",
+      max: (g, seat) => g.varied(seat),
+    },
+  },
   // Anarchist
   LEAD13: {
     actions: [
