@@ -2,7 +2,7 @@ import { useQuery } from "convex/react";
 import { useEffect, useState } from "react";
 import { api } from "../../convex/_generated/api";
 
-const tick = () => Math.floor(Date.now() / 5e3) * 5e3;
+export const tick = () => Math.floor(Date.now() / 5e3) * 5e3;
 
 /**
  * The people at `table` who pinged lately, asked afresh every 5 seconds. Each tick is a new query,

@@ -3,7 +3,7 @@ import Image from "next/image";
 import { useRouter } from "next/router";
 import { randomTable } from "kit/words.ts";
 import Link from "next/link";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { api } from "../../convex/_generated/api";
@@ -12,6 +12,7 @@ import { useAccount } from "../components/account";
 import { Kind, length } from "../components/Kind";
 import { Passkey } from "../components/Passkey";
 import { Share } from "../components/Share";
+import { useOpen } from "../components/opening";
 import { LEVELS } from "../components/seats";
 import { colorsOf } from "../colors.ts";
 import { actName } from "../describe.ts";
@@ -114,7 +115,8 @@ export default function Home() {
   const listed = [...new Map((archive ? archived : active).toReversed().map((t) => [t.table, t])).values()].reverse();
   const tables = listed.slice(0, most);
   const mine = (table: string) => new Set<string>(all.filter((t) => t.table === table).map((t) => t.player));
-  const copy = useMutation(api.lobbies.copy);
+  const open = useOpen();
+  const opened = useRef(false);
   const move = useMutation(api.accounts.archive).withOptimisticUpdate((store, { key, table, archived }) => {
     const now = store.getQuery(api.accounts.get, { key });
     if (now) store.setQuery(api.accounts.get, { key }, { ...now, tables: now.tables.map((t) => (t.table === table ? { ...t, archived: archived ? { chats: [] } : undefined } : t)) });
@@ -141,9 +143,12 @@ export default function Home() {
     })
     .toSorted((a, b) => b.at - a.at)
     .slice(0, 5);
-  const start = () => {
+  const start = async () => {
+    if (opened.current) return;
+    opened.current = true;
     const table = randomTable();
-    if (all.length) void copy({ from: (active[0] ?? all[0]).table, to: table });
+    void router.prefetch(`/${table}`);
+    await open(table, (active[0] ?? all[0])?.table);
     void router.push(`/${table}`);
   };
   return (

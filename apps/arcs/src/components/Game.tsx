@@ -9,6 +9,7 @@ import { api } from "../../convex/_generated/api";
 import { useAccount } from "./account";
 import { cardImage, kitImage } from "./Resource";
 import { useActive } from "./active";
+import { opening } from "./opening";
 import type { Id } from "../../convex/_generated/dataModel";
 import { Board } from "./Board";
 import { allot, type Color, COLORS, palette } from "../colors.ts";
@@ -82,7 +83,7 @@ export function Game({ table }: { table: string }) {
   const { url } = useConvex();
   const paint = useMutation(api.players.paint);
   const rename = useMutation(api.players.rename);
-  const [player, setPlayer] = useState<Awaited<ReturnType<typeof join>>>();
+  const [player, setPlayer] = useState(() => opening.get(table)?.player);
   const joining = useRef(false);
   const game = useQuery(api.games.get, { table });
   // the finished game whose player asked for a new one
@@ -97,7 +98,9 @@ export function Game({ table }: { table: string }) {
   const sit = useCallback(() => {
     // kept by table, so visiting another table doesn't give up a seat at this one, and a closed tab or another day keeps it
     const id = (localStorage.getItem(`player ${table}`) as Id<"players"> | null) ?? undefined;
-    join({ table, id }).then((p) => {
+    const joined = opening.get(table)?.joined ?? join({ table, id });
+    opening.delete(table);
+    void joined.then((p) => {
       // the name and color picked at another table, so a seat taken mid-game isn't nameless and a new lobby shows your color
       const name = localStorage.getItem("name");
       if (p && name) rename({ id: p.id, name });
@@ -108,10 +111,10 @@ export function Game({ table }: { table: string }) {
   // the account may know your seat here, taken in another browser
   const known = account !== undefined;
   useEffect(() => {
-    if (!known || joining.current) return;
+    if ((!known && !opening.has(table)) || joining.current) return;
     joining.current = true;
     sit();
-  }, [known, sit]);
+  }, [known, sit, table]);
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -218,6 +221,7 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
   // the pick waits while the table has another number of players
   const card = cards.find((s) => s.name === settings.card)?.name;
   const row = "flex min-h-10 items-center gap-2 rounded-lg bg-white/10 px-3 py-1";
+  if (!active) return <p className={`${notice} animate-pulse`}>Joining…</p>;
   return (
     <div className="grid min-h-dvh place-items-center p-4" style={{ ["--any" as string]: wheel(campaign) }}>
       <section className="panel relative mx-auto w-full max-w-sm p-6 md:grid md:max-w-3xl md:grid-cols-2 md:grid-rows-[auto_auto_1fr] md:gap-x-8">
