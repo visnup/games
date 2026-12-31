@@ -1103,6 +1103,10 @@ export class Game {
   present(s: number, seat: number) {
     return this.ships(s, seat) > 0 || this.buildings[s].some((b) => b?.owner === seat);
   }
+  /** Whether `seat` has a piece in `s` that makes them a defender there. */
+  defends(s: number, seat: number) {
+    return this.present(s, seat);
+  }
   has(seat: number, id: string) {
     return this.players[seat].guild.some((c) => c.id === id);
   }
@@ -1521,7 +1525,7 @@ export class Game {
   /** Whom `seat` may battle in `s`. */
   targets(seat: number, s: number) {
     const out: number[] = [];
-    for (let def = 0; def < this.n + +!!this.feature?.row; def++) if (def !== seat && this.present(s, def)) out.push(def);
+    for (let def = 0; def < this.n + +!!this.feature?.row; def++) if (def !== seat && this.defends(s, def)) out.push(def);
     return out;
   }
   /** Whether `owner`'s agents on Court card `card` are safe from `seat`. */
@@ -2123,7 +2127,7 @@ export class Game {
           // Committed
           const extra = this.is(p.seat, "LEAD05") ? 2 : 1;
           for (let def = 0; def < sides; def++) {
-            if (def === seat || !this.present(s, def)) continue;
+            if (def === seat || !this.defends(s, def)) continue;
             const least = extra === 1 && this.drills(seat, s, def) ? 0 : extra;
             // Hidden Harbors
             const harbor = this.knows(def, "L05") && this.buildings[s].some((b) => b?.owner === def && b.kind === "starport" && !b.damaged);

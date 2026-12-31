@@ -952,6 +952,7 @@ The audit read every card record against the card's printed words. Judges ruled 
 - [Spore Guides](https://buriedgiant.visnup.com/arcs/c/ARCS-F2103)' Seed lets the Naturalist return more agents than the roll needs ("For each Loyal agent you choose to return"). Each agent changes the roll by 1 either way, so the extra ones come 2 at a time.
 - [Vow of Survival](https://buriedgiant.visnup.com/arcs/c/ARCS-F1802) with Tax Riots in the Court: a Survivalist who wins Tyrant loses second place's Power (judge 195: "Vow picks which marker value pays out (second place). Tax Riots sets that value's sign (negative).").
 - Monopoly Consent (F319) and Guild Negotiations (F414): a Favor returned to force the holder's consent covers one Transfer (judge 200: "One returned Favor forces consent for one Transfer, the one the caller is forcing in the Call to Order. It does not carry into Negotiations").
+- A Witness or a Pilgrim alone makes its player no defender (judge 204: "That leaves no legal defender, so the battle can't be taken."). With a ship or a building there too, the player defends and the token takes no hit. A lone Bunker or Banner still defends: those are harmed like buildings.
 
 ## Not in the engine yet
 

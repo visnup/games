@@ -420,6 +420,31 @@ test("F1802 Vow of Survival with Tax Riots: a Tyrant win loses second place's Po
   assert.equal(g.players[0].power, before - second);
 });
 
+test("F1402 Witnesses and F908 Pilgrims: a token alone makes its player no defender", () => {
+  // 13.5.1: "These tokens cannot be harmed unless they say otherwise." 13.4: harm "means choosing as defender in battle"
+  // judge 204: "That leaves no legal defender, so the battle can't be taken."
+  for (const fate of ["F14", "F9"]) {
+    const g = start(fate, 2);
+    outlaws(g);
+    const s = PLANET("fuel");
+    if (fate === "F14") g.witnesses = [s];
+    else g.pilgrims = [s];
+    assert.ok(g.present(s, 0), fate);
+    SHIP(g, s, 1, 2);
+    const battles = () => options(g, 1, "battle").some((c) => c.kind === "battle" && c.system === s && c.defender === 0);
+    assert.ok(!battles(), fate);
+    SHIP(g, s, 0, 1);
+    assert.ok(battles(), fate);
+  }
+  // F1803: "Bunkers are Loyal pieces" and are harmed like buildings, so a lone Bunker still defends (RULINGS.md)
+  const g = start("F18", 3);
+  outlaws(g);
+  g.bunkers = [PLANET("fuel")];
+  g.worn = [0];
+  SHIP(g, PLANET("fuel"), 1, 2);
+  assert.ok(options(g, 1, "battle").some((c) => c.kind === "battle" && c.defender === 0));
+});
+
 test("RA18 Ensure Freestate Hegemony: a Rival who wins Edenguard stops it", () => {
   // F2004 calls Edenguard "a new ambition".
   const g = radical(3);

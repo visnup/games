@@ -290,3 +290,4 @@ The audits found most of them. The second audit's 36 counts bullets, so it's low
 - 2026-12-30, Spore Guides (source: the records audit, item 7). Seed returned only the fewest agents that reach the cluster. The Naturalist chooses how many to return, so Seed also offers 2 more at a time.
 - 2026-12-30, Vow of Survival (source: judge 195). With Tax Riots in the Court, a Survivalist who won Tyrant lost first place's Power. They lose second place's, with no city bonus.
 - 2026-12-30, Monopoly Consent and Guild Negotiations (source: judge 200). A Favor returned to force a holder's consent covered every Transfer of the Summit. It covers the one Transfer the caller forces next in the Call to Order, and ends with the Call to Order.
+- 2026-12-30, Witnesses and Pilgrims (source: judge 204). A Rival could choose a player as defender where their only piece was a Witness or a Pilgrim. Nothing harms those tokens, so they make no defender alone. A lone Bunker still does.

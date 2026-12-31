@@ -1743,16 +1743,13 @@ export class Campaign extends Game {
   founds(s: number, seat: number) {
     return super.founds(s, seat) || (this.regent[seat] && this.fleet(s) > 0 && this.ignores(seat, "presence"));
   }
-  /** Banners are the Hegemon's Loyal pieces, Bunkers the Survivalist's, Pilgrims the Pathfinder's, and an agent on a Rumor its owner's (F1211's FAQ). */
+  /** Banners are the Hegemon's Loyal pieces, Bunkers the Survivalist's, Pilgrims the Pathfinder's, Witnesses the Pacifist's, and an agent on a Rumor its owner's (F1211's FAQ). */
   present(s: number, seat: number) {
-    return (
-      super.present(s, seat) ||
-      (this.herald === seat && this.banners.includes(s)) ||
-      (this.plays(seat, "F18") && this.bunkers.includes(s)) ||
-      (this.knows(seat, "F1402") && this.witnesses.includes(s)) ||
-      (this.plays(seat, "F9") && this.pilgrims.includes(s)) ||
-      this.rumors.some((x) => x.system === s && x.agents[seat] > 0)
-    );
+    return this.defends(s, seat) || (this.knows(seat, "F1402") && this.witnesses.includes(s)) || (this.plays(seat, "F9") && this.pilgrims.includes(s));
+  }
+  /** A Witness or a Pilgrim alone makes no defender: nothing harms those tokens, and choosing a defender is harm (13.5.1, 13.4). */
+  defends(s: number, seat: number) {
+    return super.present(s, seat) || (this.herald === seat && this.banners.includes(s)) || (this.plays(seat, "F18") && this.bunkers.includes(s)) || this.rumors.some((x) => x.system === s && x.agents[seat] > 0);
   }
   /** Campaign Kit One's Council: "Regents cannot capture Regent agents from this card". */
   shielded(seat: number, card: number, owner: number, secured = false) {
@@ -3206,7 +3203,7 @@ export class Campaign extends Game {
       const defenders: [number, number][] = [];
       const exo = this.knows(seat, "L17");
       for (let def = 0; def < this.n; def++) {
-        if (def === seat || s === TWISTED || !this.present(s, def) || (truce && this.regent[def] && this.truced(s)) || (armistice && this.members[def])) continue;
+        if (def === seat || s === TWISTED || !this.defends(s, def) || (truce && this.regent[def] && this.truced(s)) || (armistice && this.members[def])) continue;
         const f = this.aboard(s, def);
         const harbor = this.knows(def, "L05") && (this.buildings[s].some((b) => b?.owner === def && b.kind === "starport" && !b.damaged) || (f && this.ports(f) > 0));
         homeless ??= this.players.map((_, d) => !this.flagship[d] && !this.buildings.some((bs) => bs.some((b) => b?.owner === d)));
@@ -3247,7 +3244,7 @@ export class Campaign extends Game {
     if (strikes && this.has(seat, "RA03"))
       for (const { at, worn } of this.cadres) {
         if (at === null || worn >= 2) continue;
-        const defenders = this.players.flatMap((_, def) => (def !== seat && this.present(at, def) && !(armistice && this.members[def]) ? [def] : []));
+        const defenders = this.players.flatMap((_, def) => (def !== seat && this.defends(at, def) && !(armistice && this.members[def]) ? [def] : []));
         if (this.fleet(at)) defenders.push(this.E);
         if (this.ships(at, this.B)) defenders.push(this.B);
         for (const defender of defenders) out.push({ kind: "battle", system: at, defender, assault: 0, skirmish: this.strike(seat, at, defender), raid: 0, cadre: true });
@@ -3289,7 +3286,7 @@ export class Campaign extends Game {
     const out: number[] = [];
     const truce = this.regent[seat] && !this.ignores(seat, "truce");
     const armistice = this.members[seat] && this.armistice();
-    for (let o = 0; o < this.n; o++) if (o !== seat && s !== TWISTED && this.present(s, o) && !(truce && this.regent[o] && this.truced(s)) && !(armistice && this.members[o])) out.push(o);
+    for (let o = 0; o < this.n; o++) if (o !== seat && s !== TWISTED && this.defends(s, o) && !(truce && this.regent[o] && this.truced(s)) && !(armistice && this.members[o])) out.push(o);
     if ((!this.regent[seat] || this.ignores(seat, "truce")) && this.fleet(s)) out.push(this.E);
     if (this.ships(s, this.B)) out.push(this.B);
     return out.filter((o) => this.mayHarm(seat, s, [o]));
