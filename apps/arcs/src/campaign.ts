@@ -5853,12 +5853,12 @@ export class Campaign extends Game {
     super.act(seat, c, pip);
   }
 
-  /** A card's attached card slides down into its place in the Court. */
   /** The attached card that slides into the Court's empty space, by its place in `attachments`: one whose card left the Court. */
   slides() {
     // the base constructor fills the Court before `attachments` exists
     return this.attachments?.findIndex((x) => !this.court.some((c) => c.card === x.under) && (this.tucked === null || x.under.kind !== "council" || x.under === x.card)) ?? -1;
   }
+  /** A card's attached card slides down into its place in the Court. */
   refill(i: number): void {
     const k = this.slides();
     if (k >= 0) {

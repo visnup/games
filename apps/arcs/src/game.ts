@@ -1262,12 +1262,12 @@ export class Game {
         .reverse(),
     );
   }
-  /** The ambitions Galactic Bards lets `turn`'s player declare. */
   /** Galactic Bards at the choice to seize: declaring may come first (card FAQ). */
   heralds(seat: number): Choice[] {
     const under = this.stack.at(-2);
     return under?.t === "turn" && this.placeable(seat) && this.canDeclare(seat) ? this.bards(under).map((ambition) => ({ kind: "declare", ambition })) : [];
   }
+  /** The ambitions Galactic Bards lets `turn`'s player declare. */
   bards(turn: Extract<Task, { t: "turn" }>) {
     return (turn.mode === "surpass" || turn.mode === "pivot") && this.has(turn.seat, "BC25") && !this.declared ? this.declarables(turn.card) : [];
   }
