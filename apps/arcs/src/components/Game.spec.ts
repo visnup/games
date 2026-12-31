@@ -338,7 +338,7 @@ test("a table can turn undo off, and a second person rules out any point", async
   await undo(a).selectOption("any");
   await b.goto(`/${table}`);
   await expect(undo(b)).toHaveValue("turn");
-  await expect(undo(b).getByRole("option", { name: "Any point" })).toBeDisabled();
+  await expect(undo(b).getByRole("option", { name: "Any of your turns" })).toBeDisabled();
   await expect(undo(a)).toHaveValue("turn");
   let n = 0;
   await startAt(a, { bots: ["default", "default"], undo: "off" }, (g, d) => n++ > 20 && d.seat === 0 && g.turn?.seat === 0 && g.turn.pips === 1);

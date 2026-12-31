@@ -340,14 +340,14 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
           </label>
           <label
             className={`mt-2 ${SETTING}`}
-            title="Your turn: back to the last pick that showed something hidden. Any point: back to any of your picks, with the same dice and cards to come. It needs a table with one person."
+            title="Until new information: back to the last pick that showed something hidden. Any of your turns: back to any of your picks, with the same dice and cards to come. It needs a table with one person."
           >
             Undo
             <select className={SELECT} value={undo ?? "turn"} onChange={(e) => set({ undo: e.target.value as Settings["undo"] })}>
               <option value="off">Off</option>
-              <option value="turn">Your turn</option>
+              <option value="turn">Until new information</option>
               <option value="any" disabled={players.length > 1}>
-                Any point
+                Any of your turns
               </option>
             </select>
           </label>
