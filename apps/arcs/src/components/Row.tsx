@@ -141,30 +141,27 @@ const bars = (games: Row[], rows: string[], of: (g: Row) => string, most: number
     ],
   });
 };
-/** How many games fall in each of `bins` equal parts of the column, `at` 0 to 1 across it. */
+/** How many games fall in each of `bins` equal parts of the column, `at` 0 to 1 across it. A bar's height is the square root of its games, split by their share of it when they have an `ink`. */
 const histogram =
-  (games: Row[], bins: number, at: (g: Row) => number, span: (width: number) => number = (w) => w) =>
-  (width: number) =>
-    Plot.plot({
+  (games: Row[], bins: number, at: (g: Row) => number, { span = (w) => w, ink, marks = [] }: { span?: (width: number) => number; ink?: (g: Row) => string; marks?: Plot.Markish[] } = {}) =>
+  (width: number) => {
+    const parts = [...Map.groupBy(games, (g) => Math.min(bins - 1, Math.floor(at(g) * bins)))].flatMap(([k, gs]) => {
+      let low = 0;
+      return [...Map.groupBy(gs, ink ?? (() => "white"))].map(([fill, part]) => ({ k, fill, low, high: (low += part.length / Math.sqrt(gs.length)) }));
+    });
+    return Plot.plot({
       ...small,
+      color: { type: "identity" },
       width,
       x: { axis: null, domain: [0, bins], range: [0, span(width)] },
-      y: { axis: null, type: "sqrt" },
+      y: { axis: null },
       marks: [
-        Plot.rectY(
-          Map.groupBy(games, (g) => Math.min(bins - 1, Math.floor(at(g) * bins))),
-          Plot.stackY({
-            x1: ([k]: [number, Row[]]) => k,
-            x2: ([k]: [number, Row[]]) => k + 1,
-            y: ([, gs]: [number, Row[]]) => gs.length,
-            inset: 0.5,
-            fill: "currentColor",
-            fillOpacity: 0.5,
-          }),
-        ),
+        Plot.rect(parts, { x1: "k", x2: (d: { k: number }) => d.k + 1, y1: "low", y2: "high", fill: "fill", fillOpacity: ink ? 0.85 : 0.5, insetLeft: 0.5, insetRight: 0.5 }),
         Plot.ruleY([0], { strokeOpacity: 0.3 }),
+        ...marks,
       ],
     });
+  };
 
 /** The day's row, over its games: each column's spread, lined up with the marks under it. */
 export const Summary = memo(function Summary({ className, day, games, most, change }: { className: string; day: string; games: Row[]; most: number; change?: number }) {
@@ -193,7 +190,7 @@ export const Summary = memo(function Summary({ className, day, games, most, chan
             games.filter((g) => g.progress),
             10,
             (g) => far(g) / 10,
-            () => CELL * 10,
+            { span: () => CELL * 10 },
           )}
         />
       </th>
@@ -218,7 +215,7 @@ export const Summary = memo(function Summary({ className, day, games, most, chan
             games.filter((g) => margin(g) !== undefined),
             16,
             (g) => across(margin(g)!),
-            () => 64,
+            { span: () => 64, ink: (g) => (margin(g) ? ahead(g) : "white"), marks: [Plot.ruleX([8], { strokeOpacity: 0.6 })] },
           )}
         />
       </th>
