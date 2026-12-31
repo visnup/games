@@ -3042,13 +3042,7 @@ export class Campaign extends Game {
           const built = turn.built.filter((x) => x === s).length;
           if (own <= built && own + free > built) out.push({ kind: "build", system: s, piece: "ship" });
         }
-      // Prospectors: a city on any planet whose Monopoly the player doesn't have
-      if (a === "build" && p.cities && this.has(p.seat, "F322"))
-        for (let s = 0; s < SYSTEMS; s++) {
-          if (!TYPE[s] || !this.buildings[s].includes(null) || this.monopolies[RESOURCES.indexOf(TYPE[s]!)] === seat) continue;
-          if (!out.some((c, i) => i >= start && c.kind === "build" && c.system === s && c.piece === "city" && !c.summon && !c.cloud && !c.flagship)) out.push({ kind: "build", system: s, piece: "city" });
-        }
-      offer(a, "F1302", "F1104");
+      offer(a, "F322", "F1302", "F1104");
       // the Refugees, in the order the player got them
       offer(
         a,
@@ -3096,9 +3090,7 @@ export class Campaign extends Game {
           if (!this.uses(seat, s)) continue;
           for (const kind of ["city", "starport"] as const) if (this.buildings[s].some((b) => b?.owner === this.F && b.kind === kind && b.damaged)) out.push({ kind: "repair", system: s, piece: `free ${kind}` });
         }
-      // Spirit of Freedom: tied for the most agents with a Rival who is not a Member
-      if (a === "secure" && this.knows(seat, "F224")) this.court.forEach((_, card) => this.spirit(seat, card) && out.push({ kind: "secure", card }));
-      offer(a, "F103");
+      offer(a, "F224", "F103");
       // Feudal Courts: only a Lord or Vassal of its Fief influences or secures a card with a Court token
       if ((a === "influence" || a === "secure") && this.courts.length) {
         keep(out, start, (c) => !((c.kind === "influence" || c.kind === "secure" || c.kind === "bargain") && !this.peer(seat, this.court[c.card].card)));

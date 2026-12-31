@@ -95,6 +95,34 @@ const refugees = (id: string, r: Resource, gains: string): Rule => ({
 
 /** The Fate cards' rules, by id. */
 export const FATE_RULES: Record<string, Rule> = {
+  // Spirit of Freedom
+  F224: {
+    actions: [
+      act({
+        says: "You may secure cards from the Court where you are tied for most agents (but not zero) with a Rival who is not a Commonwealth Member.",
+        as: "secure",
+        kind: "secure",
+        offers: (g, seat, out) => g.court.forEach((_, card) => g.spirit(seat, card) && out.push({ kind: "secure", card })),
+      }),
+    ],
+  },
+  // Prospectors
+  F322: {
+    actions: [
+      act({
+        says: "You may build cities on any planets if you don't have the Monopoly matching that planet type.",
+        as: "build",
+        kind: "build",
+        offers(g, seat, out) {
+          if (!g.players[seat].cities) return;
+          for (let s = 0; s < SYSTEMS; s++) {
+            if (!TYPE[s] || !g.buildings[s].includes(null) || g.monopolies[RESOURCES.indexOf(TYPE[s]!)] === seat) continue;
+            if (!out.some((c) => c.kind === "build" && c.system === s && c.piece === "city" && !c.summon && !c.cloud && !c.flagship)) out.push({ kind: "build", system: s, piece: "city" });
+          }
+        },
+      }),
+    ],
+  },
   // Imperial Authority
   F102: {
     actions: [
