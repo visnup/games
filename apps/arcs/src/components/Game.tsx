@@ -21,8 +21,8 @@ import { useSky } from "./Sky";
 
 const notice = "m-0 grid min-h-dvh place-items-center text-xl font-semibold tracking-wide opacity-75";
 
-/** A color's dot, or a ring for whichever is left. */
-const swatch = (color?: Color) => (color ? HUES[COLORS.indexOf(color)] : "radial-gradient(circle, transparent 4.5px, #8a87a0 5px)");
+/** A color's dot, or a spectrum for whichever is left. */
+const swatch = (color?: Color) => (color ? HUES[COLORS.indexOf(color)] : "conic-gradient(#ef6f4f, #f2b134, #8fc866, #3fb8af, #6f8fe8, #f08cc4, #ef6f4f)");
 const Swatch = ({ color }: { color?: Color }) => <span className="size-3 shrink-0 rounded-full" style={{ background: swatch(color) }} />;
 
 /** The color you last picked, if any. */
@@ -202,7 +202,7 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
                   <select
                     aria-label="Your color"
                     title="Your color"
-                    className="colors -m-3 size-9 shrink-0 cursor-pointer overflow-hidden rounded-full p-3 text-transparent"
+                    className="colors -m-3 size-9 min-w-0 shrink-0 cursor-pointer overflow-hidden rounded-full p-3 text-transparent"
                     style={{ background: `${swatch(colors[i])} content-box` }}
                     value={colors[i] ?? ""}
                     onChange={(e) => pick(palette(campaign).find((c) => c === e.target.value))}
