@@ -2377,13 +2377,6 @@ export class Game {
       case "gain":
         if (t.of) return t.of.some((r) => this.supply[r]) ? t.of.filter((r) => this.supply[r]).map((resource) => ({ kind: "gain", resource })) : null;
         return [{ kind: "stop" }, ...RESOURCES.filter((r) => this.supply[r]).map((resource): Choice => ({ kind: "gain", resource }))];
-      case "disarm": {
-        const { slots } = this.players[t.seat];
-        const cost = (slot: number) => slots[slot] && RAID[slot];
-        const out = slots.flatMap((r, slot) => (r === "weapon" && slots.findIndex((x, i) => x === r && cost(i) === cost(slot)) === slot ? [slot] : []));
-        for (const slot of this.stores(t.seat)) if (this.loot(t.seat, slot) === "weapon") out.push(slot);
-        return out.length ? out.map((slot) => ({ kind: "discard", resource: "weapon", slot })) : null;
-      }
       case "give": {
         const p = this.players[t.seat];
         const rivals = this.players.filter((q) => q.seat !== t.seat);
@@ -2846,10 +2839,8 @@ export class Game {
         return;
       }
       case "rolled": {
-        const { attacker, defender, system, roll, fresh, assaults } = this.battle!;
-        // Signal Breaker, then Mirror Plating
-        if (roll.intercept && fresh && this.knows(attacker, "L06")) roll.intercept--;
-        if (assaults && this.knows(defender, "L04")) roll.intercept++;
+        const { attacker, defender, system, roll } = this.battle!;
+        for (const seat of [attacker, defender]) for (const x of this.dicing(seat)) x.rolled?.(this, seat, this.battle!);
         this.log?.(`${attacker} battles ${defender} at ${name(system)}: ${JSON.stringify(roll)}`);
         this.battle!.rolled = { fresh: [...this.fresh[system]], damaged: [...this.damaged[system]], buildings: this.buildings[system].map((b) => b && { ...b }), intercept: roll.intercept ? this.interception() : 0 };
         const steps: Task[] = [
@@ -2865,14 +2856,13 @@ export class Game {
       }
       case "intercept": {
         const { defender } = this.battle!;
-        // Irregular: a Weapon discarded
-        if (t.rolled && defender < this.n && this.is(defender, "LEAD15")) {
-          const k = this.interception();
-          this.stack.push({ t: "disarm", seat: defender });
+        const own = this.intercepts(defender);
+        const k = this.interception();
+        if (t.rolled && own) {
+          this.stack.push(own.then(this, defender));
           if (k) this.stack.push({ t: "hits", on: "attacker", n: k });
           return;
         }
-        const k = this.interception();
         if (!t.rolled || !k) return;
         this.log?.(`${defender} intercepts for ${k}`);
         this.stack.push({ t: "hits", on: "attacker", n: k });
@@ -3551,11 +3541,14 @@ export class Game {
     const k = { assault: of("assault", assault), skirmish: of("skirmish", skirmish), raid: of("raid", raid), any };
     return any || k.assault + k.skirmish + k.raid ? k : null;
   }
-  /** The hits an intercept would land in the battle under way: the defender's fresh ships, or the Irregular's Weapons instead. */
+  /** What a card of `defender`'s says an attacker takes when they intercept, in place of hits from their fresh ships. */
+  intercepts(defender: number) {
+    for (const x of this.dicing(defender)) if (x.intercepts) return x.intercepts;
+  }
+  /** The hits an intercept would land in the battle under way: 1 for each of the defender's fresh ships, unless a card of theirs says otherwise. */
   interception() {
     const { defender, system } = this.battle!;
-    const d = this.players[defender] as Player | undefined;
-    return d && this.is(defender, "LEAD15") ? this.weapons(d) : this.fresh[system][defender];
+    return this.intercepts(defender)?.hits(this, defender) ?? this.fresh[system][defender];
   }
   /** Rolls a die: its face's index. */
   die(kind: keyof typeof DICE) {

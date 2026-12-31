@@ -1001,6 +1001,8 @@ export const FATE_RULES: Record<string, Rule> = {
       }),
     ],
   },
+  // Blight Hunters
+  F1305: { battle: { says: "When attacking in battle, you can damage and destroy Blight by dealing only 1 hit", blight: 1 } },
   // Blight Fury
   F1304: {
     actions: [

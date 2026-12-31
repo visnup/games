@@ -52,6 +52,24 @@ export const LORE_RULES: Record<string, Rule<Game>> = {
       }),
     ],
   },
+  // Mirror Plating
+  L04: {
+    battle: {
+      says: "When you defend in battle, add 1 intercept to the attacker’s roll if they rolled any number of assault dice.",
+      rolled(g, seat, b) {
+        if (seat === b.defender && b.assaults) b.roll.intercept++;
+      },
+    },
+  },
+  // Signal Breaker
+  L06: {
+    battle: {
+      says: "When attacking in battle, if all attacking ships are fresh at the start of the battle, you ignore 1 intercept you roll.",
+      rolled(g, seat, b) {
+        if (seat === b.attacker && b.fresh && b.roll.intercept) b.roll.intercept--;
+      },
+    },
+  },
   // Hidden Harbors
   L05: { battle: { says: "When defending in battle, the attacker cannot collect raid dice if you have a fresh defending starport.", harbors: (g, seat, s) => g.port(seat, s) } },
   // Repair Drones

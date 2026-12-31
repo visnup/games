@@ -2,7 +2,7 @@
 import { shuffle } from "kit/rng.ts";
 import { WEAPON_CARTEL } from "../artifacts.ts";
 import { AMBITIONS, type Ambition, deck } from "../cards.ts";
-import { copyOrPivot, type Game } from "../game.ts";
+import { copyOrPivot, type Game, RAID } from "../game.ts";
 import { name, type Resource, RESOURCES, SLOTS, TYPE } from "../map.ts";
 import { play, type Rule } from "./rule.ts";
 
@@ -141,7 +141,24 @@ export const LEADER_RULES: Record<string, Rule<Game>> = {
   // Mystic
   LEAD02: { taxed: along("Psionic", "psionic") },
   // Agitator
-  LEAD15: { taxed: along("Weapon", "weapon") },
+  LEAD15: {
+    taxed: along("Weapon", "weapon"),
+    battle: {
+      says: "If a Rival attacks you in battle and is intercepted, they do not take hits from fresh defending ships. Instead, they take 1 hit per Weapon icon you have from cards and resources, then you discard 1 Weapon resource you have.",
+      intercepts: { hits: (g, seat) => g.weapons(g.players[seat]), then: (g, seat) => ({ t: "disarm", seat }) },
+    },
+    tasks: {
+      disarm: {
+        options(g, t) {
+          const { slots } = g.players[t.seat];
+          const cost = (slot: number) => slots[slot] && RAID[slot];
+          const out = slots.flatMap((r, slot) => (r === "weapon" && slots.findIndex((x, i) => x === r && cost(i) === cost(slot)) === slot ? [slot] : []));
+          for (const slot of g.stores(t.seat)) if (g.loot(t.seat, slot) === "weapon") out.push(slot);
+          return out.length ? out.map((slot) => ({ kind: "discard", resource: "weapon", slot })) : null;
+        },
+      },
+    },
+  },
   // Visionary, Bureaucrat, and Diplomat
   LEAD18: { played: tithe("copy", "Copy") },
   LEAD21: {

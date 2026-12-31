@@ -2,7 +2,7 @@ import type { Artifact } from "../artifacts.ts";
 import type { Campaign, Deal } from "../campaign.ts";
 import { type Action, AMBITIONS, type Ambition } from "../cards.ts";
 import type { Court } from "../court.ts";
-import type { Box, Choice, Game, Of, Task, Turn } from "../game.ts";
+import type { Battle, Box, Choice, Game, Of, Task, Turn } from "../game.ts";
 import { type Resource, SYSTEMS } from "../map.ts";
 
 /** Where each store's `steal` and `spend` slots start. A player board's slots come first. */
@@ -123,6 +123,12 @@ export type Dice<G extends Game = Campaign> = Quote & {
   raid?: number;
   /** Whether no attacker collects raid dice against its holder, who defends in `s`. */
   harbors?(g: G, seat: number, s: number): boolean;
+  /** What it changes of the roll once the dice land in battle `b`, which its holder attacks or defends in. */
+  rolled?(g: G, seat: number, b: Battle): void;
+  /** The hits its holder deals to damage or destroy a Blight, in place of 2. */
+  blight?: 1;
+  /** What an attacker takes when its holder intercepts them: these hits in place of 1 for each fresh defending ship, and then the task. */
+  intercepts?: { hits(g: G, seat: number): number; then(g: G, seat: number): Task };
 };
 /** What a card changes for every player while it's in the Court. */
 export type Sitting<G extends Game = Campaign> = Quote & {

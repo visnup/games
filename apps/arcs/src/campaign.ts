@@ -4538,8 +4538,8 @@ export class Campaign extends Game {
         break;
       }
       case "rolled":
-        // Blight Hunters hit Blight with 1 hit, not 2
-        if (b!.defender === this.B) [b!.roll.hit, b!.roll.building] = [this.has(b!.attacker, "F1305") ? b!.roll.hit : Math.floor(b!.roll.hit / 2), 0];
+        // 2 hits damage or destroy a Blight
+        if (b!.defender === this.B) [b!.roll.hit, b!.roll.building] = [Math.floor(b!.roll.hit / Math.min(2, ...this.dicing(b!.attacker).map((x) => x.blight ?? 2))), 0];
         if (b!.defender >= n && b!.defender !== this.F) b!.roll.key = 0;
         break;
       case "intercept": {
