@@ -4145,9 +4145,8 @@ export class Game {
   }
 }
 
-/** Whether `a` is the same action as `b`, whatever its details. */
-const alike = (a: Choice, b: Choice) =>
-  a.kind === b.kind && (a.kind !== "use" || b.kind !== "use" || (a.card === b.card && (a.system === undefined) === (b.system === undefined) && (a.target === undefined) === (b.target === undefined)));
+/** Whether `a` is the same action as `b`, whatever its details. A Smuggler's Recruit names a system, and its other action doesn't. */
+const alike = (a: Choice, b: Choice) => a.kind === b.kind && (a.kind !== "use" || b.kind !== "use" || (a.card === b.card && (a.system === undefined) === (b.system === undefined)));
 
 /** Whether `c` is a card the Oracle asked for. "zeal" asks for any Faithful card. */
 const asked = (c: Card, by: { suit?: Suit; number?: number }) => (by.suit === "zeal" ? !!c.faithful : c.suit === by.suit) || c.number === by.number;

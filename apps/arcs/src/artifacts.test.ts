@@ -699,6 +699,21 @@ test("Brainbox: a Copy may take its action again, with other details, once", () 
   assert.ok(options(g).every((c) => c.kind !== "tax"));
 });
 
+test("Brainbox: Hijack's gain and its steal are one action, so either repeats the other", () => {
+  const g = start();
+  g.vaults = true;
+  leads(g, 1, "LEAD21");
+  give(g, 1, "KC11");
+  g.players[2].slots[0] = "weapon";
+  follow(g, card("aggression", 3), [card("aggression", 2), card("mobilization", 4)], "copy");
+  pick(g, { kind: "seize", card: null });
+  // KC11: "Hijack (Battle): Gain or steal 1 Weapon."
+  pick(g, { kind: "use", card: "KC11", target: undefined });
+  while (options(g)[0]?.kind === "arrange") g.apply(options(g)[0]);
+  // Efficient: "When you Copy, you may take a second action that is the same as the first."
+  assert.deepEqual(options(g), [{ kind: "stop" }, { kind: "use", card: "KC11" }, { kind: "use", card: "KC11", target: 2, slot: 0 }]);
+});
+
 test("Brainbox: a card's action repeats as itself: Smuggle, then only Smuggle", () => {
   const g = start();
   g.vaults = true;
