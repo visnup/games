@@ -207,7 +207,7 @@
       }
 
       &::picker(select) {
-        margin: 0.25rem 0;
+        margin: 0.25rem -5px; /* its dots under the swatch */
       }
 
       option {

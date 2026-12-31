@@ -22,7 +22,7 @@ import { useSky } from "./Sky";
 const notice = "m-0 grid min-h-dvh place-items-center text-xl font-semibold tracking-wide opacity-75";
 
 /** A color's dot, or a ring for whichever is left. */
-const swatch = (color?: Color) => (color ? HUES[COLORS.indexOf(color)] : "radial-gradient(circle, transparent 4.5px, rgb(255 255 255 / 0.4) 5px)");
+const swatch = (color?: Color) => (color ? HUES[COLORS.indexOf(color)] : "radial-gradient(circle, transparent 4.5px, #8a87a0 5px)");
 const Swatch = ({ color }: { color?: Color }) => <span className="size-3 shrink-0 rounded-full" style={{ background: swatch(color) }} />;
 
 /** The color you last picked, if any. */
