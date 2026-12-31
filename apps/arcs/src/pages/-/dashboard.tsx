@@ -45,7 +45,7 @@ function Day({ day, children }: { day: string; children: React.ReactNode }) {
 const Action = ({ className = "", ...props }: React.ButtonHTMLAttributes<HTMLButtonElement>) => <button className={`px-2 py-0.5 text-xs ${className}`} {...props} />;
 
 type Row = FunctionReturnType<typeof api.usage.games>["page"][number];
-type Failure = FunctionReturnType<typeof api.errors.list>[number];
+type Failure = FunctionReturnType<typeof api.errors.list>[number] & { link?: string };
 type Details = FunctionReturnType<typeof api.chats.details>[number];
 type Talks = FunctionReturnType<typeof api.chats.list>[number] & Details;
 /** Someone at the table had the last word, and you haven't resolved it since. A bare 👍 or 👎 needs no reply. */
@@ -86,6 +86,8 @@ function Toggle({ name, label }: { name: string; label: string }) {
 const TABS = { games: "Games", errors: "Errors", feedback: "Feedback", progress: "Progress", bots: "Bots", devices: "Devices" };
 type Tab = keyof typeof TABS;
 const NONE: Failure[] = [];
+/** How often an open dashboard gets new games, in ms. */
+const EVERY = 10 * 60e3;
 
 /** The loaded games in charts. */
 function Overview({ games, errors, now, tab }: { games: Row[]; errors: Failure[]; now: number; tab: Tab }) {
@@ -105,7 +107,7 @@ function Overview({ games, errors, now, tab }: { games: Row[]; errors: Failure[]
 }
 
 /** Errors from browsers, Next's server and the bots, the most recent first, each linked to its game. Resolved ones hide until asked for. */
-function Errors({ errors, patch }: { errors?: Failure[]; patch: (ids: string[], change: Partial<Pick<Failure, "resolved" | "reopened">>) => void }) {
+function Errors({ errors }: { errors?: Failure[] }) {
   const resolve = useMutation(api.errors.resolve);
   const [checked, setChecked] = useState(new Set<string>());
   const [all, setAll] = useState(false);
@@ -116,10 +118,7 @@ function Errors({ errors, patch }: { errors?: Failure[]; patch: (ids: string[], 
   const picked = shown.filter((e) => checked.has(e._id));
   const mark = (to: boolean) => {
     const ids = picked.filter((e) => isFixed(e) !== to).map((e) => e._id);
-    void resolve({ ids, fixed: to, key: key() }).then(() => {
-      patch(ids, { resolved: to ? Date.now() : undefined, reopened: undefined });
-      setChecked(new Set());
-    });
+    void resolve({ ids, fixed: to, key: key() }).then(() => setChecked(new Set()));
   };
   return (
     <div className="text-sm">
@@ -337,9 +336,22 @@ function useTalks(who: string): Talks[] | undefined {
   );
 }
 
+/** The errors, live. Their games' links load once. */
+function useErrors(who: string): Failure[] | undefined {
+  const convex = useConvex();
+  const errors = useQuery(api.errors.list, { key: who });
+  const [links, setLinks] = useState<FunctionReturnType<typeof api.errors.links>>([]);
+  const missing = JSON.stringify([...new Set(errors?.flatMap((e) => (e.game && !links.some((l) => l.game === e.game) ? [e.game] : [])))]);
+  useEffect(() => {
+    const games = JSON.parse(missing) as (typeof links)[number]["game"][];
+    if (games.length) void convex.query(api.errors.links, { games, key: who }).then((more) => setLinks((all) => [...all, ...more]));
+  }, [convex, who, missing]);
+  return useMemo(() => errors?.map((e) => ({ ...e, link: links.find((l) => l.game === e.game)?.link })), [errors, links]);
+}
+
 /** The newest games online, a row each, from Convex, with summaries and errors in tabs. */
 function Dashboard({ who }: { who: string }) {
-  // fetched once, not subscribed: a live query reran over every game's decisions on each pick or ping anywhere
+  // fetched, not subscribed: a live query reran over every game's decisions on each pick or ping anywhere
   const convex = useConvex();
   const router = useRouter();
   const [games, setGames] = useState<Row[]>();
@@ -355,13 +367,39 @@ function Dashboard({ who }: { who: string }) {
     [convex, who],
   );
   useEffect(() => void loadMore(null), [loadMore]);
-  const [now] = useState(Date.now);
+  const [now, setNow] = useState(Date.now);
   const tab: Tab = String(router.query.tab) in TABS ? (String(router.query.tab) as Tab) : "games";
-  const [errors, setErrors] = useState<Failure[]>();
+  const errors = useErrors(who);
   const chats = useTalks(who);
+  /** Gets the newest 50 games again, and any more that started after `since`. */
+  const refresh = useCallback(
+    async (since: number) => {
+      const fresh: Row[] = [];
+      for (let cursor: string | null = null, done = false; !done;) {
+        const page: FunctionReturnType<typeof api.usage.games> = await convex.query(api.usage.games, { paginationOpts: { numItems: 50, cursor }, key: who });
+        fresh.push(...page.page);
+        cursor = page.continueCursor;
+        done = page.isDone || (page.page.at(-1)?.created ?? 0) < since;
+      }
+      setGames((games) => games && [...fresh, ...games.filter((g) => g.created < (fresh.at(-1)?.created ?? 0))]);
+      setNow(Date.now());
+    },
+    [convex, who],
+  );
   useEffect(() => {
-    void convex.query(api.errors.list, { key: who }).then(setErrors);
-  }, [convex, who]);
+    let last = Date.now();
+    const tick = () => {
+      if (document.hidden || Date.now() - last < EVERY) return;
+      void refresh(last);
+      last = Date.now();
+    };
+    const timer = setInterval(tick, 60e3);
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", tick);
+    };
+  }, [refresh]);
   const counts: Partial<Record<string, number>> = { errors: errors?.filter((e) => e.resolved === undefined).length, feedback: chats?.filter(unanswered).length };
   const shown = games ?? [];
   const alarm = useMemo(() => games && unsettled(games, now), [games, now]);
@@ -393,7 +431,7 @@ function Dashboard({ who }: { who: string }) {
       {alarm && <p className="m-0 mb-3 text-sm text-accent">{alarm}</p>}
       <section className={`panel min-h-0 flex-1 ${tab === "feedback" ? "overflow-hidden" : "overflow-auto p-4"}`}>
         {tab === "errors" ? (
-          <Errors errors={errors} patch={(ids, change) => setErrors((all) => all?.map((e) => (ids.includes(e._id) ? { ...e, ...change } : e)))} />
+          <Errors errors={errors} />
         ) : tab === "feedback" ? (
           chats ? (
             <Feedback chats={chats} now={now} />

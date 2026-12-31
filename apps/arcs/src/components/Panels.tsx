@@ -443,10 +443,11 @@ const TIMED = Date.parse("2027-01-01");
 export function Devices({ games, ...props }: Props) {
   const convex = useConvex();
   const [counts, setCounts] = useState<FunctionReturnType<typeof api.usage.picks>>([]);
+  const missing = JSON.stringify(games.filter((g) => !g.idle && g.created < TIMED && g.devices.length && !g.devices.some((d) => d.paces) && !counts.some((c) => c.game === g.id)).map((g) => g.id));
   useEffect(() => {
-    const untimed = games.filter((g) => !g.idle && g.created < TIMED && g.devices.length && !g.devices.some((d) => d.paces)).map((g) => g.id);
-    void convex.query(api.usage.picks, { games: untimed, key: key() }).then(setCounts);
-  }, [convex, games]);
+    const ids = JSON.parse(missing) as Row["id"][];
+    if (ids.length) void convex.query(api.usage.picks, { games: ids, key: key() }).then((more) => setCounts((all) => [...all, ...more]));
+  }, [convex, missing]);
   const mine = useMine(games);
   const all = useMemo(() => {
     const by = new Map(counts.map((c) => [c.game, c.picks]));
