@@ -364,6 +364,25 @@ test("F1209 Rumors Spread: its Crisis returns the agents on a Rumor that was alr
   assert.deepEqual([r.agents[1], g.players[1].agents, g.courtDiscard.includes(spread)], [0, agents, false]);
 });
 
+test("F1619 Lords Gain Power: its influence on an empty card may place another Fief's Court token", () => {
+  // F1619: "the Fief's Lord may influence or secure that card."
+  // F1618: "When you influence an empty card in the Court except the Imperial Council, you may also place the Court token from the supply for a Fief where you are a Lord or Vassal."
+  const g = start("F16", 3);
+  const [a, b] = [PLANET("fuel"), PLANET("material")];
+  assert.notEqual(Math.floor(a / 4), Math.floor(b / 4));
+  g.seats = Array(6).fill(null);
+  for (const s of [a, b]) {
+    g.buildings[s][0] = CITY(0);
+    g.seats[Math.floor(s / 4)] = [s, 0];
+  }
+  const i = g.court.findIndex((x) => x.card.kind !== "council");
+  g.court[i].agents.fill(0);
+  g.courts = [{ card: g.court[i].card, fief: Math.floor(a / 4) }];
+  g.stack = [{ t: "fealty", seat: 0, card: g.court[i].card }];
+  g.apply({ kind: "influence", card: i });
+  assert.deepEqual(g.decision()!.options, [{ kind: "stop" }, { kind: "court", fief: Math.floor(b / 4) }]);
+});
+
 test("RA18 Ensure Freestate Hegemony: a Rival who wins Edenguard stops it", () => {
   // F2004 calls Edenguard "a new ambition".
   const g = radical(3);

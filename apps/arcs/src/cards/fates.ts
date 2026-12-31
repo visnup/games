@@ -2595,6 +2595,7 @@ export const FATE_RULES: Record<string, Rule> = {
         apply: {
           influence(g, t, c) {
             g.stack.pop();
+            g.annex(t.seat, c.card);
             g.players[t.seat].agents--;
             g.court[c.card].agents[t.seat]++;
           },
