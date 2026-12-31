@@ -4,7 +4,7 @@ import type { Campaign } from "../campaign.ts";
 import { type Choice, pull, same, twin } from "../game.ts";
 import { MATCHING, REVOLT } from "./court.ts";
 import { LEVY, PROPAGANDA, whisper } from "./vaults.ts";
-import { act, BURY, copies, type Power, prelude, RIOTS, type Rule, STRIKES, SYMPATHY, type Tasks, TWISTED, TYPED } from "./rule.ts";
+import { act, BURY, copies, type Doing, type Power, prelude, RIOTS, type Rule, STRIKES, SYMPATHY, type Tasks, TWISTED, TYPED } from "./rule.ts";
 
 const BURIED = "Bury this if you declare Tyrant.";
 const FINDER: Power = {
@@ -51,6 +51,59 @@ const extreme = (g: Campaign, order: number[], most: boolean) => {
 };
 
 /** The Halls cards' rules, by id. */
+type Heed = Doing<"heed">;
+/** What the Monarch's and the Warrior's "When taken" reach: the pieces left for it, each place it goes, the choice of one, and what that does. */
+const HEEDS: Record<Heed["card"], { left(g: Campaign, seat: number): number; each(g: Campaign, t: Heed): number[]; choice(at: number): Choice; does(g: Campaign, t: Heed, at: number): void }> = {
+  HE10: {
+    left: (g, seat) => g.players[seat].agents,
+    each: (g, t) => g.court.flatMap(({ card }, i) => (!t.done.includes(i) && (card.kind === "council" ? g.session && !g.jammed : !g.courts.length || g.peer(t.seat, card)) ? [i] : [])),
+    choice: (card) => ({ kind: "influence", card }),
+    does(g, t, at) {
+      g.annex(t.seat, at);
+      g.players[t.seat].agents--;
+      g.court[at].agents[t.seat]++;
+    },
+  },
+  HE11: {
+    // a system for each Loyal starport yet to build
+    each(g, t) {
+      const built = [...(g.turn?.built ?? []), ...(g.turn ? [] : t.done)];
+      return g.fresh.flatMap((_, s) => (g.blocked[s] ? [] : Array<number>(Math.max(0, g.starports(s, t.seat) - built.filter((x) => x === s).length)).fill(s)));
+    },
+    left: (g, seat) => g.players[seat].ships,
+    choice: (system) => ({ kind: "build", system, piece: "ship" }),
+    does(g, t, at) {
+      g.turn?.built.push(at);
+      g.log?.(`${t.seat} builds a ship at ${name(at)}`);
+      g.place(t.seat, at, 1, (g.hostile(at, t.seat) && !g.shipwright(t.seat)) || g.sitting("build") === "damaged");
+    },
+  },
+};
+const heeded = (g: Campaign, t: Heed, at: number) => {
+  t.done = [...t.done, at];
+  HEEDS[t.card].does(g, t, at);
+};
+const HEED: Tasks["heed"] = {
+  options(g, t) {
+    const at = HEEDS[t.card].each(g, t);
+    const left = HEEDS[t.card].left(g, t.seat);
+    if (!at.length || !left) return null;
+    const first: Choice[] = t.done.length ? [] : [{ kind: "stop" }];
+    // "not fewer": all of them, or as many as the pieces reach
+    if (!t.done.length && left >= at.length) return [...first, { kind: "heed", card: t.card }];
+    return [...first, ...[...new Set(at)].map(HEEDS[t.card].choice)];
+  },
+  apply: {
+    heed(g, t, c) {
+      g.stack.pop();
+      g.log?.(`${t.seat} uses ${c.card}`);
+      for (const at of HEEDS[t.card].each(g, t)) heeded(g, t, at);
+    },
+    influence: (g, t, c) => heeded(g, t, c.card),
+    build: (g, t, c) => heeded(g, t, c.system),
+  },
+};
+
 export const HALLS_RULES: Record<string, Rule> = {
   // Freedom Fighters
   RA03: {
@@ -746,6 +799,21 @@ export const HALLS_RULES: Record<string, Rule> = {
     ],
     tasks: { propaganda: { says: "Steal a Weapon card, take one from the discard pile, or search and take one from the Court deck.", ...PROPAGANDA } },
     court: { says: "Players may declare Warlord or Tyrant with any card number.", declare: ["warlord", "tyrant"] },
+  },
+  // The Builder, the Explorer, the Priest, and the Ancestor
+  HE08: { taken: { says: "When taken, gain 1 Material.", does: (g, seat) => g.gain(seat, "material") } },
+  HE09: { taken: { says: "When taken, gain 1 Fuel.", does: (g, seat) => g.gain(seat, "fuel") } },
+  HE12: { taken: { says: "When taken, gain 1 Relic.", does: (g, seat) => g.gain(seat, "relic") } },
+  HE13: { taken: { says: "When taken, gain 1 Psionic.", does: (g, seat) => g.gain(seat, "psionic") } },
+  // The Monarch
+  HE10: {
+    taken: { says: "When taken, you may influence each card in the Court (not fewer).", does: (g, seat) => g.stack.push({ t: "heed", seat, card: "HE10", done: [] }) },
+    tasks: { heed: HEED },
+  },
+  // The Warrior
+  HE11: {
+    taken: { says: "When taken, you may build a ship at each Loyal starport (not fewer).", does: (g, seat) => g.stack.push({ t: "heed", seat, card: "HE11", done: [] }) },
+    tasks: { heed: HEED },
   },
   // The Herald's Edicts
   HE02: herald("The Herald must untuck a Herald Guild card and give it to a Rival Regent.", (g, seat, order) => order.filter((s) => s !== seat && g.regent[s])),

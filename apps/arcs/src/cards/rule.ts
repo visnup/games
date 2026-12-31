@@ -244,6 +244,8 @@ type Print<G extends Game> = {
   drawn?: Quote & { does(g: G, card: Court, i: number): unknown };
   /** "Scrap this if": whether it leaves the Court now. */
   moot?: Quote & { if(g: G): boolean };
+  /** When taken, for a Guild card that the Herald's Edicts hand out. */
+  taken?: Quote & { does(g: G, seat: number): unknown };
   /** When Secured, a step at a time. */
   secured?: Secured<G>[];
   /** Crisis, a step at a time. */

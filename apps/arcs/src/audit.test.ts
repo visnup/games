@@ -167,7 +167,8 @@ test("HE11 The Warrior with L05 Hidden Harbors: the ship is fresh where a Rival 
   g.buildings[1][0] = { owner: 1, kind: "starport", damaged: false };
   g.fresh[1][2] = 3;
   g.players[1].lore = [...g.players[1].lore, "L05"];
-  g.answer({ t: "heed", seat: 1, card: "HE11", done: [] }, 1);
+  g.stack = [{ t: "heed", seat: 1, card: "HE11", done: [] }];
+  g.apply({ kind: "build", system: 1, piece: "ship" });
   assert.deepEqual([g.fresh[1][1], g.damaged[1][1]], [1, 0]);
 });
 

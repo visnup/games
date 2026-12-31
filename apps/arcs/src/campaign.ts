@@ -2105,29 +2105,8 @@ export class Campaign extends Game {
       if (seat === (this.callings[id] ?? -1)) continue;
       this.callings[id] = seat;
       if (seat < 0) continue;
-      if (id === "HE10" || id === "HE11") this.stack.push({ t: "heed", seat, card: id, done: [] });
-      else this.gain(seat, HALLS_CARDS[id].suit!);
+      this.print(id)?.taken?.does(this, seat);
     }
-  }
-  /** Where the Monarch influences or the Warrior builds: Court cards, or a system for each Loyal starport yet to build. */
-  calls(t: Extract<Task, { t: "heed" }>): number[] {
-    if (t.card === "HE10") return this.court.flatMap(({ card }, i) => (!t.done.includes(i) && (card.kind === "council" ? this.session && !this.jammed : !this.courts.length || this.peer(t.seat, card)) ? [i] : []));
-    const built = [...(this.turn?.built ?? []), ...(this.turn ? [] : t.done)];
-    return this.fresh.flatMap((_, s) => (this.blocked[s] ? [] : Array<number>(Math.max(0, this.starports(s, t.seat) - built.filter((x) => x === s).length)).fill(s)));
-  }
-  /** One of `calls`. */
-  answer(t: Extract<Task, { t: "heed" }>, at: number) {
-    const p = this.players[t.seat];
-    t.done = [...t.done, at];
-    if (t.card === "HE10") {
-      this.annex(t.seat, at);
-      p.agents--;
-      this.court[at].agents[t.seat]++;
-      return;
-    }
-    this.turn?.built.push(at);
-    this.log?.(`${t.seat} builds a ship at ${name(at)}`);
-    this.place(t.seat, at, 1, (this.hostile(at, t.seat) && !this.knows(p.seat, "L05")) || this.sitting("build") === "damaged");
   }
   /** Spies go home from cards that left a Rival's play area (`RULINGS.md`). */
   recall() {
@@ -4192,16 +4171,6 @@ export class Campaign extends Game {
         const rs = [...new Set(this.pledged(t.a))];
         return rs.length ? rs.map((resource): Choice => ({ kind: "unpledge", resource })) : null;
       }
-      case "heed": {
-        const p = this.players[t.seat];
-        const at = this.calls(t);
-        const left = t.card === "HE10" ? p.agents : p.ships;
-        if (!at.length || !left) return null;
-        const first: Choice[] = t.done.length ? [] : [{ kind: "stop" }];
-        // "not fewer": all of them, or as many as the pieces reach
-        if (!t.done.length && left >= at.length) return [...first, { kind: "heed", card: t.card }];
-        return [...first, ...[...new Set(at)].map((x): Choice => (t.card === "HE10" ? { kind: "influence", card: x } : { kind: "build", system: x, piece: "ship" }))];
-      }
       case "pass": {
         const out: Choice[] = [];
         this.players[t.seat].guild.forEach((x, card) => x.keys !== 0 && !this.gifts.includes(x) && out.push({ kind: "gift", card }));
@@ -4709,7 +4678,6 @@ export class Campaign extends Game {
     // a Flagship goes along with the ships Force Beams guide
     if (c.kind === "guide" && c.flagship) this.flagship[c.owner!]!.system = c.to;
     if (t && this.pick(t, c)) return;
-    if (t?.t === "heed" && (c.kind === "influence" || c.kind === "build")) return this.answer(t, c.kind === "build" ? c.system : c.card);
     const n = this.n;
     // Highborn's gains wait to be arranged, but one that can go on a card is asked about now
     if (t?.t === "hoard" && c.kind === "gain" && this.stows(t.seat, c.resource)) return this.gain(t.seat, c.resource);
@@ -5009,13 +4977,6 @@ export class Campaign extends Game {
       case "honor":
         this.senior[(t as { seat: number }).seat] = true;
         return;
-      case "heed": {
-        const task = t as Extract<Task, { t: "heed" }>;
-        this.stack.pop();
-        this.log?.(`${task.seat} uses ${c.card}`);
-        for (const at of this.calls(task)) this.answer(task, at);
-        return;
-      }
       case "expose": {
         const { seat } = t as { seat: number };
         this.stack.pop();

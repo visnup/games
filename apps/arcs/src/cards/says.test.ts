@@ -58,6 +58,7 @@ export function quotes(print: (typeof RULES)[string]) {
     "revealed",
     "drawn",
     "moot",
+    "taken",
     "secured",
     "crisis",
     "court",
