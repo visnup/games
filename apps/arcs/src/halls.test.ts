@@ -629,6 +629,20 @@ test("SP04 the Spymaster's Act II Resolution: a completed objective adds the Sec
   assert.deepEqual([added(f), f.players[0].guild], [["SP07", "SP08"], []]);
 });
 
+test("SP07 Whisperers: declaring Tyrant buries both copies, the Councilor's and the Spymaster's", () => {
+  // SP07, on each copy: "Bury this if you declare Tyrant."
+  for (const finder of [false, true]) {
+    const g = spymaster(3);
+    g.players[1].guild = [card("SP07"), { ...card("SP07") }, ...(finder ? [card("SP08")] : [])];
+    const deck = g.courtDeck.length;
+    g.stack = [{ t: "endChapter" }];
+    g.declares(1, "tyrant");
+    for (let d = g.decision(); d && g.stack.at(-1)!.t !== "endChapter"; d = g.decision()) g.apply(d.options.find((c) => c.kind === "use" && c.card === "SP07") ?? d.options[0]);
+    g.decision();
+    assert.deepEqual([g.players[1].guild.filter((c) => c.id === "SP07"), g.courtDeck.length], [[], deck + 2]);
+  }
+});
+
 test("SP07 Whisperers: captures from the supply of a Rival who holds your agent, and declaring Tyrant buries it, Spy or no", () => {
   const g = spymaster();
   g.players[2].guild = [card("SP07")];

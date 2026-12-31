@@ -571,7 +571,7 @@ export const HALLS_RULES: Record<string, Rule> = {
     },
   },
   // Whisperers: the burial waits for Finder
-  SP07: { tasks: { whisper: { says: "Bury this if you declare Tyrant.", auto: (g, t) => g.inter(t.seat, "SP07") } } },
+  SP07: { tasks: { whisper: { says: "Bury this if you declare Tyrant.", auto: (g, t) => g.inters(t.seat, "SP07") } } },
   // Spies
   SP03: {
     kit: {

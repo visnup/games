@@ -276,3 +276,4 @@ The audits found most of them. The second audit's 36 counts bullets, so it's low
 - 2026-12-30, Securing (source: the records audit, item 3). A card and its attached card resolved their When Secured actions in a fixed order. Now the player picks which comes first (13.2.2). Guild Overseers' When Secured moved to its record.
 - 2026-12-30, Stone-Speakers (source: the records audit, item 4). A Caretaker who declared with Galactic Bards before the choice to seize, then ended the turn, was still asked to seize. Ending the turn now drops that choice.
 - 2026-12-30, Free States Revolt (source: the records audit, item 14). Its Crisis skipped the Imperial ships at a Free piece on the Twisted Passage.
+- 2026-12-30, Whisperers (source: the records audit, item 13). A player with both copies, the Councilor's and the Spymaster's, buried one on declaring Tyrant. Each copy says to bury it.

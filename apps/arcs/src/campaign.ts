@@ -2345,7 +2345,7 @@ export class Campaign extends Game {
   power(t: Extract<Task, { t: "when" }>, c: Choice) {
     if (c.kind === "use" && c.card === "SP07") {
       this.stack = this.stack.filter((x) => x.t !== "whisper");
-      return this.inter(t.seat, "SP07");
+      return this.inters(t.seat, "SP07");
     }
     if (c.kind !== "use" || c.card !== "SP08") return super.power(t, c);
     t.done = [...t.done, c.card];
@@ -2364,13 +2364,17 @@ export class Campaign extends Game {
     if (this.halls && a === "tyrant" && this.has(seat, "SP07")) {
       // with Finder too, its player picks the order (rule 22.1.2)
       if (this.has(seat, "SP08")) this.stack.push({ t: "whisper", seat });
-      else this.inter(seat, "SP07");
+      else this.inters(seat, "SP07");
     }
     super.declares(seat, a, marker);
   }
   inter(seat: number, id: string) {
     super.inter(seat, id);
     this.recall();
+  }
+  /** Buries every copy of `id` that `seat` has. */
+  inters(seat: number, id: string) {
+    while (this.players[seat].guild.some((c) => c.id === id)) this.inter(seat, id);
   }
   /** Info Dealer: the sets of `from`'s spied cards, by index, that a Summit's caller may spend as Favors. */
   bribes(caller: number, from: number): number[][] {
