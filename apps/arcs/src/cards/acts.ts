@@ -5,9 +5,9 @@ import type { Court } from "../court.ts";
 import { AMBITIONS, type Ambition, FAITHFUL } from "../cards.ts";
 import { DEFENSE, FAITH, FATE_CARDS, HULL, LIAISONS, lores, RESOLUTION, RESOLUTION2, SLIPSTREAM, TRACTOR, UNSTABLE } from "../fates.ts";
 import { HALLS_CARDS, HALLS_RESOLUTION, HALLS_RESOLUTION2, HERALD_EDICTS, HERALDS } from "../halls.ts";
-import { AGENT, type Player } from "../game.ts";
-import { isGate, type Resource, RESOURCES, SYSTEMS, TYPE } from "../map.ts";
-import { box, BOXES, type Tasks } from "./rule.ts";
+import { AGENT, type Choice, PIECE, type Player } from "../game.ts";
+import { cluster, isGate, type Resource, RESOURCES, SYSTEMS, TYPE } from "../map.ts";
+import { box, BOXES, HOARD, type Tasks } from "./rule.ts";
 
 /** A step of a Fate's card, for the Fate's player `seat`. A step with no `does` has nothing to do here, like scrapping cards that never entered the game. */
 export type Step = {
@@ -116,6 +116,24 @@ const RUMORS: Step[] = [
   adds("Shuffle the 2 Rumors Spread cards (09–10) into the Court deck.", ...fate("F1209", "F1210")),
   law("Add Rumors of the Haven (11) and Sharing Rumors (12) to the rules booklet.", "F1211", "F1212"),
 ];
+/** The Pirate picks the Haven, then a planet for each Rumor: the two True ones first. */
+const PLACES: Tasks["rumors"] = {
+  options(g) {
+    const planets = Array.from({ length: SYSTEMS }, (_, s) => s).filter((s) => TYPE[s] && !g.blocked[s]);
+    const haven = g.haven;
+    if (haven === null) return planets.map((system): Choice => ({ kind: "haven", system }));
+    const says = (["cluster", "symbol", "false", "false", "false"] as const)[g.rumors.length];
+    const on = (s: number) => !g.rumors.some((r) => r.system === s) && (says === "cluster" ? cluster(s) === cluster(haven) : says === "symbol" ? s % 4 === haven % 4 : true);
+    return planets.filter(on).map((system): Choice => ({ kind: "spread", system, says }));
+  },
+  apply: {
+    haven: (g, t, c) => (g.haven = c.system),
+    spread(g, t, c) {
+      g.rumors.push({ system: c.system, says: c.says, up: false, agents: Array<number>(g.n).fill(0) });
+      if (g.rumors.length === (g.kit ? 5 : 4)) g.stack.pop();
+    },
+  },
+};
 /** The Pirate places the Rumors once `next` asks where. */
 const haven = (says: string): Step => ({
   says,
@@ -123,6 +141,7 @@ const haven = (says: string): Step => ({
     g.haven = null;
     g.rumors = [];
   },
+  tasks: { rumors: PLACES },
 });
 const SENIOR: Step = { says: "Replace your Imperial Regent title with a Senior Regent title.", does: (g, seat) => (g.senior[seat] = true) };
 const BEACON: Step = { says: "Scrap your Golem Beacon (02).", does: (g) => g.forget("F502") };
@@ -888,6 +907,21 @@ export const ACTS: Record<string, { 1?: Stage; 2?: Stage; 3?: Stage }> = {
             says: "The player to your right secretly writes down the cluster number and planet ID symbol (`symbol:arrow`/`symbol:hex`/`symbol:moon`) of any one planet on the map.",
             aboard: true,
             does: (g, seat) => g.stack.push({ t: "hide", seat: (seat + g.n - 1) % g.n }),
+            tasks: {
+              hide: {
+                options(g) {
+                  const out: Choice[] = [];
+                  for (let s = 0; s < SYSTEMS; s++) if (!isGate(s) && !g.blocked[s]) out.push({ kind: "portal", system: s });
+                  return out;
+                },
+                apply: {
+                  portal(g, t, c) {
+                    g.stack.pop();
+                    g.portal = c.system;
+                  },
+                },
+              },
+            },
           },
           { says: "Give the Clues to the Portal card (03), 6 Clue tokens, and the Portal token to the player to your right." },
         ],
@@ -900,6 +934,30 @@ export const ACTS: Record<string, { 1?: Stage; 2?: Stage; 3?: Stage }> = {
           {
             says: "Build 1 Upgrade or Armor on your Flagship board, ignoring the need to be at a specific planet.",
             does: (g, seat) => g.flagship[seat] && g.stack.push({ t: "outfit", seat }),
+            tasks: {
+              outfit: {
+                options(g, t) {
+                  const p = g.players[t.seat];
+                  const f = g.flagship[t.seat];
+                  const out: Choice[] = [];
+                  for (let slot = 0; f && slot < 6; slot++) {
+                    const up = f.upgrades[slot];
+                    if (up && (up.damaged || f.armor[slot])) continue;
+                    if (p.cities) out.push({ kind: "outfit", slot, armor: !!up, piece: "city" });
+                    if (p.starports) out.push({ kind: "outfit", slot, armor: !!up, piece: "starport" });
+                  }
+                  return out.length ? out : null;
+                },
+                apply: {
+                  outfit(g, t, c) {
+                    g.stack.pop();
+                    const f = g.flagship[t.seat]!;
+                    (c.armor ? f.armor : f.upgrades)[c.slot] = { kind: c.piece, damaged: g.hostile(f.system, t.seat) };
+                    g.restore(t.seat, PIECE[c.piece], -1);
+                  },
+                },
+              },
+            },
           },
         ],
         failed: [
@@ -1099,6 +1157,45 @@ export const ACTS: Record<string, { 1?: Stage; 2?: Stage; 3?: Stage }> = {
               "Return all resources remaining on it to the supply.",
             ],
             does: (g, seat) => g.stack.push({ t: "stash", seat }),
+            tasks: {
+              stash: {
+                options: (g, t) => [
+                  { kind: "stop" },
+                  ...(g.empty(g.players[t.seat]) ? [...new Set(g.hoard)].map((r): Choice => ({ kind: "stash", r })) : []),
+                  ...g.hoard.flatMap((r, i): Choice[] =>
+                    (r === "fuel" || r === "material" || r === "relic") && g.hoard.indexOf(r) === i && (!g.players[t.seat].outrage.includes(r) || g.loyal(t.seat, r)) ? [{ kind: "spend", slot: HOARD + i, as: r }] : [],
+                  ),
+                ],
+                apply: {
+                  stash: (g, t, c) => g.hold(t.seat, g.vacate(t.seat, HOARD + g.hoard.indexOf(c.r))),
+                  // between Acts, each spend is its own Prelude, so ships build past a turn's limits
+                  spend(g, t, c) {
+                    g.turn = {
+                      seat: t.seat,
+                      suit: "construction",
+                      pips: 0,
+                      mode: "pivot",
+                      prelude: true,
+                      weapon: false,
+                      taxed: [],
+                      built: [],
+                      spent: g.turn?.spent ?? [],
+                      preludes: 0,
+                      secured: [],
+                      fenced: 0,
+                      summoned: false,
+                    };
+                    g.spend(c);
+                  },
+                  stop(g) {
+                    g.stack.pop();
+                    for (const r of g.hoard.splice(0)) g.restock(r);
+                    for (const r of g.turn?.spent ?? []) g.expend(r);
+                    g.turn = null;
+                  },
+                },
+              },
+            },
           },
         ],
         failed: [

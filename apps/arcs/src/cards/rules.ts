@@ -24,7 +24,10 @@ function index() {
   const out: Record<string, unknown> = {};
   const own = (tasks: Tasks<never> | undefined) => {
     for (const [name, entry] of Object.entries(tasks ?? {})) {
-      if (out[name] && out[name] !== entry) throw new Error(`two records own the task "${name}"`);
+      // cards that share a rule quote their own words over one entry
+      const { options, apply, auto } = entry;
+      const had = out[name] as typeof entry | undefined;
+      if (had && (had.options !== options || had.apply !== apply || had.auto !== auto)) throw new Error(`two records own the task "${name}"`);
       out[name] = entry;
     }
   };

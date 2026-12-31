@@ -4,7 +4,7 @@ import { type Action, AMBITIONS, type Ambition, highest } from "../cards.ts";
 import { type Choice, pull, same, SHIP, type Target, type Task } from "../game.ts";
 import { cluster, name, type Resource, RESOURCES, SYSTEMS, TYPE } from "../map.ts";
 import { shuffle } from "kit/rng.ts";
-import { act, ARSENAL, box, BURY, CAPTIVE, copies, DISCARD, HOARD, LEAGUE, type Rule, TWISTED, TYPED, VAULT, WELL } from "./rule.ts";
+import { act, ARSENAL, box, BURY, CAPTIVE, copies, DISCARD, HOARD, LEAGUE, type Rule, type Tasks, TWISTED, TYPED, VAULT, WELL } from "./rule.ts";
 
 /** Whether Golem `kind` is out of play: no player has it, and it isn't on the map. */
 const gone = (kind: number) => (g: Campaign) => !g.golems.some((x) => x.kind === kind && (x.seat !== null || x.system !== null));
@@ -92,6 +92,23 @@ const refugees = (id: string, r: Resource, gains: string): Rule => ({
     }),
   ],
 });
+
+/** An agent onto a Rumor: one in a system with Loyal pieces, or `anywhere`. */
+const RUMOR: Tasks["rumor"] = {
+  options(g, t) {
+    if (!g.players[t.seat].agents) return null;
+    const out: Choice[] = [{ kind: "stop" }];
+    g.rumors.forEach((r, token) => !r.agents[t.seat] && (t.anywhere || g.present(r.system, t.seat)) && out.push({ kind: "rumor", token }));
+    return out.length > 1 ? out : null;
+  },
+  apply: {
+    rumor(g, t, c) {
+      g.stack.pop();
+      g.rumors[c.token].agents[t.seat] = 1;
+      g.players[t.seat].agents--;
+    },
+  },
+};
 
 /** The Fate cards' rules, by id. */
 export const FATE_RULES: Record<string, Rule> = {
@@ -1008,7 +1025,45 @@ export const FATE_RULES: Record<string, Rule> = {
       },
     ],
     secured: [{ says: "You may place an agent on a Rumor token in a system with Loyal pieces.", does: (g, seat) => g.stack.push({ t: "rumor", seat }) }, DISCARD],
+    tasks: { rumor: { says: "You may place an agent on a Rumor token in a system with Loyal pieces.", ...RUMOR } },
   }),
+  // Rumors of the Haven
+  F1211: {
+    tasks: {
+      // `rumored` asks
+      rumor: { says: "In battle, if a player steals anything from the Pirate, they may also place 1 agent on a Rumor without a Loyal agent.", ...RUMOR },
+      // `finish` asks the Pirate's Rivals in turn order
+      guess: {
+        says: "At the end of the Act, you gain 10 Power and make the Pirate lose 10 Power if you control the Haven's planet and guess it.",
+        options(g, t) {
+          const out: Choice[] = [];
+          for (let s = 0; s < SYSTEMS; s++) if (TYPE[s] && g.holds(s, t.seat)) out.push({ kind: "guess", system: s });
+          return out.length ? out : null;
+        },
+        apply: {
+          guess(g, t, c) {
+            g.stack.pop();
+            if (c.system === g.haven) g.finders.push(t.seat);
+          },
+        },
+      },
+    },
+  },
+  // Uncovering Clues
+  F902: {
+    tasks: {
+      // the 6 Clue tokens: with none left, the player who places one picks one to come off the map
+      unclue: {
+        options: (g) => g.clues.slice(0, 6).map((_, clue) => ({ kind: "unclue", clue })),
+        apply: {
+          unclue(g, t, c) {
+            g.stack.pop();
+            g.clues.splice(c.clue, 1);
+          },
+        },
+      },
+    },
+  },
   // Feast Day
   ...copies(["F1613", "F1614"], {
     crisis: [
