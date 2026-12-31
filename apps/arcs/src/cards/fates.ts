@@ -1,5 +1,5 @@
 import type { Campaign, CampaignTask } from "../campaign.ts";
-import { COUNCIL, FAITH, ROGUES } from "../fates.ts";
+import { BANNER, COUNCIL, FAITH, ROGUES } from "../fates.ts";
 import { type Action, AMBITIONS, type Ambition, highest } from "../cards.ts";
 import { type Choice, pull, same, SHIP, type Target, type Task } from "../game.ts";
 import { cluster, isGate, name, type Resource, RESOURCES, SYSTEMS, TYPE } from "../map.ts";
@@ -110,6 +110,54 @@ const RUMOR: Tasks["rumor"] = {
   },
 };
 
+const FEAST: Tasks["feast"] = {
+  says: "You may replace 1 Rival city that has a Seat token with a Loyal city, keeping its Seat.",
+  options(g, t) {
+    const out: Choice[] = [{ kind: "stop" }];
+    if (g.players[t.seat].cities) g.seats.forEach((_, c) => g.lord(c) !== null && g.lord(c) !== t.seat && out.push({ kind: "feast", cluster: c }));
+    return out.length > 1 ? out : null;
+  },
+  apply: {
+    feast(g, t, c) {
+      g.stack.pop();
+      const [s, slot] = g.seats[c.cluster]!;
+      g.convert(s, slot, t.seat);
+      g.seats[c.cluster] = [s, slot];
+    },
+  },
+};
+/** Against Hegemony asks for a Banner at a time. */
+const COLORS: Tasks["colors"] = {
+  says: "You may take any Banners you control as Trophies.",
+  options(g, t) {
+    const out = g.banners.filter((s) => g.controls(s, t.seat)).map((system): Choice => ({ kind: "colors", system }));
+    return out.length ? [{ kind: "stop" }, ...out] : null;
+  },
+  apply: {
+    colors(g, t, c) {
+      g.banners.splice(g.banners.indexOf(c.system), 1);
+      if (g.tattered.includes(c.system)) g.tattered.splice(g.tattered.indexOf(c.system), 1);
+      g.prize(t.seat, g.herald!, BANNER);
+    },
+  },
+};
+/** Imperial Defectors: the `inter` task then asks where the card goes. */
+const DEFECTORS: Tasks["defectors"] = {
+  says: "You may resolve the Crisis in a cluster of your choice. Bury or discard this card.",
+  options: () => [{ kind: "stop" }, ...[0, 1, 2, 3, 4, 5].map((cluster): Choice => ({ kind: "cluster", cluster }))],
+  apply: {
+    cluster(g, t, c) {
+      g.stack.pop();
+      g.stack.push({ t: "inter", seat: t.seat, card: t.card });
+      g.defect(c.cluster);
+    },
+    stop(g, t) {
+      g.stack.pop();
+      g.stack.push({ t: "inter", seat: t.seat, card: t.card });
+    },
+  },
+};
+
 /** The Fate cards' rules, by id. */
 export const FATE_RULES: Record<string, Rule> = {
   // Spirit of Freedom
@@ -204,6 +252,20 @@ export const FATE_RULES: Record<string, Rule> = {
         if (from === seat || from >= g.n || g.regent[from] || !g.players[from].slots.includes(r)) return false;
         g.stack.push({ t: "collect", seat, from, resource: r });
         return true;
+      },
+    },
+    tasks: {
+      // from the supply, or from the Outlaw's board
+      collect: {
+        says: "When you tax an Outlaw's city, you may take the resource from their player board.",
+        options: (g, t) => [{ kind: "collect", board: false }, { kind: "collect", board: true }, ...g.others(t.from, t.resource).map((slot): Choice => ({ kind: "collect", board: true, slot }))],
+        apply: {
+          collect(g, t, c) {
+            g.stack.pop();
+            if (!c.board) return g.gain(t.seat, t.resource);
+            g.hold(t.seat, g.vacate(t.from, c.slot ?? g.players[t.from].slots.indexOf(t.resource)));
+          },
+        },
       },
     },
   },
@@ -696,6 +758,18 @@ export const FATE_RULES: Record<string, Rule> = {
       says: "The Founder of the Commonwealth can add the Commonwealth Ambition marker to an ambition they declare.",
       does: (g, seat, a) => g.plays(seat, "F2") && !g.commonwealth && a !== "edenguard" && a !== "blightkin" && g.stack.push({ t: "commonwealth", seat, ambition: a }),
     },
+    tasks: {
+      commonwealth: {
+        says: "The Founder of the Commonwealth can add the Commonwealth Ambition marker to an ambition they declare.",
+        options: () => [{ kind: "stop" }, { kind: "commonwealth" }],
+        apply: {
+          commonwealth(g, t) {
+            g.stack.pop();
+            g.commonwealth = t.ambition;
+          },
+        },
+      },
+    },
   },
   F417: guildmaster("material", "When you declare the Tycoon ambition, you may steal a Material Guild card."),
   F418: guildmaster("fuel", "When you declare the Tycoon ambition, you may steal a Fuel Guild card."),
@@ -1166,6 +1240,7 @@ export const FATE_RULES: Record<string, Rule> = {
       },
     ],
     secured: [{ says: "You may replace 1 Rival city that has a Seat token with a Loyal city, keeping its Seat.", does: (g, seat) => g.stack.push({ t: "feast", seat }) }, BURY],
+    tasks: { feast: FEAST },
     court: { says: "While this is in the Court, players cannot harm each other in Fiefs.", calm: (g, s) => !!g.seats[cluster(s)] },
   }),
   // Blight Purge
@@ -1255,11 +1330,13 @@ export const FATE_RULES: Record<string, Rule> = {
         },
       },
     ],
+    tasks: { colors: COLORS },
   }),
   // Imperial Defectors
   ...copies(["F710", "F711"], {
     crisis: [{ says: "In the rolled cluster, replace all Imperial ships with ships of the Outlaw earliest in turn order.", does: (g) => g.defect(g.rolled.cluster) }, BURY],
     secured: [{ says: "You may resolve the Crisis in a cluster of your choice. Bury or discard this card.", does: (g, seat, card) => g.stack.push({ t: "defectors", seat, card }) }],
+    tasks: { defectors: DEFECTORS },
   }),
   // Command Chaos
   F713: {

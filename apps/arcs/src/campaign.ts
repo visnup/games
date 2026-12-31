@@ -23,6 +23,7 @@ import {
   SLIPSTREAM,
   TRACTOR,
   UPGRADE_CARDS,
+  BANNER,
 } from "./fates.ts";
 import {
   AGENT,
@@ -53,6 +54,7 @@ import {
   pull,
   twin,
 } from "./game.ts";
+export { BANNER };
 import { HALLS_CARDS, HERALD_EDICTS, HERALDS, NEW_FATES } from "./halls.ts";
 import { cluster, isGate, name, RESOURCES, type Resource, SLOTS, SYSTEMS, TYPE } from "./map.ts";
 import { ARSENAL, box, BOXES, CAPTIVE, CELLS, type Goes, HOARD, LEAGUE, type Rule, type Store, SYMPATHY, TRUST, TWISTED, VAULT, WELL } from "./cards/rule.ts";
@@ -605,7 +607,6 @@ const ARMS = ["F1505", "F1506"];
 const captive = (slot: number) => slot >= CELLS || (slot >= VAULT && slot < TRUST);
 const fawner = (c: Court) => c.print ?? c.id;
 /** Trophies past a building, a ship or an agent, numbered after them. */
-export const BANNER = 4;
 export const BUNKER = 5;
 /** A Cadre Trophy, plus its resource. */
 export const CADRE = 6;
@@ -3813,8 +3814,6 @@ export class Campaign extends Game {
         });
         return out.length > 1 ? out : null;
       }
-      case "commonwealth":
-        return [{ kind: "stop" }, { kind: "commonwealth" }];
       case "replenish": {
         // the Blight Speaker's fleet: 1 ship each in any systems, up to 8 Loyal ships on the map
         let loyal = 0;
@@ -4442,8 +4441,6 @@ export class Campaign extends Game {
         const out = RESOURCES.flatMap((resource, i): Choice[] => (this.monopolies[i] === t.seat ? [{ kind: "demand", resource }] : []));
         return out.length ? out : null;
       }
-      case "defectors":
-        return [{ kind: "stop" }, ...[0, 1, 2, 3, 4, 5].map((cluster): Choice => ({ kind: "cluster", cluster }))];
       case "guildmaster": {
         const takes = this.options({ t: "rob", seat: t.seat, what: "guild", n: 1, optional: false }) ?? [];
         const out = takes.filter((c) => c.kind === "take" && this.players[c.from].guild[c.card].suit === t.suit);
@@ -4461,11 +4458,6 @@ export class Campaign extends Game {
         // Green Vault: the Material or Fuel just taken, into the Captives
         const p = this.players[t.seat];
         return (t.trust ? this.trust.includes(t.r) : p.extra.includes(t.r) || p.slots.includes(t.r)) ? [{ kind: "stop" }, { kind: "freeze" }] : null;
-      }
-      case "colors": {
-        // Against Hegemony: any Banners the Rival controls, as Trophies
-        const out = this.banners.filter((s) => this.controls(s, t.seat)).map((system): Choice => ({ kind: "colors", system }));
-        return out.length ? [{ kind: "stop" }, ...out] : null;
       }
       case "anoint":
         return this.players.flatMap((_, seat): Choice[] => (seat === t.seat ? [] : [{ kind: "anoint", seat }]));
@@ -4530,12 +4522,6 @@ export class Campaign extends Game {
         this.plots.forEach((_, plot) => {
           for (let of = 0; of < 4; of++) out.push({ kind: "foil", plot, of });
         });
-        return out.length > 1 ? out : null;
-      }
-      case "feast": {
-        // Feast Day: a Rival city under a Seat token becomes a Loyal city
-        const out: Choice[] = [{ kind: "stop" }];
-        if (this.players[t.seat].cities) this.seats.forEach((_, c) => this.lord(c) !== null && this.lord(c) !== t.seat && out.push({ kind: "feast", cluster: c }));
         return out.length > 1 ? out : null;
       }
       case "balk": {
@@ -4638,8 +4624,6 @@ export class Campaign extends Game {
         for (const resource of p.outrage) if (this.players.every((q) => q === p || cards(p, resource) > cards(q, resource))) out.push({ kind: "calm", resource });
         return out.length > 1 ? out : null;
       }
-      case "collect":
-        return [{ kind: "collect", board: false }, { kind: "collect", board: true }, ...this.others(t.from, t.resource).map((slot): Choice => ({ kind: "collect", board: true, slot }))];
       case "quorum":
       case "govern": {
         // Policy Agreement: "The Imperial Policy cannot change"
@@ -5694,10 +5678,6 @@ export class Campaign extends Game {
         if (t.t !== "fief") break;
         this.stack.pop();
         return this.enfeoff(t.seat, c);
-      case "commonwealth":
-        this.stack.pop();
-        this.commonwealth = (t as Extract<Task, { t: "commonwealth" }>).ambition;
-        return;
       case "armistice":
         this.stack.pop();
         this.attachments.push({ under: this.court[c.card].card, card: FATE_CARDS[ARMISTICES[--this.armistices]] });
@@ -5757,12 +5737,6 @@ export class Campaign extends Game {
         }
         return;
       }
-      case "cluster":
-        if (t.t !== "defectors") break;
-        this.stack.pop();
-        this.stack.push({ t: "inter", seat: t.seat, card: t.card });
-        this.defect(c.cluster);
-        return;
       case "inter":
         this.stack.pop();
         if (t.t === "inter") c.bury ? this.bury(t.card) : this.ditch(t.card);
@@ -6046,12 +6020,6 @@ export class Campaign extends Game {
         if (this.plays(seat, "F6")) this.advance(seat, this.players[seat].guild.length, 2);
         return;
       }
-      case "collect": {
-        const d = t as Extract<Task, { t: "collect" }>;
-        this.stack.pop();
-        if (!c.board) return this.gain(d.seat, d.resource);
-        return this.hold(d.seat, this.vacate(d.from, c.slot ?? this.players[d.from].slots.indexOf(d.resource)));
-      }
       case "policy":
         this.stack.pop();
         this.govern = [c.policy, ...this.govern.filter((x) => x !== c.policy)];
@@ -6170,12 +6138,6 @@ export class Campaign extends Game {
         task.to = task.to.filter((seat) => seat !== c.to);
         return this.gain(c.to, "psionic");
       }
-      case "colors": {
-        const { seat } = t as Extract<Task, { t: "colors" }>;
-        this.banners.splice(this.banners.indexOf(c.system), 1);
-        if (this.tattered.includes(c.system)) this.tattered.splice(this.tattered.indexOf(c.system), 1);
-        return this.prize(seat, this.herald!, BANNER);
-      }
       case "alt": {
         const { seat, marker, lead, plot } = t as Extract<Task, { t: "alt" }>;
         this.stack.pop();
@@ -6252,15 +6214,6 @@ export class Campaign extends Game {
         }
         this.log?.(`${seat} guesses wrong`);
         this.advance(this.fated("F23"), 1, 3);
-        return;
-      }
-      case "feast": {
-        const { seat } = t as Extract<Task, { t: "feast" }>;
-        this.stack.pop();
-        const [s, slot] = this.seats[c.cluster]!;
-        // "keeping its Seat"
-        this.convert(s, slot, seat);
-        this.seats[c.cluster] = [s, slot];
         return;
       }
       case "angered": {
@@ -6380,11 +6333,6 @@ export class Campaign extends Game {
           return this.favor(t.from, t.seat);
         }
         if (t.t === "ships") return void this.stack.pop();
-        if (t.t === "defectors") {
-          this.stack.pop();
-          this.stack.push({ t: "inter", seat: t.seat, card: t.card });
-          return;
-        }
         if (t.t === "reprisal") {
           this.stack.pop();
           this.bury(t.card);

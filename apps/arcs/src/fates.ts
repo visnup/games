@@ -634,3 +634,5 @@ export const CAMPAIGN_CARDS: ReadonlyMap<string, Court> = new Map(
 );
 /** Each printing of Sycophants. Both have id `F1102`. */
 export const SYCOPHANTS = ["F1102", "F1702"];
+/** A Banner among a player's Trophies. */
+export const BANNER = 4;
