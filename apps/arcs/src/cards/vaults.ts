@@ -147,6 +147,8 @@ export const VAULTS_RULES: Record<string, Rule<Game>> = {
     powers: [speculates("fuel", "When you seize the initiative, you may discard this to discard all Fuel held by Rivals and gain 1 Power for each discarded.")],
   },
   // Repair Crews
+  // AutoClerk
+  KC05: { pips: { says: "You may spend action pips of Construction cards to tax.", construction: "tax" } },
   KC04: {
     fought: { says: MENDS, drills: (g, seat, s, attacks) => attacks && g.damaged[s][seat] > 0 },
     powers: [

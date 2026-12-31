@@ -1,6 +1,6 @@
 // The lore cards. A campaign plays them the same way.
 import { AMBITIONS } from "../cards.ts";
-import { AGENT, CRATES, DICE, face, type Game, LOYAL, RAID, SHIP, standard, STARPORT } from "../game.ts";
+import { AGENT, CRATES, DICE, face, type Game, RAID, SHIP, standard, STARPORT } from "../game.ts";
 import { isGate, name, type Resource, SLOTS, TYPE } from "../map.ts";
 import type { Choice } from "../game.ts";
 import { play, type Rule } from "./rule.ts";
@@ -127,7 +127,7 @@ export const LORE_RULES: Record<string, Rule<Game>> = {
             if (g.blocked[s] || !SLOTS[s] || bs.length !== SLOTS[s] || !g.founds(s, seat)) return;
             const r = g.planet(s)!;
             // the slots that cost a raid different keys, since losing a resource doesn't rearrange the rest
-            const loyal = p.guild.some((c) => LOYAL[c.id] === r);
+            const loyal = g.loyal(seat, r);
             const slots = p.slots
               .flatMap((x, i) => (x && (x === r || loyal) && !p.slots.some((y, j) => j < i && y === x && RAID[j] === RAID[i]) ? [i] : []))
               .concat(g.stores(seat).filter((slot) => loyal || g.loot(seat, slot) === r));

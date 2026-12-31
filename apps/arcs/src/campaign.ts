@@ -38,7 +38,6 @@ import {
   discards,
   face,
   Game,
-  LOYAL,
   MARKERS,
   type Of,
   PIECE,
@@ -2175,7 +2174,7 @@ export class Campaign extends Game {
     const p = this.players[seat];
     if (!p.agents) return;
     const free = this.sitting("infiltrate") === "free";
-    const loyal = p.guild.flatMap((c) => LOYAL[c.id] ?? []);
+    const loyal = this.says(seat, "spends").map((x) => x.as);
     const stores = this.stores(seat);
     for (const { seat: from, guild } of this.players) {
       if (from === seat) continue;
@@ -3152,10 +3151,6 @@ export class Campaign extends Game {
     // Ceasefires: harm in a cluster at Peace, except to Blight, costs a Weapon
     const peace = this.peace.some(Boolean) && !this.funds(seat, "weapon");
     keep(out, from, (c) => c.kind !== "battle" || !((c.defender < this.n && this.feasting(c.system)) || (peace && c.defender !== this.B && this.peace[cluster(c.system)])));
-  }
-  /** Whether a Loyal Guild card lets `seat` spend any resource as `r`. */
-  loyal(seat: number, r: Resource) {
-    return this.players[seat].guild.some((c) => LOYAL[c.id] === r);
   }
   /** How many resources `seat` can spend as `r`: on their board and on the cards that hold resources. */
   funds(seat: number, r: Resource) {

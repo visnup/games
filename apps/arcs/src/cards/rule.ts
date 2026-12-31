@@ -344,6 +344,12 @@ type Print<G extends Game> = {
     /** After they build with `c`. */
     after?(g: G, seat: number, c: Of<"build">): unknown;
   };
+  /** The type its holder may spend any resource as, ignoring that type's Outrage. */
+  spends?: Quote & { as: Resource };
+  /** The standard action its holder may also take with a Construction card's pips. */
+  pips?: Quote & { construction: Action };
+  /** Before its holder's actions on a turn they play a card in one of `modes`: they may declare the card's ambition, if none is declared this round. */
+  overture?: Quote & { modes: readonly Turn["mode"][] };
   /** A leader's "In setup", once their pieces are out and before their resources, and their "After setup". */
   setup?: Quote & { does?(g: G, seat: number): unknown; after?(g: G, seat: number): unknown };
   /** Whether its holder's Pivot with `card` has all of the card's pips. */

@@ -94,7 +94,22 @@ export const MUSTER: Prelude<Game> = {
   },
 };
 
+/** A Loyal Guild card. */
+const loyal = (as: Resource, name: string, its = "its"): Rule<Game> => ({
+  provoked: { says: "If you Provoke Outrage, keep this card.", stays: true },
+  spends: { says: [`You may spend any resources as ${name}.`, `You ignore Outrage when spending ${name} for ${its} Prelude action.`], as },
+});
+
 export const BASE_RULES: Record<string, Rule<Game>> = {
+  // Loyal Engineers, Pilots, Empaths, and Keepers
+  BC01: loyal("material", "Material"),
+  BC07: loyal("fuel", "Fuel"),
+  BC19: loyal("psionic", "Psionic"),
+  BC21: loyal("relic", "Relics", "their"),
+  // Galactic Bards
+  BC25: {
+    overture: { says: "When you Surpass or Pivot, before taking any actions, you may declare the ambition on your played card if an ambition has not been declared yet this round.", modes: ["surpass", "pivot"] },
+  },
   // Sworn Guardians
   BC22: {
     guards: { says: "Rivals cannot steal your resources and other Guild cards.", all: true },
@@ -202,7 +217,7 @@ export const BASE_RULES: Record<string, Rule<Game>> = {
     prelude: MUSTER,
   },
   // Loyal Marines
-  BC15: { prelude: MUSTER },
+  BC15: { ...loyal("weapon", "Weapons", "their"), prelude: MUSTER },
   // Lattice Spies
   BC16: {
     prelude: {

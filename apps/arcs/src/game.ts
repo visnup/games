@@ -75,7 +75,6 @@ const DISCARDS = new Map<string, boolean>();
 /** Whether a Guild card's Prelude discards it. */
 export const discards = (c: Court) => DISCARDS.get(c.id) ?? (DISCARDS.set(c.id, /Prelude:\**\s*(Before any other actions, )?you may discard this/i.test(c.text)), DISCARDS.get(c.id)!);
 /** Guild cards by id, grouped by what they do. */
-export const LOYAL: Record<string, Resource> = { BC01: "material", BC07: "fuel", BC15: "weapon", BC19: "psionic", BC21: "relic" };
 export const CARTELS: Record<string, Resource> = { BC03: "material", BC06: "fuel", KC32: "weapon" };
 
 type Building = { owner: number; kind: "city" | "starport"; damaged: boolean };
@@ -1260,9 +1259,9 @@ export class Game {
     const under = this.stack.at(-2);
     return under?.t === "turn" && this.placeable(seat) && this.canDeclare(seat) ? this.bards(under).map((ambition) => ({ kind: "declare", ambition })) : [];
   }
-  /** The ambitions Galactic Bards lets `turn`'s player declare. */
+  /** The ambitions a card lets `turn`'s player declare before their actions. */
   bards(turn: Extract<Task, { t: "turn" }>) {
-    return (turn.mode === "surpass" || turn.mode === "pivot") && this.has(turn.seat, "BC25") && !this.declared ? this.declarables(turn.card) : [];
+    return !this.declared && this.says(turn.seat, "overture").some((x) => x.modes.includes(turn.mode)) ? this.declarables(turn.card) : [];
   }
   canSeize(seat: number) {
     return this.seized === null && this.initiative !== seat;
@@ -1969,7 +1968,7 @@ export class Game {
     const asks = !spared && this.vaults ? this.ordered(seat).flatMap(([, rule]) => rule.provoked?.asks?.(this, seat, r, victim) ?? []) : [];
     if (asks.length) return void this.stack.push(asks[0]);
     this.strip(p.seat, r, false);
-    const lost = p.guild.filter((c) => !this.battle?.kept?.includes(c.id) && ((c.suit === r && !LOYAL[c.id]) || (this.vaults && this.print(c.id)?.provoked?.discards)));
+    const lost = p.guild.filter((c) => !this.battle?.kept?.includes(c.id) && ((c.suit === r && !this.print(c.id)?.provoked?.stays) || (this.vaults && this.print(c.id)?.provoked?.discards)));
     for (const c of lost) if (!this.keeps(seat, r, c.id)) this.drop(seat, c.id);
     const again = p.outrage.includes(r);
     if (!again) {
@@ -2198,19 +2197,19 @@ export class Game {
     return true;
   }
 
+  /** Whether a Guild card lets `seat` spend any resource as `r`. */
+  loyal(seat: number, r: Resource) {
+    return this.says(seat, "spends").some((x) => x.as === r);
+  }
   /** Whether `turn`'s pips are a Construction card's. A Mandate that Pivots isn't one. */
   builds(turn: Turn) {
     return turn.suit === "construction" && !this.played.some((x) => x.seat === turn.seat && x.up && x.card.mandate);
-  }
-  /** AutoClerk: whether `turn`'s pips may tax. */
-  clerk(turn: Turn) {
-    return this.vaults && this.builds(turn) && this.has(turn.seat, "KC05");
   }
 
   /** The standard actions `turn`'s pips allow. */
   allowed(turn: Turn): readonly Action[] {
     const allowed = turn.weapon && !ACTIONS[turn.suit].includes("battle") ? [...ACTIONS[turn.suit], "battle" as const] : ACTIONS[turn.suit];
-    return this.clerk(turn) ? [...allowed, "tax"] : allowed;
+    return this.vaults && this.builds(turn) ? [...allowed, ...this.says(turn.seat, "pips").map((x) => x.construction)] : allowed;
   }
 
   /** Lore's Prelude actions: discarding a card to clear Outrage, then each card's own, in the cards' order. */
@@ -2234,7 +2233,7 @@ export class Game {
     const p = this.players[seat];
     const turn = this.turn!;
     const out: Choice[] = [];
-    const loyal = p.guild.flatMap((c) => (LOYAL[c.id] ? [LOYAL[c.id]] : []));
+    const loyal = this.says(seat, "spends").map((x) => x.as);
     p.slots.forEach((r, slot) => {
       if (!r || p.slots.some((x, i) => i < slot && x === r && RAID[i] === RAID[slot])) return;
       const from = out.length;

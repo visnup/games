@@ -1,6 +1,6 @@
 import { type Action, ACTIONS, type Ambition, SUITS } from "./cards.ts";
 import { courtTitle, interest, list, named, place } from "./describe.ts";
-import { CARTELS, type Choice, type Game, LOYAL, type Task } from "./game.ts";
+import { CARTELS, type Choice, type Game, type Task } from "./game.ts";
 import { LORE } from "./leaders.ts";
 
 /** Why an option is gone: the card or rule, and a line for the board where `{1}` is seat 1's name. `before` has the kinds of option the ones it took would come before. */
@@ -217,7 +217,7 @@ export function why(g: Game, seat: number, c: Choice): Note[] {
   if (c.kind === "spend" && c.empty) {
     const p = g.players[seat];
     const turn = g.turn!;
-    if (p.outrage.includes(c.as) && !p.guild.some((x) => LOYAL[x.id] === c.as)) return [{ id: "7.7.4.1.1", text: `${c.as} is Outraged.` }];
+    if (p.outrage.includes(c.as) && !g.loyal(seat, c.as)) return [{ id: "7.7.4.1.1", text: `${c.as} is Outraged.` }];
     if (c.as === "relic") return [{ id: "relic", text: "Secure requires the most agents on a Court card." }];
     if (c.as === "weapon" && turn.weapon) return [{ id: "weapon", text: "You already spent a weapon to battle." }];
     if (c.as === "weapon" && ACTIONS[turn.suit].includes("battle")) return [{ id: "weapon", text: `${SUITS.includes(turn.suit) ? turn.suit[0].toUpperCase() + turn.suit.slice(1) : turn.suit} already lets you battle.` }];
