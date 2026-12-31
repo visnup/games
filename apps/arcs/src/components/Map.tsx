@@ -8,6 +8,7 @@ import { changes, fleetIn, slotAt } from "./changes.ts";
 import type { Fleet, Move } from "./moving.ts";
 import { PlanetImage } from "./Planet";
 import { seatName, shape, tint } from "./seats";
+import { useStored } from "./stored.ts";
 import { Building, cardImage, CourtName, FIELDS, Icon, Pieces, Resource, RESOURCE_COLORS, STAR } from "./Resource";
 
 /** Who controls `s`: the Empire wherever it has fresh ships, else the player with the most. */
@@ -1513,6 +1514,7 @@ export function MapMenu({
 }) {
   const id = useId();
   const [at, setAt] = useState({ top: 0, right: 0 });
+  const [centered, setCentered] = useStored("centerCards");
   // beside the button, from its place in the window
   const put = (e: React.MouseEvent) => {
     const { top, left } = e.currentTarget.getBoundingClientRect();
@@ -1544,6 +1546,10 @@ export function MapMenu({
         <label className="flex items-center gap-2">
           <input type="checkbox" checked={invert} onChange={(e) => setInvert(e.target.checked)} />
           Invert scroll zoom
+        </label>
+        <label className="flex items-center gap-2">
+          <input type="checkbox" checked={centered} onChange={(e) => setCentered(e.target.checked)} />
+          Show cards in the center of the screen
         </label>
       </div>
     </div>
