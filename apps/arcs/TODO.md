@@ -272,6 +272,7 @@ The kits are four zips, 190 MB, outside the repo. Their Dropbox links are in the
 
 ## Later
 
+- **A sandbox for playing online.** The user raised it on 2026-12-30 as a big one for the future. People at a table move their own pieces around by hand, and the site enforces no rules. A saved game is its seed and its picks from the engine's options, so a sandbox needs its own way to save the board. To decide: who may move shared things like the Court, the decks, and the dice, how hands stay hidden, and whether a normal game can turn into a sandbox partway.
 - **The base game's league may cycle.** A table that raids unguarded systems could beat "move everything, guard nothing".
 - **Blanket "never" rules in the cheat sheet.** Find the case where each pays (`decisions.ts`).
 - **"Arcs has few written guides."** Check it, and say which guides the bots have seen.
