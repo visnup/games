@@ -59,7 +59,7 @@ import {
 export { BANNER };
 import { HALLS_CARDS, HERALD_EDICTS, HERALDS, NEW_FATES } from "./halls.ts";
 import { cluster, isGate, name, RESOURCES, type Resource, SLOTS, SYSTEMS, TYPE } from "./map.ts";
-import { ARSENAL, box, BOXES, CAPTIVE, CELLS, type Goes, HOARD, LEAGUE, type Rule, type Store, SYMPATHY, TRUST, TWISTED, VAULT, WELL } from "./cards/rule.ts";
+import { ARSENAL, box, BOXES, CAPTIVE, captive, CELLS, type Goes, HOARD, LEAGUE, type Rule, type Store, SYMPATHY, TRUST, TWISTED, VAULT, WELL } from "./cards/rule.ts";
 import { ACTS } from "./cards/acts.ts";
 import { ordered } from "./cards/order.ts";
 import { ADDED, BASE, KINDS, PRELUDES, RULES } from "./cards/rules.ts";
@@ -599,7 +599,6 @@ const shelf = (slot: number) => STORES.reduce((best, s) => (s.at <= slot && s.at
 export const LIGHTS = ["F816", "F818", "F825"];
 const SEEKS = ["F909", "F910", "F911"];
 /** Whether `slot` is in a Captives box. */
-const captive = (slot: number) => slot >= CELLS || (slot >= VAULT && slot < TRUST);
 const fawner = (c: Court) => c.print ?? c.id;
 /** Trophies past a building, a ship or an agent, numbered after them. */
 export const BUNKER = 5;
@@ -3738,18 +3737,6 @@ export class Campaign extends Game {
         );
         return kept?.length ? kept : null;
       }
-      case "arbiter": {
-        const out: Choice[] = [{ kind: "stop" }];
-        // only resources count against the Rival's empty slots
-        this.players.forEach((_, to) => {
-          if (to === t.seat) return;
-          for (const { owner, k } of this.taken(t.seat)) out.push({ kind: "bestow", to, what: "trophy", owner, k });
-          for (const { owner, k } of this.jailed(t.seat)) out.push({ kind: "bestow", to, what: "captive", owner, k });
-          // Material and Fuel in Captives go as Captives (F2002 FAQ)
-          for (const [k, r] of this.givable(t.seat)) if (captive(k) || t.room[to] || this.stows(to, r)) out.push({ kind: "bestow", to, what: "resource", owner: t.seat, k });
-        });
-        return out.length > 1 ? out : null;
-      }
       case "replenish": {
         // the Blight Speaker's fleet: 1 ship each in any systems, up to 8 Loyal ships on the map
         let loyal = 0;
@@ -3978,13 +3965,7 @@ export class Campaign extends Game {
               if (s.keys && s.keys <= t.keys && which(s)) this.on(s, b.defender).forEach((r, i, pile) => pile.indexOf(r) === i && out.push({ kind: "steal", from: b.defender, slot: s.at + i }));
           };
           for (const at of RAIDED) shelves((s) => s.at === at);
-          // Vow of Fairness: Trophies and Captives cost 1 key each
-          if (this.knows(b.defender, "F2402") && t.keys >= 1 && this.raiders()) {
-            for (const { owner, k } of this.taken(b.defender)) out.push({ kind: "fairness", from: b.defender, what: "trophy", owner, k });
-            for (const { owner, k } of this.jailed(b.defender)) out.push({ kind: "fairness", from: b.defender, what: "captive", owner, k });
-            // Material and Fuel in Captives are Captives (F2002 FAQ), and still resources to Sworn Guardians (judge 210)
-            for (const k of new Set([...this.thaws(b.defender), ...this.frozen(b.defender)])) if (captive(k) && !guarded) out.push({ kind: "fairness", from: b.defender, what: "resource", owner: b.defender, k });
-          }
+          if (this.raiders()) for (const x of this.says(b.defender, "raided")) x.offers(this, b.defender, t.keys, guarded, out);
           shelves((s) => !RAIDED.includes(s.at));
           // Keeper's Trust on the Arsenal, the Well and the Hoard
           if (this.players[b.defender].lore.length) out = out.filter((c) => !this.honored(b.attacker, c));
@@ -4498,13 +4479,15 @@ export class Campaign extends Game {
         return;
       }
       case "endChapter": {
-        // The Arbiter, at the start of scoring
-        const seat = this.players.findIndex((p) => this.has(p.seat, "F2403"));
-        if (seat >= 0 && !this.arbitrated) {
-          this.arbitrated = true;
-          this.stack.push({ t: "arbiter", seat, room: this.players.map((q, o) => (o === seat ? 0 : this.empty(q))) });
-          return;
-        }
+        if (!this.arbitrated)
+          for (const p of this.players)
+            for (const x of this.says(p.seat, "scoring")) {
+              const starts = x.starts?.(this, p.seat);
+              if (!starts) continue;
+              this.arbitrated = true;
+              this.stack.push(starts);
+              return;
+            }
         const pirate = this.era === 3 && !this.laughs ? this.role("Pirate") : -1;
         const can = pirate < 0 ? null : this.grand(pirate);
         if (can?.includes(true)) {
@@ -5101,14 +5084,6 @@ export class Campaign extends Game {
         this.buildings[c.system][c.slot] = { owner: seat, kind: piece, damaged: false };
         if (piece === "city") this.fit(seat);
         return;
-      }
-      case "bestow": {
-        const a = t as Extract<Task, { t: "arbiter" }>;
-        if (c.what !== "resource") return this.hand(a.seat, c.to, c.what, c.owner, c.k);
-        const r = this.vacate(a.seat, c.k);
-        if (captive(c.k)) return this.jail(c.to, r);
-        if (!this.stows(c.to, r)) a.room = a.room.map((k, o) => (o === c.to ? k - 1 : k));
-        return this.hold(c.to, r);
       }
       case "fairness": {
         (t as { keys: number }).keys--;

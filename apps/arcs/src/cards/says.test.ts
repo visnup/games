@@ -30,6 +30,7 @@ export function quotes(print: (typeof RULES)[string]) {
     "plays",
     "ignores",
     "securing",
+    "raided",
     "provoked",
     "bonds",
     "moving",

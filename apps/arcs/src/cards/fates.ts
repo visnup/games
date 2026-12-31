@@ -5,7 +5,7 @@ import { AGENT, type Choice, CITY, type Of, pull, same, SHIP, type Target, type 
 import { cluster, isGate, name, type Resource, RESOURCES, SYSTEMS, TYPE } from "../map.ts";
 import { shuffle } from "kit/rng.ts";
 import { cartel } from "./base.ts";
-import { act, ARSENAL, type Asked, box, BOXES, BURY, CAPTIVE, copies, DISCARD, type Doing, HOARD, LEAGUE, prelude, type Rule, type Tasks, TWISTED, TYPED, VAULT, WELL } from "./rule.ts";
+import { act, ARSENAL, type Asked, box, BOXES, BURY, CAPTIVE, captive, copies, DISCARD, type Doing, HOARD, LEAGUE, prelude, type Rule, type Tasks, TWISTED, TYPED, VAULT, WELL } from "./rule.ts";
 
 /** Whether Golem `kind` is out of play: no player has it, and it isn't on the map. */
 const gone = (kind: number) => (g: Campaign) => !g.golems.some((x) => x.kind === kind && (x.seat !== null || x.system !== null));
@@ -2878,6 +2878,51 @@ export const FATE_RULES: Record<string, Rule> = {
         const top = Math.max(...relics);
         const most = relics.flatMap((k, s) => (k === top ? [s] : []));
         return top && most.length === 1 && most[0] !== redeemer ? [{ t: "declare", seat: most[0], ambitions: ["keeper"] }] : [];
+      },
+    },
+  },
+  // Vow of Fairness
+  F2402: {
+    raided: {
+      says: ["Your Trophies and Captives can be stolen.", "Their raid cost is key each."],
+      offers(g, seat, keys, guarded, out) {
+        if (keys < 1) return;
+        for (const { owner, k } of g.taken(seat)) out.push({ kind: "fairness", from: seat, what: "trophy", owner, k });
+        for (const { owner, k } of g.jailed(seat)) out.push({ kind: "fairness", from: seat, what: "captive", owner, k });
+        // Material and Fuel in Captives are Captives (F2002 FAQ), and still resources to Sworn Guardians (judge 210)
+        for (const k of new Set([...g.thaws(seat), ...g.frozen(seat)])) if (captive(k) && !guarded) out.push({ kind: "fairness", from: seat, what: "resource", owner: seat, k });
+      },
+    },
+  },
+  // The Arbiter
+  F2403: {
+    scoring: {
+      says: "At the start of scoring, you may give resources to Rivals up to their number of empty resource slots, and give them any of your Trophies and Captives.",
+      starts: (g, seat) => ({ t: "arbiter", seat, room: g.players.map((q, o) => (o === seat ? 0 : g.empty(q))) }),
+    },
+    tasks: {
+      arbiter: {
+        options(g, t) {
+          const out: Choice[] = [{ kind: "stop" }];
+          // only resources count against the Rival's empty slots
+          g.players.forEach((_, to) => {
+            if (to === t.seat) return;
+            for (const { owner, k } of g.taken(t.seat)) out.push({ kind: "bestow", to, what: "trophy", owner, k });
+            for (const { owner, k } of g.jailed(t.seat)) out.push({ kind: "bestow", to, what: "captive", owner, k });
+            // Material and Fuel in Captives go as Captives (F2002 FAQ)
+            for (const [k, r] of g.givable(t.seat)) if (captive(k) || t.room[to] || g.stows(to, r)) out.push({ kind: "bestow", to, what: "resource", owner: t.seat, k });
+          });
+          return out.length > 1 ? out : null;
+        },
+        apply: {
+          bestow(g, t, c) {
+            if (c.what !== "resource") return g.hand(t.seat, c.to, c.what, c.owner, c.k);
+            const r = g.vacate(t.seat, c.k);
+            if (captive(c.k)) return g.jail(c.to, r);
+            if (!g.stows(c.to, r)) t.room = t.room.map((k, o) => (o === c.to ? k - 1 : k));
+            return g.hold(c.to, r);
+          },
+        },
       },
     },
   },

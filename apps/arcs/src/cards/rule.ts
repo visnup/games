@@ -18,6 +18,9 @@ export const LEAGUE = 300;
 /** Unfrozen resources in a player's Captives, from War's Demand. */
 export const CELLS = 400;
 
+/** Whether `slot` is in a player's Captives: War's Demand's resources, or the Vault's. */
+export const captive = (slot: number) => slot >= CELLS || (slot >= VAULT && slot < TRUST);
+
 /** The Twisted Passage, as a system. */
 export const TWISTED = SYSTEMS;
 
@@ -211,6 +214,8 @@ type Print<G extends Game> = {
     first?: true;
     /** Whether the undeclared ambitions score, like they have the marker of lowest Power, and without city bonuses. */
     undeclared?(g: G): boolean;
+    /** The task that asks its holder at the start of a chapter's scoring. */
+    starts?(g: G, seat: number): Task | undefined;
     /** After a scoring that scored `a`: a chapter's end, or a card's like Herald's Trumpet. */
     after?(g: G, seat: number, a: Ambition): unknown;
   };
@@ -290,6 +295,11 @@ type Print<G extends Game> = {
     resource?(g: G, seat: number, thief: number, r: Resource): boolean;
     /** Whether nobody steals a Guild card of `suit`. */
     card?(g: G, seat: number, suit: Resource): boolean;
+  };
+  /** What a raid steals from its holder beyond their resources and Guild cards. */
+  raided?: Quote & {
+    /** Adds the choices of a raid with `keys` left. With `guarded`, a card keeps their resources from Rivals. */
+    offers(g: G, seat: number, keys: number, guarded: boolean, out: Choice[]): void;
   };
   /** After its holder secures a card. The card they secure isn't asked (card FAQ). */
   securing?: Quote & {
