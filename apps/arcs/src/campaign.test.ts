@@ -5836,6 +5836,26 @@ test("Resettling: the Flagship becomes a ship, its board's pieces return, a city
   census(g);
 });
 
+test("Planting Banners is scrapped as soon as its holder has no Flagship, and its Banners stay on the map", () => {
+  // F1002: "Scrap this if you don't have a Flagship."
+  // 20.7.1 Resettling Flagships: "Clear your Flagship board and return it to the box. Replace your Loyal Flagship piece with a Loyal ship."
+  const g = fated("F9");
+  const home = g.buildings.findIndex((bs) => bs.some((b) => b?.owner === 0));
+  g.stack.push({ t: "flagship", seat: 0 });
+  g.apply({ kind: "flagship", system: home });
+  g.grant(0, "F1002");
+  g.banners = [home];
+  // 21.6.2.1 Switching Fates: "Don't scrap anything that is in play, including your Flagship if you have one."
+  g.era = 3;
+  g.fate[0] = "F18";
+  g.recall();
+  assert.ok(g.knows(0, "F1002"));
+  g.stack.push({ t: "resettle", seat: 0 });
+  g.apply({ kind: "uproot" });
+  g.decision();
+  assert.deepEqual([g.flagship[0], g.knows(0, "F1002"), g.banners], [null, false, [home]]);
+});
+
 test("Act III: the second Intermission deals C Fates; only a C Fate has an objective; grand ambitions gain the Chapter track's Power; a completed final objective wins with 1 Power; ties go to the earlier Fate", () => {
   const g = second(start());
   g.objective = [0, 5, 5];

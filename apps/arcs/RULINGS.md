@@ -984,6 +984,7 @@ The audit read the base game's, the leaders', the lore's, and Lost Vaults & Fate
 - Chaotic Politics' cleanup refills the Court to its size, one fewer card than the game's, as far as the deck goes (judge 220: "\"Refill the Court\" is addressed to the Court as a whole, not to each removed slot"). A Court left short by an empty deck fills up again once cards are back in the deck.
 - The Anarchist with Empath's Bond has two taxes of a Rival city they don't control in a system with Loyal ships (judge 221: "Two independent permissions apply, and the player may tax under either one."). Inspiring's tax takes a Captive (rule 7.1.1.3). Empath's Bond's tax takes none (FAQ on 23.1.15). The city still taxes once a turn. This is the one city with two taxes: a Rival city the player controls keeps its one tax, as above.
 - A Refugees card with a Spy is scrapped when its holder has the Planet Hammer (judge 222: "Spies blocks only discarding and scrapping is a different action."). The Spy goes home to its owner's supply (rule 22.3.3).
+- Planting Banners is scrapped as soon as its holder has no Flagship (judge 223: "a standing condition that applies as soon as it becomes true"). Changing Fates keeps the card (21.6.2.1). Resettling in a C Fate's setup takes the Flagship away (20.7.1), and the card goes then. The Banners on the map stay there. No text says whether they are still Loyal pieces: the judge left that open.
 
 ## Not in the engine yet
 
