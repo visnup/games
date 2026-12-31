@@ -688,3 +688,30 @@ test("KC22 Parade-Masters with LEAD12 Noble: alone in first, they score second p
   g.score("tycoon", 1);
   assert.deepEqual([g.players[1].power, g.players[2].power], [first + second, 0]);
 });
+
+test("KC08: its Prelude gains Material and Fuel in any mixture up to the empty resource slots", () => {
+  const g = start(1, "KC08");
+  g.supply.material = 1;
+  prelude(g, 1);
+  const mixes = options(g).flatMap((c) => (c.kind === "prelude" && c.card === "KC08" && !c.empty ? [[c.count, c.fuel]] : []));
+  assert.deepEqual(mixes, [
+    [0, 1],
+    [0, 2],
+    [1, 0],
+    [1, 1],
+  ]);
+  pick(g, { kind: "prelude", card: "KC08", count: 1, fuel: 1 });
+  assert.deepEqual([held(g.players[1], "material"), held(g.players[1], "fuel"), ids(g.players[1])], [1, 1, []]);
+});
+
+for (const id of ["KC11", "KC12", "KC13", "KC14", "KC15"])
+  test(`${id}: its Prelude places 3 ships in a system its holder controls`, () => {
+    const g = start(1, id);
+    g.fresh[s("1.1")][1] = 1;
+    g.fresh[s("2.1")][2] = 1;
+    prelude(g, 1);
+    const systems = options(g).flatMap((c) => (c.kind === "prelude" && c.card === id && !c.empty ? [c.system] : []));
+    assert.deepEqual(systems, [s("1.1")]);
+    pick(g, { kind: "prelude", card: id, system: s("1.1") });
+    assert.deepEqual([g.fresh[s("1.1")][1], g.players[1].ships, ids(g.players[1])], [4, 12, []]);
+  });
