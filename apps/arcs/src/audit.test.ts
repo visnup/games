@@ -334,6 +334,22 @@ test("F1602 Claims of Nobility: its Crisis places the Seat in an Empire-controll
   assert.ok(!g.fiefs(0).some((c) => c.kind === "fief" && c.system === s));
 });
 
+test("F1613 Feast Day: the replaced city keeps its Seat, and the Fief keeps its Court token", () => {
+  // F1613: "You may replace 1 Rival city that has a Seat token with a Loyal city, keeping its Seat."
+  // F1612 errata (RULINGS.md): a Court token returns when its Seat returns. This Seat stays.
+  const g = start("F16", 3);
+  const s = PLANET("fuel");
+  const c = Math.floor(s / 4);
+  g.buildings[s][0] = CITY(0);
+  g.seats = Array(6).fill(null);
+  g.seats[c] = [s, 0];
+  const i = g.court.findIndex((x) => x.card.kind !== "council");
+  g.courts = [{ card: g.court[i].card, fief: c }];
+  g.stack = [{ t: "feast", seat: 1 }];
+  g.apply({ kind: "feast", cluster: c });
+  assert.deepEqual([g.seats[c], g.lord(c), g.courts], [[s, 0], 1, [{ card: g.court[i].card, fief: c }]]);
+});
+
 test("RA18 Ensure Freestate Hegemony: a Rival who wins Edenguard stops it", () => {
   // F2004 calls Edenguard "a new ambition".
   const g = radical(3);

@@ -125,8 +125,10 @@ const FEAST: Tasks["feast"] = {
     feast(g, t, c) {
       g.stack.pop();
       const [s, slot] = g.seats[c.cluster]!;
+      const { courts } = g;
       g.convert(s, slot, t.seat);
-      g.seats[c.cluster] = [s, slot];
+      // the Seat never returned, so its Court token stays too
+      [g.seats[c.cluster], g.courts] = [[s, slot], courts];
     },
   },
 };
