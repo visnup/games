@@ -63,6 +63,7 @@ The user asked on 2026-12-23 for what makes a game over days easier or nicer. Se
 - **Clean games nobody wanted out of the statistics.** The user raised it on 2026-12-29: tables from before "Change game settings" that people started and left. We may just ignore them once they're old.
 - Seats and turns are for the people at the table to sort out: the user ruled out seat locks, confirmations and timers on 2026-12-23. Give people easy ways to unblock a game.
 - Later: an "End their turn" button for a gone person's turn, once someone asks for it (fd5cd365 had one), Summit answers given ahead of time, seats a friend fills after the start, notes, and chat.
+- **Choosing your color.** Simon asked for it on 2026-12-31, to be easier to recognize from one game to the next. The engine knows seats only by number, so this ships without a freeze. The lobby gets a picker, and the table saves each player's color. Everything that draws or names a seat reads it, starting with `seats.ts`. Two players can't share a color. Picking a taken one could swap them.
 
 ### The board
 
