@@ -762,7 +762,7 @@ export const FATE_RULES: Record<string, Rule> = {
   },
   // Planting Banners
   F1002: {
-    leaves: { says: "Scrap this if you don't have a Flagship.", if: (g, seat) => !g.flagship[seat], goes: "scrap" },
+    leaves: { says: "Scrap this if you don't have a Flagship.", if: (g, seat) => !g.flagship[seat] && !g.stack.some((t) => t.t === "flagship" && t.seat === seat), goes: "scrap" },
   },
   // Song of the Banner
   F1004: {

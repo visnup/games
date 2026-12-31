@@ -5841,9 +5841,12 @@ test("Planting Banners is scrapped as soon as its holder has no Flagship, and it
   // 20.7.1 Resettling Flagships: "Clear your Flagship board and return it to the box. Replace your Loyal Flagship piece with a Loyal ship."
   const g = fated("F9");
   const home = g.buildings.findIndex((bs) => bs.some((b) => b?.owner === 0));
+  // the Hegemon's setup gains the card while its Flagship still waits for a system
   g.stack.push({ t: "flagship", seat: 0 });
-  g.apply({ kind: "flagship", system: home });
   g.grant(0, "F1002");
+  g.recall();
+  assert.ok(g.knows(0, "F1002"));
+  g.apply({ kind: "flagship", system: home });
   g.banners = [home];
   // 21.6.2.1 Switching Fates: "Don't scrap anything that is in play, including your Flagship if you have one."
   g.era = 3;
