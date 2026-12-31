@@ -1225,7 +1225,7 @@ function Heading({ act, chapter, hand }: { act: number; chapter: number; hand: n
 
 const LINE_ACROSS = "flex items-center gap-2 py-1 text-xs opacity-60 before:h-px before:flex-1 before:bg-current after:h-px after:flex-1 after:bg-current";
 
-/** Every pick, newest first, scrolled to the newest, under a header for each chapter and hand that sticks while its picks show. The current turn is bold. A line marks where you `left`. Clicking a pick shows the game after it. */
+/** Every pick, newest first, under a header for each chapter and hand that sticks while its picks show. The current turn is bold. A line marks where you `left`. New picks leave a scrolled log in place. Clicking a pick shows the game after it. */
 function Log({
   game,
   picks,
@@ -1254,6 +1254,13 @@ function Log({
   const [folded, setFolded] = useStored("foldLog");
   useEffect(() => {
     ref.current?.scrollTo({ top: 0 });
+  }, [folded]);
+  // Safari has no scroll anchoring
+  const height = useRef(0);
+  useLayoutEffect(() => {
+    const box = ref.current!;
+    if (box.scrollTop) box.scrollTop += box.scrollHeight - height.current;
+    height.current = box.scrollHeight;
   }, [picks.length, folded]);
   useEffect(() => {
     const box = ref.current!;
@@ -1332,7 +1339,7 @@ function Log({
       <div className={`relative min-h-0 flex-1 flex-col [clip-path:inset(1px_0_0)] ${folded ? "hidden" : "flex"}`}>
         {/* hides entries scrolling under the sticky headers. Safari doesn't blur here */}
         <div className="pointer-events-none absolute inset-x-0 top-0 z-1 h-9 bg-linear-to-b from-(--table) from-70% to-transparent" />
-        <div ref={ref} className="min-h-0 flex-1 overflow-y-auto text-sm">
+        <div ref={ref} className="min-h-0 flex-1 overflow-y-auto text-sm [overflow-anchor:none]">
           {hands.toReversed().map(({ act, chapter, hand, picks: some }) => (
             <div key={`${act}.${chapter}.${hand}`}>
               <Heading act={act} chapter={chapter} hand={hand} />

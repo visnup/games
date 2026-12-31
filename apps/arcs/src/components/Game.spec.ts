@@ -244,6 +244,31 @@ test("moves ships on the map", async ({ page }) => {
   await expect.poll(() => log.count()).toBeGreaterThanOrEqual(Math.min(before, 9));
 });
 
+test("the log keeps your place while others play, and follows the newest pick from the top", async ({ page }) => {
+  test.setTimeout(10e3);
+  let n = 0;
+  await startAt(page, { bots: ["default", "default"] }, (_, d) => n++ > 60 && d.seat === 0 && d.options.some((c) => c.kind === "done"));
+  const lines = page.locator("ol li");
+  const log = page.locator("div.overflow-y-auto", { has: page.locator("ol li") });
+  const scrolled = () => log.evaluate((e) => e.scrollTop);
+  await expect(yourBoard(page)).toBeVisible();
+  const fold = page.getByRole("button", { name: "Log", exact: true });
+  await fold.click();
+  await fold.click();
+  await log.evaluate((e) => (e.scrollTop = 400));
+  // an element handle stays on its pick when others land above it
+  const line = (await lines.nth(25).elementHandle())!;
+  const [before, count] = [await line.boundingBox(), await lines.count()];
+  await page.getByRole("button", { name: "End my turn" }).click();
+  await expect.poll(() => lines.count()).toBeGreaterThan(count + 1);
+  await expect.poll(async () => Math.abs((await line.boundingBox())!.y - before!.y)).toBeLessThan(2);
+  expect(await scrolled()).toBeGreaterThan(400);
+  await log.evaluate((e) => (e.scrollTop = 0));
+  const more = await lines.count();
+  await play(page, lines.nth(more), ending);
+  expect(await scrolled()).toBe(0);
+});
+
 test("your ships fly with your decision still up", async ({ page }) => {
   test.setTimeout(10e3);
   await startAt(page, { bots: ["default", "default"] }, (_, d) => d.seat === 0 && d.options.some((c) => c.kind === "move"));
