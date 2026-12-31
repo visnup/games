@@ -4,6 +4,7 @@ import type { CampaignChoice, CampaignTask } from "./campaign.ts";
 import { ACTIONS, type Action, AMBITIONS, type Ambition, type Card, declarable, deck, label, MANDATE, type Suit, SUITS } from "./cards.ts";
 import { COURT, type Court } from "./court.ts";
 import type { Goes, Rule, Sitting } from "./cards/rule.ts";
+import { ordered } from "./cards/order.ts";
 import { ADDED, BASE, owned, type Printing } from "./cards/rules.ts";
 import { FEATURES } from "./features.ts";
 import { POLITICS } from "./politics.ts";
@@ -35,10 +36,6 @@ const TITHES: Record<Mode, string> = { copy: "LEAD18", pivot: "LEAD21", surpass:
 export const keysOf = (id: string) => (id === "KA12" ? 1 : 3);
 /** Steal slots from here on are the Material and Fuel in Captives (Evergreen Vaults). */
 export const CRATES = 7;
-/** The order a player's cards reroll in, when they have more than one. */
-/** The cards with a task after a battle. The last card's task runs first. */
-const FOUGHT = ["LEAD16", "LEAD01", "L07"];
-const REROLLS = ["L19", "L14", "F107", "BC13", "LEAD11"];
 /** Assault faces that differ, for Seeker Torpedoes' rerolls. */
 const ASSAULT = [0, 1, 2, 4, 5];
 /** Open slots by how many open, the most costly to raid first. */
@@ -1516,6 +1513,10 @@ export class Game {
       if (rule) yield [id, rule];
     }
   }
+  /** `seat`'s records in the order one moment asks them (`ordered`). Every loop that queues the cards' tasks asks this. */
+  ordered(seat: number) {
+    return ordered(this.records(seat));
+  }
   /** What `seat`'s cards say they cannot do. */
   *cannot(seat: number) {
     for (const [, rule] of this.records(seat)) yield* rule.cannot ?? [];
@@ -1924,7 +1925,7 @@ export class Game {
   /** Provoking Outrage: discard resources and Guild cards of type `r`, and cover its Outrage icon. Destroying a city then ransacks the Court. */
   outrage(seat: number, r: Resource, victim: number | null, spared = false): void {
     const p = this.players[seat];
-    const asks = !spared && this.vaults ? [...this.records(seat)].flatMap(([, rule]) => rule.provoked?.asks?.(this, seat, r, victim) ?? []) : [];
+    const asks = !spared && this.vaults ? this.ordered(seat).flatMap(([, rule]) => rule.provoked?.asks?.(this, seat, r, victim) ?? []) : [];
     if (asks.length) return void this.stack.push(asks[0]);
     this.strip(p.seat, r, false);
     // a card ransacked in this battle survives its later Outrage (FAQ on 7.7.4)
@@ -2952,7 +2953,7 @@ export class Game {
         const asks = t.asked ? [] : (this.trove?.artifacts ?? []).flatMap((x) => this.print(x.id)?.scoring?.asks?.(this, x.seat, t.a) ?? []);
         if (asks.length) return void this.stack.push({ t: "tally", a: t.a, asked: true }, ...asks);
         const seat = this.places(t.a).slice(0, this.n).indexOf(1);
-        const wins = [...this.records(seat)].flatMap(([, rule]) => rule.scoring?.wins?.(this, seat, t.a) ?? []);
+        const wins = this.ordered(seat).flatMap(([, rule]) => rule.scoring?.wins?.(this, seat, t.a) ?? []);
         if (wins.length) this.stack.push(wins[0]);
         else this.score(t.a);
         return;
@@ -3649,11 +3650,10 @@ export class Game {
   roll(c: Of<"battle">) {
     const b = this.battle!;
     const seat = b.attacker;
-    const p = this.players[seat];
     const { assault, skirmish, raid } = c;
     const roll = b.roll;
     let [hits, blanks] = [0, 0];
-    const cards = REROLLS.filter((id) => this.rerolls(seat, id, assault, skirmish, raid));
+    const cards = this.ordered(seat).flatMap(([id]) => (this.rerolls(seat, id, assault, skirmish, raid) ? [id] : []));
     const rerolled = (kind: "assault" | "raid") => (cards.some((id) => this.rerolls(seat, id, assault, skirmish, raid)![kind]) ? [0, 0, 0, 0, 0, 0] : null);
     const counts = rerolled("assault");
     const raided = rerolled("raid");
@@ -3741,20 +3741,19 @@ export class Game {
   }
   /** The tasks that both sides' cards add for the end of battle `c`, which `seat` attacks in. */
   aftermath(seat: number, c: Of<"battle">) {
-    for (const id of FOUGHT)
-      for (const q of [seat, c.defender]) {
-        const t = this.players[q] && this.heeds(q, id) ? this.print(id)?.fought?.after(this, q, c, seat) : undefined;
-        if (t) this.stack.push(t);
-      }
+    const cards = [seat, c.defender].flatMap((q) => (this.players[q] ? [...this.records(q)].map(([id, rule]): [string, number, Rule<this>] => [id, q, rule]) : []));
+    for (const [, q, rule] of ordered(cards)) {
+      const t = rule.fought?.after(this, q, c, seat);
+      if (t) this.stack.push(t);
+    }
   }
   /** A tax's resource arrives. */
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   proceeds(seat: number, c: Of<"tax">, r: Resource) {
     this.gain(seat, r);
   }
   /** After a tax or Nurture: Mythic, once the player has arranged what they gained (rule 9.2.1), and Ruthless's offer. */
   taxed(seat: number, c: Of<"tax"> | Of<"nurture">) {
-    for (const [, rule] of this.records(seat)) rule.taxed?.after?.(this, seat, c);
+    for (const [, rule] of this.ordered(seat)) rule.taxed?.after?.(this, seat, c);
   }
   /** Tax Riots: taxing a Loyal city puts an agent in the taxer's own Captives. */
   toll(seat: number) {
@@ -4040,7 +4039,7 @@ export class Game {
   }
   /** After ambition `a` scores: each seat's place, then the neutral's, and everyone's Power before. */
   scored(a: Ambition, place: number[], before: number[]) {
-    for (const { seat } of this.players) for (const [, rule] of this.records(seat)) rule.scored?.does(this, seat, a, place, before);
+    for (const { seat } of this.players) for (const [, rule] of this.ordered(seat)) rule.scored?.does(this, seat, a, place, before);
   }
 
   endChapter() {
@@ -4101,7 +4100,7 @@ export class Game {
   }
   /** What a scored ambition's cleanup returns or discards. */
   clean(a: Ambition) {
-    for (const { seat } of this.players) for (const [, rule] of this.records(seat)) rule.scoring?.after?.(this, seat, a);
+    for (const { seat } of this.players) for (const [, rule] of this.ordered(seat)) rule.scoring?.after?.(this, seat, a);
     this.amnesty(a);
   }
   /** The end of a chapter, once its ambitions have scored. */
@@ -4117,7 +4116,7 @@ export class Game {
       for (const m of this.markers) delete m.on;
       this.trove.artifacts = this.trove.artifacts.filter((a) => !a.used);
     }
-    for (const { seat } of this.players) for (const [, rule] of this.records(seat)) rule.cleanup?.does(this, seat);
+    for (const { seat } of this.players) for (const [, rule] of this.ordered(seat)) rule.cleanup?.does(this, seat);
     if (this.feature) this.surge();
     const flip = this.markers.filter((m) => !m.flipped).sort((a, b) => a.first - b.first)[0];
     if (flip) {

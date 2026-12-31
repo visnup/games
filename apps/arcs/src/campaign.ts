@@ -59,6 +59,7 @@ import { HALLS_CARDS, HERALD_EDICTS, HERALDS, NEW_FATES } from "./halls.ts";
 import { cluster, isGate, name, RESOURCES, type Resource, SLOTS, SYSTEMS, TYPE } from "./map.ts";
 import { ARSENAL, box, BOXES, CAPTIVE, CELLS, type Goes, HOARD, LEAGUE, type Rule, type Store, SYMPATHY, TRUST, TWISTED, VAULT, WELL } from "./cards/rule.ts";
 import { ACTS } from "./cards/acts.ts";
+import { ordered } from "./cards/order.ts";
 import { ADDED, BASE, KINDS, RULES } from "./cards/rules.ts";
 
 type Piece = { kind: "city" | "starport"; damaged: boolean };
@@ -625,24 +626,12 @@ const SKIRMISH = 6;
 export const hidden = (g: { awake: boolean; system: number | null }) => !g.awake && g.system !== null;
 /** Guild cards' new actions, which Guild Overseers limits: the ones in their records, and Elder Broker's Trade, which has none yet. */
 export const GUILD_ACTIONS: ReadonlySet<Choice["kind"]> = new Set<Choice["kind"]>(KINDS.filter((kind) => (CAMPAIGN_CARDS.get(ADDED[kind]!) ?? FATE_CARDS[ADDED[kind]!])?.kind === "guild"));
-/**
- * The order held cards' and Laws' Crises resolve in, before the Court's. A card this doesn't name comes last, in turn order.
- * The order shows in play: Merchant League's discards change which Monopoly has the fewest, and the steps after that are choices by different players.
- */
-const CRISES: (string | string[])[] = ["F302", "F503", "F513", "F319", ROGUES, "CO03", "SP03", "F1602"];
-/** Where `id` comes in `order`, or past its end. */
-const rank = (order: (string | string[])[], id: string) => {
-  const i = order.findIndex((x) => x === id || (typeof x !== "string" && x.includes(id)));
-  return i < 0 ? order.length : i;
-};
-/** The order Edicts of one printed number resolve in. */
-const EDICTED = ["F215", "F226", ...HERALD_EDICTS, "RA19"];
 /** The cards with an Edict in either print. */
-const EDICT_CARDS = Object.keys(RULES)
-  .filter((id) => RULES[id].edict ?? RULES[id].kit?.edict)
-  .sort((x, y) => rank(EDICTED, x) - rank(EDICTED, y));
-/** The order cards answer a declared ambition in. Each queues a step, and the last one queued goes first. Guildmasters keep their holder's order. A card this doesn't name comes last. */
-const DECLARED: (string | string[])[] = ["RA04", "RA21", "F617", "F214", "F202", "F302", ["F417", "F418", "F419", "F420", "F421"], "F504", "F802"];
+const EDICT_CARDS = ordered(
+  Object.keys(RULES)
+    .filter((id) => RULES[id].edict ?? RULES[id].kit?.edict)
+    .map((id): [string] => [id]),
+).map(([id]) => id);
 /** The resources an ambition counts, for the Partisan. */
 const COUNTS: Record<Ambition, readonly Resource[]> = { tycoon: ["material", "fuel"], tyrant: [], warlord: ["weapon"], keeper: ["relic"], empath: ["psionic"] };
 const EVENT = (i: number): Card => ({ suit: "administration", number: -1 - i, pips: 0, event: true });
@@ -5680,7 +5669,7 @@ export class Campaign extends Game {
     if (this.turn) this.turn.went = undefined;
     if (c.kind === "influence") this.annex(seat, c.card);
     // Liaisons: a new action counts only if it contains the standard action (rules FAQ on 5.2.2), so Bargain and Resettle do, and Nurture and Fire Rifles don't
-    if (pip && this.turn?.mode === "copy" && !this.turn.liaised) for (const [, rule] of this.records(seat)) rule.copied?.does(this, seat, (STANDARD[c.kind] ?? c.kind) as Action);
+    if (pip && this.turn?.mode === "copy" && !this.turn.liaised) for (const [, rule] of this.ordered(seat)) rule.copied?.does(this, seat, (STANDARD[c.kind] ?? c.kind) as Action);
     if (c.kind === "rifles") {
       this.ceasefire(seat, c.target, [c.defender]);
       const feud = c.defender < this.n ? this.feud(c.target, c.defender, seat) : [];
@@ -5969,8 +5958,7 @@ export class Campaign extends Game {
       this.stack.push({ t: "stipend", seat });
     }
     if (this.doctrine && (this.turn?.seat ?? seat) === seat && this.played.some((x) => x.seat === seat && x.card.faithful) && this.ideals.filter(Boolean).length < IDEALS) this.ideals[BOXES.indexOf(a)] ??= this.doctrine;
-    const cards = [...this.records(seat)].filter(([, rule]) => rule.declared);
-    for (const [, rule] of cards.sort(([x], [y]) => rank(DECLARED, x) - rank(DECLARED, y))) rule.declared!.does(this, seat, a);
+    for (const [, rule] of this.ordered(seat)) rule.declared?.does(this, seat, a);
     if (plot) this.stack.push({ t: "plot", seat, box: a });
   }
   passInitiative(chose: boolean) {
@@ -6326,7 +6314,7 @@ export class Campaign extends Game {
     // the Boss
     this.racket(a, place);
     // each changes only its holder's Power, so the order is free
-    for (const { seat } of this.players) for (const [, rule] of this.records(seat)) rule.scored?.does(this, seat, a, place, before);
+    for (const { seat } of this.players) for (const [, rule] of this.ordered(seat)) rule.scored?.does(this, seat, a, place, before);
     this.players.forEach((p, seat) => place[seat] === 1 && this.won(seat, a, p.power - before[seat]));
     // Banners of Hegemony: 2 Power for each Banner in a player's Trophies, placed or not
     if (a === "warlord" && this.laws.includes("F1003")) this.players.forEach((p, seat) => (p.power += 2 * (this.spoils[seat] ?? 0)));
@@ -6922,7 +6910,7 @@ export class Campaign extends Game {
     const at = this.stack.length;
     const held = this.order().flatMap((seat) => [...this.players[seat].lore, ...this.players[seat].guild.map((c) => c.id)].map((id): [string, number] => [id, seat]));
     for (const id of this.laws) held.push([id, this.initiative]);
-    for (const [id, seat] of held.sort(([x], [y]) => rank(CRISES, x) - rank(CRISES, y))) for (const step of this.print(id)?.crisis ?? []) if ("holder" in step) step.holder(this, seat);
+    for (const [id, seat] of ordered(held)) for (const step of this.print(id)?.crisis ?? []) if ("holder" in step) step.holder(this, seat);
     return this.stack.splice(at);
   }
   /** The steps the Edicts numbered `no` open now, first to last. */
