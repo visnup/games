@@ -4,7 +4,7 @@ import type { CampaignChoice, CampaignTask } from "./campaign.ts";
 import { ACTIONS, type Action, AMBITIONS, type Ambition, type Card, declarable, deck, label, MANDATE, type Suit, SUITS } from "./cards.ts";
 import { COURT, type Court } from "./court.ts";
 import type { Goes, Rule, Sitting } from "./cards/rule.ts";
-import { ADDED, BASE } from "./cards/rules.ts";
+import { ADDED, BASE, owned } from "./cards/rules.ts";
 import { FEATURES } from "./features.ts";
 import { POLITICS } from "./politics.ts";
 import { VAULTS_COURT } from "./vaults.ts";
@@ -2286,6 +2286,8 @@ export class Game {
 
   /** What `t` asks of its seat, or null when it runs on its own. */
   options(t: Task): Choice[] | null {
+    const own = owned<this>(t);
+    if (own) return own.options?.(this, t) ?? null;
     switch (t.t) {
       case "mulligan":
         return [
@@ -2567,12 +2569,8 @@ export class Game {
       }
       case "toss":
         return [{ kind: "stop" }, ...this.distinct(this.players[t.seat].hand).map((card): Choice => ({ kind: "toss", card }))];
-      case "uprising":
-        return [0, 1, 2, 3, 4, 5].filter((c) => this.spot(c * 4) !== null).map((cluster) => ({ kind: "cluster", cluster }));
       case "landing":
         return [...new Set(t.systems)].map((system) => ({ kind: "land", system }));
-      case "spreads":
-        return [{ kind: "stop" }, ...RESOURCES.map((resource): Choice => ({ kind: "outrage", resource }))];
       case "song": {
         const out: Choice[] = [{ kind: "stop" }];
         for (let s = 0; s < this.systems; s++) if (this.controller(s) === t.seat) this.buildings[s].forEach((b, slot) => b?.kind === "city" && !this.ownerless(b.owner) && out.push({ kind: "liberate", system: s, slot }));
@@ -3122,9 +3120,18 @@ export class Game {
     return this;
   }
 
+  /** Carries out pick `c` of task `t` as its card's record says, and says whether it did. */
+  pick<C extends Choice>(t: Task, c: C) {
+    const does = owned<this>(t)?.apply?.[c.kind as C["kind"]] as ((g: this, t: Task, c: C) => unknown) | undefined;
+    does?.(this, t, c);
+    return !!does;
+  }
+
   /** Tasks that need no choice. */
   auto(t: Task) {
     this.stack.pop();
+    const own = owned<this>(t);
+    if (own) return void own.auto?.(this, t);
     switch (t.t) {
       case "retake":
         return this.retake(t);
@@ -3274,11 +3281,6 @@ export class Game {
         left.forEach((x, i) => this.refill(i, true, x.agents));
         return;
       }
-      case "struggle": {
-        this.shuffleIn(...this.dredge((c) => c.kind === "guild"));
-        this.ditch(COURT.find((c) => c.id === "BC30")!);
-        return;
-      }
       case "muster": {
         const p = this.players[t.seat];
         const ports = this.berths(t.seat);
@@ -3357,6 +3359,7 @@ export class Game {
 
   apply(c: Choice) {
     const t = this.stack.at(-1)!;
+    if (this.pick(t, c)) return;
     if (t.t === "railgun" && c.kind === "battle") {
       this.stack.pop();
       return this.roll(c);
@@ -3781,12 +3784,6 @@ export class Game {
         toss.k++;
         return;
       }
-      case "cluster": {
-        const { seat } = t as { seat: number };
-        this.stack.pop();
-        const systems = [0, 1, 2, 3].flatMap((k) => this.spot(c.cluster * 4 + k) ?? []);
-        return this.because(t.cause, () => this.land(seat, systems));
-      }
       case "land": {
         const landing = t as Extract<Task, { t: "landing" }>;
         if (landing.built) this.launch(landing.seat, c.system);
@@ -3796,14 +3793,10 @@ export class Game {
         return;
       }
       case "outrage":
+        if (t.t !== "seize") break;
         this.stack.pop();
-        if (t.t === "seize") {
-          this.seizes(t.seat);
-          return this.outrage(t.seat, c.resource, null);
-        }
-        // a simplification: 22.1.2 lets the player taking the turn pick the order, which changes only when Sycophants triggers (RULINGS.md)
-        for (const seat of this.order()) this.outrage(seat, c.resource, null);
-        return;
+        this.seizes(t.seat);
+        return this.outrage(t.seat, c.resource, null);
       case "liberate": {
         const { seat } = t as { seat: number };
         this.stack.pop();

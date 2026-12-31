@@ -1,11 +1,12 @@
-import type { Choice, Game } from "../game.ts";
+import type { Choice, Game, Task } from "../game.ts";
+import { ACTS } from "./acts.ts";
 import { BASE_RULES } from "./base.ts";
 import { COURT_RULES } from "./court.ts";
 import { FATE_RULES } from "./fates.ts";
 import { HALLS_RULES } from "./halls.ts";
 import { LEADER_RULES } from "./leaders.ts";
 import { LORE_RULES } from "./lore.ts";
-import type { Rule } from "./rule.ts";
+import type { Asked, Rule, Tasks } from "./rule.ts";
 import { VAULTS_RULES } from "./vaults.ts";
 
 /** The records the base game plays. */
@@ -17,3 +18,19 @@ export const ADDED: Partial<Record<Choice["kind"], string>> = {};
 for (const [id, rule] of Object.entries(RULES)) for (const x of [...(rule.actions ?? []), ...(rule.kit?.actions ?? [])]) if (x.does) ADDED[x.kind] = id;
 /** The kinds of choice that records add. */
 export const KINDS = Object.keys(ADDED) as Choice["kind"][];
+let tasks: Record<string, unknown> | undefined;
+/** The record entry for each task that a card owns. The files load in a circle, so this waits for the first task. */
+function index() {
+  const out: Record<string, unknown> = {};
+  const own = (tasks: Tasks<never> | undefined) => {
+    for (const [name, entry] of Object.entries(tasks ?? {})) {
+      if (out[name] && out[name] !== entry) throw new Error(`two records own the task "${name}"`);
+      out[name] = entry;
+    }
+  };
+  for (const rule of Object.values(RULES)) for (const print of [rule, rule.kit]) own(print?.tasks);
+  for (const acts of Object.values(ACTS)) for (const { setup, resolution } of Object.values(acts)) for (const step of [setup?.steps, setup?.kit?.steps, resolution?.done, resolution?.failed].flat()) own(step?.tasks);
+  return out;
+}
+/** The entry for task `t`, if a card owns it. */
+export const owned = <G extends Game>(t: Task) => (tasks ??= index())[t.t] as Asked<G, Task["t"]> | undefined;

@@ -1,7 +1,7 @@
 import type { Campaign } from "../campaign.ts";
 import { type Action, AMBITIONS, type Ambition } from "../cards.ts";
 import type { Court } from "../court.ts";
-import type { Box, Choice, Game, Of } from "../game.ts";
+import type { Box, Choice, Game, Of, Task } from "../game.ts";
 import { type Resource, SYSTEMS } from "../map.ts";
 
 /** Where each store's `steal` and `spend` slots start. A player board's slots come first. */
@@ -103,6 +103,21 @@ export type Sitting<G extends Game = Campaign> = Quote & {
   /** Whether players cannot harm each other in system `s`. */
   calm?(g: G, s: number): boolean;
 };
+// a method, so that a base game's record is a campaign's too
+type Pick<G, T, C> = { does(g: G, t: T, c: C): unknown }["does"];
+/** The task named `K`. */
+export type Doing<K extends Task["t"]> = Task & { t: K };
+/** A task only this card opens. The task waits on the stack as plain data, and this is everything the engine does with it. */
+export type Asked<G extends Game, K extends Task["t"]> = Partial<Quote> & {
+  /** Its choices. With null, or without this part, nobody is asked and `auto` runs. */
+  options?(g: G, t: Doing<K>): Choice[] | null;
+  /** What a pick of each kind does, with the task still on the stack. The engine carries out a kind that's missing here: its "stop" takes the task off. */
+  apply?: { [C in Choice as C["kind"]]?: Pick<G, Doing<K>, C> };
+  /** What it does with nobody asked, once it's off the stack. */
+  auto?(g: G, t: Doing<K>): unknown;
+};
+/** The tasks a card owns, by name. */
+export type Tasks<G extends Game = Campaign> = { [K in Task["t"]]?: Asked<G, K> };
 /** A card's rules as one print has them. */
 type Print<G extends Game> = {
   store?: Store<G> & Quote;
@@ -136,6 +151,8 @@ type Print<G extends Game> = {
   };
   /** The actions it adds for its holder. A Law adds them for every player. */
   actions?: Act<G>[];
+  /** The tasks it opens. Cards that share a rule share an entry. */
+  tasks?: Tasks<G>;
 };
 /** A card's rules, for the game that plays them: `Game` for a card the base game plays, which a campaign plays the same way. */
 export type Rule<G extends Game = Campaign> = Print<G> & {

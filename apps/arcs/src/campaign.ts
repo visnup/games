@@ -5354,6 +5354,7 @@ export class Campaign extends Game {
       const harm = this.strife(seat, c);
       if (harm && this.breaches(seat, ...harm) && this.coins(seat, "weapon").length > 1) return void this.stack.push({ t: "extort", seat, r: "weapon", paid: true, then: c });
     }
+    if (t && this.pick(t, c)) return;
     if (t?.t === "heed" && (c.kind === "influence" || c.kind === "build")) return this.answer(t, c.kind === "build" ? c.system : c.card);
     const n = this.n;
     // Highborn's gains wait to be arranged, but one that can go on a card is asked about now

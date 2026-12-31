@@ -10,6 +10,7 @@ export function quotes(print: (typeof RULES)[string]) {
   const out: [part: string, says: string][] = [];
   for (const part of ["store", "cannot", "prelude", "declared", "scored", "revealed", "drawn", "moot", "secured", "crisis", "court", "copied", "taxed", "actions"] as const)
     for (const x of [print[part] ?? []].flat()) for (const says of [x.says].flat()) out.push([part, says]);
+  for (const [name, task] of Object.entries(print.tasks ?? {})) for (const says of [task.says ?? []].flat()) out.push([`tasks.${name}`, says]);
   return out;
 }
 
@@ -30,7 +31,7 @@ test("every quote is in its card's text", () => {
 test("every step of a Fate's card is in the card's text", () => {
   const missing: string[] = [];
   const check = (card: string, text: string | undefined, steps: Step[]) => {
-    for (const says of steps.flatMap((x) => x.says)) if (!plain(text ?? "").includes(plain(says))) missing.push(`${card}: ${says}`);
+    for (const says of steps.flatMap((x) => [x.says, Object.values(x.tasks ?? {}).map((t) => t.says ?? [])].flat(2))) if (!plain(text ?? "").includes(plain(says))) missing.push(`${card}: ${says}`);
   };
   for (const acts of Object.values(ACTS))
     for (const { setup, objective, resolution } of Object.values(acts)) {

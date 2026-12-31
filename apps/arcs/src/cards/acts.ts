@@ -7,7 +7,7 @@ import { DEFENSE, FAITH, FATE_CARDS, HULL, LIAISONS, lores, RESOLUTION, RESOLUTI
 import { HALLS_CARDS, HALLS_RESOLUTION, HALLS_RESOLUTION2, HERALD_EDICTS, HERALDS } from "../halls.ts";
 import { AGENT, type Player } from "../game.ts";
 import { isGate, type Resource, RESOURCES, SYSTEMS, TYPE } from "../map.ts";
-import { box, BOXES } from "./rule.ts";
+import { box, BOXES, type Tasks } from "./rule.ts";
 
 /** A step of a Fate's card, for the Fate's player `seat`. A step with no `does` has nothing to do here, like scrapping cards that never entered the game. */
 export type Step = {
@@ -15,6 +15,8 @@ export type Step = {
   /** It waits until the player has placed the Flagship that the card's first step gives them. */
   aboard?: true;
   does?(g: Campaign, seat: number): unknown;
+  /** The tasks it opens, where no other card opens them. A task's `says` is the step's unless it has its own. */
+  tasks?: Tasks;
 };
 /** A card of a Fate: its heading in `rules/corpus.md`, and its steps in the order the engine takes them. */
 type Card = { card: string; steps: Step[] };

@@ -1,7 +1,8 @@
 // The base game's Court cards. A campaign plays them the same way.
 import { AMBITIONS } from "../cards.ts";
-import type { Game } from "../game.ts";
-import { TYPE } from "../map.ts";
+import { COURT } from "../court.ts";
+import type { Choice, Game } from "../game.ts";
+import { RESOURCES, TYPE } from "../map.ts";
 import { DISCARD, play, type Rule } from "./rule.ts";
 
 export const BASE_RULES: Record<string, Rule<Game>> = {
@@ -101,11 +102,41 @@ export const BASE_RULES: Record<string, Rule<Game>> = {
     ],
   },
   // Mass Uprising
-  BC26: { secured: [{ says: "Choose a cluster on the map. You place 1 ship in each system of that cluster.", does: (g, seat) => g.stack.push({ t: "uprising", seat }) }, DISCARD] },
+  BC26: {
+    secured: [{ says: "Choose a cluster on the map. You place 1 ship in each system of that cluster.", does: (g, seat) => g.stack.push({ t: "uprising", seat }) }, DISCARD],
+    tasks: {
+      uprising: {
+        says: "Choose a cluster on the map. You place 1 ship in each system of that cluster.",
+        options: (g) => [0, 1, 2, 3, 4, 5].filter((c) => g.spot(c * 4) !== null).map((cluster) => ({ kind: "cluster", cluster })),
+        apply: {
+          cluster(g, t, c) {
+            g.stack.pop();
+            const systems = [0, 1, 2, 3].flatMap((k) => g.spot(c.cluster * 4 + k) ?? []);
+            g.because(t.cause, () => g.land(t.seat, systems));
+          },
+        },
+      },
+    },
+  },
   // Populist Demands
   BC27: { secured: [{ says: "You may declare any ambition. (An ambition marker must be Available.)", does: (g, seat) => g.placeable(seat) && g.stack.push({ t: "declare", seat, ambitions: AMBITIONS }) }, DISCARD] },
   // Outrage Spreads
-  BC28: { secured: [{ says: "You may choose an Outrage type. Each player (even you) must Provoke Outrage of that type.", does: (g, seat) => g.stack.push({ t: "spreads", seat }) }, DISCARD] },
+  BC28: {
+    secured: [{ says: "You may choose an Outrage type. Each player (even you) must Provoke Outrage of that type.", does: (g, seat) => g.stack.push({ t: "spreads", seat }) }, DISCARD],
+    tasks: {
+      spreads: {
+        says: "You may choose an Outrage type. Each player (even you) must Provoke Outrage of that type.",
+        options: () => [{ kind: "stop" }, ...RESOURCES.map((resource): Choice => ({ kind: "outrage", resource }))],
+        apply: {
+          outrage(g, t, c) {
+            g.stack.pop();
+            // a simplification: 22.1.2 lets the player taking the turn pick the order, which changes only when Sycophants triggers (RULINGS.md)
+            for (const seat of g.order()) g.outrage(seat, c.resource, null);
+          },
+        },
+      },
+    },
+  },
   // Song of Freedom
   BC29: {
     secured: [
@@ -115,13 +146,17 @@ export const BASE_RULES: Record<string, Rule<Game>> = {
   },
   // Guild Struggle
   BC30: {
-    secured: [
-      {
-        // the "struggle" task discards it, after the steal
-        says: ["You may steal 1 Guild card from a Rival.", "Shuffle all Guild cards from the Court discard pile into the Court deck.", "Discard Guild Struggle."],
-        does: (g, seat) => g.stack.push({ t: "struggle" }, { t: "rob", seat, what: "guild", n: 1, optional: true }),
+    secured: [{ says: "You may steal 1 Guild card from a Rival.", does: (g, seat) => g.stack.push({ t: "struggle" }, { t: "rob", seat, what: "guild", n: 1, optional: true }) }],
+    tasks: {
+      // after the steal
+      struggle: {
+        says: ["Shuffle all Guild cards from the Court discard pile into the Court deck.", "Discard Guild Struggle."],
+        auto(g) {
+          g.shuffleIn(...g.dredge((c) => c.kind === "guild"));
+          g.ditch(COURT.find((c) => c.id === "BC30")!);
+        },
       },
-    ],
+    },
   },
   // Call to Action
   BC31: {
