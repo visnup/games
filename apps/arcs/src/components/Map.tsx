@@ -1544,12 +1544,12 @@ export function MapMenu({
           </label>
         )}
         <label className="flex items-center gap-2">
-          <input type="checkbox" checked={invert} onChange={(e) => setInvert(e.target.checked)} />
-          Invert scroll zoom
+          <input type="checkbox" checked={centered} onChange={(e) => setCentered(e.target.checked)} />
+          Show cards centered
         </label>
         <label className="flex items-center gap-2">
-          <input type="checkbox" checked={centered} onChange={(e) => setCentered(e.target.checked)} />
-          Show cards in the center of the screen
+          <input type="checkbox" checked={invert} onChange={(e) => setInvert(e.target.checked)} />
+          Invert scroll zoom
         </label>
       </div>
     </div>
