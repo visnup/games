@@ -47,6 +47,8 @@ export type Store<G extends Game = Campaign> = {
   lapses?: true;
   /** Whether an `r` here adds to what its holder has for ambition `a`. */
   counts?(a: Ambition, r: Resource): boolean;
+  /** The task that asks its holder whether an `r` they take for the Imperial Trust goes here instead. */
+  trust?(seat: number, r: Resource): Task;
 } & (
   | { /** The field of the game that counts them. */ in: "well" | "sympathy" | "arsenal"; /** The one type it holds. */ of: Resource }
   | { /** The field of the game with the pile. */ in: "hoard" | "vault" | "league" | "trust" | "cells"; of?: undefined }
@@ -69,7 +71,7 @@ type Quote = { says: string | string[] };
 export type Secured<G extends Game = Campaign> = Quote & ({ does(g: G, seat: number, card: Court, loyal: number): unknown } | { goes: Goes });
 /** A step of a Crisis: `does` for a card in the Court, `holder` for a card in a play area. A Law's holder is the player with initiative. */
 export type Crisis<G extends Game = Campaign> = Quote & ({ does(g: G, card: Court): unknown } | { goes: Goes } | { holder(g: G, seat: number): unknown });
-/** Something a card's holder cannot do: declare `a`, declare any ambition (`declares`), use the actions on Guild cards (`guild`), spend a pip on an action (`pip`), change Imperial Policy (`policy`), or tax their Loyal cities in `s`. With `any`, its words are "cities": it bars a Rival's city that they tax like a Loyal one too. */
+/** Something a card's holder cannot do: declare `a`, declare any ambition (`declares`), use the actions on Guild cards (`guild`), spend a pip on an action (`pip`), change or enforce Imperial Policy (`policy`), or tax their Loyal cities in `s`. With `any`, its words are "cities": it bars a Rival's city that they tax like a Loyal one too. */
 export type Cannot<G extends Game = Campaign> = Quote &
   (
     | { declare(g: G, seat: number, a: Ambition): boolean; /** Its holder may still declare the tile that joins `a`'s box, in its place. */ tile?: true }
@@ -77,7 +79,7 @@ export type Cannot<G extends Game = Campaign> = Quote &
     | { guild(g: G, seat: number): boolean }
     | { tax(g: G, seat: number, s: number): boolean; any?: true }
     | { /** Whether a pip of `turn`'s card cannot pay for `c`. */ pip(g: G, turn: Turn, c: Choice): boolean }
-    | { /** Whether its holder cannot change Imperial Policy to `policy`. */ policy(g: G, seat: number, policy: Govern): boolean }
+    | { /** Whether its holder cannot change Imperial Policy to `policy`, or enforce it. */ policy(g: G, seat: number, policy: Govern): boolean }
   );
 /** A Prelude action of a Guild card, a lore card, a Fate's ability card, or a Law. */
 export type Prelude<G extends Game = Campaign, K extends Choice["kind"] = "prelude"> = Quote & {
@@ -240,6 +242,8 @@ type Print<G extends Game> = {
   keeps?: Quote & { marker: "highest" };
   /** An artifact's: the ambitions a Rival of its holder declares with the lowest Available marker. */
   humbles?: Quote & { ambitions: readonly Ambition[] };
+  /** After the First Regent enforces Imperial Policy `policy`. */
+  enforced?: Quote & { does(g: G, seat: number, policy: Govern): unknown };
   /** In Blight Crises: the task that asks its holder before they resolve. */
   crises?: Quote & { asks(g: G, seat: number): Task | undefined };
   /** When Revealed, for the card with `id`: a card on top of the Court deck can be revealed there. */

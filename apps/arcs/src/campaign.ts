@@ -4246,10 +4246,10 @@ export class Campaign extends Game {
         // Policy Agreement: "The Imperial Policy cannot change"
         const out: Choice[] = [{ kind: "enforce" }, ...(this.agreed ? [] : this.govern.slice(1)).map((policy): Choice => ({ kind: "policy", policy }))];
         const quorum = t.t === "quorum" ? [{ kind: "stop" } as Choice, ...out.filter((c) => (c.kind === "enforce") === (t.step === "action"))] : out;
-        // Oath of Peace
-        if (!this.knows(t.seat, "F1502")) return quorum;
-        const peaceful = quorum.filter((c) => !(c.kind === "policy" && c.policy === "war") && !(c.kind === "enforce" && this.govern[0] === "war"));
-        return peaceful.length ? peaceful : null;
+        const cannot = this.cannot(t.seat).filter((x) => "policy" in x);
+        if (!cannot.length) return quorum;
+        const may = quorum.filter((c) => !cannot.some((x) => (c.kind === "policy" && x.policy(this, t.seat, c.policy)) || (c.kind === "enforce" && x.policy(this, t.seat, this.govern[0]))));
+        return may.length ? may : null;
       }
       case "demand": {
         const p = this.players[t.from];
@@ -4554,12 +4554,7 @@ export class Campaign extends Game {
         const policy = this.govern[0];
         const regents = this.order().filter((s) => this.regent[s]);
         if (this.role("Councilor") >= 0) this.advance(this.role("Councilor"), this.guidance(policy), 2);
-        // Council Sympathizer
-        if (this.players.some((p) => this.has(p.seat, "RA12"))) {
-          const k = policy === "peace" ? -Math.min(1, this.sympathy) : Math.min(1, this.supply.psionic);
-          this.sympathy += k;
-          this.supply.psionic -= k;
-        }
+        for (const p of this.players) for (const x of this.says(p.seat, "enforced")) x.does(this, p.seat, policy);
         // Govern with Authority doubles Peace's Power and adds any 1 resource to War's Weapon
         const authority = this.laws.includes("F124");
         const kit = this.kit && !authority;
@@ -5333,17 +5328,11 @@ export class Campaign extends Game {
         this.stack.pop();
         this.vacate(d.from, c.slot ?? this.players[d.from].slots.indexOf(c.resource));
         // Trophies and Captives go in the First Regent's boxes (19.2.2)
-        if (this.govern[0] === "war") {
-          if (!this.knows(d.seat, "F2002")) return void (this.cells[d.seat] ??= []).push(c.resource);
-          this.keep(d.seat);
-          return void this.vault.push(c.resource);
-        }
+        if (this.govern[0] === "war") return this.jail(d.seat, c.resource);
         this.tithes[d.from] = c.resource;
-        // Arsenal Keepers and Green Vault, "Even if you're taking for the Imperial Trust!"
         this.fund(c.resource);
         this.tidy(d.seat);
-        if (c.resource === "weapon" && this.has(d.seat, "F1503")) this.stack.push({ t: "stow", seat: d.seat, r: "weapon", to: "arsenal", trust: true });
-        if ((c.resource === "material" || c.resource === "fuel") && this.knows(d.seat, "F2002")) this.stack.push({ t: "freeze", seat: d.seat, r: c.resource, trust: true });
+        for (const store of this.says(d.seat, "store")) if (store.trust && store.takes?.includes(c.resource)) this.stack.push(store.trust(d.seat, c.resource));
         return;
       }
       case "claim": {

@@ -629,13 +629,14 @@ export const FATE_RULES: Record<string, Rule> = {
   // Arsenal Keepers
   F1503: {
     store: {
-      says: ["When you take a Weapon, you may place it here instead.", "Weapons on this card are frozen.", "Their raid cost is key key each."],
+      says: ["When you take a Weapon, you may place it here instead.", "(Even if you're taking for the Imperial Trust!)", "Weapons on this card are frozen.", "Their raid cost is key key each."],
       at: ARSENAL,
       keys: 2,
       in: "arsenal",
       of: "weapon",
       frozen: () => true,
       takes: ["weapon"],
+      trust: (seat) => ({ t: "stow", seat, r: "weapon", to: "arsenal", trust: true }),
       lapses: true,
     },
   },
@@ -644,6 +645,7 @@ export const FATE_RULES: Record<string, Rule> = {
     store: {
       says: [
         "When you take Material or Fuel, you may place it in your Captives.",
+        "(Even if you're taking for the Imperial Trust!)",
         "Material and Fuel in your Captives are frozen.",
         "(They add to both Tyrant and Tycoon, and they return to the supply if Tyrant is scored.)",
       ],
@@ -652,6 +654,7 @@ export const FATE_RULES: Record<string, Rule> = {
       held: (g, seat) => g.keeper === seat,
       frozen: (g, seat) => g.knows(seat, "F2002"),
       takes: ["material", "fuel"],
+      trust: (seat, r) => ({ t: "freeze", seat, r, trust: true }),
       counts: CAPTIVE,
     },
   },
@@ -1603,7 +1606,7 @@ export const FATE_RULES: Record<string, Rule> = {
     trophies: { says: "Return all Trophies you gain except Blight.", returns: (g, seat, owner) => owner !== g.B },
     cannot: [
       { says: "You cannot declare Warlord or gain Power from scoring it.", declare: (g, seat, a) => a === "warlord" },
-      { says: "You cannot change Imperial Policy to War", policy: (g, seat, policy) => policy === "war" },
+      { says: "You cannot change Imperial Policy to War or enforce Imperial War Policy.", policy: (g, seat, policy) => policy === "war" },
     ],
     scored: { says: "You cannot declare Warlord or gain Power from scoring it.", does: (g, seat, a, place, before) => a === "warlord" && (g.players[seat].power = before[seat]) },
   },

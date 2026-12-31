@@ -51,6 +51,8 @@ const extreme = (g: Campaign, order: number[], most: boolean) => {
 };
 
 /** The Halls cards' rules, by id. */
+/** Council Sympathizer's Psionic. */
+const SYMPATHIZER: NonNullable<Rule["store"]> = { says: "You may spend Psionic on this card.", at: SYMPATHY, in: "sympathy", of: "psionic", lapses: true, counts: TYPED };
 type Heed = Doing<"heed">;
 /** What the Monarch's and the Warrior's "When taken" reach: the pieces left for it, each place it goes, the choice of one, and what that does. */
 const HEEDS: Record<Heed["card"], { left(g: Campaign, seat: number): number; each(g: Campaign, t: Heed): number[]; choice(at: number): Choice; does(g: Campaign, t: Heed, at: number): void }> = {
@@ -300,7 +302,18 @@ export const HALLS_RULES: Record<string, Rule> = {
     court: STRIKES,
   },
   // Council Sympathizer
-  RA12: { store: { says: "You may spend Psionic on this card.", at: SYMPATHY, in: "sympathy", of: "psionic", lapses: true, counts: TYPED } },
+  RA12: {
+    store: SYMPATHIZER,
+    enforced: {
+      says: ["After War or Escalation Policy is enforced, gain 1 Psionic onto this card.", "After Peace Policy is enforced, return 1 Psionic from here to the supply."],
+      does(g, seat, policy) {
+        if (policy === "peace") return g.sympathy && g.restock(g.vacate(seat, SYMPATHY));
+        if (!g.supply.psionic) return;
+        g.supply.psionic--;
+        g.put(SYMPATHIZER, seat, "psionic");
+      },
+    },
+  },
   // Free States Revolt
   RA05: {
     crisis: [
