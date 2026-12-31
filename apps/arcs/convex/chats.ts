@@ -1,4 +1,5 @@
 import { v } from "convex/values";
+import { colorsOf } from "../src/colors.ts";
 import type { Doc, Id } from "./_generated/dataModel.js";
 import { internalQuery, mutation, type MutationCtx, query, type QueryCtx } from "./_generated/server.js";
 import { numberOf, seatOf } from "./tables.js";
@@ -50,7 +51,7 @@ export const get = query({
 
 const newest = ({ db }: QueryCtx) => db.query("chats").order("desc").take(200);
 
-/** `game`'s table, a link to it, and its people's names and devices by seat. */
+/** `game`'s table, a link to it, its people's names and devices by seat, and each seat's color. */
 async function about({ db }: QueryCtx, game: Id<"games">) {
   const g = (await db.get("games", game))!;
   const n = await numberOf(db, g);
@@ -59,7 +60,7 @@ async function about({ db }: QueryCtx, game: Id<"games">) {
     .withIndex("byGame", (q) => q.eq("game", game))
     .collect();
   const people = g.seats.flatMap((s, seat) => ("player" in s ? [{ seat, name: s.name, device: devices.find((d) => d.seat === seat) }] : []));
-  return { game, table: g.table, link: `/${g.table}/${n}`, people };
+  return { game, table: g.table, link: `/${g.table}/${n}`, people, colors: colorsOf(g.seats) };
 }
 
 /** The newest chats, for the site's owner to watch. Like `get`, it doesn't read the games. */

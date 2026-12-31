@@ -760,6 +760,37 @@ test("everyone at a table shares its settings", async ({ browser }) => {
   await expect(a.locator('[data-tip^="Imperial Council in Session"]')).toBeVisible();
 });
 
+test("people pick their colors, which the game and their next table keep", async ({ browser }) => {
+  const table = testTable();
+  const [a, b] = await Promise.all([1, 2].map(async () => (await browser.newContext()).newPage()));
+  const dot = (page: Page, color: string) => page.getByRole("group", { name: "Your color" }).getByRole("button", { name: color });
+  await a.goto(`/${table}`);
+  await dot(a, "Pink").click();
+  await b.goto(`/${table}`);
+  await expect(dot(b, "Pink")).toBeDisabled();
+  await dot(b, "White").click();
+  await expect(dot(a, "White")).toBeDisabled();
+  await a.getByRole("button", { name: /^Start/ }).click();
+  for (const [page, color] of [
+    [a, "rgb(240, 140, 196)"],
+    [b, "rgb(232, 230, 227)"],
+  ] as const) {
+    await expect(yourBoard(page)).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Supply" })).toBeVisible();
+    expect(
+      await page.evaluate(() => {
+        const probe = document.querySelector("section.seat")!.appendChild(document.createElement("i"));
+        probe.style.color = "var(--accent)";
+        return getComputedStyle(probe).color;
+      }),
+    ).toBe(color);
+  }
+  await a.goto(`/${testTable()}`);
+  await expect(dot(a, "Pink")).toHaveAttribute("aria-pressed", "true");
+  await dot(a, "Pink").click();
+  await expect(dot(a, "Pink")).toHaveAttribute("aria-pressed", "false");
+});
+
 test("a table can change its settings until someone picks", async ({ browser }) => {
   test.setTimeout(25e3);
   const url = `/${testTable()}`;

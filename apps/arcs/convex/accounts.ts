@@ -2,7 +2,7 @@ import { v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel.js";
 import { mutation, type MutationCtx, query, type QueryCtx } from "./_generated/server.js";
 import { owns } from "./owner.js";
-import { speed } from "./schema.js";
+import { color, speed } from "./schema.js";
 import { seatOf } from "./tables.js";
 
 type Sat = Doc<"accounts">["tables"][number];
@@ -52,18 +52,21 @@ async function chatsOf(ctx: QueryCtx, { table, player }: Pick<Sat, "table" | "pl
   return seats.filter((_, i) => chats[i]);
 }
 
-/** `key`'s account: its id, name, speed and tables, the last visited first, whether a passkey saves it, and whether it's the site's owner's. Null until it has one. */
+/** `key`'s account: its id, name, speed, color, and tables, the last visited first, whether a passkey saves it, and whether it's the site's owner's. Null until it has one. */
 export const get = query({
   args: { key: v.string() },
   handler: async (ctx, { key }) => {
     const account = await accountOf(ctx, key);
-    return account && { id: account._id, owner: owns(key, account), saved: !!account.passkeys?.length, name: account.name, speed: account.speed, tables: account.tables.toSorted((a, b) => b.at - a.at) };
+    return (
+      account && { id: account._id, owner: owns(key, account), saved: !!account.passkeys?.length, name: account.name, speed: account.speed, color: account.color, tables: account.tables.toSorted((a, b) => b.at - a.at) }
+    );
   },
 });
 
 export const set = mutation({
-  args: { key: v.string(), name: v.optional(v.string()), speed: v.optional(speed) },
-  handler: (ctx, { key, name, ...rest }) => update(ctx, key, () => ({ ...rest, ...(name !== undefined && { name: name.trim().slice(0, 24) || undefined }) })),
+  args: { key: v.string(), name: v.optional(v.string()), speed: v.optional(speed), color: v.optional(v.union(color, v.null())) },
+  handler: (ctx, { key, name, color, ...rest }) =>
+    update(ctx, key, () => ({ ...rest, ...(color !== undefined && { color: color ?? undefined }), ...(name !== undefined && { name: name.trim().slice(0, 24) || undefined }) })),
 });
 
 /** Records that `player` sits in a game at `table`, which brings it back from the archive. */

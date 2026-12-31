@@ -1,4 +1,5 @@
 import { ConvexError, v } from "convex/values";
+import { allot } from "../src/colors.ts";
 import { type Game, shuffle } from "../src/game.ts";
 import { setups } from "../src/map.ts";
 import { FEATURES } from "../src/features.ts";
@@ -129,7 +130,12 @@ export const start = mutation({
   },
   handler: async (ctx, { table, players, bots, leaders, lores, campaign, kit, halls, vaults, artifacts, politics, feature, split, card, hints, undo, versions }) => {
     const { db } = ctx;
-    const people = await Promise.all(players.map(async (player) => ({ player, name: (await db.get("players", player))?.name })));
+    const docs = await Promise.all(players.map((player) => db.get("players", player)));
+    const colors = allot(
+      docs.map((p) => p?.color),
+      campaign,
+    );
+    const people = players.map((player, i) => ({ player, name: docs[i]?.name, color: colors[i] }));
     const seats = shuffle([...people, ...bots.map((bot) => ({ bot }))], Math.random);
     if (seats.length < 2 || seats.length > (campaign ? 4 : 5)) throw new ConvexError(campaign ? "2 to 4 players" : "2 to 5 players");
     if (card && !setups(seats.length).some((s) => s.name === card)) throw new ConvexError("that setup card is for another player count");
@@ -319,7 +325,7 @@ export const replace = mutation({
   handler: async (ctx, { game: id, player, seat }) => {
     const game = (await ctx.db.get("games", id))!;
     if (seatOf(game, player) < 0 || !(await gone(ctx, game, seat))) return;
-    const seats = game.seats.map((s, i) => (i === seat ? { bot: "default" as const } : s));
+    const seats = game.seats.map((s, i) => (i === seat ? { bot: "default" as const, color: s.color } : s));
     const held = game.held === seat ? undefined : game.held;
     await ctx.db.patch("games", id, { seats, held });
     await play(ctx, { ...game, seats, held }, await load(ctx, game), []);
@@ -333,7 +339,7 @@ export const take = mutation({
     const game = (await ctx.db.get("games", id))!;
     if (seatOf(game, player) >= 0 || game.winner !== undefined || !game.seats[seat] || !("bot" in game.seats[seat] || (await gone(ctx, game, seat)))) return;
     const name = (await ctx.db.get("players", player))?.name;
-    await ctx.db.patch("games", id, { seats: game.seats.map((s, i) => (i === seat ? { player, name } : s)) });
+    await ctx.db.patch("games", id, { seats: game.seats.map((s, i) => (i === seat ? { player, name, color: s.color } : s)) });
   },
 });
 

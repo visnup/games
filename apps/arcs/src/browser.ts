@@ -29,7 +29,7 @@ export function signedIn(account: string, secret: string) {
 export function forget(who: string) {
   if (key() !== who) return;
   localStorage.removeItem(localStorage.getItem("session") ? "session" : "id");
-  for (const k of Object.keys(localStorage)) if (k.startsWith("player ") || k === "name" || k === "step") localStorage.removeItem(k);
+  for (const k of Object.keys(localStorage)) if (k.startsWith("player ") || k === "name" || k === "step" || k === "color") localStorage.removeItem(k);
   changed();
 }
 

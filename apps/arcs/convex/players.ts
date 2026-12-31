@@ -1,13 +1,24 @@
+import type { RegisteredQuery } from "convex/server";
 import { v } from "convex/values";
 import { players, window } from "kit/players.ts";
+import type { Doc } from "./_generated/dataModel.js";
 import { mutation } from "./_generated/server.js";
+import { color } from "./schema.js";
 
-export const { join, ping, active } = players(5);
+const kit = players(5);
+export const { join, ping } = kit;
+export const active = kit.active as RegisteredQuery<"public", { table: string; now: number }, Promise<Doc<"players">[]>>; // the kit's players have no color
 
 /** Marks `id` gone now, as if their pings had stopped long enough ago. */
 export const leave = mutation({
   args: { id: v.id("players") },
   handler: ({ db }, { id }) => db.patch("players", id, { lastSeen: Date.now() - 2 * window }), // `useActive` asks as of up to 10 seconds ago
+});
+
+/** Sets the color `id` wants in their table's next game, or none. */
+export const paint = mutation({
+  args: { id: v.id("players"), color: v.optional(color) },
+  handler: ({ db }, { id, color }) => db.patch("players", id, { color }),
 });
 
 /** Names `id`, and their seat in their table's latest game. */

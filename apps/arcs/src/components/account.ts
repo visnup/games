@@ -30,8 +30,8 @@ export function labeled({ id, name }: { id: string; name: string }) {
 }
 
 /**
- * This browser's account: undefined while it loads, null when it has none yet. Its name, speed and
- * seats are copied to `localStorage`, where the board reads them as it first draws.
+ * This browser's account: undefined while it loads, null when it has none yet. Its name, speed, color,
+ * and seats are copied to `localStorage`, where the board reads them as it first draws.
  */
 export function useAccount() {
   const who = useSyncExternalStore(subscribe, key, () => null);
@@ -50,6 +50,7 @@ export function useAccount() {
     if (!account) return;
     localStorage.setItem("name", account.name ?? "");
     if (account.speed) setStepSpeed(account.speed);
+    localStorage.setItem("color", account.color ?? "");
     const ids = new Set<string | null>(account.tables.map((t) => t.player));
     for (const { table, player } of account.tables) if (!ids.has(localStorage.getItem(SEAT + table))) localStorage.setItem(SEAT + table, player);
   }, [who, account, move]);

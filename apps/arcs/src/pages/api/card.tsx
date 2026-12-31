@@ -5,7 +5,8 @@ import { ImageResponse } from "next/og";
 import sharp from "sharp";
 import { api } from "../../../convex/_generated/api";
 import { art } from "../../components/art";
-import { LEVELS, SEAT_NAMES, SEATS } from "../../components/seats";
+import { allot, colorsOf } from "../../colors.ts";
+import { HUE_NAMES, HUES, LEVELS } from "../../components/seats";
 import { actName } from "../../describe.ts";
 import { type Game, randomPolicy } from "../../game.ts";
 import { pastOf } from "../../past.ts";
@@ -20,7 +21,7 @@ const SHADE = Buffer.from(
 async function board(saved: NonNullable<FunctionReturnType<typeof api.games.get>>) {
   const people = { ...setup(saved), bots: saved.seats.map(() => false as const) };
   const past = await pastOf(people, saved.log, saved.engines);
-  return draw(replay(people, saved.log, {}, undefined, past?.start).game, saved.seed);
+  return draw(replay(people, saved.log, {}, undefined, past?.start).game, saved.seed, colorsOf(saved.seats));
 }
 
 /** A board for a table with no game yet, from a bot game: Medium's, or in a campaign, where Medium takes seconds, random picks. */
@@ -40,8 +41,8 @@ function stock(campaign: boolean) {
   return draw(game!, seed);
 }
 
-async function draw(game: Game, seed: number) {
-  const map = await art(game, seed, { ...SIZE, x: 840, y: 325, scale: 1.3 });
+async function draw(game: Game, seed: number, colors = HUES.map((_, i) => i)) {
+  const map = await art(game, seed, colors, { ...SIZE, x: 840, y: 325, scale: 1.3 });
   const board = await sharp(map, { unlimited: true }).png().toBuffer();
   return sharp(board).composite([{ input: SHADE }, { input: "public/share-title.png", left: 64, top: 40 }]);
 }
@@ -54,13 +55,21 @@ export default async function card({ query }: NextApiRequest, res: NextApiRespon
   const lobby = game ? null : await convex.query(api.lobbies.get, { table });
   const waiting = game ? [] : await convex.query(api.players.active, { table, now: Date.now() });
   const { campaign, leaders } = (game ?? lobby)!;
+  const colors = colorsOf(
+    game
+      ? game.seats
+      : allot(
+          waiting.map((p) => p.color),
+          campaign,
+        ).map((color) => ({ color })),
+  );
   const name = (s: number) => {
     const seat = game!.seats[s];
-    return "bot" in seat ? `${LEVELS[seat.bot].name} bot` : (seat.name ?? SEAT_NAMES[s]);
+    return "bot" in seat ? `${LEVELS[seat.bot].name} bot` : (seat.name ?? HUE_NAMES[colors[s]]);
   };
   const rows = game
-    ? game.seats.map((_, s) => ({ name: name(s), color: SEATS[s], power: game.power?.[s] ?? 0, won: game.winner === s }))
-    : waiting.map((p, s) => ({ name: p.name ?? SEAT_NAMES[p.seat] ?? "A player", color: SEATS[p.seat] ?? SEATS[s], power: undefined, won: false }));
+    ? game.seats.map((_, s) => ({ name: name(s), color: HUES[colors[s]], power: game.power?.[s] ?? 0, won: game.winner === s }))
+    : waiting.map((p, s) => ({ name: p.name ?? HUE_NAMES[colors[s]], color: HUES[colors[s]], power: undefined, won: false }));
   const kind = campaign ? "Campaign" : leaders ? "Leaders & Lore" : "Base game";
   const p = game?.progress;
   const standing = !game

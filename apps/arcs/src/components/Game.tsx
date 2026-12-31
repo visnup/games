@@ -11,14 +11,18 @@ import { cardImage, kitImage } from "./Resource";
 import { useActive } from "./active";
 import type { Id } from "../../convex/_generated/dataModel";
 import { Board } from "./Board";
+import { allot, type Color, COLORS, palette } from "../colors.ts";
 import { setups } from "../map.ts";
 import { FEATURES } from "../features.ts";
 import { POLITICS } from "../politics.ts";
 import { useHydrated } from "./hydrated";
-import { type Level, LEVELS } from "./seats";
+import { HUE_NAMES, HUES, type Level, LEVELS } from "./seats";
 import { useSky } from "./Sky";
 
 const notice = "m-0 grid min-h-dvh place-items-center text-xl font-semibold tracking-wide opacity-75";
+
+/** The color you last picked, if any. */
+const savedColor = () => COLORS.find((c) => typeof localStorage !== "undefined" && c === localStorage.getItem("color"));
 
 /** A lobby setting's row, and its menu. */
 const SETTING = "flex min-h-7 items-center justify-between gap-2 pl-3 text-sm opacity-75";
@@ -45,6 +49,7 @@ export function Game({ table }: { table: string }) {
   const join = useMutation(api.players.join);
   const ping = useMutation(api.players.ping);
   const { url } = useConvex();
+  const paint = useMutation(api.players.paint);
   const rename = useMutation(api.players.rename);
   const [player, setPlayer] = useState<Awaited<ReturnType<typeof join>>>();
   const joining = useRef(false);
@@ -62,12 +67,13 @@ export function Game({ table }: { table: string }) {
     // kept by table, so visiting another table doesn't give up a seat at this one, and a closed tab or another day keeps it
     const id = (localStorage.getItem(`player ${table}`) as Id<"players"> | null) ?? undefined;
     join({ table, id }).then((p) => {
-      // the name picked at another table, so a seat taken mid-game isn't nameless
+      // the name and color picked at another table, so a seat taken mid-game isn't nameless and a new lobby shows your color
       const name = localStorage.getItem("name");
       if (p && name) rename({ id: p.id, name });
+      if (p) paint({ id: p.id, color: savedColor() });
       setPlayer(p);
     });
-  }, [join, rename, table]);
+  }, [join, rename, paint, table]);
   // the account may know your seat here, taken in another browser
   const known = account !== undefined;
   useEffect(() => {
@@ -150,6 +156,19 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
   }, [keep, rename, me, name]);
   const [step, setStep] = useState(stepSpeed);
   const players = useActive(table) ?? [];
+  const paint = useMutation(api.players.paint);
+  // shown before the server answers
+  const [mine, setMine] = useState(savedColor);
+  const colors = allot(
+    players.map((p) => (p._id === me ? mine : p.color)),
+    campaign,
+  );
+  const pick = (color?: Color) => {
+    setMine(color);
+    localStorage.setItem("color", color ?? "");
+    void paint({ id: me, color });
+    void keep({ key: key(), color: color ?? null });
+  };
   const hints = settings.hints ?? players.length < 2;
   const undo = settings.undo === "any" && players.length > 1 ? "turn" : settings.undo;
   const seats = campaign ? 4 : most;
@@ -173,7 +192,7 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
         <div>
           <h2 className="label mt-0 mb-2 pl-3">Players</h2>
           <ul className="flex flex-col gap-1.5">
-            {players.map((p) =>
+            {players.map((p, i) =>
               p._id === me ? (
                 <li key={p._id} className={row}>
                   <input
@@ -184,10 +203,29 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
                     maxLength={24}
                     onChange={(e) => setName(e.target.value)}
                   />
+                  <span role="group" aria-label="Your color" className="flex gap-1.5">
+                    {palette(campaign).map((c, k) => {
+                      const on = colors[i] === c;
+                      const taken = !on && colors.includes(c);
+                      return (
+                        <button
+                          key={c}
+                          aria-label={HUE_NAMES[k]}
+                          aria-pressed={on}
+                          title={taken ? `${HUE_NAMES[k]} is taken` : HUE_NAMES[k]}
+                          disabled={taken}
+                          className={`size-5 rounded-full p-0 ${on ? "outline-2 outline-offset-2 outline-white" : "opacity-60 hover:opacity-100 disabled:opacity-15"}`}
+                          style={{ background: HUES[k] }}
+                          onClick={() => pick(on ? undefined : c)}
+                        />
+                      );
+                    })}
+                  </span>
                   <span className="w-7 text-center text-sm opacity-75">you</span>
                 </li>
               ) : (
                 <li key={p._id} className={row}>
+                  {colors[i] && <span title={HUE_NAMES[COLORS.indexOf(colors[i])]} className="size-3 rounded-full" style={{ background: HUES[COLORS.indexOf(colors[i])] }} />}
                   {p.name ?? `Player ${p.seat + 1}`}
                 </li>
               ),

@@ -1,5 +1,5 @@
 import { arrange, type Area, rad, reach } from "./arrange.ts";
-import { Fragment, useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState } from "react";
+import { Fragment, useContext, useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState } from "react";
 import { Campaign, GOLEMS, TWISTED } from "../campaign.ts";
 import type { Game } from "../game.ts";
 import { adjacency, cluster, isGate, name, SLOTS, symbol, SYSTEMS, TYPE, VOID, RESOURCES } from "../map.ts";
@@ -7,7 +7,7 @@ import { capitalize, outfitted, place } from "../describe.ts";
 import { changes, fleetIn, slotAt } from "./changes.ts";
 import type { Fleet, Move } from "./moving.ts";
 import { PlanetImage } from "./Planet";
-import { seatName, shape, tint } from "./seats";
+import { Colors, seatName, shape, tint } from "./seats";
 import { useStored } from "./stored.ts";
 import { Building, cardImage, CourtName, FIELDS, Icon, Pieces, Resource, RESOURCE_COLORS, STAR } from "./Resource";
 
@@ -1347,8 +1347,9 @@ const count = ([x, y, angle]: number[]) => {
 };
 
 /** A ship centered on 0, heading right before it mirrors. */
-const Hull = ({ game, ship: f }: { game: Game; ship: Swimmer }) =>
-  f.icon === "blight" ? (
+const Hull = ({ game, ship: f }: { game: Game; ship: Swimmer }) => {
+  const colors = useContext(Colors);
+  return f.icon === "blight" ? (
     <TokenImage token={{ title: f.kind === "ship" ? "Blight" : "Damaged Blight", cell: 35, back: f.kind === "ship" }} />
   ) : (
     <g transform={UPRIGHT.has(f.icon) ? undefined : `rotate(${-NOSE[f.icon]})`}>
@@ -1356,7 +1357,7 @@ const Hull = ({ game, ship: f }: { game: Game; ship: Swimmer }) =>
         name={f.icon}
         color={tint(game, f.seat)}
         field={f.kind === "ship" ? tint(game, f.seat) : "none"}
-        print={f.seat < game.n ? f.seat : f.icon === "imperial" ? 0 : undefined}
+        print={f.seat < game.n ? colors[f.seat] : f.icon === "imperial" ? 0 : undefined}
         x={-f.size / 2}
         y={-f.size / 2}
         width={f.size}
@@ -1364,6 +1365,7 @@ const Hull = ({ game, ship: f }: { game: Game; ship: Swimmer }) =>
       />
     </g>
   );
+};
 
 /** How many ships a ship stands for, centered on 0. */
 const Count = ({ game, ship: f }: { game: Game; ship: Swimmer }) => (

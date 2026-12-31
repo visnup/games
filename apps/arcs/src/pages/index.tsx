@@ -13,6 +13,7 @@ import { Kind, length } from "../components/Kind";
 import { Passkey } from "../components/Passkey";
 import { Share } from "../components/Share";
 import { LEVELS } from "../components/seats";
+import { colorsOf } from "../colors.ts";
 import { actName } from "../describe.ts";
 import { key } from "../browser.ts";
 import { Bubbles, Chat, type Place, Unread, useChats } from "../components/Feedback";
@@ -127,7 +128,7 @@ export default function Home() {
       const ids = mine(t.table);
       const places = (g?.games ?? []).flatMap(({ id, seats }) => {
         const seat = seats.findIndex((s) => s.id && ids.has(s.id));
-        return seat < 0 ? [] : [{ game: id, player: seats[seat].id as Id<"players">, seat, names: seats.map((s) => s.name), shared: seats.filter((s) => s.id).length > 1 }];
+        return seat < 0 ? [] : [{ game: id, player: seats[seat].id as Id<"players">, seat, names: seats.map((s) => s.name), colors: colorsOf(seats), shared: seats.filter((s) => s.id).length > 1 }];
       });
       return { ...t, places, ...(g && summary(g, ids)) };
     })

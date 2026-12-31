@@ -1,7 +1,7 @@
 import { useMutation } from "convex/react";
 import { ConvexError } from "convex/values";
 import { type Speed, SPEEDS, stepSpeed } from "kit/speed.ts";
-import { type ComponentProps, Fragment, memo, type ReactNode, type SVGProps, useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { type ComponentProps, Fragment, memo, type ReactNode, type SVGProps, useCallback, useContext, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import Head from "next/head";
 import Link from "next/link";
@@ -9,6 +9,7 @@ import { useRouter } from "next/router";
 import { api } from "../../convex/_generated/api";
 import { useActive } from "./active";
 import type { Doc, Id } from "../../convex/_generated/dataModel";
+import { colorsOf } from "../colors.ts";
 import { ARMOR_AT, Campaign, CARTELS as FATE_CARTELS, GOLEMS, UPGRADE_AT, SEATS as COUNCIL_SEATS } from "../campaign.ts";
 import { dealtIn, DEMAND, type Govern, GRAND, UPGRADE_CARDS } from "../fates.ts";
 import { goals, objective } from "./goals.ts";
@@ -28,7 +29,7 @@ import { Canvas } from "./Canvas";
 import { type Flight, Map, MAP_SIZE, MapMenu, Marks, spotsNow } from "./Map";
 import { agentsOn, bankOf, courtAt, type Crossing, crossing, guildAt, resourceAt, spentAt, supplyOf } from "./changes.ts";
 import { type Move, moving } from "./moving.ts";
-import { CAMPAIGN_NAMES, type Level, LEVELS, SEAT_NAMES, SEATS, shape, SUIT_COLORS, tint, VAULTS_NAME } from "./seats";
+import { CAMPAIGN_NAMES, Colors, HUE_NAMES, HUES, type Level, LEVELS, SEATS, shape, SUIT_COLORS, tint, VAULTS_NAME } from "./seats";
 import { aboard, type Dice, hitting, how, lit, onward, pick, type Picking, type Pieces as Snapshot, pieces, played, Prompt, type Slot, unpick } from "./Prompt";
 import { Roll, spread, Tally } from "./Dice";
 import { loadDice } from "./throw.ts";
@@ -101,19 +102,20 @@ const removed = (game: Game) =>
     .filter((r) => r !== null)
     .sort((a, b) => RESOURCES.indexOf(a) - RESOURCES.indexOf(b));
 
-/** Each seat's Conspiracy token on `set.jpg`: Red, Teal, Gold and White. */
+/** Each color's Conspiracy token on `set.jpg`: Red, Teal, Gold and White. */
 const PLOTS = [33, 32, 31, 34];
 
 /** The campaign's tokens on an ambition box: the Believer's Ideal, the Commonwealth's marker, the Sponsored token and the Conspiracies, face up only to the Conspirator. */
 function BoxTokens({ game, a, you }: { game: Campaign; a: Box; you: number }) {
   const mine = you >= 0 && game.fate[you] === "F23";
+  const colors = useContext(Colors);
   const ideal = game.ideal(a);
   return (
     <div className={`text-xs *:opacity-75 ${LINE_AROUND}`}>
       {ideal && <Token cell={7} back={ideal === "wisdom"} tip={`The Ideal of ${ideal === "zeal" ? "Zeal" : "Wisdom"}`} />}
       {game.commonwealth === a && <Token cell={1} tip="The Commonwealth's ambition marker" />}
       {game.sponsored === a && <Token cell={0} tip="Imperial Sponsor's Sponsored token" />}
-      {game.plots.map((x, k) => x.box === a && <Token key={k} cell={mine ? PLOTS[x.of] : 31} back={!mine} tip={`Conspiracy ${k + 1}${mine ? "" : ", facedown"}`} />)}
+      {game.plots.map((x, k) => x.box === a && <Token key={k} cell={mine ? PLOTS[colors[x.of]] : 31} back={!mine} tip={`Conspiracy ${k + 1}${mine ? "" : ", facedown"}`} />)}
       <Marked game={game} box={a} />
     </div>
   );
@@ -284,8 +286,19 @@ const MIDDLE =
 
 type Props = { game: Saved; me?: Id<"players">; onNewGame?: () => void; at?: number; pace?: Speed };
 
-/** A game's table, once any earlier engines it was played on load. */
+/** A game's table, in its people's colors. */
 export function Board(props: Props) {
+  const colors = colorsOf(props.game.seats);
+  return (
+    <Colors value={colors}>
+      <style>{`:root { ${colors.map((c, seat) => `--seat${seat}: ${HUES[c]};`).join(" ")} }`}</style>
+      <Loaded {...props} />
+    </Colors>
+  );
+}
+
+/** The table, once any earlier engines the game was played on load. */
+function Loaded(props: Props) {
   const earlier = usePast(props.game);
   const [refused, setRefused] = useState(false);
   // someone picked on an engine this page doesn't have
@@ -308,7 +321,8 @@ export function Board(props: Props) {
 function Closed({ game: { seats, winner, power }, onNewGame }: Props) {
   useSky();
   const router = useRouter();
-  const name = (s: number) => <span style={{ color: SEATS[s] }}>{("name" in seats[s] && seats[s].name) || SEAT_NAMES[s]}</span>;
+  const colors = useContext(Colors);
+  const name = (s: number) => <span style={{ color: SEATS[s] }}>{("name" in seats[s] && seats[s].name) || HUE_NAMES[colors[s]]}</span>;
   return (
     <div className="grid min-h-dvh place-items-center p-4">
       <section className="panel w-96 max-w-full p-5 text-center">
@@ -373,7 +387,7 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier, onRefuse
     const seats: Saved["seats"] = JSON.parse(roster);
     const people = seats.flatMap((x, i) => ("player" in x ? [i] : []));
     const unnamed = (s: number) => (people.length > 1 ? `Player ${people.indexOf(s) + 1}` : "Player");
-    return (s: number) => (s >= seats.length ? (campaign ? CAMPAIGN_NAMES[s - seats.length] : VAULTS_NAME) : ("name" in seats[s] && seats[s].name) || ("bot" in seats[s] ? SEAT_NAMES[s] : unnamed(s)));
+    return (s: number) => (s >= seats.length ? (campaign ? CAMPAIGN_NAMES[s - seats.length] : VAULTS_NAME) : ("name" in seats[s] && seats[s].name) || ("bot" in seats[s] ? HUE_NAMES[colorsOf(seats)[s]] : unnamed(s)));
   }, [roster, campaign]);
   const bot = (s: number) => ("bot" in saved.seats[s] ? LEVELS[(saved.seats[s] as { bot: Level }).bot].name : null);
   // what each of `log`'s picks says, after the `before` of an earlier engine's
@@ -758,7 +772,7 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier, onRefuse
             </button>
           </div>
           <p className="m-0 mb-3 text-sm opacity-75">Report a bug or suggest a change.</p>
-          <Chat messages={chat?.messages ?? []} place={{ ...place, names }} pick={viewing ?? saved.log.length - 1} focus />
+          <Chat messages={chat?.messages ?? []} place={{ ...place, names, colors: colorsOf(saved.seats) }} pick={viewing ?? saved.log.length - 1} focus />
         </div>
       )}
       {study && (

@@ -1,9 +1,13 @@
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
 import { playersTable } from "kit/players.ts";
+import { COLORS } from "../src/colors.ts";
 
 /** A bot's kind: easy (`src/easy.ts`), medium (the default player) or hard (the learned one with search, `src/search.ts`). */
 export const bot = v.union(v.literal("easy"), v.literal("default"), v.literal("hard"));
+
+/** A color someone picked (`src/colors.ts`). */
+export const color = v.union(...COLORS.map((c) => v.literal(c)));
 
 /** What a game is played with, which a table picks. */
 export const options = {
@@ -42,7 +46,7 @@ export const message = { at: v.number(), text: v.string(), seat: v.optional(v.nu
 export const speed = v.union(v.literal("off"), v.literal("fast"), v.literal("slow"));
 
 export default defineSchema({
-  players: playersTable,
+  players: defineTable({ ...playersTable.validator.fields, color: v.optional(color) }).index("byLastSeen", ["table", "lastSeen"]),
   /** A person: what they set and where they've sat. A browser gets one once it has something to keep. A passkey signs other browsers in to it. */
   accounts: defineTable({
     /** The browser's id (`src/browser.ts`), which only it and the site's owner know. */
@@ -50,6 +54,7 @@ export default defineSchema({
     name: v.optional(v.string()),
     /** Unset until they pick one. */
     speed: v.optional(speed),
+    color: v.optional(color),
     tables: v.array(
       v.object({
         table: v.string(),
@@ -70,8 +75,8 @@ export default defineSchema({
   games: defineTable({
     table: v.string(),
     seed: v.number(),
-    /** A person's seat keeps their name, so a page needn't read `players`: a ping rewrites a player every 5 seconds. */
-    seats: v.array(v.union(v.object({ player: v.id("players"), name: v.optional(v.string()) }), v.object({ bot: bot }))),
+    /** A person's seat keeps their name, so a page needn't read `players`: a ping rewrites a player every 5 seconds. A seat keeps the color its first person picked. */
+    seats: v.array(v.union(v.object({ player: v.id("players"), name: v.optional(v.string()), color: v.optional(color) }), v.object({ bot: bot, color: v.optional(color) }))),
     ...options,
     /** Whether starting resources stay where setup puts them. Leaders & Lore games started before 2026-12-24 let players arrange them. */
     fixed: v.optional(v.boolean()),

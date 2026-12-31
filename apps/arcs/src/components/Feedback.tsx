@@ -2,11 +2,11 @@ import { useMutation, useQuery } from "convex/react";
 import { Fragment, type ReactNode, useState } from "react";
 import { api } from "../../convex/_generated/api";
 import type { Doc, Id } from "../../convex/_generated/dataModel";
-import { SEAT_NAMES, SEATS } from "./seats";
+import { HUE_NAMES, HUES } from "./seats";
 
 type Message = Doc<"chats">["messages"][number];
-/** Your seat in a game, for its chat, and everyone's names by seat. `shared` when other people sit there too. */
-export type Place = { game: Id<"games">; player: Id<"players">; seat: number; names: (string | undefined)[]; shared: boolean };
+/** Your seat in a game, for its chat, and everyone's names and colors by seat. `shared` when other people sit there too. */
+export type Place = { game: Id<"games">; player: Id<"players">; seat: number; names: (string | undefined)[]; colors?: number[]; shared: boolean };
 
 /** A 👍 or 👎 for a finished game, saved on its click, then any words. */
 export function Rate({ place: { game, player, shared }, pick }: { place: Place; pick: number }) {
@@ -46,7 +46,21 @@ const SHARED = "The other players can see this chat too.";
 export const THUMBS = { up: "👍", down: "👎" };
 
 /** A chat's messages as bubbles, those from seat `you`, or the site's without one, on the right. `names` are the people's by seat, to label the others'. `above` goes over a message, given the one before it. With `time`, each one's time sits past the right edge, for a scroller to reveal. */
-export function Bubbles({ messages, you, names, above, time }: { messages: Message[]; you?: number; names?: Place["names"]; above?: (m: Message, before?: Message) => ReactNode; time?: (t: number) => string }) {
+export function Bubbles({
+  messages,
+  you,
+  names,
+  colors = [],
+  above,
+  time,
+}: {
+  messages: Message[];
+  you?: number;
+  names?: Place["names"];
+  colors?: Place["colors"];
+  above?: (m: Message, before?: Message) => ReactNode;
+  time?: (t: number) => string;
+}) {
   return (
     <div className="flex flex-col gap-1 text-left">
       {messages.map((m, i) => {
@@ -56,8 +70,8 @@ export function Bubbles({ messages, you, names, above, time }: { messages: Messa
           <Fragment key={i}>
             {above?.(m, before)}
             {names && !own && before?.seat !== m.seat && (
-              <p className={`m-0 mt-1 px-3 text-xs ${m.seat === undefined ? "opacity-60" : ""}`} style={{ color: m.seat === undefined ? undefined : SEATS[m.seat] }}>
-                {m.seat === undefined ? "visnup" : (names[m.seat] ?? SEAT_NAMES[m.seat])}
+              <p className={`m-0 mt-1 px-3 text-xs ${m.seat === undefined ? "opacity-60" : ""}`} style={{ color: m.seat === undefined ? undefined : HUES[colors[m.seat] ?? m.seat] }}>
+                {m.seat === undefined ? "visnup" : (names[m.seat] ?? HUE_NAMES[colors[m.seat] ?? m.seat])}
               </p>
             )}
             <div className="relative">
@@ -140,13 +154,13 @@ export function Composer({
 }
 
 /** A game's chat, with a box to say more. What you say is saved with `pick`. */
-export function Chat({ messages, place: { game, player, seat, names, shared }, pick, focus }: { messages: Message[]; place: Place; pick?: number; focus?: boolean }) {
+export function Chat({ messages, place: { game, player, seat, names, colors, shared }, pick, focus }: { messages: Message[]; place: Place; pick?: number; focus?: boolean }) {
   const send = useMutation(api.chats.send);
   return (
     <>
       {messages.length > 0 && (
         <div className="mb-3 flex max-h-[50dvh] flex-col-reverse overflow-y-auto">
-          <Bubbles messages={messages} you={seat} names={names} />
+          <Bubbles messages={messages} you={seat} names={names} colors={colors} />
         </div>
       )}
       <Composer label="Your feedback" note={shared && SHARED} placeholder={messages.length ? "Reply" : "What happened?"} focus={focus} onSend={(text) => send({ game, player, pick, text })} />

@@ -1,9 +1,15 @@
 import type { Infer } from "convex/values";
 import type { bot } from "../../convex/schema";
+import { createContext } from "react";
 import type { Game } from "../game.ts";
 
-export const SEATS = ["#ef6f4f", "#3fb8af", "#f2b134", "#e8e6e3", "#f08cc4"];
-export const SEAT_NAMES = ["Red", "Teal", "Gold", "White", "Pink"];
+/** Each color, in the order of `COLORS`, and its name. */
+export const HUES = ["#ef6f4f", "#3fb8af", "#f2b134", "#e8e6e3", "#f08cc4"];
+export const HUE_NAMES = ["Red", "Teal", "Gold", "White", "Pink"];
+/** Each seat's color on the page: `Board` sets the variable where a game's people picked others. */
+export const SEATS = HUES.map((hue, seat) => `var(--seat${seat}, ${hue})`);
+/** Each seat's place in `HUES`, for what a color alone can't draw: names, a ship's print and a Conspiracy token. */
+export const Colors = createContext(HUES.map((_, seat) => seat));
 export const SUIT_COLORS: Record<string, string> = {
   administration: "#888886",
   aggression: "#a72024",
@@ -31,7 +37,7 @@ export function shape(game: Game, s: number, kind: string) {
   return kind;
 }
 /** A seat's color name, or the campaign seat's. */
-export const seatName = (game: Game) => (s: number) => (s < game.n ? SEAT_NAMES[s] : game.ownerless(s) ? VAULTS_NAME : CAMPAIGN_NAMES[s - game.n]);
+export const seatName = (game: Game) => (s: number) => (s < game.n ? HUE_NAMES[s] : game.ownerless(s) ? VAULTS_NAME : CAMPAIGN_NAMES[s - game.n]);
 
 export type Level = Infer<typeof bot>;
 export const LEVELS: Record<Level, { name: string; title: string }> = {

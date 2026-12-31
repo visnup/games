@@ -14,7 +14,7 @@ import { Kind } from "../../components/Kind";
 import { Legend, LEVEL, Progress, STEPS } from "../../components/Progress";
 import { Lasted, Margin, Mark, Reach, Seats, Summary } from "../../components/Row";
 import { Passkey } from "../../components/Passkey";
-import { SEAT_NAMES, SEATS } from "../../components/seats";
+import { HUE_NAMES, HUES } from "../../components/seats";
 import { useSky } from "../../components/Sky";
 import { actName } from "../../describe.ts";
 
@@ -188,7 +188,7 @@ function Errors({ errors }: { errors?: Failure[] }) {
 
 const lastSaid = (c: Talks) => c.messages.at(-1)!;
 /** The people at a chat's table, or their seat's color where they have no name. */
-const named = (c: Talks, seat?: number) => c.people.find((p) => p.seat === seat)?.name ?? (seat === undefined ? "You" : SEAT_NAMES[seat]);
+const named = (c: Talks, seat?: number) => c.people.find((p) => p.seat === seat)?.name ?? (seat === undefined ? "You" : HUE_NAMES[c.colors[seat]]);
 
 /** One game's chat, and a box to reply. A line shows the time after an hour's gap, and the pick on screen when it changes. Pulling left shows each message's time, then snaps back. */
 function Talk({ c, back }: { c: Talks; back: () => void }) {
@@ -210,7 +210,7 @@ function Talk({ c, back }: { c: Talks; back: () => void }) {
         <span className="ml-auto flex gap-3 truncate text-xs tabular-nums">
           {c.people.map(({ seat, device }) => (
             <span key={seat}>
-              <span style={{ color: SEATS[seat] }}>{named(c, seat)}</span>
+              <span style={{ color: HUES[c.colors[seat]] }}>{named(c, seat)}</span>
               {device && (
                 <span className="opacity-60">
                   {" "}
@@ -227,7 +227,8 @@ function Talk({ c, back }: { c: Talks; back: () => void }) {
           <Bubbles
             messages={c.messages}
             time={time}
-            names={c.people.length > 1 ? SEATS.map((_, seat) => c.people.find((p) => p.seat === seat)?.name) : undefined}
+            names={c.people.length > 1 ? HUES.map((_, seat) => c.people.find((p) => p.seat === seat)?.name) : undefined}
+            colors={c.colors}
             above={(m, before) => {
               const later = !before || m.at - before.at > 3600e3;
               const moved = m.pick !== undefined && m.pick >= 0 && m.pick !== c.messages.slice(0, c.messages.indexOf(m)).findLast((o) => o.pick !== undefined)?.pick;
@@ -295,7 +296,7 @@ function Feedback({ chats, now }: { chats: Talks[]; now: number }) {
                         .map((p, i) => (
                           <Fragment key={p.seat}>
                             {i > 0 && ", "}
-                            <span style={{ color: SEATS[p.seat] }}>{p.name}</span>
+                            <span style={{ color: HUES[c.colors[p.seat]] }}>{p.name}</span>
                           </Fragment>
                         ))
                     : c.table}

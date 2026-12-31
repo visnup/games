@@ -77,7 +77,7 @@ const summary = (g: Doc<"games">) => ({
   politics: g.politics,
   feature: g.feature,
   card: g.card,
-  seats: g.seats.map((s) => ("player" in s ? { id: s.player, name: s.name } : { bot: s.bot })),
+  seats: g.seats.map((s) => ("player" in s ? { id: s.player, name: s.name, color: s.color } : { bot: s.bot, color: s.color })),
   progress: g.progress,
   winner: g.winner,
   turn: g.turn,

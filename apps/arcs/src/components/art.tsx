@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import sharp from "sharp";
 import type { Game } from "../game.ts";
 import { Map } from "./Map";
+import { Colors, HUES } from "./seats";
 
 // what the map takes from `globals.css`
 const VARS = { "var(--table)": "#14112a", "var(--void)": "#0c0a1c", "var(--accent)": "#f2b134" };
@@ -30,9 +31,14 @@ async function small(href: string) {
   return sharp(Buffer.from(svg.replace(/ width="(\d+)" height="(\d+)"/, (_, w, h) => ` width="${Math.ceil(w / 4)}" height="${Math.ceil(h / 4)}"`)));
 }
 
-/** `game`'s map as an SVG of `width` by `height`, centered at `x`, `y`, for the server to draw. It has no words, since the server has no fonts. */
-export async function art(game: Game, seed: number, { width, height, x, y, scale }: Record<"width" | "height" | "x" | "y" | "scale", number>) {
-  let svg = renderToStaticMarkup(<Map game={game} seed={seed} lit={new Set()} picked={[null, null]} onPick={() => {}} all={false} />)
+/** `game`'s map in its seats' `colors` as an SVG of `width` by `height`, centered at `x`, `y`, for the server to draw. It has no words, since the server has no fonts. */
+export async function art(game: Game, seed: number, colors: number[], { width, height, x, y, scale }: Record<"width" | "height" | "x" | "y" | "scale", number>) {
+  let svg = renderToStaticMarkup(
+    <Colors value={colors}>
+      <Map game={game} seed={seed} lit={new Set()} picked={[null, null]} onPick={() => {}} all={false} />
+    </Colors>,
+  )
+    .replace(/var\(--seat(\d), #\w+\)/g, (_, seat) => HUES[colors[seat]])
     .replace(/<(text|foreignObject|title)\b[\s\S]*?<\/\1>/g, "")
     // the pills behind the clusters' numbers
     .replace(/<rect[^>]*class="fill-\(--table\)[^>]*><\/rect>/g, "")
