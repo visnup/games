@@ -4,9 +4,22 @@ import type { Campaign } from "../campaign.ts";
 import { type Choice, pull, same, twin } from "../game.ts";
 import { MATCHING, REVOLT } from "./court.ts";
 import { PROPAGANDA, whisper } from "./vaults.ts";
-import { act, BURY, copies, RIOTS, type Rule, STRIKES, SYMPATHY, type Tasks, TWISTED, TYPED } from "./rule.ts";
+import { act, BURY, copies, type Power, prelude, RIOTS, type Rule, STRIKES, SYMPATHY, type Tasks, TWISTED, TYPED } from "./rule.ts";
 
 const BURIED = "Bury this if you declare Tyrant.";
+const FINDER: Power = {
+  says: ["When you declare an ambition, you may draw and secure the bottommost Guild card of the Court deck.", "If it's the same suit as a Guild card you already have, bury Finder."],
+  on: "declare",
+  offers: (g, t, id, out) => g.courtDeck.some((c) => c.kind === "guild") && out.push({ kind: "use", card: id }),
+  does(g, { seat }, c) {
+    const [drawn] = g.courtDeck.splice(
+      g.courtDeck.findLastIndex((x) => x.kind === "guild"),
+      1,
+    );
+    if (g.players[seat].guild.some((x) => x.suit === drawn.suit)) g.inter(seat, c.card);
+    g.enlist(seat, drawn);
+  },
+};
 const TUCK = { says: "Tuck this card.", goes: "tuck" } as const;
 /** A Herald Guild card from under the Herald's Edict to one of the players it names. */
 const ENTRUST: Tasks["entrust"] = {
@@ -651,32 +664,39 @@ export const HALLS_RULES: Record<string, Rule> = {
     },
   },
   // Finder
-  SP08: {
+  SP08: { powers: [FINDER] },
+  // Whisperers
+  SP07: {
+    // with Finder too, their player picks the order (RULINGS.md): the burial waits while Finder's power is on offer
+    shuns: { says: BURIED, declare: "tyrant", goes: "bury", waits: (g, seat) => (g.has(seat, "SP08") ? { t: "whisper", seat } : undefined) },
+    actions: [whisper("SP07")],
     powers: [
       {
-        says: ["When you declare an ambition, you may draw and secure the bottommost Guild card of the Court deck.", "If it's the same suit as a Guild card you already have, bury Finder."],
+        says: BURIED,
         on: "declare",
-        offers: (g, t, id, out) => g.courtDeck.some((c) => c.kind === "guild") && out.push({ kind: "use", card: id }),
-        does(g, { seat }, c) {
-          const [drawn] = g.courtDeck.splice(
-            g.courtDeck.findLastIndex((x) => x.kind === "guild"),
-            1,
-          );
-          if (g.players[seat].guild.some((x) => x.suit === drawn.suit)) g.inter(seat, c.card);
-          g.enlist(seat, drawn);
+        offers: (g, t, id, out) => g.stack.some((x) => x.t === "whisper") && !t.done.includes("SP08") && FINDER.offers(g, t, "SP08", []) && out.push({ kind: "use", card: id }),
+        does(g, t) {
+          g.stack = g.stack.filter((x) => x.t !== "whisper");
+          g.inters(t.seat, "SP07");
         },
       },
     ],
-  },
-  // Whisperers
-  SP07: {
-    // with Finder too, their player picks the order (RULINGS.md): the burial waits under Finder's offer
-    shuns: { says: BURIED, declare: "tyrant", goes: "bury", waits: (g, seat) => (g.has(seat, "SP08") ? { t: "whisper", seat } : undefined) },
-    actions: [whisper("SP07")],
     tasks: { whisper: { says: BURIED, auto: (g, t) => g.inters(t.seat, "SP07") } },
   },
   // Spies
   SP03: {
+    prelude: prelude({
+      says: "Once in Prelude, you may infiltrate: spend a resource to place a Spy on a matching Guild card held by a Rival with no Spy.",
+      kind: "infiltrate",
+      offers: (g, seat, card, i, out) => void (!g.infiltrated && g.infiltrable(seat, out)),
+      does(g, seat, c) {
+        const turn = g.turn!;
+        g.infiltrated = true;
+        turn.preludes++;
+        if (c.slot !== undefined) turn.spent.push(g.vacate(seat, c.slot));
+        g.infiltrate(seat, c.from, c.card);
+      },
+    }),
     kit: {
       crisis: [
         {

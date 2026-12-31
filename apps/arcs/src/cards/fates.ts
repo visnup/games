@@ -5,7 +5,7 @@ import { AGENT, type Choice, CITY, type Of, pull, same, SHIP, type Target, type 
 import { cluster, isGate, name, type Resource, RESOURCES, SYSTEMS, TYPE } from "../map.ts";
 import { shuffle } from "kit/rng.ts";
 import { cartel } from "./base.ts";
-import { act, ARSENAL, type Asked, box, BOXES, BURY, CAPTIVE, copies, DISCARD, type Doing, HOARD, LEAGUE, type Rule, type Tasks, TWISTED, TYPED, VAULT, WELL } from "./rule.ts";
+import { act, ARSENAL, type Asked, box, BOXES, BURY, CAPTIVE, copies, DISCARD, type Doing, HOARD, LEAGUE, prelude, type Rule, type Tasks, TWISTED, TYPED, VAULT, WELL } from "./rule.ts";
 
 /** Whether Golem `kind` is out of play: no player has it, and it isn't on the map. */
 const gone = (kind: number) => (g: Campaign) => !g.golems.some((x) => x.kind === kind && (x.seat !== null || x.system !== null));
@@ -396,6 +396,17 @@ export const FATE_RULES: Record<string, Rule> = {
   },
   // Pilgrims
   F908: {
+    prelude: prelude({
+      says: "Once per turn, you may move each Pilgrim token once into a system that you control or has your Flagship.",
+      kind: "pilgrim",
+      offers: (g, seat, card, i, out) => void (!g.walked.length && out.push(...g.walks(seat))),
+      does(g, seat, c) {
+        g.pilgrims[c.token] = c.to;
+        g.walked[c.token] = true;
+        // the rest move before any other Prelude action
+        if (g.stack.at(-1)?.t !== "pilgrims") g.stack.push({ t: "pilgrims", seat });
+      },
+    }),
     tasks: {
       pilgrims: {
         says: ["Once per turn, you may move each Pilgrim token once into a system that you control or has your Flagship.", "You cannot interrupt this Prelude action with other ones, like spending Fuel."],
@@ -763,6 +774,21 @@ export const FATE_RULES: Record<string, Rule> = {
   // Planting Banners
   F1002: {
     leaves: { says: "Scrap this if you don't have a Flagship.", if: (g, seat) => !g.flagship[seat] && !g.stack.some((t) => t.t === "flagship" && t.seat === seat), goes: "scrap" },
+    prelude: prelude({
+      says: "You may place a Banner at your Flagship's planet if it has no Banners and no ships or buildings that are not Loyal.",
+      kind: "banner",
+      offers(g, seat, card, i, out) {
+        const s = g.flagship[seat]?.system;
+        if (s === undefined || !TYPE[s] || g.banners.length + g.spoils.reduce((x, k) => x + (k ?? 0), 0) >= g.flags || g.banners.includes(s)) return;
+        const others = g.fresh[s].some((k, o) => o !== seat && o !== g.B && k + g.damaged[s][o] > 0) || g.buildings[s].some((b) => b && b.owner !== seat);
+        if (!others) out.push({ kind: "banner" });
+      },
+      does(g, seat) {
+        g.turn!.preludes++;
+        g.banners.push(g.flagship[seat]!.system);
+        g.herald = seat;
+      },
+    }),
   },
   // Song of the Banner
   F1004: {
@@ -856,6 +882,25 @@ export const FATE_RULES: Record<string, Rule> = {
               row[o] = 0;
             });
           });
+        },
+      }),
+    ],
+  },
+  // Hammer Fragments
+  F1103: {
+    actions: [
+      act({
+        says: ["Repair Hammer (Repair): Take 1 Hammer Fragment token you control and place it on this card. Place 1 fresh ship at the planet you took it from.", "Untuck the Planet Hammer card from here and take it."],
+        as: "repair",
+        kind: "fragment",
+        offers(g, seat, out) {
+          for (const s of g.fragments) if (g.controls(s, seat)) out.push({ kind: "fragment", system: s });
+        },
+        does(g, seat, c) {
+          g.fragments = g.fragments.filter((s) => s !== c.system);
+          g.place(seat, c.system, Math.min(1, g.players[seat].ships));
+          g.advance(seat, 1, 2);
+          if (++g.hammers >= 6) g.grant(seat, "F1104");
         },
       }),
     ],
@@ -955,6 +1000,18 @@ export const FATE_RULES: Record<string, Rule> = {
       }),
     ],
   },
+  // Blight Fury
+  F1304: {
+    actions: [
+      act({
+        says: "Anger (Battle): Roll the number die.",
+        as: "battle",
+        kind: "anger",
+        offers: (g, seat, out) => out.push({ kind: "anger" }),
+        does: (g, seat) => g.stack.push({ t: "anger", seat, rolled: Math.floor(g.rng() * 6) }),
+      }),
+    ],
+  },
   // Blight Reapers
   F1306: {
     actions: [
@@ -983,6 +1040,19 @@ export const FATE_RULES: Record<string, Rule> = {
   // Witnesses
   F1402: {
     present: { says: "Witness tokens are your Loyal pieces.", in: (g, seat, s) => g.witnesses.includes(s) },
+    prelude: prelude({
+      says: "You may flip a Witness you control at a Psionic planet to its Psionic resource side and take it. If you do, you may declare Empath without placing the zero marker.",
+      kind: "flip",
+      offers(g, seat, card, i, out) {
+        for (const s of new Set(g.witnesses)) if (TYPE[s] === "psionic" && g.controls(s, seat)) out.push({ kind: "flip", system: s });
+      },
+      does(g, seat, c) {
+        g.turn!.preludes++;
+        g.witnesses.splice(g.witnesses.indexOf(c.system), 1);
+        g.mint();
+        g.stack.push({ t: "declare", seat, ambitions: ["empath"] });
+      },
+    }),
     actions: [
       act({
         says: "You may move Witnesses you control.",

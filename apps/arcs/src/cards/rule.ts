@@ -68,12 +68,16 @@ export type Crisis<G extends Game = Campaign> = Quote & ({ does(g: G, card: Cour
 /** Something a card's holder cannot do: declare `a`, declare any ambition (`declares`), use the actions on Guild cards (`guild`), or tax their Loyal cities in `s`. With `any`, its words are "cities": it bars a Rival's city that they tax like a Loyal one too. */
 export type Cannot<G extends Game = Campaign> = Quote &
   ({ declare(g: G, seat: number, a: Ambition): boolean } | { declares(g: G, seat: number): boolean } | { guild(g: G, seat: number): boolean } | { tax(g: G, seat: number, s: number): boolean; any?: true });
-/** A Prelude action of a Guild card or a lore card. */
-export type Prelude<G extends Game = Campaign> = Quote & {
+/** A Prelude action of a Guild card, a lore card, a Fate's ability card, or a Law. */
+export type Prelude<G extends Game = Campaign, K extends Choice["kind"] = "prelude"> = Quote & {
+  /** The kind of choice it adds, where the card has a kind of its own. */
+  kind?: K;
   /** Adds its choices to `out`, for card `i` of `seat`'s Guild cards, or of their lore. */
   offers(g: G, seat: number, card: { id: string }, i: number, out: Choice[]): void;
-  does(g: G, seat: number, c: Of<"prelude">): void;
+  does(g: G, seat: number, c: Of<K>): void;
 };
+/** A Prelude action whose choices are of its own `kind`. The engine hands its `does` only those. */
+export const prelude = <K extends Choice["kind"]>(x: Prelude<Campaign, K>) => x as unknown as Prelude;
 /** An action a card adds: its choices for the standard action it's taken as, and what one of them does. A card that only widens a standard action adds choices of that action's kind, and has no `does`. */
 export type Act<G extends Game = Campaign, K extends Choice["kind"] = Choice["kind"]> = Quote & {
   as: Action;

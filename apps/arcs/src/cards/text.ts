@@ -21,12 +21,12 @@ export function words(id: string, kit = false): string | undefined {
   );
 }
 let parts: string[] | undefined;
-/** Card `id`'s words in `rules/corpus.md`, under a heading that ends with its ids. A Fate's lore card has its words only there, and so has a card that the errata correct. */
+/** Card `id`'s words in `rules/corpus.md`, under a heading that ends with its ids. A two-sided card's front has an A after its id. A Fate's lore card has its words only there, and so has a card that the errata correct. */
 export function corpus(id: string) {
   parts ??= readFileSync(new URL("../../rules/corpus.md", import.meta.url), "utf8").split(/\n(?=#{1,6} )/);
   // a Halls card's heading spells its id out, like "(SO Summit 03)"
   const [, set, number] = /^([A-Z]{2})(\d\d)$/.exec(id) ?? [];
-  const part = parts.find((p) => new RegExp(`^#+ .*\\((?:(?:[A-Z0-9]+, )*${id}(?:, [A-Z0-9]+)*\\)\n|${set} [A-Za-z ]+ ${number}[,)])`).test(p));
+  const part = parts.find((p) => new RegExp(`^#+ .*\\((?:(?:[A-Z0-9]+, )*${id}A?(?:, [A-Z0-9]+)*\\)\n|${set} [A-Za-z ]+ ${number}[,)])`).test(p));
   return part?.slice(part.indexOf("\n") + 1).split(/\nFAQ:|\n## /)[0];
 }
 /** The text under the heading `title` in `rules/corpus.md`, for a card with no id of its own. */

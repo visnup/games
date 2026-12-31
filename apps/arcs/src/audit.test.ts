@@ -203,7 +203,7 @@ test("SP07 Whisperers with SP08 Finder: declaring Tyrant lets their player pick 
   const finder = board();
   assert.deepEqual(
     finder.decision()!.options.map((c) => describe(finder, 1, c)),
-    ["Use nothing", "Secure the bottom Guild card with Finder", "Bury Whisperers"],
+    ["Use nothing", "Bury Whisperers", "Secure the bottom Guild card with Finder"],
   );
   pick(finder, "use", (c) => c.card === "SP08");
   finder.decision();

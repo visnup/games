@@ -61,7 +61,7 @@ import { cluster, isGate, name, RESOURCES, type Resource, SLOTS, SYSTEMS, TYPE }
 import { ARSENAL, box, BOXES, CAPTIVE, CELLS, type Goes, HOARD, LEAGUE, type Rule, type Store, SYMPATHY, TRUST, TWISTED, VAULT, WELL } from "./cards/rule.ts";
 import { ACTS } from "./cards/acts.ts";
 import { ordered } from "./cards/order.ts";
-import { ADDED, BASE, KINDS, RULES } from "./cards/rules.ts";
+import { ADDED, BASE, KINDS, PRELUDES, RULES } from "./cards/rules.ts";
 
 type Piece = { kind: "city" | "starport"; damaged: boolean };
 /** A Flagship: the system its piece is in, and its board's 6 Upgrade slots with an Armor slot above each. */
@@ -2307,16 +2307,7 @@ export class Campaign extends Game {
     const out = (super.powers(t) ?? [{ kind: "stop" }]).filter(
       (c) => c.kind !== "use" || !guild.some((x) => x.id === c.card && /discard this/.test(x.text.split(/\**Prelude/)[0])) || guild.some((x) => x.id === c.card && x.spy === undefined),
     );
-    // Whisperers' burial waits for Finder: their player orders the two (rule 22.1.2)
-    if (t.on === "declare" && out.some((c) => c.kind === "use" && c.card === "SP08") && this.stack.some((x) => x.t === "whisper")) out.push({ kind: "use", card: "SP07" });
     return out.length > 1 ? out : null;
-  }
-  power(t: Extract<Task, { t: "when" }>, c: Choice) {
-    if (c.kind === "use" && c.card === "SP07") {
-      this.stack = this.stack.filter((x) => x.t !== "whisper");
-      return this.inters(t.seat, "SP07");
-    }
-    super.power(t, c);
   }
   /** `seat` secures Guild card `card`, drawn from the Court deck. */
   enlist(seat: number, card: Court) {
@@ -3058,8 +3049,6 @@ export class Campaign extends Game {
         const built = turn.built.filter((x) => x === s).length;
         if (own <= built && own + free > built) out.push({ kind: "build", system: s, piece: "ship" });
       }
-    // Hammer Fragments' Repair Hammer
-    if (a === "repair" && this.knows(seat, "F1103")) for (const s of this.fragments) if (this.controls(s, seat)) out.push({ kind: "fragment", system: s });
     if (a === "build" && this.members[seat])
       for (let s = 0; s < SYSTEMS; s++) {
         if (this.fresh[s][this.E] || !this.buildings[s].includes(null)) continue;
@@ -3129,8 +3118,6 @@ export class Campaign extends Game {
     let homeless: boolean[] | null = null;
     const from = out.length;
     const judge = this.judge(seat);
-    // Blight Fury's Anger
-    if (this.knows(seat, "F1304")) out.push({ kind: "anger" });
     // the Twisted Passage: no Rival can be harmed there
     for (let s = 0; s < this.fresh.length; s++) {
       const loyal = this.ships(s, seat) + this.rig(seat, s);
@@ -4771,6 +4758,8 @@ export class Campaign extends Game {
     const n = this.n;
     // Highborn's gains wait to be arranged, but one that can go on a card is asked about now
     if (t?.t === "hoard" && c.kind === "gain" && this.stows(t.seat, c.resource)) return this.gain(t.seat, c.resource);
+    const own = PRELUDES[c.kind];
+    if (own) return this.print(own)!.prelude!.does(this, this.turn!.seat, c as never);
     switch (c.kind) {
       case "mulligan": {
         if (!c.redraw) break;
@@ -4975,25 +4964,11 @@ export class Campaign extends Game {
         );
         return this.equip(seat);
       }
-      case "flip": {
-        const seat = this.turn!.seat;
-        this.turn!.preludes++;
-        this.witnesses.splice(this.witnesses.indexOf(c.system), 1);
-        this.minted++;
-        this.well++;
-        this.stack.push({ t: "declare", seat, ambitions: ["empath"] });
-        return;
-      }
       case "station": {
         const task = t as Extract<Task, { t: "replenish" }>;
         task.placed = [...task.placed, c.system];
         return this.place(task.seat, c.system, 1);
       }
-      case "banner":
-        this.turn!.preludes++;
-        this.banners.push(this.flagship[this.turn!.seat]!.system);
-        this.herald = this.turn!.seat;
-        return;
       case "clue":
         if (this.kit) break;
         this.turn!.preludes++;
@@ -5094,13 +5069,6 @@ export class Campaign extends Game {
         this.log?.(`${task.seat} uses ${c.card}`);
         for (const at of this.calls(task)) this.answer(task, at);
         return;
-      }
-      case "infiltrate": {
-        const turn = this.turn!;
-        this.infiltrated = true;
-        turn.preludes++;
-        if (c.slot !== undefined) turn.spent.push(this.vacate(turn.seat, c.slot));
-        return this.infiltrate(turn.seat, c.from, c.card);
       }
       case "expose": {
         const { seat } = t as { seat: number };
@@ -5481,12 +5449,6 @@ export class Campaign extends Game {
         this.scuttled[seat] = (this.scuttled[seat] ?? 0) + 1;
         return;
       }
-      case "pilgrim":
-        this.pilgrims[c.token] = c.to;
-        this.walked[c.token] = true;
-        // the rest move before any other Prelude action
-        if (t?.t !== "pilgrims") this.stack.push({ t: "pilgrims", seat: this.turn!.seat });
-        return;
       case "stipend":
         this.stack.pop();
         this.trust.splice(this.trust.indexOf(c.resource), 1);
@@ -5719,19 +5681,6 @@ export class Campaign extends Game {
       (c.armor ? mended.armor : mended.upgrades)[c.slot]!.damaged = false;
       return;
     }
-    if (c.kind === "anger") {
-      this.stack.push({ t: "anger", seat, rolled: Math.floor(this.rng() * 6) });
-      return;
-    }
-    if (c.kind === "fragment") {
-      this.fragments = this.fragments.filter((s) => s !== c.system);
-      this.place(seat, c.system, Math.min(1, p.ships));
-      this.advance(seat, 1, 2);
-      if (++this.hammers < 6) return;
-      // the Planet Hammer
-      this.grant(seat, "F1104");
-      return;
-    }
     // Commonwealth Membership: "Pieces built in this way are always placed fresh."
     if (c.kind === "build" && !c.flagship && !c.cloud && this.members[seat] && !this.fresh[c.system][this.E] && this.buildings[c.system].some((b) => b?.owner === this.F)) {
       this.log?.(`${seat} builds a ${c.piece} at ${name(c.system)}`);
@@ -5835,6 +5784,11 @@ export class Campaign extends Game {
       for (const judged of fleets) out.push({ kind: "slipstream", to, fresh: 0, damaged: 0, flagship: false, judged, ...by });
     }
   }
+  /** A Witness flips to its Psionic side, onto the Well of Empathy. */
+  mint() {
+    this.minted++;
+    this.well++;
+  }
   /** The moves left to the Pilgrims that haven't moved this turn. */
   walks(seat: number) {
     const out: Choice[] = [];
@@ -5847,11 +5801,6 @@ export class Campaign extends Game {
     const out = super.preludes(seat);
     // Golem Actions
     this.golems.forEach((g, golem) => g.seat === seat && g.awake && out.push({ kind: "golem", golem }));
-    const f = this.flagship[seat];
-    // Pilgrims: each moves once a turn, into a system the Pathfinder controls or their Flagship is in
-    if (this.era === 3 && this.role("Pathfinder") === seat && !this.walked.length) out.push(...this.walks(seat));
-    // Witnesses
-    if (this.knows(seat, "F1402")) for (const s of new Set(this.witnesses)) if (TYPE[s] === "psionic" && this.controls(s, seat)) out.push({ kind: "flip", system: s });
     // Well of Empathy
     const taboo = new Set(this.players[seat].outrage);
     const spend = (slot: number, as: Resource) => {
@@ -5860,12 +5809,6 @@ export class Campaign extends Game {
       out.push({ kind: "spend", slot, as, ...(!works && { empty: true }) });
     };
     for (const slot of this.stores(seat)) spend(slot, this.loot(seat, slot)!);
-    // Planting Banners
-    if (f && this.knows(seat, "F1002") && TYPE[f.system] && this.banners.length + this.spoils.reduce((x, k) => x + (k ?? 0), 0) < this.flags && !this.banners.includes(f.system)) {
-      const s = f.system;
-      const others = this.fresh[s].some((k, o) => o !== seat && o !== this.B && k + this.damaged[s][o] > 0) || this.buildings[s].some((b) => b && b.owner !== seat);
-      if (!others) out.push({ kind: "banner" });
-    }
     // Uncovering Clues
     if (!this.kit) this.uncoverable(seat, out);
     this.slips(seat, seat, out);
@@ -5874,7 +5817,7 @@ export class Campaign extends Game {
     for (const [i, card] of p.guild.entries()) if (!this.turn!.secured.includes(card.id) && !BASE[card.id]) this.print(card.id)?.prelude?.offers(this, seat, card, i, out);
     // lore's actions are no Guild card's
     const barred = this.overseen(seat);
-    if (this.laws.includes("SP03") && !this.infiltrated) this.infiltrable(seat, out);
+    for (const id of [...this.laws, ...this.abilities(seat)]) this.print(id)?.prelude?.offers(this, seat, { id }, -1, out);
     const spied = this.spies ? p.guild.filter((c) => discards(c) && !p.guild.some((x) => x.id === c.id && x.spy === undefined)).map((c) => c.id) : [];
     return out.filter((c) => c.kind !== "prelude" || (!this.turn!.secured.includes(c.card) && !spied.includes(c.card) && (!barred || this.knows(p.seat, c.card))));
   }

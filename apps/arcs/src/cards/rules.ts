@@ -17,6 +17,9 @@ export const RULES: Record<string, Rule> = { ...BASE, ...COURT_RULES, ...FATE_RU
 /** A card whose record adds each kind of choice. Where several cards add one kind, any of them carries it out. */
 export const ADDED: Partial<Record<Choice["kind"], string>> = {};
 for (const [id, rule] of Object.entries(RULES)) for (const x of [...(rule.actions ?? []), ...(rule.kit?.actions ?? [])]) if (x.does) ADDED[x.kind] = id;
+/** The card whose Prelude adds each kind of choice beyond "prelude". */
+export const PRELUDES: Partial<Record<Choice["kind"], string>> = {};
+for (const [id, rule] of Object.entries(RULES)) if (rule.prelude?.kind) PRELUDES[rule.prelude.kind] = id;
 /** The kinds of choice that records add. */
 export const KINDS = Object.keys(ADDED) as Choice["kind"][];
 /** The game a task is looked up for: the base game, a campaign, or a campaign with Campaign Kit One's cards. */
