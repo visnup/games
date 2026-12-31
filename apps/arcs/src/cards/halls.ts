@@ -121,6 +121,8 @@ export const HALLS_RULES: Record<string, Rule> = {
       ],
     },
   },
+  // Machine Laws
+  MA02: { must: { says: ["If you can Surpass, you must.", "If you have the initiative, you must declare an ambition if you are able."], surpass: true, declare: true } },
   // Machine Age
   MA03: {
     kit: {
@@ -521,9 +523,13 @@ export const HALLS_RULES: Record<string, Rule> = {
   },
   // Nectar Dealer
   SO07: {
+    plays: {
+      says: "When you play a Mobilization or Administration card, you may swap 1 Fuel for any resource, or any resource for 1 Fuel.",
+      suits: ["mobilization", "administration"],
+      does: (g, seat) => g.stack.push({ t: "barter", seat }),
+    },
     tasks: {
       barter: {
-        says: "When you play a Mobilization or Administration card, you may swap 1 Fuel for any resource, or any resource for 1 Fuel.",
         options(g, t) {
           const out: Choice[] = [];
           for (let from = 0; from < g.n; from++)

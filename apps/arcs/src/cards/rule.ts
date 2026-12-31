@@ -1,6 +1,6 @@
 import type { Artifact } from "../artifacts.ts";
 import type { Campaign, Deal } from "../campaign.ts";
-import { type Action, AMBITIONS, type Ambition } from "../cards.ts";
+import { type Action, AMBITIONS, type Ambition, type Suit } from "../cards.ts";
 import type { Court } from "../court.ts";
 import type { Battle, Box, Choice, Game, Of, Task, Turn } from "../game.ts";
 import { type Resource, SYSTEMS } from "../map.ts";
@@ -65,9 +65,15 @@ type Quote = { says: string | string[] };
 export type Secured<G extends Game = Campaign> = Quote & ({ does(g: G, seat: number, card: Court, loyal: number): unknown } | { goes: Goes });
 /** A step of a Crisis: `does` for a card in the Court, `holder` for a card in a play area. A Law's holder is the player with initiative. */
 export type Crisis<G extends Game = Campaign> = Quote & ({ does(g: G, card: Court): unknown } | { goes: Goes } | { holder(g: G, seat: number): unknown });
-/** Something a card's holder cannot do: declare `a`, declare any ambition (`declares`), use the actions on Guild cards (`guild`), or tax their Loyal cities in `s`. With `any`, its words are "cities": it bars a Rival's city that they tax like a Loyal one too. */
+/** Something a card's holder cannot do: declare `a`, declare any ambition (`declares`), use the actions on Guild cards (`guild`), spend a pip on an action (`pip`), or tax their Loyal cities in `s`. With `any`, its words are "cities": it bars a Rival's city that they tax like a Loyal one too. */
 export type Cannot<G extends Game = Campaign> = Quote &
-  ({ declare(g: G, seat: number, a: Ambition): boolean } | { declares(g: G, seat: number): boolean } | { guild(g: G, seat: number): boolean } | { tax(g: G, seat: number, s: number): boolean; any?: true });
+  (
+    | { declare(g: G, seat: number, a: Ambition): boolean }
+    | { declares(g: G, seat: number): boolean }
+    | { guild(g: G, seat: number): boolean }
+    | { tax(g: G, seat: number, s: number): boolean; any?: true }
+    | { /** Whether a pip of `turn`'s card cannot pay for `c`. */ pip(g: G, turn: Turn, c: Choice): boolean }
+  );
 /** A Prelude action of a Guild card, a lore card, a Fate's ability card, or a Law. */
 export type Prelude<G extends Game = Campaign, K extends Choice["kind"] = "prelude"> = Quote & {
   /** The kind of choice it adds, where the card has a kind of its own. */
@@ -298,6 +304,17 @@ type Print<G extends Game> = {
   played?: Quote & { mode: "surpass" | "copy" | "pivot"; does(g: G, seat: number): unknown };
   /** After its holder takes action `c` with a pip of `turn`'s card: the task that lets them act again. */
   acted?: Quote & { again(g: G, seat: number, c: Choice, turn: Turn): Task | undefined };
+  /** How its holder seizes the initiative as they play a card. */
+  seizing?: Quote & {
+    /** Its holder cannot seize by discarding a second action card. */
+    discards?: false;
+    /** Adds the other ways they may seize. */
+    offers(g: G, seat: number, out: Choice[]): void;
+  };
+  /** What its holder must do with the card they play, if they can. */
+  must?: Quote & { surpass?: true; declare?: true };
+  /** When its holder plays an action card of one of `suits`, for each such card as their turn starts. A card they seized with counts. */
+  plays?: Quote & { suits: readonly Suit[]; does(g: G, seat: number): unknown };
   /** When its holder Copies or Pivots to take the action `to`: they may take the action `may` before or after it. */
   pairs?: Quote & { may: Action; to: Action };
   /** The Empire's Laws that don't bind its holder. With `taxing`, only for a tax in a system where that holds. */
@@ -351,9 +368,11 @@ type Print<G extends Game> = {
   /** After a battle that its holder is in. */
   fought?: Quote & {
     /** The task that waits for the end of battle `c`, for `seat`: the `attacker`, or the defender. */
-    after(g: G, seat: number, c: Of<"battle">, attacker: number): Task | undefined;
+    after?(g: G, seat: number, c: Of<"battle">, attacker: number): Task | undefined;
     /** Whether that makes a battle in `s` worth starting with no dice, where `seat` attacks or, with `attacks` false, defends. */
     drills?(g: G, seat: number, s: number, attacks: boolean): boolean;
+    /** The task once battle `b` is over, where its holder attacked. */
+    ended?(g: G, seat: number, b: Battle): Task | undefined;
   };
   /** The actions it adds for its holder. A Law adds them for every player. */
   actions?: Act<G>[];

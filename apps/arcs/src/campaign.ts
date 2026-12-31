@@ -33,6 +33,7 @@ import {
   CARTELS as BASE_CARTELS,
   CITY,
   type Choice,
+  keep,
   copying,
   DICE,
   discards,
@@ -566,13 +567,6 @@ const AUTHORITY: Court = {
   kind: "lore",
   text: "***Bury this if you're an Outlaw.***\n \nYou may **tax *any*** cities controlled by the Empire like they are Loyal, ignoring the Empire's Presence and Truce Laws. *(Don't take Captives.)*",
 };
-/** Removes the options from `start` on that fail `f`, in place. */
-function keep(out: Choice[], start: number, f: (c: Choice) => boolean) {
-  let j = start;
-  for (let i = start; i < out.length; i++) if (f(out[i])) out[j++] = out[i];
-  out.length = j;
-}
-
 /** Summit actions that give and replace no piece. */
 const PIECELESS: Deal["a"][] = ["petition", "invite", "peace", "share", "ball", "shape", "audit", "pardon"];
 /** Campaign Kit One: the Summit actions no Favor can force. Honor replaces a piece. */
@@ -3716,8 +3710,7 @@ export class Campaign extends Game {
             const must = lists.filter((a) => !this.barred(this.initiative, a, !!c.card.faithful));
             return !must.length ? [c] : c.declare ? [] : must.map((declare) => ({ ...c, declare }));
           });
-        // Machine Laws' Must Declare
-        const declares = legal && this.knows(this.initiative, "MA02") ? legal.filter((c) => c.kind === "lead" && c.declare) : [];
+        const declares = legal && this.says(this.initiative, "must").some((x) => x.declare) ? legal.filter((c) => c.kind === "lead" && c.declare) : [];
         return declares.length ? declares : legal;
       }
       case "declare": {
@@ -3805,8 +3798,7 @@ export class Campaign extends Game {
         const out = this.eitherSide(t.seat, t);
         if (!out) return out;
         const p = this.players[t.seat];
-        // Machine Laws' Must Surpass
-        const surpasses = this.knows(t.seat, "MA02") ? out.filter((c) => c.kind === "play" && c.mode === "surpass") : [];
+        const surpasses = this.says(t.seat, "must").some((x) => x.surpass) ? out.filter((c) => c.kind === "play" && c.mode === "surpass") : [];
         if (surpasses.length) return surpasses;
         const events = this.jammed ? [] : p.hand.filter((c) => c.event && !(c.machine && (this.events || this.tucked !== null)));
         // a Faithful card copies face down, so its side doesn't matter
@@ -3927,11 +3919,6 @@ export class Campaign extends Game {
           { kind: "titles", now: false },
         ];
       case "seize": {
-        // Partisan Seizing
-        if (this.knows(t.seat, "F603") || this.laws.includes("F616")) {
-          const free = RESOURCES.filter((r) => !this.players[t.seat].outrage.includes(r));
-          return this.canSeize(t.seat) && free.length ? [{ kind: "seize", card: null }, ...free.map((resource): Choice => ({ kind: "outrage", resource })), ...this.heralds(t.seat)] : null;
-        }
         const out = super.options(t);
         return out && out.filter((c) => !(c.kind === "seize" && c.card?.event));
       }
@@ -4692,8 +4679,7 @@ export class Campaign extends Game {
         if (t.mode === "lead" && this.zeroed === t.seat) this.leadNumber = 0;
         this.zeroed = null;
         super.auto(t);
-        // Nectar Dealer, for a card that seized too
-        if (this.has(t.seat, "SO07")) for (const x of this.played) if (x.seat === t.seat && !x.card.event && ["mobilization", "administration"].includes(x.card.suit)) this.stack.push({ t: "barter", seat: t.seat });
+        for (const says of this.says(t.seat, "plays")) for (const x of this.played) if (x.seat === t.seat && !x.card.event && says.suits.includes(x.card.suit)) says.does(this, t.seat);
         return;
       case "next":
         this.stack.pop();

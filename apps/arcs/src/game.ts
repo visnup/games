@@ -247,6 +247,12 @@ export interface Policy {
 export const randomPolicy: Policy = { choose: (g, d) => Math.floor(g.rng() * d.options.length) };
 
 /** Work still to do, innermost last. Each either asks its seat for a choice or runs on its own. */
+/** Removes the options from `start` on that fail `f`, in place. */
+export function keep(out: Choice[], start: number, f: (c: Choice) => boolean) {
+  let j = start;
+  for (let i = start; i < out.length; i++) if (f(out[i])) out[j++] = out[i];
+  out.length = j;
+}
 /** Takes the one item that passes `which` out of `pile`, in a list as `splice` gives it. */
 export function pull<T>(pile: T[], which: (x: T) => unknown) {
   const i = pile.findIndex(which);
@@ -2280,25 +2286,21 @@ export class Game {
         const p = this.players[t.seat];
         // the Firebrand's Seizing card
         const r = this.trove?.seizing?.shown;
-        const provoke: Choice[] = r && !p.outrage.includes(r) ? [{ kind: "outrage", resource: r }] : [];
-        if (!this.canSeize(t.seat) || !(p.hand.length || provoke.length)) return null;
-        const under = this.stack.at(-2);
-        // Crafty
-        const crafty =
-          this.is(p.seat, "LEAD22") && under?.t === "turn" && under.mode !== "surpass" && !this.truce
-            ? this.sided(p.hand)
-                .filter((x) => this.surpasses(x))
-                .map((card): Choice => ({ kind: "seize", card, reveal: true }))
-            : [];
-        return [{ kind: "seize", card: null }, ...this.distinct(p.hand).map((card): Choice => ({ kind: "seize", card })), ...provoke, ...crafty, ...this.heralds(t.seat)];
+        const others: Choice[] = r && !p.outrage.includes(r) ? [{ kind: "outrage", resource: r }] : [];
+        const says = this.says(t.seat, "seizing");
+        const hand = says.some((x) => x.discards === false) ? [] : this.distinct(p.hand);
+        for (const x of says) x.offers(this, t.seat, others);
+        if (!this.canSeize(t.seat) || !(hand.length || others.length)) return null;
+        return [{ kind: "seize", card: null }, ...hand.map((card): Choice => ({ kind: "seize", card })), ...others, ...this.heralds(t.seat)];
       }
       case "act": {
         const turn = this.turn!;
         const out: Choice[] = turn.prelude ? this.preludes(t.seat) : [];
         if (turn.pips > 0) {
           const allowed = this.allowed(turn);
-          if (this.is(t.seat, "LEAD19") && this.builds(turn)) out.push(...this.actions(t.seat, allowed).filter((c) => c.kind !== "repair"));
-          else this.actions(t.seat, allowed, false, out);
+          const start = out.length;
+          this.actions(t.seat, allowed, false, out);
+          for (const x of this.cannot(t.seat)) if ("pip" in x) keep(out, start, (c) => !x.pip(this, turn, c));
           // Tactical and Charismatic, first
           const pair = this.pair(t.seat);
           if (pair && copyOrPivot(turn.mode) && allowed.includes(pair.to) && this.actions(t.seat, [pair.may]).some((c) => standard(c) && this.leaves(t.seat, c, pair.to))) out.push({ kind: "first", action: pair.may });
@@ -2881,7 +2883,11 @@ export class Game {
         const b = this.battle!;
         this.battle = null;
         // Fire Rifles isn't an attack in battle, and never sets `rolled`
-        if (b.rolled && b.struck) this.stack.push({ t: "gain", seat: b.attacker, of: ["material", "fuel"] });
+        if (b.rolled)
+          for (const x of this.says(b.attacker, "fought")) {
+            const ended = x.ended?.(this, b.attacker, b);
+            if (ended) this.stack.push(ended);
+          }
         if (b.rolled && !b.cadre) this.when(b.attacker, "battle", this.fray(b));
         return;
       }
@@ -3198,8 +3204,7 @@ export class Game {
       case "hit": {
         const h = t as Extract<Task, { t: "hits" }>;
         const { attacker, defender, system } = this.battle!;
-        // Scrappy
-        if (this.trove && this.is(attacker, "LEAD19")) this.battle!.struck = true;
+        if (this.trove) this.battle!.struck = true;
         h.n--;
         if (h.n <= 0) this.stack.pop();
         if (h.on === "attacker") this.hit(system, attacker, c.target, defender, h.self);
@@ -3653,7 +3658,7 @@ export class Game {
   aftermath(seat: number, c: Of<"battle">) {
     const cards = [seat, c.defender].flatMap((q) => this.records(q).map(([id, rule]): [string, number, Rule<this>] => [id, q, rule]));
     for (const [, q, rule] of ordered(cards)) {
-      const t = rule.fought?.after(this, q, c, seat);
+      const t = rule.fought?.after?.(this, q, c, seat);
       if (t) this.stack.push(t);
     }
   }

@@ -724,6 +724,16 @@ export const FATE_RULES: Record<string, Rule> = {
       }),
     ],
   },
+  // Partisan Seizing
+  ...copies(["F603", "F616"], {
+    seizing: {
+      says: ["You cannot seize the initiative by discarding a second action card.", "if you choose to Provoke Outrage with a non-Outraged resource."],
+      discards: false,
+      offers(g, seat, out) {
+        for (const resource of RESOURCES) if (!g.players[seat].outrage.includes(resource)) out.push({ kind: "outrage", resource });
+      },
+    },
+  }),
   // Informants
   F602: {
     actions: [

@@ -172,7 +172,25 @@ export const LEADER_RULES: Record<string, Rule<Game>> = {
       },
     },
   },
-  LEAD22: { played: tithe("surpass", "Surpass") },
+  LEAD22: {
+    played: tithe("surpass", "Surpass"),
+    seizing: {
+      says: "When you Copy or Pivot, you may also reveal a card from your hand that you could have played to Surpass to seize the initiative.",
+      offers(g, seat, out) {
+        const under = g.stack.at(-2);
+        if (under?.t !== "turn" || under.mode === "surpass" || g.truce) return;
+        for (const card of g.sided(g.players[seat].hand)) if (g.surpasses(card)) out.push({ kind: "seize", card, reveal: true });
+      },
+    },
+  },
+  // Scavenger
+  LEAD19: {
+    fought: {
+      says: "After attacking in battle, gain 1 Material or Fuel if you dealt or took any hits.",
+      ended: (g, seat, b) => (b.struck ? { t: "gain", seat, of: ["material", "fuel"] } : undefined),
+    },
+    cannot: [{ says: "You cannot repair by spending Construction pips.", pip: (g, turn, c) => c.kind === "repair" && g.builds(turn) }],
+  },
   // Archivist
   LEAD09: { scoring: just("tycoon", "Tycoon") },
   // Noble
