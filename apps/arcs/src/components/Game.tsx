@@ -517,7 +517,7 @@ function Invite() {
         setDone("Your friend will show up here.");
       } else {
         await navigator.clipboard.writeText(url);
-        setDone("Link copied. Share it and they’ll show up here.");
+        setDone("Copied! Share it and they’ll show up here.");
       }
     } catch {
       // they closed the share sheet

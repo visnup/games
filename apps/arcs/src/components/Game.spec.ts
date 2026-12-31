@@ -409,7 +409,7 @@ test("the lobby lists people apart from bots, and whoever joins waves once you'r
   await a.goto(`/${table}`);
   await expect(a.getByRole("button", { name: "Start with 2 bots" })).toBeVisible();
   await a.getByRole("button", { name: "Invite a friend" }).click();
-  await expect(a.getByRole("button", { name: "Link copied" })).toBeVisible();
+  await expect(a.getByRole("button", { name: "Copied!" })).toBeVisible();
   const show = (state: string) =>
     a.evaluate((state) => {
       Object.defineProperty(document, "visibilityState", { value: state, configurable: true });
