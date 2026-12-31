@@ -85,9 +85,6 @@ export const LOYAL: Record<string, Resource> = { BC01: "material", BC07: "fuel",
 export const CARTELS: Record<string, Resource> = { BC03: "material", BC06: "fuel", KC32: "weapon" };
 /** The second Court deck's Guild cards, grouped by what they do. */
 const SMUGGLERS: Record<string, Resource> = { KC01: "material", KC06: "fuel" };
-/** "When this card is stolen, shuffle it into the Court deck." */
-/** "Discard this if you declare" this ambition. */
-/** The Vox that let any card number declare an ambition while they're in the Court. */
 
 type Building = { owner: number; kind: "city" | "starport"; damaged: boolean };
 
@@ -1977,9 +1974,17 @@ export class Game {
   placeable(seat: number) {
     return this.markers.some((m) => this.canPlace(m, seat));
   }
-  /** Discards `seat`'s cards that say to when they declare `a`. */
+  /** Discards or buries `seat`'s cards that say to when they declare `a`. */
   shuns(seat: number, a: Ambition) {
-    for (const c of this.players[seat].guild.slice()) if (this.print(c.id)?.shuns?.declare === a) this.drop(seat, c.id);
+    const guild = this.players[seat].guild.slice();
+    for (const [i, { id }] of guild.entries()) {
+      const shuns = this.print(id)?.shuns;
+      if (shuns?.declare !== a) continue;
+      const waits = shuns.waits?.(this, seat);
+      if (!waits) shuns.goes ? this.inter(seat, id) : this.drop(seat, id);
+      // one task sends off every copy
+      else if (guild.findIndex((c) => c.id === id) === i) this.stack.push(waits);
+    }
   }
   /** What declaring `a` sets off, past placing its marker. */
   declares(seat: number, a: Ambition, marker?: number) {
@@ -1988,18 +1993,8 @@ export class Game {
     const p = this.players[seat];
     if (this.vaults) this.shuns(seat, a);
     if (this.vaults || this.trove) this.when(seat, "declare", { marker, held: p.guild.map((x) => x.id), ...(this.lead && this.initiative === seat && this.played.length === 1 && { lead: true }) });
-    if (this.is(p.seat, "LEAD20")) this.stack.push({ t: "inquire", seat });
-    if (this.has(p.seat, "BC17")) this.stack.push({ t: "farseers", seat });
-    if (this.is(p.seat, "LEAD04")) this.stack.push({ t: "gain", seat });
-    if (this.is(p.seat, "LEAD08")) this.stack.push({ t: "bold", seat, done: [] });
-    if (this.is(p.seat, "LEAD07")) this.stack.push({ t: "give", seat });
-    // Connected, after Farseers' window (card FAQ)
-    if (this.is(p.seat, "LEAD12") && this.courtDeck.length && this.markers.filter((m) => m.box === a).length === 1) {
-      if (this.instead(-1).length || this.has(p.seat, "BC17")) this.stack.push({ t: "connected", seat });
-      else this.connect(seat);
-    }
-    // 22.1.2: the player orders two effects of the same declaration
-    if (this.has(p.seat, "BC17") && ["gain", "bold", "connected"].includes(this.stack.at(-1)!.t)) this.stack.push({ t: "farseers", seat, early: true });
+    for (const [, { declared }] of this.ordered(seat)) if (declared?.placed) declared.does(this, seat, a);
+    for (const [, { declared }] of this.ordered(seat)) if (declared?.placed) declared.early?.(this, seat);
   }
   /** A Court entry for `card`, with no agents on it. */
   seated(card: Court) {

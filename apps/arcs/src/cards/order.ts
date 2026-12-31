@@ -18,6 +18,8 @@ const ORDER: (string | string[])[] = [
   "BC13",
   "LEAD11",
   // a declared ambition, then Crises: Merchant League's discards change which Monopoly has the fewest
+  "LEAD20",
+  "BC17",
   "RA04",
   "RA21",
   "F617",

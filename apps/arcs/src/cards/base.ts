@@ -216,6 +216,13 @@ export const BASE_RULES: Record<string, Rule<Game>> = {
   },
   // Farseers
   BC17: {
+    declared: {
+      says: "When you declare an ambition, look at a Rival’s hand. You may swap 1 card with them.",
+      placed: true,
+      does: (g, seat) => g.stack.push({ t: "farseers", seat }),
+      // ahead of Ambitious's gain, Bold's influence, and Connected's draw. Generous's gift comes first: Farseers may be the gift
+      early: (g, seat) => ["gain", "bold", "connected"].includes(g.stack.at(-1)!.t) && g.stack.push({ t: "farseers", seat, early: true }),
+    },
     prelude: {
       says: "You may discard this and any number of cards from your hand. Draw the same number of cards (including Farseers) from the bottom of the action discard pile.",
       offers: (g, seat, { id }, i, out) => g.discard.length + g.faceup.length && out.push({ kind: "prelude", card: id }),

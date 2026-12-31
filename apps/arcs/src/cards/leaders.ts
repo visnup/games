@@ -127,9 +127,34 @@ export const LEADER_RULES: Record<string, Rule<Game>> = {
   // Archivist
   LEAD09: { scoring: just("tycoon", "Tycoon") },
   // Noble
-  LEAD12: { scoring: { says: "When scoring, you only gain Power if you get first place", first: true } },
+  LEAD12: {
+    declared: {
+      says: "When you declare an ambition that's not declared, draw and secure the top card of the Court deck.",
+      placed: true,
+      does(g, seat, a) {
+        if (!g.courtDeck.length || g.markers.filter((m) => m.box === a).length !== 1) return;
+        // after Farseers' window (card FAQ)
+        if (g.instead(-1).length || g.has(seat, "BC17")) g.stack.push({ t: "connected", seat });
+        else g.connect(seat);
+      },
+    },
+    scoring: { says: "When scoring, you only gain Power if you get first place", first: true },
+  },
   // Upstart
-  LEAD04: { cannot: [{ says: "You cannot tax cities that you do not control.", tax: (g, seat, s) => !g.controls(s, seat), any: true }] },
+  LEAD04: {
+    declared: { says: "When you declare an ambition, you may gain any resource.", placed: true, does: (g, seat) => g.stack.push({ t: "gain", seat }) },
+    cannot: [{ says: "You cannot tax cities that you do not control.", tax: (g, seat, s) => !g.controls(s, seat), any: true }],
+  },
+  // Feastbringer
+  LEAD07: { declared: { says: "To declare an ambition, you must give 1 Guild card to your Rival with the least Power.", placed: true, does: (g, seat) => g.stack.push({ t: "give", seat }) } },
+  // Demagogue
+  LEAD08: {
+    declared: { says: "When you declare an ambition, you may influence any number of cards in the Court once.", placed: true, does: (g, seat) => g.stack.push({ t: "bold", seat, done: [] }) },
+  },
+  // Oracle
+  LEAD20: {
+    declared: { says: "When you declare an ambition, you may choose a player and declare an action card suit or number.", placed: true, does: (g, seat) => g.stack.push({ t: "inquire", seat }) },
+  },
   // Rebel
   LEAD05: {
     battle: { says: "In battle, you collect 2 extra dice.", more: () => 2, always: true },

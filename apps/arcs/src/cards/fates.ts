@@ -61,8 +61,12 @@ const teach = (says: string) =>
     },
   });
 
+const LIBRARIANS = "After you secure a card, you may draw 1 lore card from the lore deck and attach it to the card that refilled the Court.";
+const INSIDERS = "When you secure a Guild card, you may flip the Imperial Council to In Session or you may influence the Imperial Council if it is already In Session.";
+const OUTLAWED: NonNullable<Rule["leaves"]> = { says: "Bury this if you're an Outlaw.", if: (g, seat) => !g.regent[seat], goes: "bury" };
 /** A Refugees card, for planets of type `r`. */
 const refugees = (id: string, r: Resource, gains: string): Rule => ({
+  leaves: { says: "Scrap this if you have the Planet Hammer.", if: (g, seat) => g.knows(seat, "F1104"), goes: "scrap" },
   actions: [
     act({
       says: `Resettle (Build): Build a Free city on a ${r[0].toUpperCase()}${r.slice(1)} planet you control. If you do, clear your ${r[0].toUpperCase()}${r.slice(1)} Outrage, gain ${gains} up to your number of empty resource slots, and tuck this card under the Breaking Worlds card.`,
@@ -440,6 +444,7 @@ export const FATE_RULES: Record<string, Rule> = {
   },
   // Imperial Authority
   F102: {
+    leaves: OUTLAWED,
     actions: [
       act({
         says: "You may tax any cities controlled by the Empire like they are Loyal, ignoring the Empire's Presence and Truce Laws.",
@@ -454,6 +459,7 @@ export const FATE_RULES: Record<string, Rule> = {
   },
   // Tax Collectors
   F106: {
+    leaves: OUTLAWED,
     taxed: {
       says: "When you tax an Outlaw's city, you may take the resource from their player board.",
       gain(g, seat, c, r) {
@@ -1056,9 +1062,11 @@ export const FATE_RULES: Record<string, Rule> = {
   // Guild Librarians
   F513: {
     crisis: [{ says: "The player holding this card must attach it to a card in the Court.", holder: (g, seat) => g.stack.push({ t: "shelf", seat }) }],
+    // the Council's slot doesn't refill
+    securing: { says: LIBRARIANS, card: (g, seat, i) => (g.court[i].card.kind !== "council" ? { t: "librarians", seat, i } : undefined) },
     tasks: {
       librarians: {
-        says: "After you secure a card, you may draw 1 lore card from the lore deck and attach it to the card that refilled the Court.",
+        says: LIBRARIANS,
         options: (g, t) => (g.court[t.i] && g.loreDeck.length ? [{ kind: "stop" }, { kind: "shelve" }] : null),
         apply: {
           shelve(g, t) {
@@ -1335,8 +1343,11 @@ export const FATE_RULES: Record<string, Rule> = {
   F407: liaison("warlord", "You may attach this to a Court card with no agents to declare the Warlord ambition.", "battle", "weapon", "When you Copy to battle, you may gain 1 Weapon."),
   F408: liaison("keeper", "You may attach this to a Court card with no agents to declare the Keeper ambition.", "secure", "relic", "When you Copy to secure, you may gain 1 Relic."),
   F409: liaison("empath", "You may attach this to a Court card with no agents to declare the Empath ambition.", "influence", "psionic", "When you Copy to influence, you may gain 1 Psionic."),
+  // Imperial Officers
+  F702: { leaves: { ...OUTLAWED, says: "Bury this if you are an Outlaw." } },
   // Rogue Admirals
   ...copies(["F706", "F707"], {
+    leaves: OUTLAWED,
     prelude: {
       says: "You may discard this to place 3 Imperial ships in a system you control.",
       offers: (g, seat, { id }, i, out) => g.imperial && muster(g, seat, id, out),
@@ -1349,6 +1360,7 @@ export const FATE_RULES: Record<string, Rule> = {
       },
     },
     kit: {
+      leaves: null,
       prelude: null,
       crisis: [{ says: "Bury any Guild card you hold.", holder: (g, seat) => g.stack.push({ t: "rogue", seat }) }],
       tasks: {
@@ -1430,6 +1442,7 @@ export const FATE_RULES: Record<string, Rule> = {
   }),
   // Oath of Peace
   F1502: {
+    leaves: { says: "Scrap this if you're not the Peacekeeper.", if: (g, seat) => !g.plays(seat, "F15"), goes: "scrap" },
     cannot: [{ says: "You cannot declare Warlord or gain Power from scoring it.", declare: (g, seat, a) => a === "warlord" }],
     scored: { says: "You cannot declare Warlord or gain Power from scoring it.", does: (g, seat, a, place, before) => a === "warlord" && (g.players[seat].power = before[seat]) },
   },
@@ -1826,10 +1839,10 @@ export const FATE_RULES: Record<string, Rule> = {
   },
   // Council Insiders
   F116: {
+    securing: { says: INSIDERS, guild: (g, seat) => ({ t: "insiders", seat }) },
     tasks: {
-      // `hired` asks
       insiders: {
-        says: "When you secure a Guild card, you may flip the Imperial Council to In Session or you may influence the Imperial Council if it is already In Session.",
+        says: INSIDERS,
         options: (g, t) => (!g.session || (!g.jammed && g.players[t.seat].agents && g.court.some((c) => c.card.kind === "council")) ? [{ kind: "stop" }, { kind: "insiders" }] : null),
         apply: {
           insiders(g, t) {

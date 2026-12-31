@@ -572,8 +572,6 @@ function keep(out: Choice[], start: number, f: (c: Choice) => boolean) {
   out.length = j;
 }
 
-/** Guild cards that read "Bury this if you're an Outlaw." */
-const BURIED = ["F702", "F106", "F706", "F707"];
 /** Summit actions that give and replace no piece. */
 const PIECELESS: Deal["a"][] = ["petition", "invite", "peace", "share", "ball", "shape", "audit", "pardon"];
 /** Campaign Kit One: the Summit actions no Favor can force. Honor replaces a piece. */
@@ -2156,20 +2154,7 @@ export class Campaign extends Game {
   shun() {
     for (let i = 0; i < this.court.length; i++) if (this.moot(this.court[i].card)) (this.scrapped.push(this.remove(i)), (i = -1));
     for (let i = 0; i < this.attachments.length; i++) if (this.moot(this.attachments[i].card)) this.scrapped.push(this.attachments.splice(i--, 1)[0].card);
-    for (const p of this.players) {
-      const { seat, guild, lore } = p;
-      if (!this.regent[seat] && (guild.length || lore.length)) this.repent(seat);
-      for (const id of lore) {
-        // Refugees: "Scrap this if you have the Planet Hammer."
-        if (id === "F1104") {
-          const refugee = (c: Court) => REFUGEES[c.suit ?? ""] === c;
-          this.scrapped.push(...p.guild.filter(refugee));
-          p.guild = p.guild.filter((c) => !refugee(c));
-        }
-        // Oath of Peace: "Scrap this if you're not the Peacekeeper."
-        else if (id === "F1502" && !this.plays(seat, "F15")) this.forget(id);
-      }
-    }
+    for (const { seat } of this.players) this.sheds(seat);
     // Warden's Levy: past its limit, ships return "at any time" (card FAQ), damaged ones first
     this.levy.forEach((k, vassal) => {
       const over = k - this.levies(this.fated("F16"), vassal);
@@ -2325,20 +2310,12 @@ export class Campaign extends Game {
   /** `seat` secures Guild card `card`, drawn from the Court deck. */
   enlist(seat: number, card: Court) {
     const p = this.players[seat];
-    const insiders = this.has(p.seat, "F116");
+    const held = this.securing(seat);
     p.guild.push(card);
     // rule 8.1.2: no Prelude action on a card secured in the same Prelude
     if (this.turn?.prelude && this.turn.seat === seat) this.turn.secured.push(card.id);
     this.log?.(`${seat} secures ${card.id}`);
-    this.hired(seat, card, insiders);
-  }
-  declares(seat: number, a: Ambition, marker?: number) {
-    if (this.halls && a === "tyrant" && this.has(seat, "SP07")) {
-      // with Finder too, its player picks the order (rule 22.1.2)
-      if (this.has(seat, "SP08")) this.stack.push({ t: "whisper", seat });
-      else this.inters(seat, "SP07");
-    }
-    super.declares(seat, a, marker);
+    this.hired(seat, card, held);
   }
   inter(seat: number, id: string) {
     super.inter(seat, id);
@@ -2813,7 +2790,7 @@ export class Campaign extends Game {
     this.probate[seat] = this.senior[seat] = this.rebels[seat] = false;
     this.log?.(`${seat} becomes an Outlaw`);
     const p = this.players[seat];
-    this.repent(seat);
+    this.sheds(seat, "bury");
     if (this.first !== seat) return;
     const regents = this.order().filter((s) => this.regent[s] && !this.bound(s));
     if (regents.length) {
@@ -2825,20 +2802,27 @@ export class Campaign extends Game {
     this.trust = [];
     this.first = null;
   }
-  /** An Outlaw buries the cards that say so. */
-  repent(seat: number) {
+  /** `seat` buries and scraps the cards they have that say to now (`leaves`). With `only`, just the ones that go there. */
+  sheds(seat: number, only?: "bury") {
     const p = this.players[seat];
-    if (this.regent[seat]) return;
-    if (this.knows(p.seat, "F102")) {
-      p.lore = p.lore.filter((x) => x !== "F102");
-      this.bury(AUTHORITY);
+    const goes = (id: string) => {
+      const leaves = this.print(id)?.leaves;
+      return leaves && (!only || leaves.goes === only) && leaves.if(this, seat) ? leaves.goes : undefined;
+    };
+    for (const id of p.lore.slice()) {
+      if (goes(id) === "scrap") this.forget(id);
+      else if (goes(id)) {
+        p.lore = p.lore.filter((x) => x !== id);
+        this.bury(...[AUTHORITY].filter((c) => c.id === id));
+      }
     }
-    // Campaign Kit One's Rogue Admirals don't say so
-    const buried = (c: Court) => BURIED.includes(c.id) && !(this.kit && ROGUES.includes(c.id));
-    if (!p.guild.some(buried)) return;
-    const cards = p.guild.filter(buried);
-    p.guild = p.guild.filter((c) => !cards.includes(c));
-    this.bury(...cards);
+    const buried = p.guild.filter((c) => goes(c.id) === "bury");
+    // a Refugees card with a Spy stays: the engine found the card by its suit, which a Spy hides
+    const scrapped = p.guild.filter((c) => c.spy === undefined && goes(c.id) === "scrap");
+    if (!buried.length && !scrapped.length) return;
+    p.guild = p.guild.filter((c) => !buried.includes(c) && !scrapped.includes(c));
+    this.bury(...buried);
+    this.scrapped.push(...scrapped);
   }
   /** Clears `seat`'s Outrage of type `r`, or all of it. The agents on those Outrage slots go home, and placeholders go first. */
   calm(seat: number, r?: Resource) {
@@ -5953,7 +5937,7 @@ export class Campaign extends Game {
       this.stack.push({ t: "stipend", seat });
     }
     if (this.doctrine && (this.turn?.seat ?? seat) === seat && this.played.some((x) => x.seat === seat && x.card.faithful) && this.ideals.filter(Boolean).length < IDEALS) this.ideals[BOXES.indexOf(a)] ??= this.doctrine;
-    for (const [, rule] of this.ordered(seat)) rule.declared?.does(this, seat, a);
+    for (const [, { declared }] of this.ordered(seat)) if (declared && !declared.placed) declared.does(this, seat, a);
     if (plot) this.stack.push({ t: "plot", seat, box: a });
   }
   passInitiative(chose: boolean) {
@@ -6022,8 +6006,7 @@ export class Campaign extends Game {
   reap(seat: number, i: number, as: "captives" | "trophies") {
     const { card, agents } = this.court[i];
     const p = this.players[seat];
-    // a card's own secure doesn't trigger it (card FAQ, Librarians and Council Insiders)
-    const [librarians, insiders] = [this.has(p.seat, "F513"), this.has(p.seat, "F116")];
+    const held = this.securing(seat);
     this.securer = this.era === 3 && this.plays(seat, "F23") ? seat : null;
     // Feudal Courts: a Lord returns the token and the Vassals' agents, and a Vassal's token stays for the refill
     const token = this.courts.find((x) => x.card === card);
@@ -6063,12 +6046,15 @@ export class Campaign extends Game {
       else {
         p.guild.push(attached);
         if (as === "trophies" && this.battle) (this.battle.kept ??= []).push(attached.id);
-        this.hired(seat, attached, insiders, asks);
+        this.hired(seat, attached, held, asks);
       }
     }
     this.attachments = this.attachments.filter((x) => x.under !== card);
-    // Librarians, after the Court refills
-    if (card.kind !== "council" && librarians) this.stack.push({ t: "librarians", seat, i });
+    // after the Court refills
+    for (const x of held) {
+      const t = x.card?.(this, seat, i);
+      if (t) this.stack.push(t);
+    }
     // Imperial Surveillance: Regents return Rival Regents' agents
     if (this.regime === "escalation" && as === "captives" && this.regent[seat]) this.disperse(agents, (o) => o !== seat && this.regent[o]);
     const safe = agents.map((_, owner) => this.shielded(seat, i, owner, as === "captives"));
@@ -6077,7 +6063,7 @@ export class Campaign extends Game {
     if (card.kind === "guild") {
       super.take(seat, i, as);
       if (scatter) this.stack.push(scatter);
-      this.hired(seat, card, insiders, asks);
+      this.hired(seat, card, held, asks);
       if (asks) this.stack.push(order);
       return;
     }
@@ -6111,10 +6097,17 @@ export class Campaign extends Game {
     if (card.kind !== "guild") return this.because(card.id, () => this.secured(seat, card, loyal));
     for (const step of this.record(card)?.secured ?? []) if ("does" in step) step.does(this, seat, card, loyal);
   }
-  /** `seat` secured Guild card `card`, and may have had Council Insiders then. Its When Secured waits when `later`. */
-  hired(seat: number, card: Court, insiders: boolean, later = false) {
+  /** What `seat`'s cards say about a card they secure. A secure asks this first: the secured card's own words miss it (card FAQ, Librarians and Council Insiders). */
+  securing(seat: number) {
+    return this.ordered(seat).flatMap(([, rule]) => rule.securing ?? []);
+  }
+  /** `seat` secured Guild card `card`, with `held` from before. Its When Secured waits when `later`. */
+  hired(seat: number, card: Court, held: NonNullable<Rule<this>["securing"]>[], later = false) {
     if (!later) this.whenSecured(seat, card, 0);
-    if (insiders) this.stack.push({ t: "insiders", seat });
+    for (const x of held) {
+      const t = x.guild?.(this, seat);
+      if (t) this.stack.push(t);
+    }
   }
   /** `seat` gains lore card `id` from a Fate. */
   grant(seat: number, id: string) {

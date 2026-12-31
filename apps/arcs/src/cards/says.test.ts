@@ -15,6 +15,8 @@ export function quotes(print: (typeof RULES)[string]) {
     "battle",
     "taxes",
     "shuns",
+    "leaves",
+    "securing",
     "provoked",
     "bonds",
     "moving",

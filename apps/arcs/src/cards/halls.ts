@@ -6,6 +6,7 @@ import { MATCHING, REVOLT } from "./court.ts";
 import { PROPAGANDA, whisper } from "./vaults.ts";
 import { act, BURY, copies, RIOTS, type Rule, STRIKES, SYMPATHY, type Tasks, TWISTED, TYPED } from "./rule.ts";
 
+const BURIED = "Bury this if you declare Tyrant.";
 const TUCK = { says: "Tuck this card.", goes: "tuck" } as const;
 /** A Herald Guild card from under the Herald's Edict to one of the players it names. */
 const ENTRUST: Tasks["entrust"] = {
@@ -660,8 +661,13 @@ export const HALLS_RULES: Record<string, Rule> = {
       },
     ],
   },
-  // Whisperers: the burial waits for Finder
-  SP07: { actions: [whisper("SP07")], tasks: { whisper: { says: "Bury this if you declare Tyrant.", auto: (g, t) => g.inters(t.seat, "SP07") } } },
+  // Whisperers
+  SP07: {
+    // with Finder too, their player picks the order (RULINGS.md): the burial waits under Finder's offer
+    shuns: { says: BURIED, declare: "tyrant", goes: "bury", waits: (g, seat) => (g.has(seat, "SP08") ? { t: "whisper", seat } : undefined) },
+    actions: [whisper("SP07")],
+    tasks: { whisper: { says: BURIED, auto: (g, t) => g.inters(t.seat, "SP07") } },
+  },
   // Spies
   SP03: {
     kit: {

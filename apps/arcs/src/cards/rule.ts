@@ -167,7 +167,13 @@ type Print<G extends Game> = {
   /** Null on a print that has none. */
   prelude?: Prelude<G> | null;
   /** When its holder declares an ambition, in box `a`. A Law's holder is every player. */
-  declared?: Quote & { does(g: G, seat: number, a: Box): unknown };
+  declared?: Quote & {
+    /** It answers as the marker is placed. Without this, it waits for a campaign's choice between the ambition and its tile. */
+    placed?: true;
+    does(g: G, seat: number, a: Box): unknown;
+    /** Rule 22.1.2: offers it to its holder again, ahead of the task that a card asked later put over its own. */
+    early?(g: G, seat: number): unknown;
+  };
   /** After ambition `a` scores, for its holder: `place` is each seat's place, and `before` each seat's Power before it scored. */
   scored?: Quote & { does(g: G, seat: number, a: Ambition, place: number[], before: number[]): unknown };
   /** What it changes as an ambition scores. An artifact's holder is the player who has it. */
@@ -262,8 +268,23 @@ type Print<G extends Game> = {
     /** Whether nobody steals a Guild card of `suit`. */
     card?(g: G, seat: number, suit: Resource): boolean;
   };
+  /** After its holder secures a card. The card they secure isn't asked (card FAQ). */
+  securing?: Quote & {
+    /** The task after they secure the card in the Court's slot `i`. */
+    card?(g: G, seat: number, i: number): Task | undefined;
+    /** The task after they secure a Guild card. */
+    guild?(g: G, seat: number): Task | undefined;
+  };
+  /** "Bury this if" or "Scrap this if", on a card in a play area: whether it leaves its holder now, and where it goes. Null on a print that doesn't say so. */
+  leaves?: (Quote & { if(g: G, seat: number): boolean; goes: "bury" | "scrap" }) | null;
   /** "Discard this if you declare" an ambition. */
-  shuns?: Quote & { declare: Ambition };
+  shuns?: Quote & {
+    declare: Ambition;
+    /** "Bury this" instead. */
+    goes?: "bury";
+    /** Rule 22.1.2: the task that sends it off later, where its holder orders that with a power of the same declaration. */
+    waits?(g: G, seat: number): Task | undefined;
+  };
   /** When its holder provokes Outrage of type `r`, and would ransack `victim`. */
   provoked?: Quote & {
     /** The task that asks its holder first, in the Outrage's place. */
