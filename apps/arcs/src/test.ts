@@ -165,7 +165,7 @@ export function campaignCensus(g: Campaign) {
       lore +
       (g.tucked === null ? 0 : 1) +
       waiting.length +
-      g.stack.reduce((x, t) => x + (t.t === "whens" ? t.cards.filter((c) => !placed.has(c.card.id)).length : 0), 0) +
+      g.stack.reduce((x, t) => x + (t.t === "whens" ? t.cards.length : 0), 0) +
       (g.truce ? 1 : 0),
     16 + n + g.issued,
     "Court cards",
