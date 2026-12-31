@@ -374,7 +374,7 @@ export const FATE_RULES: Record<string, Rule> = {
         });
       },
       // alone, or by returning a Favor of each Rival whose systems it takes
-      unasked(g, seat, t, out) {
+      alone(g, seat, t, out) {
         g.peace.forEach((at, cluster) => {
           if (at) return;
           const held = (o: number) => [0, 1, 2, 3].filter((k) => g.holds(4 * cluster + k, o)).length;
@@ -2115,8 +2115,6 @@ export const FATE_RULES: Record<string, Rule> = {
   },
   // Conspiracies
   F2303: {
-    // with no Conspiracy left to place
-    cannot: [{ says: "Instead, you place a Conspiracy from your supply facedown in the declared ambition box.", declares: (g) => g.plots.length >= 8 }],
     tasks: {
       // the Guild card goes where the secured card was, in place of the `refill` that waits
       scheme: {

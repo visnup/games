@@ -4069,10 +4069,9 @@ export class Campaign extends Game {
               }
             }
         }
-        for (const x of this.says(t.seat, "deals")) x.unasked?.(this, t.seat, t, out);
+        for (const x of this.says(t.seat, "deals")) x.alone?.(this, t.seat, t, out);
         if (t.made[t.seat] >= PROPOSALS) return out;
         if (this.host() === t.seat) out.push(...this.waltzes(t.seat));
-        for (const x of this.says(t.seat, "deals")) x.alone?.(this, t.seat, t, out);
         if (this.tradeless) return out;
         for (let to = 0; to < n; to++) {
           if (to === t.seat) continue;
@@ -5699,7 +5698,6 @@ export class Campaign extends Game {
     // "a Guild card that discards itself" (F401B): a Union does at the round's end, and a Liaison attaches
     if (this.role("Advocate") === seat && this.has(seat, "F403") && !this.has(seat, c.card) && !this.attachments.some((x) => x.card.id === c.card)) this.advance(seat, 3);
   }
-  /** The Conspirator declares with a Conspiracy token left. */
   /** Conspiracies: the ambition boxes with no marker, where a secure may place a Conspiracy, while the Conspirator has one left. */
   boxes(seat: number): Box[] {
     if (this.role("Conspirator") !== seat || this.plots.length >= 8) return [];
@@ -5715,9 +5713,8 @@ export class Campaign extends Game {
   }
   /** `marker`: Judge Sets Agenda places that marker instead of the highest. */
   declare(seat: number, a: Ambition, marker?: number) {
-    // Conspiracies: a facedown Conspiracy in the box, and no ambition marker. With none left, a Prelude's declare does nothing.
+    // Conspiracies: a facedown Conspiracy in the box, and no ambition marker.
     const plot = this.era === 3 && this.role("Conspirator") === seat;
-    if (plot && this.plots.length >= 8) return;
     const open = this.markers.map((m) => !m.box);
     if (plot) this.declares(seat, a);
     else super.declare(seat, a);
@@ -5753,7 +5750,7 @@ export class Campaign extends Game {
     }
     if (this.doctrine && (this.turn?.seat ?? seat) === seat && this.played.some((x) => x.seat === seat && x.card.faithful) && this.ideals.filter(Boolean).length < IDEALS) this.ideals[BOXES.indexOf(a)] ??= this.doctrine;
     for (const [, { declared }] of this.ordered(seat)) if (declared && !declared.placed) declared.does(this, seat, a);
-    if (plot) this.stack.push({ t: "plot", seat, box: a });
+    if (plot && this.plots.length < 8) this.stack.push({ t: "plot", seat, box: a });
   }
   passInitiative(chose: boolean) {
     const before = this.initiative;

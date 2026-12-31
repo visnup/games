@@ -822,6 +822,8 @@ Two judges agree on these too:
 - **A Commonwealth win** gives the Survivalist the same share as every Member. Vow of Survival doesn't cut it. Keep the People Safe advances only if the Survivalist's own count is first with no tie.
 - **Judge's Chosen against the Commonwealth.** With Campaign Kit One, a Chosen who isn't a Member wins the tie.
 - **Conspiracies** count Guild Supremacy.
+- **Conspiracies with all 8 placed.** The Conspirator may still declare (judge 226). "You cannot declare an ambition if there are no Available markers" is the card's only limit, and 22.3.4 says to "do the maximum possible". The zero marker goes on the lead card. Cards like Farseers work.
+- **Actions on a player's own consent** in a Summit don't count against the engine's cap on proposals (judge 225): Broker Peace, Shape Policy, Forgive, and Honor. "All players may take any number of Negotiation actions" (17.2).
 - **Captive Release.** The First Regent controls Empire-controlled systems for events (14.1.3), so they can choose a Bunker there.
 - **Shatter the Relics.** The Redeemer picks which Relics to scrap.
 - **Broker Peace and Forgive** are open to every player. A player who controls 2 systems Brokers Peace alone. They can return a Favor in place of a Rival's consent without having called the Summit. Any caller can force a Forgive with a Psionic.

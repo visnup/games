@@ -1931,6 +1931,15 @@ test("CO09 Council Privilege: Forgive, then Honor in a later Summit, on their ow
   assert.ok(!forced().includes("honor"));
 });
 
+test("CO08 and CO09: an action on a player's own consent isn't a proposal, so it outlasts them", () => {
+  // 17.2: "all players may take any number of Negotiation actions." Only the engine caps proposals (judge 225).
+  const g = start("F25", 2);
+  g.first = 0;
+  g.stack = [{ t: "talks", seat: 0, passes: 0, made: [99, 0, 0], caller: 1, had: [0, 0, 0] }];
+  const kinds = new Set(g.decision()!.options.map((c) => c.kind));
+  assert.deepEqual([kinds.has("offer"), kinds.has("shape"), kinds.has("honor")], [false, true, true]);
+});
+
 test("a tradeless Summit lists everything but offers, and copies stay tradeless", () => {
   const g = start("F25", 2);
   talk(g, 0);

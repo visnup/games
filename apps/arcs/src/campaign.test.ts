@@ -4502,8 +4502,8 @@ test("F1305 Blight Hunters: each hit damages or destroys a Blight, where 2 hits 
   assert.deepEqual([hits(false), hits(true)], [1, 3]);
 });
 
-test("F2303 Conspiracies: with all 8 Conspiracies placed, the Conspirator leads without declaring", () => {
-  // F2303: "Instead, you place a Conspiracy from your supply facedown in the declared ambition box."
+test("F2303 Conspiracies: with all 8 Conspiracies placed, the Conspirator may still declare", () => {
+  // "You cannot declare an ambition if there are no Available markers." is the card's only limit, and 22.3.4: "do the maximum possible" (judge 226)
   const g = start();
   g.era = 3;
   g.fate[0] = "F23";
@@ -4512,12 +4512,15 @@ test("F2303 Conspiracies: with all 8 Conspiracies placed, the Conspirator leads 
   g.players[0].hand = [card("aggression", 2)];
   g.stack = [{ t: "lead" }];
   const declares = () => g.options(g.stack[0])!.filter((c) => c.kind === "lead" && c.declare).length;
-  assert.equal(declares() > 0, true);
+  const before = declares();
+  assert.ok(before > 0);
   g.plots = [0, 1, 2, 3].flatMap((of) => [
     { box: "tycoon" as const, of },
     { box: "keeper" as const, of },
   ]);
-  assert.equal(declares(), 0);
+  assert.equal(declares(), before);
+  g.apply(g.decision()!.options.find((c) => c.kind === "lead" && c.declare)!);
+  assert.deepEqual([g.leadNumber, g.plots.length, g.markers.some((m) => m.box), g.stack.some((t) => t.t === "plot")], [0, 8, false, false]);
 });
 
 test("F2303 Conspiracies: Edenguard and Blightkin are boxes of their own", () => {
@@ -4596,7 +4599,7 @@ test("Conspirator and Judge: a declared ambition takes a Conspiracy and no marke
   const task = g.stack.find((t) => t.t === "plot")!;
   g.stack = [task];
   g.apply({ kind: "plot", of: 1 });
-  // with all 8 Conspiracies out, a Prelude's declare does nothing
+  // with all 8 Conspiracies out, a Prelude's declare still works for cards like Farseers (card FAQ: "You are still declaring an ambition.")
   const plots = g.plots;
   g.plots = [0, 1, 2, 3].flatMap((of) => [
     { box: "tycoon" as const, of },
@@ -4604,7 +4607,7 @@ test("Conspirator and Judge: a declared ambition takes a Conspiracy and no marke
   ]);
   g.stack = [];
   g.declare(0, "empath");
-  assert.deepEqual(g.stack, []);
+  assert.deepEqual([g.stack.some((t) => t.t === "farseers"), g.stack.some((t) => t.t === "plot")], [true, false]);
   g.plots = plots;
   g.plots.push({ box: "tycoon", of: 3 }, { box: "keeper", of: 2 });
   // a Rival guesses
