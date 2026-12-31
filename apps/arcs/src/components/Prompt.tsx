@@ -118,6 +118,7 @@ export function Prompt({
     // an Intermission is its Act's 4th chapter, and its Fates are for the next Act
     const act = game instanceof Campaign ? game.era + +(game.chapter > 3) : 0;
     const aim = c.kind === "fate" ? objective(c.fate, act, (game as Campaign).kit) : undefined;
+    const name = aim && title(aim);
     return (
       <li key={i}>
         <button className="option w-full px-2 text-left" onClick={() => choose(i)} data-stop={c.kind === "stop" || undefined} data-tip={c.kind === "upgrade" || c.kind === "outfit" ? ABOARD[c.piece] : undefined}>
@@ -127,7 +128,7 @@ export function Prompt({
               <span className="tip" data-tip={aim?.replace(/\*/g, "")} data-card={objectiveImage(c.fate, act)}>
                 {FATE_NAMES[c.fate]}
               </span>
-              {aim && `: ${title(aim)}`}
+              {name && `: ${name}`}
             </>
           ) : (
             <WithIcons text={describe(game, seat, c, who)} color={SEATS[seat]} damaged={hurt(c)} />

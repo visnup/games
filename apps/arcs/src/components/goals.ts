@@ -29,7 +29,12 @@ export const objective = (fate: string, act: number, kit = false): string | unde
   (kit ? kitCard(KIT[`${fate}|${act}`])?.text : undefined) ?? (OBJECTIVES as Record<string, Record<string, string>>)[FATE_NAMES[fate]]?.[act];
 
 /** An objective's title, like "Form One Body, One Mind". */
-export const title = (text: string) => text.match(/^(?:\*{3})?([^*•\n]+)/)?.[1];
+export const title = (text: string) =>
+  text
+    .split("\n")
+    .map((line) => line.match(/^(?:\*{3})?([^*•]+)/)?.[1])
+    // the Councilor's "You cannot advance your objective as an Outlaw." comes before its title
+    .find((x) => x && !/[^.]\.$/.test(x));
 
 /** An A or B Fate's two grand ambitions, in the order `Campaign.grand` answers. */
 export const goals = (fate: string) =>
