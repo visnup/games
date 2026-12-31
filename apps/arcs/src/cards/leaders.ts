@@ -210,7 +210,7 @@ export const LEADER_RULES: Record<string, Rule<Game>> = {
   LEAD09: {
     setup: {
       says: "After setup, gain 2 extra lore cards—draw 5 lore, keep 2, and scrap the other 3",
-      after(g, seat) {
+      does(g, seat) {
         // the lore deck is what wasn't laid out
         const out = new Set([...g.lore, ...g.players.flatMap((p) => p.lore)]);
         const cards = shuffle(
@@ -219,12 +219,7 @@ export const LEADER_RULES: Record<string, Rule<Game>> = {
         )
           .slice(0, 5)
           .map((l) => l.id);
-        // the hands are dealt first (rule 3.1.2.5)
-        g.stack.splice(
-          g.stack.findIndex((x) => x.t === "chapter"),
-          0,
-          { t: "learned", seat, cards, keep: 2 },
-        );
+        g.stack.push({ t: "learned", seat, cards, keep: 2 });
       },
     },
     scoring: just("tycoon", "Tycoon"),

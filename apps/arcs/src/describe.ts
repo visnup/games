@@ -1457,8 +1457,11 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
     }
     case "unclue":
       return `Take the Clue at ${at(g.clues[c.clue].system)} off the map`;
-    case "clue":
-      return `Uncover a clue with ${g.loot(seat, c.slot)}${from(g, seat, c.slot)}`;
+    case "clue": {
+      const r = g.loot(seat, c.slot)!;
+      const as = (g as Campaign).clued(seat, r);
+      return `Uncover a clue with ${r}${from(g, seat, c.slot)}${as === r ? "" : ` as ${as}`}`;
+    }
     case "banner":
       return "Plant a Banner";
     case "spirits":

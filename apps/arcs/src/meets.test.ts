@@ -347,8 +347,8 @@ test("8.2: an action a card grants can't become a new action", () => {
   assert.deepEqual([...kinds(terror)], ["influence"]);
 });
 
-test("LEAD09 Learned: with 2 players, the Archivist picks lore after the hands are dealt and the mulligan", () => {
-  // "After setup, gain 2 extra lore cards", and 3.1.2.5 deals the hands in setup
+test("LEAD09 Learned: with 2 players, the Archivist picks lore before the hands are dealt and the mulligan", () => {
+  // Rules FAQ: "Perform the setup steps given by Leader cards after drafting everything. (For example, the Archivist prompts you to gain lore cards.)" 11.1.6 puts them before the hands
   const g = new Game({ players: 2, rng: mulberry32(3), leaders: true });
   g.leaders![0] = "LEAD09";
   const asked: string[] = [];
@@ -358,12 +358,12 @@ test("LEAD09 Learned: with 2 players, the Archivist picks lore after the hands a
       asked.push(t);
       assert.deepEqual(
         g.players.map((p) => p.hand.length),
-        [6, 6],
+        t === "mulligan" ? [6, 6] : [0, 0],
       );
     }
     g.apply(d.options.find((c) => c.kind === "draft" && c.card === "LEAD09") ?? d.options[0]);
   }
-  assert.deepEqual(asked, ["mulligan", "learned", "learned"]);
+  assert.deepEqual(asked, ["learned", "learned", "mulligan"]);
 });
 
 test("LEAD14 Mythic: with full slots, the tax's gain forces a discard first", () => {

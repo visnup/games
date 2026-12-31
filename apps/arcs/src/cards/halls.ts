@@ -308,8 +308,7 @@ export const HALLS_RULES: Record<string, Rule> = {
         if (policy === "peace") return g.sympathy && g.restock(g.vacate(seat, SYMPATHY));
         if (!g.supply.psionic) return;
         g.supply.psionic--;
-        g.put(SYMPATHIZER, seat, "psionic");
-        g.tidy(seat);
+        g.shelve(seat, SYMPATHY, "psionic");
       },
     },
   },

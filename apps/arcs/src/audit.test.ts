@@ -544,15 +544,18 @@ test("RA08 Starport Strikes: fresh Rival ships in the Twisted Passage stay fresh
   assert.deepEqual([g.damaged[9][1], g.damaged[TWISTED][1]], [1, 0]);
 });
 
-test("F506 Golem Actions: the Warrior reaches the Twisted Passage, and spares Rivals there", () => {
+test("F506 Golem Actions: the Warrior reaches the Twisted Passage, but not with a Rival's or a Regent's Imperial ships damaged there", () => {
   const g = start("F22", 3);
   outlaws(g);
   SHIP(g, TWISTED, 0, 0, 1);
-  SHIP(g, TWISTED, 1, 0, 1);
   SHIP(g, TWISTED, g.E, 0, 1);
   assert.deepEqual(g.smites(0, TWISTED), [0, g.E]);
+  // "Destroy all damaged ships", so one it can't harm blocks it, as with Freedom Fighters (LederCards/cards#102)
+  SHIP(g, TWISTED, 1, 0, 1);
+  assert.deepEqual(g.smites(0, TWISTED), []);
+  g.damaged[TWISTED][1]--;
   g.regent[0] = true;
-  assert.deepEqual(g.smites(0, TWISTED), [0]);
+  assert.deepEqual(g.smites(0, TWISTED), []);
 });
 
 test("L02 Galactic Rifles: not into or out of the Twisted Passage", () => {
@@ -651,7 +654,7 @@ test("F1511 Peace Accords: anyone who controls 2 systems Brokers Peace alone, an
   // FAQ: "If I control two systems in a cluster, do I need the consent of other players to Broker Peace? Nope!"
   const g = start("F15", 3);
   outlaws(g);
-  g.peace.fill(false);
+  g.peace = Array(6).fill(false);
   SHIP(g, 1, 1);
   SHIP(g, 2, 2);
   const talks = { t: "talks", seat: 1, caller: 0, passes: 0, made: [0, 0, 0], had: [0, 0, 0] } as const;

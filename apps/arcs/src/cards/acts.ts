@@ -1426,7 +1426,8 @@ export const ACTS: Record<string, { 1?: Stage; 2?: Stage; 3?: Stage }> = {
         steps: [
           {
             says: ["Place 1 Ceasefire token near each cluster—we recommend in its gate.", "Place it on its Peace side (shown right) if you control any systems in that cluster, or on its War side if not."],
-            does: (g, seat) => (g.peace = [0, 1, 2, 3, 4, 5].map((c) => [0, 1, 2, 3].some((k) => g.holds(4 * c + k, seat)))),
+            // `next` queues it in turn order
+            tasks: { ceasefires: { auto: (g, { seat }) => (g.peace = [0, 1, 2, 3, 4, 5].map((c) => [0, 1, 2, 3].some((k) => g.holds(4 * c + k, seat)))) } },
           },
           // `next` leaves them in the supply
           { says: "With 2 players, return all Weapons from the Warlord ambition box." },

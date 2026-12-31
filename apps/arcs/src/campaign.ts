@@ -391,6 +391,7 @@ export type CampaignTask =
   | { t: "lords"; cluster: number }
   | { t: "fealty"; seat: number; card: Court }
   | { t: "passage"; seat: number }
+  | { t: "ceasefires"; seat: number }
   | { t: "storm"; seat: number }
   | { t: "release"; seat: number }
   | { t: "ransom"; seat: number; rival: number; system: number }
@@ -1186,21 +1187,11 @@ export class Campaign extends Game {
     const { slot } = this.golems[golem];
     return slot === null ? 2 : RAID[slot];
   }
-  /** The damaged ships the Warrior Golem destroys for `seat` in `s`, by owner. The Truce Law still binds a Regent without Rogue Admirals. */
+  /** The damaged ships the Warrior Golem destroys for `seat` in `s`, by owner. */
   smites(seat: number, s: number) {
-    const bound = this.regent[seat] && !this.ignores(seat, "truce");
-    const safe = bound && this.truced(s);
     const out: number[] = [];
-    for (let owner = 0; owner <= this.n; owner++) {
-      // Feast Day: the Warrior can't skip a Rival's ships, so it can't go there at all
-      if (owner < this.n && owner !== seat && this.damaged[s][owner] && this.feasting(s)) return [];
-      if (!this.damaged[s][owner] || this.spares(seat, owner) || !this.mayHarm(seat, s, [owner])) continue;
-      // the Twisted Passage: "Players cannot harm Rivals"
-      if (s === TWISTED && owner < this.n && owner !== seat) continue;
-      if (owner === this.E ? bound : owner !== seat && safe && this.regent[owner]) continue;
-      out.push(owner);
-    }
-    return out;
+    for (let owner = 0; owner <= this.E; owner++) if (this.damaged[s][owner]) out.push(owner);
+    return this.mayHarmAll(seat, s, out) ? out : [];
   }
   /** `seat` takes Golem `i`: onto the Hearth, or into `slot`, by default their most costly empty one. With none empty, it bumps a resource, which they rearrange or discard. */
   receive(seat: number, i: number, slot: number | undefined = this.rooms(this.players[seat])[0]) {
@@ -1381,6 +1372,11 @@ export class Campaign extends Game {
     if (s.of) this[s.in]++;
     else if (s.in === "cells") (this.cells[seat] ??= []).push(r);
     else this[s.in].push(r);
+  }
+  /** `seat` takes an `r` onto the store at slot `at`, and may rearrange their slots (LederCards/cards#176). */
+  shelve(seat: number, at: number, r: Resource) {
+    this.put(shelf(at), seat, r);
+    this.tidy(seat);
   }
   /** Takes every `r` off `seat`'s store `s`, and says how many. */
   clear(s: Store, seat: number, r: Resource) {
@@ -2244,14 +2240,6 @@ export class Campaign extends Game {
     this.players[seat].agents--;
     this.players[rival].outrage.push(r);
     this.sown.push({ seat, on: rival, r });
-  }
-  /** Places `r` on card `id`. */
-  stock(id: string, r: Resource) {
-    this.put(
-      CARDED.find((x) => x.id === id)!,
-      0,
-      r,
-    );
   }
   /** Adds `r` to the Imperial Trust. */
   fund(r: Resource) {
@@ -3183,6 +3171,13 @@ export class Campaign extends Game {
     if (others.some((o) => o < this.n) && this.feasting(s)) return false;
     return !others.length || !this.peace[cluster(s)] || this.funds(seat, "weapon") > 0;
   }
+  /** Whether `seat` may harm all `owners` at once in `s`. What destroys "all" can't skip a piece it can't harm (LederCards/cards#102). `lawless` ignores the Truce Law. */
+  mayHarmAll(seat: number, s: number, owners: number[], lawless = false) {
+    const truce = !lawless && this.regent[seat] && !this.ignores(seat, "truce");
+    // the Twisted Passage: "Players cannot harm Rivals"
+    const safe = (o: number) => this.spares(seat, o) || (s === TWISTED && o < this.n) || (truce && (o === this.E || (this.regent[o] && this.truced(s))));
+    return this.mayHarm(seat, s, owners) && !owners.some((o) => o !== seat && safe(o));
+  }
   /** Whom `seat` may harm in `s`, as a battle's defenders: under the Truce Law, the Twisted Passage, the Armistice, Feast Day and Ceasefires. */
   targets(seat: number, s: number) {
     const out: number[] = [];
@@ -3210,9 +3205,7 @@ export class Campaign extends Game {
   }
   /** Whether `seat` may Break World at `s`: the Truce Law and the Armistice block it whole (F1103B's FAQ). */
   breakable(seat: number, s: number) {
-    const owners = this.smashed(s);
-    const truce = this.regent[seat] && this.truced(s) && !this.ignores(seat, "truce");
-    return this.mayHarm(seat, s, owners) && !owners.some((o) => o !== seat && (this.spares(seat, o) || (truce && this.regent[o])));
+    return this.mayHarmAll(seat, s, this.smashed(s));
   }
   /** What Break World harms at `s`: the owners of its buildings, Bunker and Banner. */
   smashed(s: number) {
@@ -5082,12 +5075,7 @@ export class Campaign extends Game {
         if (s.trust && c.card) this.trust.splice(this.trust.lastIndexOf(s.r), 1);
         else if (s.trust) return;
         if (!c.card) return s.to === "hoard" ? this.hold(s.seat, s.r) : super.hold(s.seat, s.r);
-        this.put(
-          STORES.find((x) => x.in === s.to)!,
-          s.seat,
-          s.r,
-        );
-        return this.tidy(s.seat);
+        return this.shelve(s.seat, STORES.find((x) => x.in === s.to)!.at, s.r);
       }
       case "revive": {
         const order = t as Extract<Task, { t: "order" }>;
@@ -5465,10 +5453,15 @@ export class Campaign extends Game {
   uncoverable(seat: number, out: Choice[]) {
     const f = this.flagship[seat];
     if (!f || !this.knows(seat, "F902") || !TYPE[f.system] || this.clues.some((x) => x.system === f.system)) return;
-    const gate = f.system - (f.system % 4);
+    this.players[seat].slots.forEach((r, k) => r && this.clued(seat, r) && out.push({ kind: "clue", slot: k }));
+    for (const slot of this.stores(seat)) if (this.clued(seat, this.loot(seat, slot)!)) out.push({ kind: "clue", slot });
+  }
+  /** What an `r` counts as to Uncover: itself if it's unlike every planet in the Flagship's cluster, or what a Loyal card makes it (LederCards/cards#84). */
+  clued(seat: number, r: Resource) {
+    const { system } = this.flagship[seat]!;
+    const gate = system - (system % 4);
     const types = [TYPE[gate + 1], TYPE[gate + 2], TYPE[gate + 3]];
-    this.players[seat].slots.forEach((r, k) => r && !types.includes(r) && out.push({ kind: "clue", slot: k }));
-    for (const slot of this.stores(seat)) if (!types.includes(this.loot(seat, slot)!)) out.push({ kind: "clue", slot });
+    return types.includes(r) ? RESOURCES.find((x) => !types.includes(x) && this.loyal(seat, x)) : r;
   }
 
   act(seat: number, c: Choice, pip = true) {
@@ -6691,9 +6684,15 @@ export class Campaign extends Game {
           { t: "scrapShip", seat, supply: true },
         ]),
       ...order.filter((seat) => this.era === 3 && this.role("Pirate") === seat).map((seat): Task => ({ t: "rumors", seat })),
-      ...order.filter((seat) => this.era === 3 && this.role("Gate Wraith") === seat).map((seat): Task => ({ t: "passage", seat })),
       ...order.filter((seat) => this.era === 3 && this.role("Overlord") === seat && !this.players[seat].outrage.length).map((seat): Task => ({ t: "dread", seat })),
-      ...order.filter((seat) => this.era === 3 && this.flagship[seat] && dealtIn(this.fate[seat]!) === 3).map((seat): Task => ({ t: "resettle", seat })),
+      // these change each other's control, so they go in turn order (3.3.6)
+      ...order
+        .filter(() => this.era === 3)
+        .flatMap((seat): Task[] => [
+          ...(this.role("Gate Wraith") === seat ? [{ t: "passage", seat } as const] : []),
+          ...(this.role("Peacekeeper") === seat ? [{ t: "ceasefires", seat } as const] : []),
+          ...(this.flagship[seat] && dealtIn(this.fate[seat]!) === 3 ? [{ t: "resettle", seat } as const] : []),
+        ]),
     );
     if (this.duty) this.stack.push({ t: "proclaim", seat: this.role("Herald") });
     if (this.era === 3 && this.role("Socialite") >= 0) this.stack.push({ t: "couple", seat: this.role("Socialite") });

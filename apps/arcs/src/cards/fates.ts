@@ -645,9 +645,8 @@ export const FATE_RULES: Record<string, Rule> = {
         apply: {
           gain(g, t, c) {
             g.supply[c.resource]--;
-            g.stock("F302", c.resource);
             g.stack.pop();
-            g.tidy(t.seat);
+            g.shelve(t.seat, LEAGUE, c.resource);
             if (--t.n) g.stack.push(t);
           },
         },
@@ -741,9 +740,7 @@ export const FATE_RULES: Record<string, Rule> = {
         offers(g, seat, out) {
           for (let s = 0; s < SYSTEMS; s++) {
             const revolted = g.revolted(seat, s);
-            // the Armistice blocks it whole, not only for Members (LederCards/cards#102)
-            const spared = revolted.some((o) => g.spares(seat, o));
-            if (g.buildings[s].some((b) => b?.owner === g.F && b.kind === "city" && !b.damaged) && revolted.length && !spared && g.mayHarm(seat, s, revolted)) out.push({ kind: "revolt", system: s });
+            if (g.buildings[s].some((b) => b?.owner === g.F && b.kind === "city" && !b.damaged) && revolted.length && g.mayHarmAll(seat, s, revolted, true)) out.push({ kind: "revolt", system: s });
           }
         },
         does(g, seat, c) {

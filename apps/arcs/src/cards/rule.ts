@@ -365,8 +365,8 @@ type Print<G extends Game> = {
   pips?: Quote & { construction: Action };
   /** Before its holder's actions on a turn they play a card in one of `modes`: they may declare the card's ambition, if none is declared this round. */
   overture?: Quote & { modes: readonly Turn["mode"][] };
-  /** A leader's "In setup", once their pieces are out and before their resources, and their "After setup". */
-  setup?: Quote & { does?(g: G, seat: number): unknown; after?(g: G, seat: number): unknown };
+  /** A leader's setup, once their pieces are out and before their resources. */
+  setup?: Quote & { does(g: G, seat: number): unknown };
   /** Whether its holder's Pivot with `card` has all of the card's pips. */
   pivots?: Quote & { all(g: G, card: Card): boolean };
   /** The Trophies its holder returns. */

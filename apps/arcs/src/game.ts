@@ -834,7 +834,7 @@ export class Game {
         this.place(seat, s, ships);
         if (building) this.found(seat, s, building, false);
       });
-      for (const x of this.says(seat, "setup")) x.does?.(this, seat);
+      for (const x of this.says(seat, "setup")) x.does(this, seat);
       for (const r of leader?.resources ?? [TYPE[systems[0]]!, TYPE[systems[1]]!]) {
         if (this.politics === "corrupt" && !this.supply[r]) short.push(seat);
         this.gain(seat, r);
@@ -2817,8 +2817,7 @@ export class Game {
         this.round = 0;
         this.passes = 0;
         this.log?.(`chapter ${this.chapter}, initiative ${this.initiative}`);
-        const learned = this.stack.at(-1)?.t === "learned" ? [this.stack.pop()!] : [];
-        this.stack.push({ t: "lead" }, ...learned);
+        this.stack.push({ t: "lead" });
         if (this.n === 2) this.stack.push({ t: "mulligan", seat: (this.initiative + 1) % 2 });
         if (gathered) for (const p of this.players) p.hand.unshift(...gathered[p.seat]);
         this.discard = spare.length ? shuffle([...cards, ...spare], this.rng) : cards;
@@ -2839,7 +2838,6 @@ export class Game {
         this.deploy();
         if (this.fixed) this.stack = this.stack.filter((x) => x.t !== "arrange");
         for (const a of this.trove?.artifacts ?? []) this.print(a.id)?.found?.does(this, a.seat);
-        for (const p of this.players) for (const x of this.says(p.seat, "setup")) x.after?.(this, p.seat);
         return;
       }
       case "railgun":

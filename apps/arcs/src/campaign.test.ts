@@ -405,6 +405,26 @@ test("Advocate: a Guild card whose Prelude discards it may be discarded with no 
   assert.deepEqual([g.objective[0], g.attachments.at(-1)?.card.id], [before - 6, "F405"]);
 });
 
+test("Peacekeeper Act III: the Ceasefires come in turn order with the C Fates' Resettle", () => {
+  // 3.3.6: "If player setups affect each other, resolve them in turn order." (LederCards/cards#64)
+  for (const first of [0, 1]) {
+    const g = start();
+    [g.era, g.fate, g.initiative, g.regent, g.first] = [2, ["F24", "F15", "F16"], first, [false, false, false], null];
+    for (const m of [g.fresh, g.damaged]) for (const row of m) row.fill(0);
+    g.buildings = g.buildings.map((bs) => bs.map(() => null));
+    for (const p of g.players) [p.ships, p.cities, p.starports] = [15, 5, 5];
+    const at = 4 * g.blocked.findIndex((_, c) => !g.blocked[4 * c]) + 1;
+    const away = (at + 8) % 24;
+    [g.fresh[at][1], g.fresh[away][0], g.players[1].ships, g.players[0].ships] = [1, 1, 14, 14];
+    g.flagship[0] = { system: away, upgrades: Array(6).fill(null), armor: Array(6).fill(null) };
+    g.stack = [];
+    g.next();
+    for (let d = g.decision()!; g.stack.at(-1)!.t !== "lead"; d = g.decision()!) g.apply(d.options.find((c) => c.kind === "uproot" || ("system" in c && c.system === at)) ?? d.options[0]);
+    assert.ok(!g.holds(at, 1), "the Judge took it");
+    assert.equal(g.peace[cluster(at)], first === 1);
+  }
+});
+
 test("Guild Envoys Depart refills a 2-player Court to 4", () => {
   const g = new Campaign({ players: 2, rng: mulberry32(3), first: 0, fates: ["F2", "F3"] });
   for (let d = g.decision()!; g.stack.at(-1)!.t !== "lead"; d = g.decision()!) g.apply(d.options[0]);
@@ -2526,6 +2546,16 @@ test("Pathfinder: the Flagship starts with a Slipstream Drive and a Hull; a Clue
   g.portal = 7;
   // another cluster and another symbol
   assert.deepEqual(go(10), [{ kind: "clue", slot: 0 }]);
+  // "treat these 'spend as' resource as literally the new resource" (LederCards/cards#84)
+  const [spare] = p.slots;
+  p.slots[0] = TYPE[9];
+  const uncovers = () => g.preludes(0).filter((c) => c.kind === "clue");
+  assert.deepEqual(uncovers(), []);
+  p.guild.push(COURT.find((c) => c.id === { material: "BC01", fuel: "BC07", weapon: "BC15", psionic: "BC19", relic: "BC21" }[spare!])!);
+  assert.deepEqual(uncovers(), [{ kind: "clue", slot: 0 }]);
+  assert.equal(describe(g, 0, uncovers()[0]).replace(/ ⚷+/, ""), `Uncover a clue with ${TYPE[9]} as ${spare}`);
+  p.guild.pop();
+  p.slots[0] = spare;
   g.apply({ kind: "clue", slot: 0 });
   assert.deepEqual([g.clues, g.objective[0], go(10)], [[{ system: 10, check: false }], 8, []]);
   // the Portal's symbol
@@ -4269,6 +4299,7 @@ test("Peacekeeper's Act III: a battle in a cluster at Peace costs a Weapon and f
   g.players[1].ships -= 1;
   g.era = 3;
   g.thirdSetup(0);
+  g.auto({ t: "ceasefires", seat: 0 });
   assert.deepEqual(
     [g.peace, g.grand(0)],
     [
