@@ -272,7 +272,10 @@ The kits are four zips, 190 MB, outside the repo. Their Dropbox links are in the
 
 ## Later
 
-- **A sandbox for playing online.** The user raised it on 2026-12-30 as a big one for the future. People at a table move their own pieces around by hand, and the site enforces no rules. A saved game is its seed and its picks from the engine's options, so a sandbox needs its own way to save the board. To decide: who may move shared things like the Court, the decks, and the dice, how hands stay hidden, and whether a normal game can turn into a sandbox partway.
+- **A sandbox for playing online.** The user raised it on 2026-12-30 as a big one for the future. People at a table move their own pieces around by hand. Pieces keep their places and their operations, but the engine enforces nothing and does nothing on its own. A table picks the mode before it starts, and a game can't switch.
+  - A saved game could stay a seed and a list, with operations in place of picks: move a ship, draw a card, roll dice, take a resource. The engine has methods for many (`docs/engine.md`), but some set off card triggers. The engine redesign moves those into card records, which a sandbox could leave out.
+  - Hidden hands can work as they do now: the page has every card and doesn't draw what you shouldn't see.
+  - To decide: who may move shared things, like the Court, the decks, and the dice.
 - **The base game's league may cycle.** A table that raids unguarded systems could beat "move everything, guard nothing".
 - **Blanket "never" rules in the cheat sheet.** Find the case where each pays (`decisions.ts`).
 - **"Arcs has few written guides."** Check it, and say which guides the bots have seen.
