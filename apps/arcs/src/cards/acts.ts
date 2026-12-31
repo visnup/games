@@ -1563,7 +1563,7 @@ export const ACTS: Record<string, { 1?: Stage; 2?: Stage; 3?: Stage }> = {
           says: "Each time you win an ambition, advance `symbol:clock`1 for each Captive you have or for each Bunker on the map, whichever is lower.",
           advance: (g, seat) =>
             Math.min(
-              g.jailed(seat).reduce((x, { n }) => x + n, 0),
+              g.jailed(seat).reduce((x, { n }) => x + n, g.cells[seat]?.length ?? 0),
               g.bunkers.length,
             ),
         },

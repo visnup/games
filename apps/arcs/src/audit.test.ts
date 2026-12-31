@@ -445,6 +445,18 @@ test("F1402 Witnesses and F908 Pilgrims: a token alone makes its player no defen
   assert.ok(options(g, 1, "battle").some((c) => c.kind === "battle" && c.defender === 0));
 });
 
+test("F1801B Survivalist's Act III objective: Material and Fuel in Captives count as Captives", () => {
+  // F1801B: "advance 1 for each Captive you have or for each Bunker on the map, whichever is lower."
+  // F2001 FAQ: "Your resources in your Captives box are still Captives"
+  const g = start("F18", 3);
+  g.players[0].captives = g.players[0].captives.map(() => 0);
+  g.hosts = [];
+  g.bunkers = [PLANET("fuel"), PLANET("material")];
+  g.worn = [0, 0];
+  g.cells[0] = ["material", "fuel"];
+  assert.equal(g.objectiveCard(0)!.won!.advance(g, 0, "tyrant", 0), 2);
+});
+
 test("RA18 Ensure Freestate Hegemony: a Rival who wins Edenguard stops it", () => {
   // F2004 calls Edenguard "a new ambition".
   const g = radical(3);
