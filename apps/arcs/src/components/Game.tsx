@@ -528,7 +528,7 @@ function Invite() {
       <span className="opacity-50">
         <Person color="white" />
       </span>
-      <span aria-live="polite">{done ?? "+ Invite a friend"}</span>
+      <span aria-live="polite">{done ?? "+ Invite a friend: share a link"}</span>
     </button>
   );
 }
