@@ -242,7 +242,7 @@ export const HALLS_RULES: Record<string, Rule> = {
           },
           mutiny(g) {
             g.stack.pop();
-            for (let s = 0; s < SYSTEMS; s++) {
+            for (let s = 0; s < g.fresh.length; s++) {
               if (!g.freestate(s)) continue;
               g.imperial += g.damaged[s][g.E];
               [g.fresh[s][g.E], g.damaged[s][g.E]] = [0, g.fresh[s][g.E]];

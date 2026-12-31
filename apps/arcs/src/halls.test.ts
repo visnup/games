@@ -7,7 +7,7 @@ import { RESOURCES, type Resource, SLOTS, TYPE } from "./map.ts";
 
 process.env.KIT = "1";
 process.env.HALLS = "1";
-const { Campaign } = await import("./campaign.ts");
+const { Campaign, TWISTED } = await import("./campaign.ts");
 const { VAULTS_COURT } = await import("./vaults.ts");
 const { CAMPAIGN_CARDS } = await import("./fates.ts");
 const { describe } = await import("./describe.ts");
@@ -2301,6 +2301,17 @@ test("RA05 Crisis: Solidarity's holder frees a Regent's city, their own included
   h.fresh[to][h.E] = 1;
   pick(h, "mutiny");
   assert.deepEqual([h.damaged[PLANET("relic")][h.E], h.fresh[to][h.E]], [2, 1], "a Cadre is a Free piece");
+});
+
+test("RA05 Crisis: the Imperial ships at a Free piece on the Twisted Passage are damaged too", () => {
+  // RA05: "or damages each Imperial ship at a Free piece"
+  const g = start("F22", 3);
+  assert.ok(g.fresh.length > TWISTED);
+  g.buildings[TWISTED] = [{ owner: g.F, kind: "city", damaged: false }];
+  g.fresh[TWISTED][g.E] = 2;
+  g.stack = [{ t: "freeing", seat: 0 }];
+  g.apply({ kind: "mutiny" });
+  assert.deepEqual([g.fresh[TWISTED][g.E], g.damaged[TWISTED][g.E]], [0, 2]);
 });
 
 test("RA05 When Secured: whoever secures the Council may free any city they control, Free ones aside, for its resources", () => {
