@@ -524,7 +524,7 @@ export const FATE_RULES: Record<string, Rule> = {
       of: "weapon",
       frozen: () => true,
       takes: ["weapon"],
-      lapses: "supply",
+      lapses: true,
     },
   },
   // Green Vault: what its holder froze stays with them, thawed, once the card leaves (F2002 FAQ)

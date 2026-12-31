@@ -102,6 +102,17 @@ test("BO03 Clashes: each hit takes a Rival agent the Clasher picks, and each Riv
   assert.equal(g.players[2].trophies[0][AGENT], before[2][0] + 1);
 });
 
+test("RA12 Council Sympathizer: its Psionic returns to the supply once the card is gone, past Growing Discontent", () => {
+  // 9.3.2: "If it is buried, discarded or scrapped, the resources on it return to the supply."
+  const g = start("F26", 2);
+  for (const p of g.players) p.guild = p.guild.filter((c) => c.id !== "RA12");
+  g.discontent = [];
+  g.sympathy = 2;
+  const { psionic } = g.supply;
+  g.recall();
+  assert.deepEqual([g.sympathy, g.discontent, g.supply.psionic], [0, [], psionic + 2]);
+});
+
 test("BO03 Clashes: a player rolls at most the 6 skirmish dice", () => {
   // BO03: "You roll 1 skirmish die plus one per Loyal agent there, and Rivals roll 1 skirmish die per agent of theirs there."
   // 2.5.2: "There are 18 battle dice, 6 each of Assault, Skirmish, and Raid." judge 197: "the formula asks for 1 + 7 = 8 skirmish dice, so the player rolls 6."

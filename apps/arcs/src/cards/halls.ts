@@ -214,7 +214,7 @@ export const HALLS_RULES: Record<string, Rule> = {
     court: STRIKES,
   },
   // Council Sympathizer
-  RA12: { store: { says: "You may spend Psionic on this card.", at: SYMPATHY, in: "sympathy", of: "psionic", lapses: "discard", counts: TYPED } },
+  RA12: { store: { says: "You may spend Psionic on this card.", at: SYMPATHY, in: "sympathy", of: "psionic", lapses: true, counts: TYPED } },
   // Free States Revolt
   RA05: {
     crisis: [

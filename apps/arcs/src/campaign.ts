@@ -2170,7 +2170,7 @@ export class Campaign extends Game {
     if (this.duty) this.tuck();
     this.shun();
     // Weapons Outrage and a Ransack take Arsenal Keepers without discarding it
-    for (const s of CARDED) if (s.lapses && !this.players.some((p) => this.has(p.seat, s.id!))) this.unstock(s.id!, s.lapses === "discard");
+    for (const s of CARDED) if (s.lapses && !this.players.some((p) => this.has(p.seat, s.id!))) this.unstock(s.id!);
   }
   /** Whether Court card `c` says to scrap it now: an Unstable card with its Golem out of play, or Against Hegemony with no Banners on the map. */
   moot(c: Court) {
