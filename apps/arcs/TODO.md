@@ -298,6 +298,11 @@ The kits are four zips, 190 MB, outside the repo. Their Dropbox links are in the
   - A saved game could stay a seed and a list, with operations in place of picks: move a ship, draw a card, roll dice, take a resource. The engine has methods for many (`docs/engine.md`), but some set off card triggers. The engine redesign moves those into card records, which a sandbox could leave out.
   - Hidden hands can work as they do now: the page has every card and doesn't draw what you shouldn't see.
   - To decide: who may move shared things, like the Court, the decks, and the dice.
+- **Bots that gang up.** The user asked on 2026-12-30 what 3 bots against a 4th would unlock.
+  - First measure it in the base game. The online Hard's search scores a playout by its own seat's chance of winning (`chance`). A partner would score it by the partners' chances added up. Play 3 of them against 1 Hard, which wins 25% of the time in an even table. How far that falls says how much a table can do to one player.
+  - Then try a gang that forms only against whoever leads, and breaks up when someone else does. That's nearer to how people play. Compare it with selfish Hard bots.
+  - It could give a "You against the table" setting, a harder level with no stronger bot, teams of people and bots, and advice for the guide on not looking like the leader. The guide says the bots can't read when a table will gang up.
+  - To decide: whether partners see each other's hands. Say so in the lobby, and never do it unasked. Leave these games out of the bots' usual win rates.
 - **The base game's league may cycle.** A table that raids unguarded systems could beat "move everything, guard nothing".
 - **Blanket "never" rules in the cheat sheet.** Find the case where each pays (`decisions.ts`).
 - **"Arcs has few written guides."** Check it, and say which guides the bots have seen.
