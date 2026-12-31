@@ -3,7 +3,7 @@ import { shuffle } from "kit/rng.ts";
 import { WEAPON_CARTEL } from "../artifacts.ts";
 import { AMBITIONS, type Ambition, deck } from "../cards.ts";
 import type { Game } from "../game.ts";
-import { RESOURCES, SLOTS } from "../map.ts";
+import { RESOURCES, SLOTS, TYPE } from "../map.ts";
 import { play, type Rule } from "./rule.ts";
 
 /** Just, Violent, and Academic, for the ambition `a`. */
@@ -135,8 +135,25 @@ export const LEADER_RULES: Record<string, Rule<Game>> = {
     battle: { says: "In battle, you collect 2 extra dice.", more: () => 2, always: true },
     moving: { says: "You cannot move more than 2 ships at a time.", most: 2 },
   },
+  // Overseer
+  LEAD10: {
+    taxed: {
+      says: "Once per turn, when you tax any city or build a ship at a starport, you may hit the building to take that action again with it.",
+      after: (g, seat, c) => g.turn && !g.turn.ruthless && c.slot >= 0 && g.stack.push({ t: "ruthless", seat, c }),
+    },
+  },
   // Shaper
-  LEAD14: { moving: { says: "You cannot Catapult move from starports, but you can Catapult move from gates.", catapult: "gates" } },
+  LEAD14: {
+    taxed: {
+      says: "After you tax a city, you may place 1 resource you have over the planet's resource icon.",
+      after(g, seat, c) {
+        if (!TYPE[c.system] || g.mythic?.[c.system]) return;
+        const i = g.stack.findLastIndex((x) => x.t === "arrange" && x.seat === seat);
+        g.stack.splice(i < 0 ? g.stack.length : i, 0, { t: "mythic", seat, system: c.system });
+      },
+    },
+    moving: { says: "You cannot Catapult move from starports, but you can Catapult move from gates.", catapult: "gates" },
+  },
   // Corsair
   LEAD11: {
     battle: { says: "When attacking in battle, you cannot collect more assault dice than skirmish dice.", wary: true },

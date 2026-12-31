@@ -69,6 +69,8 @@ export const whisper = (id: string) =>
   });
 
 /** A Speculator's power, for the resource `r`. */
+const TYCOON = { says: "Discard this if you declare Tycoon.", declare: "tycoon" } as const;
+const EMPATH = { says: "Discard this if you declare Empath.", declare: "empath" } as const;
 const speculates = (r: Resource, says: string): Power<Game> => ({
   says,
   on: "seize",
@@ -102,8 +104,14 @@ const surges = (copy: boolean, says: string): Power<Game> => ({
 
 export const VAULTS_RULES: Record<string, Rule<Game>> = {
   // Material Speculator and Fuel Speculator
-  KC02: { powers: [speculates("material", "When you seize the initiative, you may discard this to discard all Material held by Rivals and gain 1 Power for each discarded.")] },
-  KC07: { powers: [speculates("fuel", "When you seize the initiative, you may discard this to discard all Fuel held by Rivals and gain 1 Power for each discarded.")] },
+  KC02: {
+    shuns: TYCOON,
+    powers: [speculates("material", "When you seize the initiative, you may discard this to discard all Material held by Rivals and gain 1 Power for each discarded.")],
+  },
+  KC07: {
+    shuns: TYCOON,
+    powers: [speculates("fuel", "When you seize the initiative, you may discard this to discard all Fuel held by Rivals and gain 1 Power for each discarded.")],
+  },
   // Repair Crews
   KC04: {
     powers: [
@@ -184,6 +192,7 @@ export const VAULTS_RULES: Record<string, Rule<Game>> = {
   },
   // Annexers
   KC18: {
+    provoked: { says: "Discard this if you provoke Outrage of any suit.", discards: true },
     powers: [
       {
         says: "When you seize the initiative, you may replace a Rival city with a Loyal city.",
@@ -210,6 +219,7 @@ export const VAULTS_RULES: Record<string, Rule<Game>> = {
   },
   // Parade-Masters
   KC22: {
+    shuns: EMPATH,
     scoring: {
       says: ["When scoring an ambition you're winning, you may discard this to also score second place.", "The player currently in second places gains no Power."],
       wins: (g, seat, a) => ({ t: "scoring", seat, a }),
@@ -245,6 +255,7 @@ export const VAULTS_RULES: Record<string, Rule<Game>> = {
   },
   // Hoarders
   KC24: {
+    shuns: EMPATH,
     powers: [
       {
         says: "When you pass the initiative, you may discard this to gain any number of resources, then declare any ambition.",
@@ -325,7 +336,32 @@ export const VAULTS_RULES: Record<string, Rule<Game>> = {
     ],
   },
   // Whisperers
-  KC16: { actions: [whisper("KC16")] },
+  KC16: { shuns: { says: "Discard this if you declare Tyrant.", declare: "tyrant" }, actions: [whisper("KC16")] },
+  // Bliss Monger
+  KC19: {
+    shuns: { says: "Discard this if you declare Warlord.", declare: "warlord" },
+    provoked: {
+      says: "When you would provoke Outrage, you may discard this to not provoke Outrage.",
+      asks: (g, seat, resource, victim) => ({ t: "spare", seat, resource, victim }),
+    },
+    tasks: {
+      spare: {
+        // an earlier Outrage may have used it
+        options: (g, t) => (g.has(t.seat, "KC19") ? [{ kind: "stop" }, { kind: "use", card: "KC19" }] : [{ kind: "stop" }]),
+        apply: {
+          stop(g, t) {
+            g.stack.pop();
+            g.outrage(t.seat, t.resource, t.victim, true);
+          },
+          use(g, t) {
+            g.stack.pop();
+            g.drop(t.seat, "KC19");
+            if (t.victim !== null) g.plunder(t.seat, t.victim);
+          },
+        },
+      },
+    },
+  },
   // Psionic Auditor and Relic Auditor
   KC17: { prelude: audit("psionic", "You may discard this to steal a Psionic or Psionic card."), powers: [audits("psionic", "When you declare an ambition, you may gain 1 Psionic.")] },
   KC25: { prelude: audit("relic", "You may discard this to steal a Relic or Relic card."), powers: [audits("relic", "When you declare an ambition, you may gain 1 Relic.")] },

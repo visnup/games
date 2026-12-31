@@ -224,6 +224,8 @@ type Print<G extends Game> = {
     captive?(g: G, seat: number, c: Of<"tax">): boolean;
     /** Takes the tax's resource `r` its own way, and says whether it did. */
     gain?(g: G, seat: number, c: Of<"tax">, r: Resource): boolean;
+    /** After the tax, or the Naturalist's nurture. */
+    after?(g: G, seat: number, c: Of<"tax"> | Of<"nurture">): unknown;
   };
   /** What it lets its holder tax beyond their Loyal cities, once each a turn. */
   taxes?: Quote & {
@@ -261,6 +263,15 @@ type Print<G extends Game> = {
     resource?(g: G, seat: number, thief: number, r: Resource): boolean;
     /** Whether nobody steals a Guild card of `suit`. */
     card?(g: G, seat: number, suit: Resource): boolean;
+  };
+  /** "Discard this if you declare" an ambition. */
+  shuns?: Quote & { declare: Ambition };
+  /** When its holder provokes Outrage of type `r`, and would ransack `victim`. */
+  provoked?: Quote & {
+    /** The task that asks its holder first, in the Outrage's place. */
+    asks?(g: G, seat: number, r: Resource, victim: number | null): Task | undefined;
+    /** Its holder discards it, whatever the Outrage's type. */
+    discards?: true;
   };
   /** The dice of a battle that its holder attacks or defends in. */
   battle?: Dice<G>;

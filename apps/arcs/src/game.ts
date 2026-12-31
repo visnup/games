@@ -90,7 +90,6 @@ export const CARTELS: Record<string, Resource> = { BC03: "material", BC06: "fuel
 const SMUGGLERS: Record<string, Resource> = { KC01: "material", KC06: "fuel" };
 /** "When this card is stolen, shuffle it into the Court deck." */
 /** "Discard this if you declare" this ambition. */
-const SHUNS: Record<string, Ambition> = { KC02: "tycoon", KC07: "tycoon", KC16: "tyrant", KC19: "warlord", KC22: "empath", KC24: "empath" };
 /** The Vox that let any card number declare an ambition while they're in the Court. */
 
 type Building = { owner: number; kind: "city" | "starport"; damaged: boolean };
@@ -1923,15 +1922,13 @@ export class Game {
     return false;
   }
   /** Provoking Outrage: discard resources and Guild cards of type `r`, and cover its Outrage icon. Destroying a city then ransacks the Court. */
-  outrage(seat: number, r: Resource, victim: number | null, spared = false) {
+  outrage(seat: number, r: Resource, victim: number | null, spared = false): void {
     const p = this.players[seat];
-    if (!spared && this.vaults && this.has(p.seat, "KC19")) {
-      this.stack.push({ t: "spare", seat, resource: r, victim });
-      return;
-    }
+    const asks = !spared && this.vaults ? [...this.records(seat)].flatMap(([, rule]) => rule.provoked?.asks?.(this, seat, r, victim) ?? []) : [];
+    if (asks.length) return void this.stack.push(asks[0]);
     this.strip(p.seat, r, false);
     // a card ransacked in this battle survives its later Outrage (FAQ on 7.7.4)
-    const lost = p.guild.filter((c) => (c.suit === r && !LOYAL[c.id] && !this.battle?.kept?.includes(c.id)) || (this.vaults && c.id === "KC18"));
+    const lost = p.guild.filter((c) => (c.suit === r && !LOYAL[c.id] && !this.battle?.kept?.includes(c.id)) || (this.vaults && this.print(c.id)?.provoked?.discards));
     for (const c of lost) if (!this.keeps(seat, r, c.id)) this.drop(seat, c.id);
     const again = p.outrage.includes(r);
     if (!again) {
@@ -1981,7 +1978,7 @@ export class Game {
   }
   /** Discards `seat`'s cards that say to when they declare `a`. */
   shuns(seat: number, a: Ambition) {
-    for (const c of this.players[seat].guild.slice()) if (SHUNS[c.id] === a) this.drop(seat, c.id);
+    for (const c of this.players[seat].guild.slice()) if (this.print(c.id)?.shuns?.declare === a) this.drop(seat, c.id);
   }
   /** What declaring `a` sets off, past placing its marker. */
   declares(seat: number, a: Ambition, marker?: number) {
@@ -2535,9 +2532,6 @@ export class Game {
         const { system, slot } = t;
         return t.types.length ? t.types.map((as): Choice => ({ kind: "tax", system, slot, as })) : [{ kind: "tax", system, slot }];
       }
-      case "spare":
-        // an earlier Outrage may have used it
-        return this.has(t.seat, "KC19") ? [{ kind: "stop" }, { kind: "use", card: "KC19" }] : [{ kind: "stop" }];
       case "muster": {
         const ports = this.berths(t.seat);
         for (let s = t.from; s < this.fresh.length && ports.length; s++) {
@@ -3052,13 +3046,6 @@ export class Game {
     if (t.t === "hoard" && c.kind === "gain") {
       this.supply[c.resource]--;
       this.players[t.seat].extra.push(c.resource);
-      return;
-    }
-    if (t.t === "spare") {
-      this.stack.pop();
-      if (c.kind === "stop") return this.outrage(t.seat, t.resource, t.victim, true);
-      this.drop(t.seat, "KC19");
-      if (t.victim !== null) this.plunder(t.seat, t.victim);
       return;
     }
     if (this.trove && this.settled(t, c)) return;
@@ -3767,12 +3754,7 @@ export class Game {
   }
   /** After a tax or Nurture: Mythic, once the player has arranged what they gained (rule 9.2.1), and Ruthless's offer. */
   taxed(seat: number, c: Of<"tax"> | Of<"nurture">) {
-    const p = this.players[seat];
-    if (this.is(p.seat, "LEAD14") && TYPE[c.system] && !this.mythic?.[c.system]) {
-      const i = this.stack.findLastIndex((x) => x.t === "arrange" && x.seat === seat);
-      this.stack.splice(i < 0 ? this.stack.length : i, 0, { t: "mythic", seat, system: c.system });
-    }
-    if (this.is(p.seat, "LEAD10") && this.turn && !this.turn.ruthless && c.slot >= 0) this.stack.push({ t: "ruthless", seat, c });
+    for (const [, rule] of this.records(seat)) rule.taxed?.after?.(this, seat, c);
   }
   /** Tax Riots: taxing a Loyal city puts an agent in the taxer's own Captives. */
   toll(seat: number) {
