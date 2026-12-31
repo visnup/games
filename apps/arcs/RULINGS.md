@@ -820,7 +820,7 @@ Two judges agree on these too:
 - **Captive Release.** The First Regent controls Empire-controlled systems for events (14.1.3), so they can choose a Bunker there.
 - **Shatter the Relics.** The Redeemer picks which Relics to scrap.
 - **Broker Peace and Forgive** are open to every player. A player who controls 2 systems Brokers Peace alone. They can return a Favor in place of a Rival's consent without having called the Summit. Any caller can force a Forgive with a Psionic.
-- **Pirate Fleet** limits a raid to resources only when the raid dice needed the card.
+- **Pirate Fleet** limits a raid to resources only when the raid dice needed the card. Its "damaged defending ship" counts the damaged Imperial ships that defend with a Regent (14.3.3).
 - **Feudal Law** looks at the Fief when the attacker chooses a defender. So razing the Seat's city still Provokes Outrage of all three types.
 - **Harvest** works with an empty supply, and gains nothing.
 - **Rumors of the Haven** gives one agent a battle.

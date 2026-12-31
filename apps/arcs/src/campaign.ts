@@ -4083,7 +4083,8 @@ export class Campaign extends Game {
           if (this.players[b.defender].lore.length) out = out.filter((c) => !this.honored(b.attacker, c));
           // Pirate Fleet: only resources, 1 for each damaged defending ship
           if (b.fleet) {
-            const steals = this.looted < this.damaged[b.system][b.defender] ? out.filter((c) => c.kind === "steal") : [];
+            const damaged = this.damaged[b.system][b.defender] + (b.guard ? this.damaged[b.system][this.E] - this.escort()[1] : 0);
+            const steals = this.looted < damaged ? out.filter((c) => c.kind === "steal") : [];
             return steals.length ? [{ kind: "stop" }, ...steals] : null;
           }
           // Golems

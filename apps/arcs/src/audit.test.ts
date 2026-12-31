@@ -527,6 +527,26 @@ test("F1203 Pirate Fleet: raid dice the ordinary rule allows take anything", () 
   assert.deepEqual([roll(false), roll(true)], [false, true]);
 });
 
+test("F1203 Pirate Fleet: damaged Imperial ships that defend with a Regent count toward its steals", () => {
+  // F1203: "If you do this, you can only steal resources, max 1 per damaged defending ship."
+  // 14.3.3: "When a Regent defends in battle, they must add Imperial ships in the battle system to their defending ships."
+  const g = start("F12", 3);
+  outlaws(g);
+  g.regent[1] = true;
+  g.first = 1;
+  const s = PLANET("fuel");
+  g.players[0].guild.push(card("F1203"));
+  g.buildings[PLANET("relic")][0] = CITY(1);
+  g.players[1].slots[0] = "fuel";
+  SHIP(g, s, 0, 3);
+  SHIP(g, s, 1, 1);
+  SHIP(g, s, g.E, 0, 2);
+  turn(g, 0);
+  pick(g, "battle", (c) => c.system === s && c.defender === 1 && c.raid === 3 && !c.assault && !c.skirmish);
+  assert.deepEqual([g.battle!.fleet, g.battle!.guard], [true, true]);
+  assert.ok(g.options({ t: "raid", keys: 6 })?.some((c) => c.kind === "steal"));
+});
+
 test("F1306 Harvest: with the type's supply empty, it still destroys the Blight", () => {
   // Rule 23.1.12: a gain from an empty supply gives nothing.
   const g = start("F13", 3);
