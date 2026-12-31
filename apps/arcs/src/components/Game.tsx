@@ -504,9 +504,12 @@ function Invite() {
   // neither works over plain http, like a LAN address
   if (hydrated && !navigator.clipboard)
     return (
-      <label className="flex items-center gap-2 pl-3 text-sm">
-        <span className="shrink-0 opacity-75">Send a friend this link:</span>
-        <input readOnly value={location.href} className="min-w-0 flex-1 rounded-lg bg-white/10 px-2 py-1 text-white" onFocus={(e) => e.target.select()} />
+      <label className={`${OPEN} rounded-lg`}>
+        <span className="opacity-50">
+          <Person color="white" />
+        </span>
+        <span className="shrink-0">+ Invite a friend with this link:</span>
+        <input readOnly value={location.href} className="-mr-1.5 min-w-0 flex-1 rounded-lg bg-white/10 px-2 py-1 text-white" onFocus={(e) => e.target.select()} />
       </label>
     );
   const invite = async () => {
