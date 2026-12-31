@@ -2397,6 +2397,17 @@ function AltRow({ game, alt, you }: { game: Campaign; alt: (typeof ALTS)[number]
   );
 }
 
+/** The rules booklet's cards that the engine tracks by what they're about, and not in `laws`. */
+function implied(game: Campaign) {
+  const faithful = game.fate.includes("F8") || game.joined.length > 0 || [...game.court.map((c) => c.card), ...game.courtDeck, ...game.courtDiscard].some((c) => c.kind === "faithful");
+  return [
+    ...(game.golems.length ? ["F505", "F506"] : []),
+    ...(faithful ? ["F813", "F814"] : []),
+    ...(game.doctrine && !game.laws.includes("F827") ? ["F823"] : []),
+    ...(game.fate.includes("F16") || game.seats.some(Boolean) ? ["F1609", "F1610"] : []),
+  ];
+}
+
 /** The Empire in a campaign: the Policies, the one in force with its Govern edict card on hover, and the Laws in the rules booklet. Govern with Authority replaces Govern the Imperial Reach in the Steward's Act III. */
 function Empire({ game, who }: { game: Campaign; who: (s: number) => string }) {
   const [now, ...rest] = game.govern;
@@ -2436,12 +2447,12 @@ function Empire({ game, who }: { game: Campaign; who: (s: number) => string }) {
           Campaign Kit One
         </div>
       )}
-      {(game.laws.length > 0 || game.golems.length > 0 || game.doctrine || game.jammed || game.regime) && (
+      {(game.laws.length > 0 || implied(game).length > 0 || game.doctrine || game.jammed || game.regime) && (
         <div className="text-xs">
           {Object.entries(BOOKLET).map(([side, ids]) => {
             const cards =
               side === "Laws"
-                ? [...game.laws.filter((id) => !Object.values(BOOKLET).some((x) => x.has(id))), ...(game.golems.length ? ["F505", "F506"] : [])]
+                ? [...game.laws.filter((id) => !Object.values(BOOKLET).some((x) => x.has(id))), ...implied(game)]
                 : [...ids].filter((id) => game.laws.includes(id) || (id === "F821" && game.doctrine && !game.laws.includes("F827")));
             // two-sided cards the engine tracks by state: the Economy by the Magnate's standing, the Doctrine by its side
             const states =
