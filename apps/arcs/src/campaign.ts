@@ -4379,26 +4379,6 @@ export class Campaign extends Game {
         return MACHINES.filter((c) => !this.forged.some((x) => same(x, c))).map((card): Choice => ({ kind: "forge", card }));
       case "entrust":
         return t.to.length && this.duty!.length ? this.duty!.flatMap(({ id }) => t.to.map((to): Choice => ({ kind: "entrust", card: id, to }))) : null;
-      case "endorse":
-        return this.players.flatMap((_, to): Choice[] => (to !== t.seat && this.regent[to] ? [{ kind: "endorse", to }] : []));
-      case "tribute": {
-        const out = this.players.flatMap((q, from): Choice[] => (from !== t.seat && this.regent[from] && q.agents ? [{ kind: "tribute", from }] : []));
-        return out.length ? out : null;
-      }
-      case "solidarity":
-        return this.tuckedAway("RA05") ? [{ kind: "stop" }, { kind: "rise" }] : null;
-      case "congress":
-        return this.tuckedAway("RA20") && this.court.some((c) => c.card.kind === "council") ? [{ kind: "stop" }, { kind: "rise" }] : null;
-      case "freeing": {
-        const out: Choice[] = [];
-        for (let s = 0; s < this.fresh.length; s++) this.buildings[s].forEach((b, slot) => b?.kind === "city" && this.regent[b.owner] && out.push({ kind: "liberate", system: s, slot }));
-        return [...out, { kind: "mutiny" }];
-      }
-      case "reserve":
-        return [
-          { kind: "reserve", card: "RA07" },
-          { kind: "reserve", card: "RA08" },
-        ];
       case "charm": {
         // under Growing Discontent a discard doesn't refill the supply
         const out = super.options(t)?.filter((c) => c.kind !== "charm" || !this.discontent || this.supply[c.gain]);
@@ -4414,12 +4394,6 @@ export class Campaign extends Game {
           { kind: "foremost", first: "discontent" },
           { kind: "foremost", first: "stoke" },
         ];
-      case "unrest": {
-        if (t.seat < 0 || this.supply[t.r]) return null;
-        const out: Choice[] = [{ kind: "stop" }];
-        for (let s = 0; s < SYSTEMS; s++) if (TYPE[s] === t.r) this.buildings[s].forEach((b, slot) => b?.kind === "city" && b.owner < n && out.push({ kind: "liberate", system: s, slot }));
-        return out.length > 1 ? out : null;
-      }
       case "pledge": {
         const out = this.tender(t.seat).flatMap(({ r, slot }): Choice[] => (this.holders(r).includes(t.a) ? [{ kind: "pledge", slot }] : []));
         return out.length ? [{ kind: "stop" }, ...out] : null;
@@ -4428,13 +4402,6 @@ export class Campaign extends Game {
         const rs = [...new Set(this.pledged(t.a))];
         return rs.length ? rs.map((resource): Choice => ({ kind: "unpledge", resource })) : null;
       }
-      case "canvass": {
-        const [resource] = t.left;
-        if (!resource || t.seat < 0) return null;
-        return [...(t.mine ? [null] : []), ...this.holders(resource)].map((box): Choice => ({ kind: "canvass", resource, box }));
-      }
-      case "regime":
-        return [{ kind: "stop" }, { kind: "regime", policy: this.govern[0] }];
       case "heed": {
         const p = this.players[t.seat];
         const at = this.calls(t);
@@ -4880,10 +4847,6 @@ export class Campaign extends Game {
       case "whisper":
         this.stack.pop();
         return this.inter(t.seat, "SP07");
-      case "discontent":
-        this.stack.pop();
-        for (const r of this.discontent?.splice(0) ?? []) this.restock(r);
-        return;
       case "foment":
         this.stack.pop();
         return this.foment(t.chapter);
@@ -5336,7 +5299,7 @@ export class Campaign extends Game {
         const { seat } = t as { seat: number };
         this.stack.pop();
         this.convert(c.system, c.slot, this.F);
-        this.freed(t.t === "freeing" ? null : seat);
+        this.freed(seat);
         // Campaign Kit One's Free States Revolt: any number of resources of the city's types
         if (this.kit && t.t === "song") {
           for (const r of TYPE[c.system] ? [TYPE[c.system]!] : this.gateTypes(c.system)) this.stack.push({ t: "revolt", seat, r, left: this.supply[r] });
@@ -5625,33 +5588,6 @@ export class Campaign extends Game {
         this.log?.(`${(t as { seat: number }).seat} gives ${c.card} to ${c.to}`);
         this.players[c.to].guild.push(...pull(this.duty!, (x) => x.id === c.card));
         return;
-      case "endorse":
-        this.stack.pop();
-        [this.first, this.initiative] = [c.to, c.to];
-        return;
-      case "tribute":
-        this.stack.pop();
-        return this.favor(c.from, (t as { seat: number }).seat);
-      case "rise":
-        this.stack.pop();
-        if (t.t === "congress") return this.rise("RA20");
-        this.convene();
-        return this.rise("RA05");
-      case "mutiny":
-        this.stack.pop();
-        for (let s = 0; s < SYSTEMS; s++) {
-          if (!this.freestate(s)) continue;
-          this.imperial += this.damaged[s][this.E];
-          [this.fresh[s][this.E], this.damaged[s][this.E]] = [0, this.fresh[s][this.E]];
-        }
-        return;
-      case "reserve": {
-        this.stack.pop();
-        const other = c.card === "RA07" ? "RA08" : "RA07";
-        this.issue(HALLS_CARDS[c.card]);
-        this.reserved = HALLS_CARDS[other];
-        return;
-      }
       case "tap": {
         const { seat, r, stolen } = t as Extract<Task, { t: "source" }>;
         this.stack.pop();
@@ -5670,18 +5606,6 @@ export class Campaign extends Game {
         const { radical, chapter, empty } = this.stack.pop() as Extract<Task, { t: "foremost" }>;
         return this.stir(radical, chapter, empty, c.first);
       }
-      case "canvass": {
-        const task = t as Extract<Task, { t: "canvass" }>;
-        task.left = task.left.slice(1);
-        if (!task.left.length) this.stack.pop();
-        if (!c.box) return this.siphon(task.seat, c.resource);
-        this.discontent!.splice(this.discontent!.indexOf(c.resource), 1);
-        return this.pledge(c.box, c.resource);
-      }
-      case "regime":
-        this.stack.pop();
-        this.regime = c.policy;
-        return;
       case "shape":
         return this.shape((t as { seat: number }).seat, c.policy);
       case "pardon":

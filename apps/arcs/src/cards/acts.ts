@@ -1718,6 +1718,17 @@ export const ACTS: Record<string, { 1?: Stage; 2?: Stage; 3?: Stage }> = {
           {
             says: "If there is no Steward or Admiral in play, choose a Rival Regent—they gain the First Regent tile and the initiative marker.",
             does: (g, seat) => g.fated("F1") < 0 && g.fated("F7") < 0 && g.stack.push({ t: "endorse", seat }),
+            tasks: {
+              endorse: {
+                options: (g, t) => g.players.flatMap((_, to): Choice[] => (to !== t.seat && g.regent[to] ? [{ kind: "endorse", to }] : [])),
+                apply: {
+                  endorse(g, t, c) {
+                    g.stack.pop();
+                    [g.first, g.initiative] = [c.to, c.to];
+                  },
+                },
+              },
+            },
           },
           gains("Take Council Inquisitor.", [], ["CO03"]),
           { says: "Take Council Seat on its Council Seat side.", does: (g, seat) => g.seatCouncilor(seat, "CO02") },
@@ -1799,8 +1810,25 @@ export const ACTS: Record<string, { 1?: Stage; 2?: Stage; 3?: Stage }> = {
         card: "Wait to resolve this until the Intermission (RA Resolution 06)",
         done: [
           adds("Add Material Smugglers and Fuel Smugglers to the Court deck.", ...HALLS_RESOLUTION.F26.done),
-          // the "reserve" task asked which, before the Intermission
-          { says: "Add either Tax Riots or Starport Strikes to the Court deck, and place the other behind the next Resolution card." },
+          // `intermission` asks, before anyone picks a Fate
+          {
+            says: "Add either Tax Riots or Starport Strikes to the Court deck, and place the other behind the next Resolution card.",
+            tasks: {
+              reserve: {
+                options: () => [
+                  { kind: "reserve", card: "RA07" },
+                  { kind: "reserve", card: "RA08" },
+                ],
+                apply: {
+                  reserve(g, t, c) {
+                    g.stack.pop();
+                    g.issue(HALLS_CARDS[c.card]);
+                    g.reserved = HALLS_CARDS[c.card === "RA07" ? "RA08" : "RA07"];
+                  },
+                },
+              },
+            },
+          },
           {
             says: "Repair all damaged Cadres.",
             does(g) {

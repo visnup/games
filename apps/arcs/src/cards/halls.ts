@@ -9,6 +9,20 @@ const TUCK = { says: "Tuck this card.", goes: "tuck" } as const;
 export const HALLS_RULES: Record<string, Rule> = {
   // Solidarity
   RA04: {
+    tasks: {
+      // `won` asks too
+      solidarity: {
+        says: "When you declare or win an ambition, you may attach Free Cities Revolt to the Imperial Council and flip it to In Session.",
+        options: (g) => (g.tuckedAway("RA05") ? [{ kind: "stop" }, { kind: "rise" }] : null),
+        apply: {
+          rise(g) {
+            g.stack.pop();
+            g.convene();
+            g.rise("RA05");
+          },
+        },
+      },
+    },
     kit: {
       declared: {
         says: "When you declare or win an ambition, you may attach Free Cities Revolt to the Imperial Council and flip it to In Session.",
@@ -127,6 +141,89 @@ export const HALLS_RULES: Record<string, Rule> = {
       },
     ],
     secured: [{ says: "You may replace any city you control with a Free city to gain any number of matching resources.", does: (g, seat) => g.stack.push({ t: "song", seat }) }, TUCK],
+    tasks: {
+      freeing: {
+        says: "The player with Solidarity chooses a Regent city to replace with a Free city, or damages each Imperial ship at a Free piece.",
+        options(g) {
+          const out: Choice[] = [];
+          for (let s = 0; s < g.fresh.length; s++) g.buildings[s].forEach((b, slot) => b?.kind === "city" && g.regent[b.owner] && out.push({ kind: "liberate", system: s, slot }));
+          return [...out, { kind: "mutiny" }];
+        },
+        apply: {
+          liberate(g, t, c) {
+            g.stack.pop();
+            g.convert(c.system, c.slot, g.F);
+            g.freed(null);
+          },
+          mutiny(g) {
+            g.stack.pop();
+            for (let s = 0; s < SYSTEMS; s++) {
+              if (!g.freestate(s)) continue;
+              g.imperial += g.damaged[s][g.E];
+              [g.fresh[s][g.E], g.damaged[s][g.E]] = [0, g.fresh[s][g.E]];
+            }
+          },
+        },
+      },
+    },
+  },
+  // Growing Discontent
+  RA13: {
+    tasks: {
+      // `stir` asks in cleanup, for each empty supply
+      unrest: {
+        says: "In cleanup, for each empty resource supply, the Radical may replace a city on a matching planet with a Free city.",
+        options(g, t) {
+          if (t.seat < 0 || g.supply[t.r]) return null;
+          const out: Choice[] = [{ kind: "stop" }];
+          for (let s = 0; s < SYSTEMS; s++) if (TYPE[s] === t.r) g.buildings[s].forEach((b, slot) => b?.kind === "city" && b.owner < g.n && out.push({ kind: "liberate", system: s, slot }));
+          return out.length > 1 ? out : null;
+        },
+        apply: {
+          liberate(g, t, c) {
+            g.stack.pop();
+            g.convert(c.system, c.slot, g.F);
+            g.freed(t.seat);
+          },
+        },
+      },
+      discontent: {
+        says: "Then return all resources from here to the supply.",
+        auto(g) {
+          for (const r of g.discontent?.splice(0) ?? []) g.restock(r);
+        },
+      },
+    },
+  },
+  // Call the Congress
+  RA19: {
+    tasks: {
+      congress: {
+        says: "The Radical may untuck the Freestate Congress card from here and attach it to the Imperial Council.",
+        options: (g) => (g.tuckedAway("RA20") && g.court.some((c) => c.card.kind === "council") ? [{ kind: "stop" }, { kind: "rise" }] : null),
+        apply: {
+          rise(g) {
+            g.stack.pop();
+            g.rise("RA20");
+          },
+        },
+      },
+    },
+  },
+  // Institute Policy Regime
+  CO10: {
+    tasks: {
+      regime: {
+        says: "The player with Council Seat resolves this:",
+        options: (g) => [{ kind: "stop" }, { kind: "regime", policy: g.govern[0] }],
+        apply: {
+          regime(g, t, c) {
+            g.stack.pop();
+            g.regime = c.policy;
+          },
+        },
+      },
+    },
   },
   // Freestate Congress
   RA20: {
@@ -144,6 +241,29 @@ export const HALLS_RULES: Record<string, Rule> = {
       },
       TUCK,
     ],
+    tasks: {
+      // one resource of `left` at a time
+      canvass: {
+        says: [
+          "For each Free city with a Cadre, the Radical places a matching resource from Growing Discontent on an ambition box.",
+          "You resolve the Crisis (not the Radical) and may gain any of these resources instead of placing them.",
+        ],
+        options(g, t) {
+          const [resource] = t.left;
+          if (!resource || t.seat < 0) return null;
+          return [...(t.mine ? [null] : []), ...g.holders(resource)].map((box): Choice => ({ kind: "canvass", resource, box }));
+        },
+        apply: {
+          canvass(g, t, c) {
+            t.left = t.left.slice(1);
+            if (!t.left.length) g.stack.pop();
+            if (!c.box) return g.siphon(t.seat, c.resource);
+            g.discontent!.splice(g.discontent!.indexOf(c.resource), 1);
+            g.pledge(c.box, c.resource);
+          },
+        },
+      },
+    },
   },
   // Secret War
   ...copies(["SP05", "SP06"], {
@@ -300,7 +420,24 @@ export const HALLS_RULES: Record<string, Rule> = {
     },
   },
   // Council Inquisitor
-  CO03: { crisis: [{ says: "Take 1 Favor from a Regent's supply.", holder: (g, seat) => g.stack.push({ t: "tribute", seat }) }] },
+  CO03: {
+    crisis: [{ says: "Take 1 Favor from a Regent's supply.", holder: (g, seat) => g.stack.push({ t: "tribute", seat }) }],
+    tasks: {
+      tribute: {
+        says: "Take 1 Favor from a Regent's supply.",
+        options(g, t) {
+          const out = g.players.flatMap((q, from): Choice[] => (from !== t.seat && g.regent[from] && q.agents ? [{ kind: "tribute", from }] : []));
+          return out.length ? out : null;
+        },
+        apply: {
+          tribute(g, t, c) {
+            g.stack.pop();
+            g.favor(c.from, t.seat);
+          },
+        },
+      },
+    },
+  },
   // Spies
   SP03: {
     kit: {
