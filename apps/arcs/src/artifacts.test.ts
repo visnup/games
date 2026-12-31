@@ -514,6 +514,21 @@ test("Imperator: starports open resource slots and Power bonuses, and cities don
   assert.equal(options(g)[0].kind, "discard");
 });
 
+test("Imperator: a starport that returns and covers a slot lets them rearrange their resources", () => {
+  const g = start();
+  leads(g, 1, "LEAD17");
+  const p = g.players[1];
+  p.starports = 3;
+  p.slots = ["fuel", null, "relic", "psionic", null, null];
+  g.stack = [{ t: "act", seat: 1 }];
+  g.restore(1, 2);
+  // "Starports leave and return to your board exactly like cities."
+  // 9.2.1.1: "If a city returns to your player board and covers a resource slot, rearrange and discard resources"
+  assert.equal(g.open(p), 3);
+  const d = g.decision()!;
+  assert.deepEqual([d.seat, d.options[0].kind], [1, "arrange"]);
+});
+
 test("Imperator: building a city taxes every Loyal city not taxed this turn, the new one included", () => {
   const g = start();
   leads(g, 1, "LEAD17");

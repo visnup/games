@@ -1813,16 +1813,13 @@ export class Game {
     const p = this.players[owner];
     if (k === SHIP) p.ships += count;
     else if (k === AGENT) p.agents += count;
-    else if (k === STARPORT) {
-      p.starports += count;
-      this.fit(owner);
-    } else this.rehome(owner, count);
+    else this.rehome(owner, count, k === STARPORT ? "starports" : "cities");
   }
-  /** Returns `count` cities to `seat`'s board. One that covers a slot lets them rearrange, after any discards (9.2.1.1). */
-  rehome(seat: number, count: number) {
+  /** Returns `count` cities or starports to `seat`'s board. One that covers a slot lets them rearrange, after any discards (9.2.1.1). */
+  rehome(seat: number, count: number, kind: "cities" | "starports" = "cities") {
     const p = this.players[seat];
     const open = this.open(p);
-    p.cities += count;
+    p[kind] += count;
     if (this.open(p) < open) this.tidy(seat);
     this.fit(seat);
   }
