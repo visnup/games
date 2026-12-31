@@ -166,7 +166,7 @@ const commonwealth = (g: Campaign) => {
   if (!a) return 0;
   const tally = (member: boolean) => g.players.filter((_, s) => g.members[s] === member).map((q) => g.count(a, q.seat));
   const common = tally(true).reduce((x, k) => x + k, 0);
-  if (!common || [...tally(false), g.neutral?.[a] ?? 0].some((k) => k >= common)) return 0;
+  if (!common || [...tally(false), g.neutral?.[a as Ambition] ?? 0].some((k) => k >= common)) return 0;
   let free = 0;
   g.buildings.forEach((bs, s) => {
     const c = g.controller(s);
@@ -328,7 +328,7 @@ export const ACTS: Record<string, { 1?: Stage; 2?: Stage; 3?: Stage }> = {
       setup: {
         card: "Founder Act II Setup' (F212A)",
         steps: [
-          { says: "Gain the Founder of the Commonwealth card (13)." },
+          { says: "Gain the Founder of the Commonwealth card (13).", does: (g, seat) => (g.founder = seat) },
           { says: "Place the Commonwealth Ambition marker on your Fate card." },
           law("Place the Commonwealth Ambition law (14) and Call for Armistice edict (15) to the rules booklet.", "F214", "F215"),
           { says: "Tuck the 2 Armistices (16–17) under Call for Armistice (15).", does: (g) => (g.armistices = 2) },
@@ -341,7 +341,13 @@ export const ACTS: Record<string, { 1?: Stage; 2?: Stage; 3?: Stage }> = {
         done: [gains("Gain Spirit of Freedom (24).", ["F224"], []), { says: "Scrap the 2 Construction Union (08–09) and 2 Admin Union cards (10–11)." }],
         failed: [
           { says: "Scrap Spirit of Freedom (24)." },
-          repeal("Scrap your Founder of the Commonwealth card (13) and the Commonwealth Ambition marker.", "F214"),
+          {
+            says: "Scrap your Founder of the Commonwealth card (13) and the Commonwealth Ambition marker.",
+            does(g) {
+              g.founder = null;
+              g.laws = g.laws.filter((x) => x !== "F214");
+            },
+          },
           adds("Add the 2 Construction Union (08–09) and 2 Admin Union cards (10–11) to the Court deck.", ...RESOLUTION2.F2.failed),
         ],
       },

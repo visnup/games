@@ -1090,7 +1090,7 @@ export const FATE_RULES: Record<string, Rule> = {
   F214: {
     declared: {
       says: "The Founder of the Commonwealth can add the Commonwealth Ambition marker to an ambition they declare.",
-      does: (g, seat, a) => g.plays(seat, "F2") && !g.commonwealth && a !== "edenguard" && a !== "blightkin" && g.stack.push({ t: "commonwealth", seat, ambition: a }),
+      does: (g, seat, a) => g.founder === seat && !g.commonwealth && g.stack.push({ t: "commonwealth", seat, ambition: a }),
     },
     tasks: {
       commonwealth: {

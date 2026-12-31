@@ -71,6 +71,7 @@ const ADDED = [
   "sympathy",
   "pledges",
   "cells",
+  "founder",
 ];
 /** Fields only an earlier engine has. */
 const DROPPED = ["vaulted"];
@@ -120,6 +121,9 @@ export function load<G extends Game>(game: G, board: string): G {
   if (broken.passages?.length) broken.pilgrims = broken.pilgrims?.map((s) => (broken.passages!.includes(s) ? SYSTEMS : s));
   // until 2026-12-29 the Weapons War ran short of went out one at a time
   for (const t of (fields as { stack: { t: string; picked?: number[] }[] }).stack) if (t.t === "arms") t.picked ??= [];
+  // until 2026-12-30 the Founder's Fate stood for the Founder of the Commonwealth title
+  const titled = fields as { founder?: number | null; laws?: string[]; fate?: (string | null)[] };
+  if (!("founder" in titled) && titled.laws?.includes("F214") && titled.fate?.includes("F2")) titled.founder = titled.fate.indexOf("F2");
   const lacks = Object.keys(game).filter((k) => !(k in fields) && !MADE.includes(k) && !ADDED.includes(k));
   const extra = Object.keys(fields).filter((k) => !(k in game) && !DROPPED.includes(k));
   if (lacks.length + extra.length) throw new Error(`the board lacks [${lacks}] and this engine lacks [${extra}]: list them in ADDED or DROPPED, or convert them`);

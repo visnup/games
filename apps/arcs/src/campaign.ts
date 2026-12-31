@@ -535,7 +535,7 @@ export type CampaignTask =
   | { t: "comply"; seat: number; to: number; card: Court }
   | { t: "boon"; seat: number; from: number; to: number; /** The Favors still to give. */ rest: Boon[] }
   | { t: "doctrine"; seat: number }
-  | { t: "commonwealth"; seat: number; ambition: Ambition }
+  | { t: "commonwealth"; seat: number; ambition: Box }
   | { t: "armistice"; seat: number }
   | { t: "fief"; seat: number }
   | { t: "scatter"; seat: number; agents: number[] }
@@ -742,7 +742,9 @@ export class Campaign extends Game {
   ideals: ("zeal" | "wisdom" | null)[] = [];
   /** The Commonwealth's Members by seat, the ambition box its marker is on, and the Armistices under Call for Armistice. Empty until the Founder's Act II. */
   members: boolean[] = [];
-  commonwealth: Ambition | null = null;
+  commonwealth: Box | null = null;
+  /** Who holds Founder of the Commonwealth (F213). The title stays with a Founder who takes a new Fate. */
+  founder: number | null = null;
   armistices = 0;
   /** The Pathfinder's Portal: the planet the player to their right wrote down, and whether its token is placed. The Clue tokens on the map, oldest first. */
   portal: number | null = null;
@@ -1821,13 +1823,12 @@ export class Campaign extends Game {
     this.favors[to][giver]++;
   }
   /** The Commonwealth Ambition: its Members' combined value against each non-Member's. Only an untied first place gains Power. */
-  share(a: Ambition, before: number[]) {
+  share(a: Box, before: number[], total = this.markers.reduce((x, m) => (m.box === a ? x + m.first + m.second : x), 0)) {
     this.players.forEach((p, i) => (p.power = before[i]));
-    const total = this.markers.reduce((x, m) => (m.box === a ? x + m.first + m.second : x), 0);
     const members = this.players.filter((_, seat) => this.members[seat]);
     const common = members.reduce((x, p) => x + this.count(a, p.seat), 0);
     const rest = this.players.filter((_, seat) => !this.members[seat]);
-    const values = [common, ...rest.map((p) => this.count(a, p.seat)), this.neutral?.[a] ?? 0];
+    const values = [common, ...rest.map((p) => this.count(a, p.seat)), this.neutral?.[a as Ambition] ?? 0];
     const top = Math.max(...values);
     // Campaign Kit One's Judge's Chosen takes first place in a tie
     const chosen = this.kit && this.chosen !== null && !this.members[this.chosen] ? 1 + rest.indexOf(this.players[this.chosen]) : 0;
@@ -6314,15 +6315,23 @@ export class Campaign extends Game {
     // Edenguard and Blightkin score here, and their markers leave the Tycoon and Empath boxes first
     let tied = 0;
     const alt = (box: Ambition, count: (seat: number) => number): [boolean, number | null] => {
-      const ms = this.markers.filter((m) => m.box === (box === "tycoon" ? "edenguard" : "blightkin"));
+      const ms = this.markers.filter((m) => m.box === TILES[box]);
       for (const m of ms) m.box = null;
       if (!ms.length) return [false, null];
       const all = this.players.map((_, seat) => count(seat));
       const before = this.players.map((p) => p.power);
-      const logged = (r: [boolean, number | null]) => (
-        this.log?.(`${box === "tycoon" ? "edenguard" : "blightkin"}: ${all.join(" ")} → ${this.players.map((p) => p.power).join(" ")} +${this.players.map((p, i) => p.power - before[i]).join(" ")}`),
-        r
-      );
+      const logged = (r: [boolean, number | null]) =>
+        // the Commonwealth Ambition marker on the tile
+        (
+          TILES[box] === this.commonwealth &&
+            this.share(
+              TILES[box],
+              before,
+              ms.reduce((x, m) => x + m.first + m.second, 0),
+            ),
+          this.log?.(`${box === "tycoon" ? "edenguard" : "blightkin"}: ${all.join(" ")} → ${this.players.map((p) => p.power).join(" ")} +${this.players.map((p, i) => p.power - before[i]).join(" ")}`),
+          r
+        );
       const top = Math.max(...all);
       const firsts = all.flatMap((k, i) => (k === top ? [i] : []));
       if (!top) return logged([true, null]);

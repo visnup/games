@@ -97,6 +97,7 @@ for (const [name, setup, id] of setups.flatMap(([name, setup]) => [...new Set([F
         "sympathy",
         "pledges",
         "cells",
+        "founder",
       ])
         if (!(added in then.o)) delete now.o[added]; // since 2026-12-26
       // changed on 2026-12-28

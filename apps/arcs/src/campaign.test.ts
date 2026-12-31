@@ -2149,6 +2149,51 @@ test("Founder's Resolution and Act II: Book of Liberation builds Free buildings 
   assert.equal(g.objective[0], Math.max(0, 10 - free));
 });
 
+test("F213 Founder of the Commonwealth: the title and the marker stay with a Founder who takes a new Fate", () => {
+  // judge 198: "Only the failed branch of F223 scraps F213 and the marker. Completion therefore keeps them." 21.6.2.1: "Don't scrap anything that is in play"
+  for (const done of [true, false]) {
+    const g = fated("F2");
+    g.objective = [done ? 0 : 5, 0, 0];
+    g.turn = null;
+    g.stack = [{ t: "intermission" }];
+    for (let d = g.decision()!; g.stack.at(-1)!.t !== "lead"; d = g.decision()!) g.apply(d.options.find((c) => c.kind === "fate" && c.fate !== "F2") ?? d.options[0]);
+    assert.notEqual(g.fate[0], "F2");
+    g.stack = [];
+    g.declare(0, "tycoon");
+    assert.equal(
+      g.stack.some((t) => t.t === "commonwealth" && t.seat === 0),
+      done,
+    );
+  }
+});
+
+test("F213 Founder of the Commonwealth: the marker may go on Edenguard or Blightkin, which then scores as F214 says", () => {
+  // F213: "When you declare an ambition, you may also place the Commonwealth Ambition marker from your Fate card onto the declared ambition box."
+  // judge 199: "Declaring Edenguard or Blightkin is declaring an ambition, so the Founder may also place the Commonwealth Ambition marker on its box."
+  const g = fated("F2");
+  g.laws.push("F2004");
+  g.stack = [];
+  g.declare(0, "tycoon");
+  assert.equal(g.stack.at(-1)!.t, "alt");
+  g.apply({ kind: "alt" });
+  assert.deepEqual(
+    g.stack.filter((t) => t.t === "commonwealth"),
+    [{ t: "commonwealth", seat: 0, ambition: "edenguard" }],
+  );
+  g.stack = g.stack.filter((t) => t.t === "commonwealth");
+  g.apply({ kind: "commonwealth" });
+  assert.equal(g.commonwealth, "edenguard");
+  // F214: "If the Commonwealth wins, evenly divide the total Power of first and second place among Members. Ignore bonus city Power and Power remainders."
+  g.members = [true, true, false];
+  const m = g.markers.find((x) => x.box === "edenguard")!;
+  g.edenguard = (seat) => [1, 1, 1][seat];
+  const before = g.players.map((p) => p.power);
+  g.stack = [];
+  g.endChapter();
+  const half = Math.floor((m.first + m.second) / 2);
+  assert.deepEqual([g.players.map((p, i) => p.power - before[i]), g.commonwealth], [[half, half, 0], null]);
+});
+
 /** `start()` in Act II with seat 0 on the B Fate `fate`, after its setup card. */
 function fated(fate: string) {
   const g = start();
