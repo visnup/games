@@ -833,7 +833,7 @@ export const FATE_RULES: Record<string, Rule> = {
         kind: "manipulate",
         offers(g, seat, out) {
           g.players.forEach((_, rival) => {
-            if ((g.players[seat].captives[rival] || g.hosts[seat]?.[rival]) && g.players[rival].hand.length) out.push({ kind: "manipulate", rival });
+            if (rival !== seat && (g.players[seat].captives[rival] || g.hosts[seat]?.[rival]) && g.players[rival].hand.length) out.push({ kind: "manipulate", rival });
           });
         },
         does(g, seat, c) {
