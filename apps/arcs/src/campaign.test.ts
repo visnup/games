@@ -5935,6 +5935,25 @@ test("Rumors of the Haven: taking the Pirate's Guild card in a raid places a Rum
   assert.deepEqual(g.stack.at(-1), { t: "rumor", seat: 0, anywhere: true });
 });
 
+// F1211: "they may also place 1 agent on a Rumor without a Loyal agent."
+test("Rumors of the Haven: the agent goes on a Rumor that has none of its player's, or nowhere", () => {
+  const g = start();
+  g.rumors = [5, 6].map((system, i) => ({ system, says: "false" as const, up: false, agents: [i, 0, 0] }));
+  g.stack = [{ t: "rumor", seat: 0, anywhere: true }];
+  assert.deepEqual(g.options(g.stack[0]), [{ kind: "stop" }, { kind: "rumor", token: 0 }]);
+  const agents = g.players[0].agents;
+  g.apply({ kind: "rumor", token: 0 });
+  assert.deepEqual([g.rumors[0].agents[0], g.players[0].agents, g.stack.length], [1, agents - 1, 0]);
+  // Rumors Spread's needs Loyal pieces in the Rumor's system
+  g.rumors[0].agents[0] = 0;
+  g.fresh[5].fill(0);
+  g.damaged[5].fill(0);
+  g.buildings[5] = g.buildings[5].map(() => null);
+  assert.equal(g.options({ t: "rumor", seat: 0 }), null);
+  g.players[0].agents = 0;
+  assert.equal(g.options({ t: "rumor", seat: 0, anywhere: true }), null);
+});
+
 test("Blight Looms: its When Secured takes the Blight it destroys as Trophies", () => {
   const g = start();
   const s = g.buildings.findIndex((bs) => bs.some((b) => b?.owner === 0));
