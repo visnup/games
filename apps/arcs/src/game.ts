@@ -754,7 +754,7 @@ export class Game {
       this.dropouts = this.courtDeck.splice(0, added.length);
       this.courtDeck = shuffle([...this.courtDeck, ...added], rng);
     }
-    for (let i = 0; i < (players === 2 ? 3 : 4) - +(this.politics === "chaotic"); i++) this.refill(i, false);
+    for (let i = 0; i < this.breadth(); i++) this.refill(i, false);
     if (this.politics === "pragmatic") this.shown = this.courtDeck[0].id;
     this.stack = [{ t: "chapter" }, ...this.stack.filter((t) => t.t === "gain")];
     if (!leaders) return;
@@ -1575,6 +1575,10 @@ export class Game {
     const from = slots.flatMap((x, slot) => (x === r && !slots.some((y, i) => i < slot && y === r && RAID[i] === RAID[slot]) ? [slot] : []));
     const crate = this.trove?.crates?.[seat].indexOf(r) ?? -1;
     return crate < 0 ? from : [...from, CRATES + crate];
+  }
+  /** How many cards the Court holds: one fewer under Chaotic Politics. */
+  breadth() {
+    return (this.n === 2 ? 3 : 4) - +(this.politics === "chaotic");
   }
   /** Takes court card `i`: Loyal agents go home, Rival agents become captives (or trophies when ransacking). Then its When Secured, then a refill. */
   take(seat: number, i: number, as: "captives" | "trophies", refill = true) {
@@ -4151,11 +4155,10 @@ export class Game {
     }
     this.chapter++;
     if (this.politics !== "chaotic") return;
-    const size = this.court.length;
     const empty = this.court.filter((x) => !x.agents.some(Boolean));
     this.court = this.court.filter((x) => !empty.includes(x));
     this.shuffleIn(...empty.map((x) => x.card));
-    while (this.court.length < size) this.refill(this.court.length);
+    while (this.court.length < this.breadth() && this.courtDeck.length) this.refill(this.court.length);
   }
 }
 

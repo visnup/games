@@ -165,6 +165,25 @@ test("Chaotic Politics: cleanup shuffles Court cards with no agents into the dec
   assert.deepEqual([g.court.length, g.court[0].card.id, g.court[0].agents, g.courtDeck.length], [3, "BC01", [0, 1, 0], size]);
 });
 
+test("Chaotic Politics: cleanup refills a short Court to its size, one fewer than the game's, as far as the deck goes", () => {
+  const short = (...deck: string[]) => {
+    const g = start("chaotic", [
+      ["BC02", 0, 0, 0],
+      ["BC01", 0, 1, 0],
+    ]);
+    g.courtDeck = deck.map(court);
+    g.wrap();
+    return g;
+  };
+  // "This game, the Court has one fewer card."
+  // "In cleanup, place all Court cards with no agents back in the Court deck, shuffle the Court deck, and refill the Court."
+  // judge 220: "\"Refill the Court\" is addressed to the Court as a whole, not to each removed slot, so it fills to the Court's size."
+  const g = short("BC05", "BC09", "BC10");
+  assert.deepEqual([g.court.length, g.court[0].card.id, g.court[0].agents, g.courtDeck.length], [3, "BC01", [0, 1, 0], 2]);
+  // the deck holds only the card that went back
+  assert.equal(short().court.length, 2);
+});
+
 test("Conniving Politics Shift, adjacency: from a card to the one beside it, with every Loyal agent", () => {
   const g = start("conniving", [
     ["BC01", 2, 1, 0],
