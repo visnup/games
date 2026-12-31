@@ -4,6 +4,7 @@ import type { CampaignChoice, CampaignTask } from "./campaign.ts";
 import { ACTIONS, type Action, AMBITIONS, type Ambition, type Card, declarable, deck, label, MANDATE, type Suit, SUITS } from "./cards.ts";
 import { COURT, type Court } from "./court.ts";
 import type { Goes, Rule, Sitting } from "./cards/rule.ts";
+import { held, inOrder, NOBODY, saying, type Sources } from "./cards/held.ts";
 import { ordered } from "./cards/order.ts";
 import { ADDED, BASE, owned, type Printing } from "./cards/rules.ts";
 import { FEATURES } from "./features.ts";
@@ -1265,7 +1266,7 @@ export class Game {
   }
   /** Sworn Guardians: Rivals can steal only the Guardians themselves. */
   guarded(seat: number) {
-    return [...this.records(seat)].some(([, rule]) => rule.guards?.all);
+    return this.says(seat, "guards").some((x) => x.all);
   }
   /** Whether Guild card `id` is one its holder's Rivals steal past the card that guards the rest. */
   guard(id: string) {
@@ -1506,21 +1507,27 @@ export class Game {
     return this.wields(seat, id);
   }
   /** The records in play for `seat`: their leader, their lore, then their Guild cards. Two copies of a card are one record. */
-  *records(seat: number): Generator<[string, Rule<this>]> {
-    const p = this.players[seat] as Player | undefined;
-    if (!p) return;
-    for (const id of new Set([...(p.leader ? [p.leader] : []), ...p.lore, ...p.guild.map((c) => c.id)])) {
-      const rule = this.print(id);
-      if (rule) yield [id, rule];
-    }
+  records(seat: number): [string, Rule<this>][] {
+    return this.inPlay(seat).records;
+  }
+  inPlay(seat: number) {
+    return held<this>(this.printing, seat, this.sources(seat), (id) => this.print(id));
+  }
+  /** What `seat`'s records come from. */
+  sources(seat: number): Sources {
+    return this.players[seat] ?? NOBODY;
+  }
+  /** What `seat`'s cards say about `key`, a part of their records. */
+  says<K extends keyof Rule<this>>(seat: number, key: K) {
+    return saying(this.inPlay(seat), key);
   }
   /** `seat`'s records in the order one moment asks them (`ordered`). Every loop that queues the cards' tasks asks this. */
-  ordered(seat: number) {
-    return ordered(this.records(seat));
+  ordered(seat: number): [string, Rule<this>][] {
+    return inOrder(this.inPlay(seat));
   }
   /** What `seat`'s cards say they cannot do. */
-  *cannot(seat: number) {
-    for (const [, rule] of this.records(seat)) yield* rule.cannot ?? [];
+  cannot(seat: number) {
+    return this.says(seat, "cannot").flat();
   }
   /** Whether a card of `seat`'s keeps them from taxing a city in `s`: a Loyal one, or with `own` false a Rival's that they tax like a Loyal one. */
   ire(seat: number, s: number, own = true) {
@@ -1819,7 +1826,7 @@ export class Game {
   }
   /** Empath's Bond: `seat` uses any city and starport like they are Loyal. */
   bonded(seat: number) {
-    return [...this.records(seat)].some(([, rule]) => rule.bonds?.if(this, seat));
+    return this.says(seat, "bonds").some((x) => x.if(this, seat));
   }
   /** Players whose ships Force Beams and Survival Overrides may act on. */
   navies() {
@@ -1899,7 +1906,7 @@ export class Game {
   }
   /** Whether Keeper's Trust, Solidarity and Honor Guard leave `seat` a `what` to steal once Guild card `i` is discarded. A discarded Cartel's supply goes first (rule 9.3.1). */
   robs(seat: number, i: number, what: Resource | "any") {
-    if (!this.players.some((q) => q.seat !== seat && [...this.records(q.seat)].some(([, { guards }]) => guards?.resource || guards?.card))) return true;
+    if (!this.players.some((q) => q.seat !== seat && this.says(q.seat, "guards").some((x) => x.resource || x.card))) return true;
     const p = this.players[seat];
     const { guild } = p;
     p.guild = guild.filter((_, j) => j !== i);
@@ -1912,11 +1919,11 @@ export class Game {
     if (c.kind !== "steal" && c.kind !== "take") return false;
     if (c.kind === "steal") return this.entrusted(thief, c.from, this.loot(c.from, c.slot));
     const suit = this.players[c.from].guild[c.card].suit;
-    return !!suit && [...this.records(c.from)].some(([, rule]) => rule.guards?.card?.(this, c.from, suit));
+    return !!suit && this.says(c.from, "guards").some((x) => x.card?.(this, c.from, suit));
   }
   /** Keeper's Trust: whether `from` keeps an `r` from `thief`. */
   entrusted(thief: number, from: number, r: Resource | null) {
-    return !!r && [...this.records(from)].some(([, rule]) => rule.guards?.resource?.(this, from, thief, r));
+    return !!r && this.says(from, "guards").some((x) => x.resource?.(this, from, thief, r));
   }
   is(seat: number, leader: string) {
     return this.players[seat]?.leader === leader;
@@ -2046,7 +2053,7 @@ export class Game {
       if (any && out.length) return out;
       const start = out.length;
       if (this.standard(seat, a, out, any)) return out;
-      for (const [, rule] of this.records(seat)) for (const x of rule.actions ?? []) if (x.as === a) x.offers(this, seat, out);
+      for (const x of this.says(seat, "actions").flat()) if (x.as === a) x.offers(this, seat, out);
       this.bars(seat, a, out, start);
     }
     return out;
@@ -2661,7 +2668,7 @@ export class Game {
   }
   /** Whether a card of `seat`'s lets them tax a city they taxed this turn. */
   retaxes(seat: number) {
-    return [...this.records(seat)].some(([, rule]) => rule.taxes?.again(this, seat));
+    return this.says(seat, "taxes").some((x) => x.again(this, seat));
   }
   /** Whether `seat` taxed `slot` in `s` this turn, and can't again. */
   tapped(seat: number, s: number, slot: number) {
@@ -3743,7 +3750,7 @@ export class Game {
   }
   /** The tasks that both sides' cards add for the end of battle `c`, which `seat` attacks in. */
   aftermath(seat: number, c: Of<"battle">) {
-    const cards = [seat, c.defender].flatMap((q) => (this.players[q] ? [...this.records(q)].map(([id, rule]): [string, number, Rule<this>] => [id, q, rule]) : []));
+    const cards = [seat, c.defender].flatMap((q) => this.records(q).map(([id, rule]): [string, number, Rule<this>] => [id, q, rule]));
     for (const [, q, rule] of ordered(cards)) {
       const t = rule.fought?.after(this, q, c, seat);
       if (t) this.stack.push(t);
@@ -3828,7 +3835,7 @@ export class Game {
   }
   /** What `seat`'s cards change about their moves. */
   travels(seat: number) {
-    return [...this.records(seat)].flatMap(([, rule]) => rule.moving ?? []);
+    return this.says(seat, "moving");
   }
   /** Moves ships one hop; from a Loyal starport they keep going through gates nobody else controls. Then Sprinter Drives' move, with `sprint`, the ships dropped so far. */
   hop(seat: number, c: Of<"move">, catapult: boolean, hops: number, sprint: Moved | null = null) {
@@ -3867,7 +3874,7 @@ export class Game {
     const p = this.players[seat];
     const hurt = this.damaged[s][seat] > 0;
     return (
-      [seat, def].some((q) => [...this.records(q)].some(([, rule]) => rule.fought?.drills?.(this, q, s, q === seat))) ||
+      [seat, def].some((q) => this.says(q, "fought").some((x) => x.drills?.(this, q, s, q === seat))) ||
       (this.is(p.seat, "LEAD06") && this.tactical()) ||
       (p.guild.length > 0 && ((hurt && this.has(p.seat, "KC04")) || (this.fresh[s][seat] > 0 && this.has(p.seat, "KC10"))))
     );
@@ -3890,7 +3897,7 @@ export class Game {
   }
   /** What `seat`'s cards say of a battle's dice. */
   dicing(seat: number) {
-    return [...this.records(seat)].flatMap(([, rule]) => rule.battle ?? []);
+    return this.says(seat, "battle");
   }
   /** Battle dice beyond one a ship. */
   extraDice(seat: number, s: number) {
@@ -4096,7 +4103,7 @@ export class Game {
     const second = sign * ms.reduce((x, m) => x + m.second, 0);
     const third = sign * ms.reduce((x, m) => x + m.third, 0);
     this.players.forEach((p, i) => {
-      const says = [...this.records(p.seat)].flatMap(([, rule]) => rule.scoring ?? []);
+      const says = this.says(p.seat, "scoring");
       const just = says.some((x) => x.second === a);
       const proud = says.some((x) => x.first);
       if (place[i] === 1) p.power += just ? second : first + (undeclared ? 0 : this.bonus(p));

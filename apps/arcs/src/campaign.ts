@@ -629,6 +629,12 @@ const EDICT_CARDS = ordered(
     .filter((id) => RULES[id].edict ?? RULES[id].kit?.edict)
     .map((id): [string] => [id]),
 ).map(([id]) => id);
+/** The cards that say when they leave their holder. */
+const LEAVING = new Set(Object.keys(RULES).filter((id) => RULES[id].leaves ?? RULES[id].kit?.leaves));
+/** The records that Campaign Kit One reprints, as it has them. */
+const REPRINTS: Record<string, Rule> = Object.fromEntries(Object.entries(RULES).flatMap(([id, rule]) => (rule.kit ? [[id, { ...rule, ...rule.kit }]] : [])));
+const booklet = (print: (id: string) => Rule) => EDICT_CARDS.flatMap((id) => ((x) => (x ? [{ id, ...x }] : []))(print(id).edict));
+const BOOKLET = { campaign: booklet((id) => RULES[id]), kit: booklet((id) => REPRINTS[id] ?? RULES[id]) };
 /** The resources an ambition counts, for the Partisan. */
 const COUNTS: Record<Ambition, readonly Resource[]> = { tycoon: ["material", "fuel"], tyrant: [], warlord: ["weapon"], keeper: ["relic"], empath: ["psionic"] };
 const EVENT = (i: number): Card => ({ suit: "administration", number: -1 - i, pips: 0, event: true });
@@ -1089,13 +1095,9 @@ export class Campaign extends Game {
     return ACTS[this.fate[seat] ?? ""]?.[this.era as 1 | 2 | 3]?.abilities ?? [];
   }
   /** The records in play for `seat`, as this game's print has them: their lore, their Guild cards, the Laws, then their Fate's ability cards. Two copies of a card are one record. */
-  *records(seat: number): Generator<[string, Rule<this>]> {
-    if (seat >= this.n) return;
-    const p = this.players[seat];
-    for (const id of new Set([...p.lore, ...p.guild.map((c) => c.id), ...this.laws, ...this.abilities(seat)])) {
-      const rule = this.print(id);
-      if (rule) yield [id, rule];
-    }
+  sources(seat: number) {
+    const { lore, guild } = super.sources(seat);
+    return seat in this.players ? { lore, guild, laws: this.laws, abilities: this.abilities(seat) } : { lore, guild };
   }
   /** Whether a card of `seat`'s, or Doctrinal Faith after a Faithful card this round, keeps them from declaring `a`. */
   barred(seat: number, a: Ambition, leads?: boolean) {
@@ -1323,7 +1325,7 @@ export class Campaign extends Game {
   }
   /** Whether a law of the Empire doesn't bind `seat`. */
   ignores(seat: number, law: "presence" | "movement" | "truce", taxed?: number) {
-    for (const [, { ignores }] of this.records(seat)) if (ignores?.laws.includes(law) && (ignores.taxing ? taxed !== undefined && ignores.taxing(this, seat, taxed) : true)) return true;
+    for (const ignores of this.says(seat, "ignores")) if (ignores.laws.includes(law) && (ignores.taxing ? taxed !== undefined && ignores.taxing(this, seat, taxed) : true)) return true;
     return false;
   }
   /** Merchant League's frozen resources, and the First Regent's Imperial Trust, count as resources their holder has. */
@@ -1344,7 +1346,7 @@ export class Campaign extends Game {
     if (a !== "warlord") for (const c of p.guild) if (CARTELS[c.id] && box(CARTELS[c.id]) === a) k += this.supply[CARTELS[c.id]];
     this.monopolies.forEach((seat, i) => seat === p.seat && box(RESOURCES[i]) === a && (k += this.supply[RESOURCES[i]]));
     for (const s of this.kept(seat)) if (s.counts) for (const r of this.on(s, seat)) if (s.counts(a, r)) k++;
-    for (const [, rule] of this.records(seat)) k += rule.counts?.adds?.(this, seat, a) ?? 0;
+    for (const x of this.says(seat, "counts")) k += x.adds?.(this, seat, a) ?? 0;
     if (a === "warlord") {
       k += (this.spoils[p.seat] ?? 0) + (this.wrecks[p.seat] ?? 0);
       for (const c of this.cadres) if (c.by === p.seat) k++;
@@ -1355,7 +1357,7 @@ export class Campaign extends Game {
   /** Whether a Guild card of `suit` counts for `seat`'s ambition `a`. A Weapon card counts for none unless a Law says so. */
   icon(seat: number, a: Ambition, suit: Resource) {
     if (a !== "warlord" && COUNTS[a].includes(suit)) return true;
-    for (const [, rule] of this.records(seat)) if (rule.counts?.icon?.(this, a, suit)) return true;
+    for (const x of this.says(seat, "counts")) if (x.icon?.(this, a, suit)) return true;
     return false;
   }
   /** The stores in `seat`'s play area. A card's store is its holder's. */
@@ -1634,7 +1636,7 @@ export class Campaign extends Game {
     return this.controls(s, seat) || (this.members[seat] && !this.fresh[s][this.E]);
   }
   keeps(seat: number, _r: Resource, id: string) {
-    return !!this.print(id)?.provoked?.stays || [...this.records(seat)].some(([, rule]) => rule.provoked?.keeps?.(this, seat));
+    return !!this.print(id)?.provoked?.stays || this.says(seat, "provoked").some((x) => x.keeps?.(this, seat));
   }
   /** Whether a card of `seat`'s keeps them from the actions on Guild cards. */
   overseen(seat: number) {
@@ -1729,7 +1731,7 @@ export class Campaign extends Game {
   }
   /** Banners are the Hegemon's Loyal pieces, Bunkers the Survivalist's, Pilgrims the Pathfinder's, Witnesses the Pacifist's, and an agent on a Rumor its owner's (F1211's FAQ). */
   present(s: number, seat: number) {
-    return this.defends(s, seat) || [...this.records(seat)].some(([, rule]) => rule.present?.in(this, seat, s)) || (this.role("Pathfinder") === seat && this.pilgrims.includes(s));
+    return this.defends(s, seat) || this.says(seat, "present").some((x) => x.in(this, seat, s)) || (this.role("Pathfinder") === seat && this.pilgrims.includes(s));
   }
   /** A Witness or a Pilgrim alone makes no defender: nothing harms those tokens, and choosing a defender is harm (13.5.1, 13.4). */
   defends(s: number, seat: number) {
@@ -2152,7 +2154,7 @@ export class Campaign extends Game {
     if (this.duty) this.tuck();
     this.shun();
     // Weapons Outrage and a Ransack take Arsenal Keepers without discarding it
-    for (const s of CARDED) if (s.lapses && !this.players.some((p) => this.has(p.seat, s.id!))) this.unstock(s.id!);
+    for (const s of CARDED) if (s.lapses && this.on(s, 0).length && !this.players.some((p) => this.has(p.seat, s.id!))) this.unstock(s.id!);
   }
   /** Whether Court card `c` says to scrap it now: an Unstable card with its Golem out of play, or Against Hegemony with no Banners on the map. */
   moot(c: Court) {
@@ -2165,6 +2167,7 @@ export class Campaign extends Game {
     for (const { seat } of this.players) this.sheds(seat);
     // Warden's Levy: past its limit, ships return "at any time" (card FAQ), damaged ones first
     this.levy.forEach((k, vassal) => {
+      if (!k) return;
       const over = k - this.levies(this.role("Warden"), vassal);
       if (over <= 0) return;
       this.levy[vassal] -= over;
@@ -2813,6 +2816,7 @@ export class Campaign extends Game {
   /** `seat` buries and scraps the cards they have that say to now (`leaves`). With `only`, just the ones that go there. */
   sheds(seat: number, only?: "bury") {
     const p = this.players[seat];
+    if (!p.lore.some((id) => LEAVING.has(id)) && !p.guild.some((c) => LEAVING.has(c.id))) return;
     const goes = (id: string) => {
       const leaves = this.print(id)?.leaves;
       return leaves && (!only || leaves.goes === only) && leaves.if(this, seat) ? leaves.goes : undefined;
@@ -3496,8 +3500,8 @@ export class Campaign extends Game {
     if (this.kit && this.first === from && !this.session) out.push({ a: "petition" });
     if (this.ball?.length && q.hand.length && from === this.host()) out.push({ a: "ball" });
     if (this.partners && this.role("Socialite") === from && this.partners[1] !== to) out.push({ a: "partner" });
-    for (const [, { deals }] of this.records(to)) if (deals?.taker) deals.offers(this, from, to, out);
-    for (const [, { deals }] of this.records(from)) if (deals && !deals.taker) deals.offers(this, from, to, out);
+    for (const deals of this.says(to, "deals")) if (deals.taker) deals.offers(this, from, to, out);
+    for (const deals of this.says(from, "deals")) if (!deals.taker) deals.offers(this, from, to, out);
     return out;
   }
   /**
@@ -6213,7 +6217,7 @@ export class Campaign extends Game {
   }
   print(id: string): Rule<this> | undefined {
     const rule = RULES[id];
-    return this.kit && rule?.kit ? { ...rule, ...rule.kit } : rule;
+    return this.kit && rule?.kit ? REPRINTS[id] : rule;
   }
   /** A Court card's record. A Fate's copy of a card has its own where the copy's words differ. */
   record(card: Court) {
@@ -6910,10 +6914,7 @@ export class Campaign extends Game {
   }
   /** The steps the Edicts numbered `no` open now, first to last. */
   edict(no: number): Task[] {
-    const booklet = EDICT_CARDS.flatMap((id) => {
-      const edict = this.print(id)!.edict;
-      return edict && (edict.if ? edict.if(this) : this.laws.includes(id)) ? [{ id, ...edict }] : [];
-    });
+    const booklet = (this.kit ? BOOKLET.kit : BOOKLET.campaign).filter((x) => (x.if ? x.if(this) : this.laws.includes(x.id)));
     if (booklet.some((x) => x.skips === no)) return [];
     return booklet.flatMap((x): Task[] => (x.no !== no ? [] : x.step ? [{ t: "edict", id: x.id }] : (x.does(this) ?? [])));
   }
