@@ -34,6 +34,8 @@ export function quotes(print: (typeof RULES)[string]) {
     "won",
     "building",
     "setup",
+    "slot",
+    "initiative",
     "spends",
     "pips",
     "overture",

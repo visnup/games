@@ -75,6 +75,8 @@ export const LORE_RULES: Record<string, Rule<Game>> = {
     building: { says: "You always build ships fresh.", ships: "fresh" },
     battle: { says: "When defending in battle, the attacker cannot collect raid dice if you have a fresh defending starport.", harbors: (g, seat, s) => g.port(seat, s) },
   },
+  // Ancient Holdings
+  L13: { slot: { says: "This card has one resource slot with a raid cost of 4 keys." } },
   // Railgun Arrays
   L12: {
     battle: {
@@ -290,7 +292,8 @@ export const LORE_RULES: Record<string, Rule<Game>> = {
     rerolls: {
       says: "While Empath is declared, if you roll any dice (even outside battle), you may reroll any number of them once.",
       of: "any",
-      max: (g, seat) => (g.visionary(seat) ? Infinity : 0),
+      max: (g) => (g.live("empath") ? Infinity : 0),
+      outside: true,
     },
   },
   // Empath's Bond

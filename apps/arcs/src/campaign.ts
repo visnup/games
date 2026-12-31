@@ -1178,7 +1178,7 @@ export class Campaign extends Game {
     const taken = this.filled(p);
     for (let i = 0; i < 6; i++) if (p.slots[i] && (i >= open || taken.includes(i))) [p.extra, p.slots[i]] = [[...p.extra, p.slots[i]!], null];
     for (let i = 0; i < open && p.extra.length; i++) if (!p.slots[i] && !taken.includes(i)) p.slots[i] = p.extra.shift()!;
-    if (p.extra.length && !p.slots[6] && !taken.includes(6) && this.knows(p.seat, "L13")) p.slots[6] = p.extra.shift()!;
+    if (p.extra.length && !p.slots[6] && !taken.includes(6) && this.seventh(p)) p.slots[6] = p.extra.shift()!;
     if (p.extra.length) this.overflow(seat);
   }
   /** A Golem's raid cost: 2 keys on Golem Hearth, or its slot's. */
@@ -1483,10 +1483,11 @@ export class Campaign extends Game {
     }
     return out;
   }
-  enfeoff(seat: number, c: Of<"fief">) {
+  /** `seat` attaches their lore card `id` to a Court card with Claim Fief `c`. */
+  enfeoff(seat: number, c: Of<"fief">, id: string) {
     const p = this.players[seat];
-    p.lore = p.lore.filter((x) => x !== "F1602");
-    this.attachments.push({ under: this.court[c.card].card, card: FATE_CARDS.F1602 });
+    p.lore = p.lore.filter((x) => x !== id);
+    this.attachments.push({ under: this.court[c.card].card, card: FATE_CARDS[id] });
     if (c.system !== undefined) this.seats[cluster(c.system)] = [c.system, c.slot!];
   }
   /** Feudal Law: a Lord who harms their Vassal in the Fief, or a Vassal who harms their Lord there, Provokes Outrage with all the Fief's cities. Returns their types. */
@@ -1528,9 +1529,9 @@ export class Campaign extends Game {
     this.seats[c] = null;
     this.courts = this.courts.filter((t) => t.fief !== c);
   }
-  /** Pirate Fleet's raid dice: `seat` attacks `def` in `s`, where `def` has no building and no Flagship. */
+  /** Whether a card lets `seat` collect raid dice against `def` in `s`, where `def` has no building and no Flagship. */
   boards(seat: number, s: number, def: number) {
-    return this.has(seat, "F1203") && def < this.n && !this.aboard(s, def) && !this.buildings[s].some((b) => b?.owner === def);
+    return this.dicing(seat).some((x) => x.unbuilt) && def < this.n && !this.aboard(s, def) && !this.buildings[s].some((b) => b?.owner === def);
   }
   roll(c: Of<"battle">) {
     const b = this.battle!;
@@ -2269,8 +2270,8 @@ export class Campaign extends Game {
   gone(seat: number, id: string) {
     const s = CARDED.find((x) => x.id === id);
     if (s && !s.held && !s.lapses) this.unstock(id);
-    if (id !== "L13") return;
-    // Ancient Holdings' slot goes, and a Golem in it leaves play
+    if (!this.print(id)?.slot) return;
+    // the card's slot goes, and a Golem in it leaves play
     const p = this.players[seat];
     if (p.slots[6]) this.restock(p.slots[6]);
     p.slots = p.slots.slice(0, 6);
@@ -2401,12 +2402,12 @@ export class Campaign extends Game {
     return Math.min(6, 1 - +spent + this.owned(seat, r) + this.players[seat].guild.filter((c) => c.suit === r).length);
   }
   /** Whether the Radical's card `id` is where it's tucked, and can attach to a Council with no attached card. */
-  tuckedAway(id: "RA05" | "RA20") {
+  tuckedAway(id: string) {
     const out = [this.courtDeck, this.courtDiscard, this.scrapped, this.court.map((c) => c.card), this.attachments.map((x) => x.card)].some((pile) => pile.some((c) => c.id === id));
     return !out && !this.attachments.some((x) => x.under.kind === "council");
   }
   /** Attaches the Radical's card `id` to the Imperial Council. */
-  rise(id: "RA05" | "RA20") {
+  rise(id: string) {
     const council = this.court.find((c) => c.card.kind === "council");
     if (!council) return;
     this.attachments.push({ under: council.card, card: HALLS_CARDS[id] });
@@ -3605,7 +3606,7 @@ export class Campaign extends Game {
       case "lore":
         p.lore = p.lore.filter((x) => x !== d.id);
         q.lore = [...q.lore, d.id];
-        if (d.id === "L13") {
+        if (this.print(d.id)?.slot) {
           q.slots = [...q.slots, p.slots[6] ?? null];
           p.slots = p.slots.slice(0, 6);
           for (const g of this.golems) if (g.seat === from && g.slot === 6) g.seat = to;
@@ -5752,7 +5753,9 @@ export class Campaign extends Game {
     const before = this.initiative;
     const { jammed } = this;
     this.jammed = false;
-    const dances = this.halls && this.has(before, "SO02");
+    const moved = this.says(before, "initiative");
+    let to: Task | undefined;
+    for (const x of moved) to ??= x.passes?.(this, before);
     if (this.halls || this.zeroed !== null || this.passers.length) {
       // Dance Caller can skip a player, and the chapter waits on their pass too
       if (!this.passes) this.passers = [];
@@ -5762,9 +5765,12 @@ export class Campaign extends Game {
     }
     this.zeroed = null;
     super.passInitiative(chose);
-    if (dances) this.stack.push({ t: "dance", seat: before });
+    if (to) this.stack.push(to);
     else this.handed(before);
-    if (!this.jammed && this.knows(before, "SP02") && this.stack.some((t) => t.t === "lead")) this.stack.push({ t: "jam", seat: before });
+    for (const x of moved) {
+      const t = x.passed?.(this, before);
+      if (t) this.stack.push(t);
+    }
     // a pass ends the round (5.1.2)
     if (jammed) this.stack.push({ t: "crises", seat: this.initiative, rolled: false });
   }
@@ -5943,7 +5949,7 @@ export class Campaign extends Game {
   learn(seat: number, card: Court) {
     const p = this.players[seat];
     p.lore = [...p.lore, card.id];
-    if (card.id === "L13") p.slots = [...p.slots, null];
+    if (this.print(card.id)?.slot) p.slots = [...p.slots, null];
     if (this.role("Caretaker") === seat) this.advance(seat, 2, 2);
   }
   /** A Resolution's "your" card: `seat` buries it if they have it. */
@@ -6077,8 +6083,11 @@ export class Campaign extends Game {
       this.flipTitles();
       if (next) this.stack.push(next);
     }
-    // Sower of Division
-    if (surpassed !== null && surpassed !== before && this.knows(surpassed, "F625") && this.players[surpassed].agents) this.stack.push({ t: "sow", seat: surpassed });
+    if (surpassed !== null && surpassed !== before)
+      for (const x of this.says(surpassed, "initiative")) {
+        const t = x.surpassed?.(this, surpassed);
+        if (t) this.stack.push(t);
+      }
   }
 
   ends() {

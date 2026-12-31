@@ -999,7 +999,11 @@ export class Game {
   }
   /** Open resource slots with nothing in them. */
   empty(p: Player) {
-    return p.slots.slice(0, this.open(p)).filter((r) => !r).length + (p.lore.includes("L13") && !p.slots[6] ? 1 : 0);
+    return p.slots.slice(0, this.open(p)).filter((r) => !r).length + (!p.slots[6] && this.seventh(p) ? 1 : 0);
+  }
+  /** Whether a card gives `p` a seventh resource slot. */
+  seventh(p: Player) {
+    return this.says(p.seat, "slot").length > 0;
   }
   /** Power each first place earns on top: +2 with 4 cities built, +5 with all 5. */
   bonus(p: Player) {
@@ -1351,7 +1355,7 @@ export class Game {
   /** The slots a player can use, the most costly to raid first. */
   spots(p: Player) {
     const open = this.open(p);
-    return p.lore.includes("L13") ? [6, ...ARRANGE[open]] : ARRANGE[open];
+    return this.seventh(p) ? [6, ...ARRANGE[open]] : ARRANGE[open];
   }
   /**
    * Every way to arrange a player's resources that differs in raid cost. Resources fill the most
@@ -1399,7 +1403,7 @@ export class Game {
     const open = this.open(p);
     for (let i = open; i < 6; i++) if (p.slots[i]) [p.extra, p.slots[i]] = [[...p.extra, p.slots[i]!], null];
     for (let i = 0; i < open && p.extra.length; i++) if (!p.slots[i]) p.slots[i] = p.extra.shift()!;
-    if (p.extra.length && !p.slots[6] && this.knows(p.seat, "L13")) p.slots[6] = p.extra.shift()!;
+    if (p.extra.length && !p.slots[6] && this.seventh(p)) p.slots[6] = p.extra.shift()!;
     if (p.extra.length) this.overflow(seat);
   }
   /** Queues `seat`'s discard of the resources past their slots, once. */
@@ -3140,7 +3144,7 @@ export class Game {
           this.leaders = this.leaders!.filter((x) => x !== c.card);
         } else {
           p.lore = [...p.lore, c.card];
-          if (c.card === "L13") p.slots = [...p.slots, null];
+          if (this.print(c.card)?.slot) p.slots = [...p.slots, null];
           this.lore = this.lore.filter((x) => x !== c.card);
         }
         this.log?.(`${p.seat} takes ${c.card}`);
@@ -3629,10 +3633,9 @@ export class Game {
     next.hits += hits - c.hits;
     next.blanks -= hits - c.hits;
   }
-  /** Empath's Vision: whether `seat` may reroll the dice they roll. */
+  /** Whether `seat` may reroll the dice they roll, in a battle or outside one. */
   visionary(seat: number) {
-    const p = this.players[seat];
-    return p.lore.length > 0 && this.knows(p.seat, "L19") && this.live("empath");
+    return this.says(seat, "rerolls").some((x) => x.outside && x.max(this, seat) > 0);
   }
   /** Before the attacker collects dice, the defender's cards act: Railgun Arrays' hit, then Predictive Sensors' moves (the attacker orders them, 22.1.2, and the hit first never costs it more). */
   brace(c: Of<"battle">) {
@@ -3964,8 +3967,8 @@ export class Game {
 
   endChapter() {
     for (const p of this.players) this.discard.push(...p.hand.splice(0).filter((c) => !c.mandate));
-    // Parade-Masters and artifacts have choices to make in scoring
-    if ((this.vaults && this.players.some((p) => this.has(p.seat, "KC22"))) || this.trove)
+    // a card that scores in the engine's place, and artifacts, have choices to make in scoring
+    if ((this.vaults && this.players.some((p) => this.says(p.seat, "scoring").some((x) => x.wins))) || this.trove)
       this.stack.push(
         { t: "wrap" },
         ...AMBITIONS.filter((a) => this.live(a) || this.writ())

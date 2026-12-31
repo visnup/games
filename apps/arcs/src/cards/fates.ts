@@ -284,6 +284,7 @@ const tops = (says: string, tied: (g: Campaign, t: Doing<"tops">, among: number[
   },
 });
 /** Peace Dividends' Power. */
+const SOWS = "At the end of a round, when you get the initiative marker from Surpassing, you may place a Loyal agent on a Rival's empty Outrage slot.";
 const FEUDAL = "When you influence an empty card in the Court except the Imperial Council, you may also place the Court token from the supply for a Fief where you are a Lord or Vassal.";
 const dividends = (g: Campaign) =>
   g.players.forEach((p, seat) => {
@@ -593,6 +594,13 @@ export const FATE_RULES: Record<string, Rule> = {
         says: "If you take Trophies, return them and gain 1 Psionic for each Trophy returned unless you were attacking.",
         yields: (g, seat) => (g.battle?.attacker !== seat ? "psionic" : undefined),
       },
+    },
+  },
+  // Pirate Fleet
+  F1203: {
+    battle: {
+      says: ["When attacking in battle, you may collect raid dice even if there are no defending buildings or Flagships.", "If you do this, you can only steal resources, max 1 per damaged defending ship."],
+      unbuilt: true,
     },
   },
   // Pirate Hoard
@@ -1243,7 +1251,7 @@ export const FATE_RULES: Record<string, Rule> = {
         as: "tax",
         kind: "fief",
         offers: (g, seat, out) => out.push(...g.fiefs(seat)),
-        does: (g, seat, c) => g.enfeoff(seat, c),
+        does: (g, seat, c) => g.enfeoff(seat, c, "F1602"),
       }),
     ],
     tasks: {
@@ -1253,7 +1261,7 @@ export const FATE_RULES: Record<string, Rule> = {
         apply: {
           fief(g, t, c) {
             g.stack.pop();
-            g.enfeoff(t.seat, c);
+            g.enfeoff(t.seat, c, "F1602");
           },
         },
       },
@@ -3103,9 +3111,10 @@ export const FATE_RULES: Record<string, Rule> = {
   },
   // Sower of Division
   F625: {
+    initiative: { says: SOWS, surpassed: (g, seat) => (g.players[seat].agents ? { t: "sow", seat } : undefined) },
     tasks: {
       sow: {
-        says: "At the end of a round, when you get the initiative marker from Surpassing, you may place a Loyal agent on a Rival's empty Outrage slot.",
+        says: SOWS,
         options(g, t) {
           const out: Choice[] = [{ kind: "stop" }];
           g.players.forEach((q, rival) => rival !== t.seat && RESOURCES.forEach((resource) => !q.outrage.includes(resource) && out.push({ kind: "sow", rival, resource })));

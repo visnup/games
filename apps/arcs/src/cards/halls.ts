@@ -7,6 +7,8 @@ import { LEVY, PROPAGANDA, whisper } from "./vaults.ts";
 import { act, BURY, copies, type Doing, type Power, prelude, RIOTS, type Rule, STRIKES, SYMPATHY, type Tasks, TWISTED, TYPED } from "./rule.ts";
 
 const BURIED = "Bury this if you declare Tyrant.";
+const DANCE = "When you pass the initiative, you may give the initiative marker to any Rival with at least one action card.";
+const JAM = "When you pass the initiative, you may place this near the card play area:";
 const FINDER: Power = {
   says: ["When you declare an ambition, you may draw and secure the bottommost Guild card of the Court deck.", "If it's the same suit as a Guild card you already have, bury Finder."],
   on: "declare",
@@ -549,10 +551,10 @@ export const HALLS_RULES: Record<string, Rule> = {
   },
   // Dance Caller
   SO02: {
+    initiative: { says: DANCE, passes: (g, seat) => ({ t: "dance", seat }) },
     tasks: {
-      // `passInitiative` asks
       dance: {
-        says: "When you pass the initiative, you may give the initiative marker to any Rival with at least one action card.",
+        says: DANCE,
         options: (g, t) => [{ kind: "stop" }, ...g.players.flatMap((p): Choice[] => (p.seat !== t.seat && p.hand.length ? [{ kind: "dance", to: p.seat }] : []))],
         apply: {
           dance(g, t, c) {
@@ -735,9 +737,10 @@ export const HALLS_RULES: Record<string, Rule> = {
   },
   // Comms Jamming
   SP02: {
+    initiative: { says: JAM, passed: (g, seat) => (!g.jammed && g.stack.some((t) => t.t === "lead") ? { t: "jam", seat } : undefined) },
     tasks: {
       jam: {
-        says: "When you pass the initiative, you may place this near the card play area:",
+        says: JAM,
         options: () => [{ kind: "stop" }, { kind: "jam" }],
         apply: {
           jam(g, t) {

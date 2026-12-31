@@ -139,6 +139,8 @@ export type Dice<G extends Game = Campaign> = Quote & {
   wary?: true;
   /** The raid dice its holder may collect where no building defends. */
   raid?: number;
+  /** Its holder may collect raid dice where the defender has no building and no Flagship. Then they steal only resources, one for each damaged defending ship at most. */
+  unbuilt?: true;
   /** Whether no attacker collects raid dice against its holder, who defends in `s`. */
   harbors?(g: G, seat: number, s: number): boolean;
   /** Before the attacker collects dice in battle `c`, which its holder defends in: the task. */
@@ -344,6 +346,17 @@ type Print<G extends Game> = {
     /** After they build with `c`. */
     after?(g: G, seat: number, c: Of<"build">): unknown;
   };
+  /** The card has a resource slot: the seventh of its holder's board (`RAID[6]`), which comes and goes with the card. */
+  slot?: Quote;
+  /** When the initiative marker moves. */
+  initiative?: Quote & {
+    /** As its holder passes it: the task that picks who takes it, and hands it on. */
+    passes?(g: G, seat: number): Task | undefined;
+    /** After its holder passes it: the task. */
+    passed?(g: G, seat: number): Task | undefined;
+    /** At the end of a round where its holder gets it from Surpassing: the task. */
+    surpassed?(g: G, seat: number): Task | undefined;
+  };
   /** The type its holder may spend any resource as, ignoring that type's Outrage. */
   spends?: Quote & { as: Resource };
   /** The standard action its holder may also take with a Construction card's pips. */
@@ -427,6 +440,8 @@ type Print<G extends Game> = {
     of: "assault" | "skirmish" | "raid" | "any";
     /** The most of them, for the battle under way. */
     max(g: G, seat: number): number;
+    /** They may reroll the dice they roll outside a battle too. */
+    outside?: true;
   };
   /** What it changes about what counts for an ambition. A Law changes it for every player. */
   counts?: Quote & {
