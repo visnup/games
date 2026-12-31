@@ -21,9 +21,9 @@ import { useSky } from "./Sky";
 const notice = "m-0 grid min-h-dvh place-items-center text-xl font-semibold tracking-wide opacity-75";
 
 /** A lobby setting's row, and its menu. */
-const SETTING = "flex min-h-7 items-center justify-between gap-2 text-sm opacity-75";
-const SELECT = "rounded-lg bg-white/10 py-1 pr-8 pl-3 text-white";
-const FIELD = "grid gap-1 text-xs text-white/75";
+const SETTING = "flex min-h-7 items-center justify-between gap-2 pl-3 text-sm opacity-75";
+const SELECT = "rounded-lg bg-white/10 py-1 pr-8 pl-3 indent-0 text-white";
+const FIELD = "grid gap-1 indent-3 text-xs text-white/75";
 
 /** A card's face in a menu's option. Browsers without `base-select` show only the option's words. */
 const Face = ({ src }: { src?: string }) => <img src={src} alt="" loading="lazy" />;
@@ -163,7 +163,7 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
   return (
     <div className="grid min-h-dvh place-items-center p-4">
       <section className="panel relative mx-auto w-full max-w-sm p-6 md:grid md:max-w-3xl md:grid-cols-2 md:grid-rows-[auto_auto_1fr] md:gap-x-8">
-        <Link href="/" className="absolute top-6 left-6 text-sm leading-9 opacity-75 hover:opacity-100">
+        <Link href="/" className="absolute top-6 left-4.5 text-sm leading-9 opacity-75 hover:opacity-100">
           ← Home
         </Link>
         <h1 className="font-display col-span-full mt-0 mb-4 flex items-center justify-center gap-2 text-3xl font-bold tracking-wide [font-variant-caps:small-caps]">
@@ -171,7 +171,7 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
           Arcs
         </h1>
         <div>
-          <h2 className="label mt-0 mb-2">Players</h2>
+          <h2 className="label mt-0 mb-2 pl-3">Players</h2>
           <ul className="flex flex-col gap-1.5">
             {players.map((p) =>
               p._id === me ? (
@@ -223,11 +223,11 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
               </li>
             )}
           </ul>
-          <p className="mt-3 mb-2 text-sm opacity-75">Send this link to add a friend:</p>
+          <p className="mt-3 mb-2 pl-3 text-sm opacity-75">Send this link to add a friend:</p>
           <Share />
         </div>
         <div className="md:row-span-2">
-          <h2 className="label mb-2 md:mt-0">Game</h2>
+          <h2 className="label mb-2 pl-3 md:mt-0">Game</h2>
           <div role="radiogroup" aria-label="Game" className="mb-3 grid grid-cols-2 rounded-lg bg-white/10 p-0.5 text-center text-sm">
             {[false, true].map((k) => (
               <label
@@ -329,7 +329,7 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
               </label>
             </div>
           )}
-          <h2 className="label mt-4 mb-1">Table</h2>
+          <h2 className="label mt-4 mb-1 pl-3">Table</h2>
           <label className={SETTING} title="Keeps face-up discards in their own pile">
             Face-up discards
             <input type="checkbox" className="size-4" checked={split} onChange={(e) => set({ split: e.target.checked })} />
