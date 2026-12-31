@@ -2,7 +2,7 @@
 import { shuffle } from "kit/rng.ts";
 import { WEAPON_CARTEL } from "../artifacts.ts";
 import { AMBITIONS, type Ambition, deck } from "../cards.ts";
-import type { Game } from "../game.ts";
+import { copyOrPivot, type Game } from "../game.ts";
 import { name, type Resource, RESOURCES, SLOTS, TYPE } from "../map.ts";
 import { play, type Rule } from "./rule.ts";
 
@@ -144,7 +144,17 @@ export const LEADER_RULES: Record<string, Rule<Game>> = {
   LEAD15: { taxed: along("Weapon", "weapon") },
   // Visionary, Bureaucrat, and Diplomat
   LEAD18: { played: tithe("copy", "Copy") },
-  LEAD21: { played: tithe("pivot", "Pivot") },
+  LEAD21: {
+    played: tithe("pivot", "Pivot"),
+    acted: {
+      says: "When you Copy, you may take a second action that is the same as the first.",
+      again(g, seat, c, turn) {
+        if (turn.mode !== "copy" || turn.doubled) return;
+        turn.doubled = true;
+        return { t: "extra", seat, allowed: g.allowed(turn), like: c, cause: "LEAD21" };
+      },
+    },
+  },
   LEAD22: { played: tithe("surpass", "Surpass") },
   // Archivist
   LEAD09: { scoring: just("tycoon", "Tycoon") },
@@ -161,6 +171,10 @@ export const LEADER_RULES: Record<string, Rule<Game>> = {
       },
     },
     scoring: { says: "When scoring, you only gain Power if you get first place", first: true },
+    acted: {
+      says: "When you Copy or Pivot to influence, you may influence twice.",
+      again: (g, seat, c, turn) => ((c.kind === "influence" || c.kind === "shift") && copyOrPivot(turn.mode) ? { t: "extra", seat, allowed: ["influence"], bare: true, cause: "LEAD12" } : undefined),
+    },
   },
   // Upstart
   LEAD04: {

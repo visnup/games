@@ -24,6 +24,7 @@ export function quotes(print: (typeof RULES)[string]) {
     "clears",
     "played",
     "pairs",
+    "acted",
     "ignores",
     "securing",
     "provoked",

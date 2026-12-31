@@ -2,7 +2,7 @@ import type { Artifact } from "../artifacts.ts";
 import type { Campaign, Deal } from "../campaign.ts";
 import { type Action, AMBITIONS, type Ambition } from "../cards.ts";
 import type { Court } from "../court.ts";
-import type { Box, Choice, Game, Of, Task } from "../game.ts";
+import type { Box, Choice, Game, Of, Task, Turn } from "../game.ts";
 import { type Resource, SYSTEMS } from "../map.ts";
 
 /** Where each store's `steal` and `spend` slots start. A player board's slots come first. */
@@ -290,6 +290,8 @@ type Print<G extends Game> = {
   clears?: Quote & { outrage: readonly Resource[] };
   /** When its holder plays a card to Copy, Pivot, or Surpass. */
   played?: Quote & { mode: "surpass" | "copy" | "pivot"; does(g: G, seat: number): unknown };
+  /** After its holder takes action `c` with a pip of `turn`'s card: the task that lets them act again. */
+  acted?: Quote & { again(g: G, seat: number, c: Choice, turn: Turn): Task | undefined };
   /** When its holder Copies or Pivots to take the action `to`: they may take the action `may` before or after it. */
   pairs?: Quote & { may: Action; to: Action };
   /** The Empire's Laws that don't bind its holder. With `taxing`, only for a tax in a system where that holds. */

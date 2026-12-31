@@ -25,7 +25,7 @@ const PLACE: Placement[] = [
 ];
 /** The seven actions of the rulebook, the Flagship's Build, and moving Blight or Witnesses. Only a pip or a resource also pays for the new actions (rule 8.2). */
 export const standard = (c: Choice) => ["tax", "build", "repair", "move", "battle", "influence", "secure", "upgrade", "drift", "witness"].includes(c.kind);
-const copyOrPivot = (mode: Turn["mode"]) => mode === "copy" || mode === "pivot";
+export const copyOrPivot = (mode: Turn["mode"]) => mode === "copy" || mode === "pivot";
 /** The keys that steal artifact `id`. */
 export const keysOf = (id: string) => (id === "KA12" ? 1 : 3);
 /** Steal slots from here on are the Material and Fuel in Captives (Evergreen Vaults). */
@@ -3349,13 +3349,10 @@ export class Game {
       // Tactical and Charismatic, after
       const pair = this.pair(turn.seat);
       if (pair && c.kind === pair.to && copyOrPivot(turn.mode)) this.stack.push({ t: "extra", seat: turn.seat, allowed: [pair.may], bare: true, cause: pair.id });
-      // Efficient
-      if (turn.mode === "copy" && !turn.doubled && this.is(turn.seat, "LEAD21")) {
-        turn.doubled = true;
-        this.stack.push({ t: "extra", seat: turn.seat, allowed: this.allowed(turn), like: c, cause: "LEAD21" });
+      for (const x of this.says(turn.seat, "acted")) {
+        const again = x.again(this, turn.seat, c, turn);
+        if (again) this.stack.push(again);
       }
-      // Influential
-      if ((c.kind === "influence" || c.kind === "shift") && copyOrPivot(turn.mode) && this.is(turn.seat, "LEAD12")) this.stack.push({ t: "extra", seat: turn.seat, allowed: ["influence"], bare: true, cause: "LEAD12" });
     }
     this.act(turn.seat, c, pip);
   }
