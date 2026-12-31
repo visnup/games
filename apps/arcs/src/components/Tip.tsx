@@ -1,5 +1,6 @@
 import { kitCard } from "../describe.ts";
 import { kitImage } from "./Resource";
+import { useStored } from "./stored.ts";
 import { useEffect, useState, useSyncExternalStore } from "react";
 
 const CARD = 240;
@@ -10,7 +11,7 @@ type Notes = Record<string, { errata?: string[]; faq?: [string, string][] }>;
 let NOTES: Notes | undefined;
 const NOTE = 288;
 
-/** Shows the `data-tip` of whatever the pointer is over at once, where `title` waits a second. A `data-card` shows that card's image, with the tip as its alt text, `data-caption` under it and the card's errata and FAQ beside it. Shift+scroll over it resizes cards, remembered in localStorage. With `data-nowrap`, the tip's lines don't wrap. In a game with Campaign Kit One, `kit`, a card the kit changes shows the kit's image. */
+/** Shows the `data-tip` of whatever the pointer is over at once, where `title` waits a second. A `data-card` shows that card's image, with the tip as its alt text, `data-caption` under it and the card's errata and FAQ beside it. Shift+scroll over it resizes cards, remembered in localStorage. With `data-nowrap`, the tip's lines don't wrap. In a game with Campaign Kit One, `kit`, a card the kit changes shows the kit's image. The map's options can keep every card in the center of the screen. */
 export function Tip({ kit }: { kit?: boolean }) {
   const [tip, setTip] = useState<{ text: string; card: string | null; caption: string | null; nowrap: boolean; x: number; y: number; below: boolean } | null>(null);
   const scale = useSyncExternalStore(
@@ -19,6 +20,7 @@ export function Tip({ kit }: { kit?: boolean }) {
     () => 1,
   );
   const width = CARD * scale;
+  const [centered] = useStored("centerCards");
   const [, loaded] = useState(false);
   useEffect(() => {
     const wheel = (e: WheelEvent) => {
@@ -84,22 +86,25 @@ export function Tip({ kit }: { kit?: boolean }) {
   // the notes are on today's words
   const notes = id && !changed ? NOTES?.[id] : undefined;
   // beside the card where there's room, on the side toward the middle of the screen, and under it on a phone
-  const beside = !!notes && window.innerWidth >= width + NOTE + 24;
+  const beside = !!notes && window.innerWidth >= width + (centered ? 2 : 1) * NOTE + 24;
   const half = tip.card ? (width + (beside ? NOTE + 4 : 0)) / 2 + 8 : 152;
   const style = { left: Math.min(Math.max(tip.x, half), window.innerWidth - half), top: tip.y, transform: `translate(-50%, ${tip.below ? "0" : "-100%"})` };
   if (tip.card)
     return (
       <div
         data-preview
-        className={`pointer-events-none fixed z-50 flex gap-1 ${beside ? (tip.x > window.innerWidth / 2 ? "flex-row-reverse items-start" : "flex-row items-start") : "flex-col"}`}
-        style={{ ...style, width: beside ? width + NOTE + 4 : width }}
+        className={`pointer-events-none fixed z-50 flex gap-1 ${centered ? "inset-0 m-auto h-fit flex-col" : beside ? (tip.x > window.innerWidth / 2 ? "flex-row-reverse items-start" : "flex-row items-start") : "flex-col"}`}
+        style={centered ? { width } : { ...style, width: beside ? width + NOTE + 4 : width }}
       >
         <div className="flex flex-col gap-1" style={{ width }}>
           <img src={changed ? kitImage(id!) : tip.card} alt={changed ? `${changed.name}. ${changed.text.replace(/\*/g, "")}` : tip.text} className="w-full rounded-xl shadow-lg" />
           {tip.caption && <div className={`self-center rounded-md bg-neutral-950 px-2 py-1 text-center text-xs text-white shadow-lg ${tip.nowrap ? "whitespace-pre" : ""}`}>{tip.caption}</div>}
         </div>
         {notes && (
-          <div className="flex flex-col gap-1.5 rounded-xl bg-neutral-950 p-2.5 text-2xs leading-snug text-white shadow-lg" style={{ width: beside ? NOTE : width }}>
+          <div
+            className={`flex flex-col gap-1.5 rounded-xl bg-neutral-950 p-2.5 text-2xs leading-snug text-white shadow-lg ${centered && beside ? "absolute left-full ml-1" : ""}`}
+            style={{ width: beside ? NOTE : width }}
+          >
             {notes.errata?.map((e, i) => (
               <p key={`e${i}`} className="m-0">
                 <b>Errata.</b> {e}

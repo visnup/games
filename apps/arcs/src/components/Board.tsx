@@ -436,6 +436,9 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier, onRefuse
   // the replay stops at a new chapter's first pick until the player starts it
   const after = (k: number) => (k < picks.length ? keyOf(picks[k]) : now);
   const [started, setStarted] = useState(() => after(shown));
+  // an undo goes back before what showed
+  if (shown > saved.log.length) setShown(saved.log.length);
+  if (started > now) setStarted(now);
   const next = seat < 0 ? -1 : picks.findIndex((p, k) => after(k + 1) > started && after(k + 1) !== keyOf(p) && !between(p)) + 1 || -1;
   const end = next > 0 ? next : saved.log.length;
   const at = step ? Math.min(shown, end) : end;
@@ -539,12 +542,13 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier, onRefuse
   const last = viewing !== null ? picks[viewing] : (latest[0] ?? null);
   const decide = useMutation(api.games.decide);
   const drop = useMutation(api.games.drop);
+  const redeal = useMutation(api.games.redeal);
   const nudge = useMutation(api.games.nudge);
   const replace = useMutation(api.games.replace);
   const take = useMutation(api.games.take);
   const undo = useMutation(api.games.undo);
   // taking back a turn's first pick takes back not seizing too
-  const back = (at === saved.log.length ? undoTo(replayed, seat, setup(saved).bots) : []).filter((k, i, all) => {
+  const back = (at === saved.log.length ? undoTo(replayed, seat, setup(saved).bots, saved.undo) : []).filter((k, i, all) => {
     const before = picks[k - 1]?.choice;
     return !(all[i + 1] === k - 1 && before.kind === "seize" && !before.card);
   });
@@ -659,6 +663,7 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier, onRefuse
       picks={picks.slice(0, at)}
       who={who}
       back={back}
+      updates={saved.engines.slice(1).map((s) => s.from)}
       viewing={viewing}
       left={left !== null && !picks.slice(left, at).some((p) => p.seat === seat) ? left : null}
       view={(k) => setViewing(k === viewing || (k === at - 1 && !back.includes(k)) ? null : k)}
@@ -842,7 +847,13 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier, onRefuse
           <>
             <h2 className={`label m-0 mb-2 flex min-h-[1.9rem] items-center text-accent opacity-100 ${pad}`}>{heading(picks[at - 1])}</h2>
             <Scored picks={picks.slice(0, at)} starts={starts} game={game} who={who} />
-            <button className="primary mt-3 w-full py-1.5" onClick={() => setStarted(after(at))}>
+            <button
+              className="primary mt-3 w-full py-1.5"
+              onClick={() => {
+                setStarted(after(at));
+                if (held === seat) void confirm({ game: saved._id, player: me! });
+              }}
+            >
               {act(picks[at - 1]) ? "Continue" : "Start the next chapter"}
             </button>
           </>
@@ -891,14 +902,22 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier, onRefuse
           </button>
         )}
         {open && saved.idle && seat >= 0 && viewing === null && (
-          <button
-            className="quiet mx-auto mt-3 flex items-center gap-1.5 px-2 py-0.5 text-sm"
-            onClick={() => drop({ game: saved._id, player: me! })}
-            title="Go back to the lobby. Nobody has picked yet, so this game is dropped."
-          >
-            <Undo className="size-3.5" />
-            Change game settings
-          </button>
+          <div className="mt-3 flex flex-wrap justify-center gap-2">
+            {(saved.campaign || saved.leaders) && (
+              <button
+                className="quiet flex items-center gap-1.5 px-2 py-0.5 text-sm"
+                onClick={() => redeal({ game: saved._id, player: me! })}
+                title={`Start over with the same settings and new ${saved.campaign ? "Fates" : "leaders"}. Nobody has picked yet, so this game is dropped.`}
+              >
+                <Undo className="size-3.5 -scale-x-100" />
+                Redeal
+              </button>
+            )}
+            <button className="quiet flex items-center gap-1.5 px-2 py-0.5 text-sm" onClick={() => drop({ game: saved._id, player: me! })} title="Go back to the lobby. Nobody has picked yet, so this game is dropped.">
+              <Undo className="size-3.5" />
+              Change game settings
+            </button>
+          </div>
         )}
       </section>
       {(rolling || landed || lying) && (
@@ -1204,6 +1223,8 @@ function Heading({ act, chapter, hand }: { act: number; chapter: number; hand: n
   );
 }
 
+const LINE_ACROSS = "flex items-center gap-2 py-1 text-xs opacity-60 before:h-px before:flex-1 before:bg-current after:h-px after:flex-1 after:bg-current";
+
 /** Every pick, newest first, scrolled to the newest, under a header for each chapter and hand that sticks while its picks show. The current turn is bold. A line marks where you `left`. Clicking a pick shows the game after it. */
 function Log({
   game,
@@ -1211,6 +1232,7 @@ function Log({
   who,
   back,
   left,
+  updates,
   viewing,
   view,
   onFeedback,
@@ -1221,6 +1243,8 @@ function Log({
   who: (s: number) => string;
   back: number[];
   left: number | null;
+  /** The picks a newer engine started at. */
+  updates: number[];
   viewing: number | null;
   view: (k: number) => void;
   onFeedback?: () => void;
@@ -1327,7 +1351,8 @@ function Log({
                       hollow={!!game.feature?.covered}
                       view={pick}
                     />
-                    {k === left && <li className="flex items-center gap-2 py-1 text-xs opacity-60 before:h-px before:flex-1 before:bg-current after:h-px after:flex-1 after:bg-current">You left here</li>}
+                    {k === left && <li className={LINE_ACROSS}>You left here</li>}
+                    {updates.includes(k) && <li className={LINE_ACROSS}>Engine updated</li>}
                   </Fragment>
                 ))}
               </ol>
@@ -1471,7 +1496,7 @@ function Seats({
                         <CourtName name={((game as Partial<Campaign>).kit && kitCard(id)?.name) || cardTitle(id)} id={id} />
                       )}
                       {asleep(game, id) && (
-                        <span className="ml-1 inline-flex" data-tip={`Asleep until ${capitalize(asleep(game, id)!)} is declared`}>
+                        <span className="ml-1 inline-flex align-[-0.25em]" data-tip={`Asleep until ${capitalize(asleep(game, id)!)} is declared`}>
                           <AmbitionIcon a={asleep(game, id)!} className="size-3.5 opacity-50" />
                         </span>
                       )}
@@ -2136,7 +2161,7 @@ const LINE_AROUND = `${LINE_AFTER} has-[*]:before:h-px has-[*]:before:w-2 group-
 function Ambitions({ game, you }: { game: Game; you: number }) {
   const chapters = game instanceof Campaign ? (game.era < 3 ? 3 : 4) : 5;
   return (
-    <section>
+    <section className="[--font-numbers:var(--font-sans)]">
       <div className="mb-3 grid grid-cols-[1fr_auto_1fr] items-center gap-3 text-sm" aria-label="Supply">
         <h2 className="label m-0">Supply</h2>
         <div className="flex gap-2">
@@ -2190,7 +2215,7 @@ function Ambitions({ game, you }: { game: Game; you: number }) {
               </span>
             ))}
         </span>
-        {game.chapter <= chapters && <span className="ml-auto text-xs whitespace-nowrap opacity-75">{`Chapter ${game.chapter} of ${chapters}`}</span>}
+        {game.chapter <= chapters && <span className="label ml-auto whitespace-nowrap">{`Chapter ${game.chapter} of ${chapters}`}</span>}
       </div>
       <table className="-mx-1 w-[calc(100%+0.5rem)] text-sm">
         {AMBITIONS.map((a) => {
@@ -2372,6 +2397,17 @@ function AltRow({ game, alt, you }: { game: Campaign; alt: (typeof ALTS)[number]
   );
 }
 
+/** The rules booklet's cards that the engine tracks by what they're about, and not in `laws`. */
+function implied(game: Campaign) {
+  const faithful = game.fate.includes("F8") || game.joined.length > 0 || [...game.court.map((c) => c.card), ...game.courtDeck, ...game.courtDiscard].some((c) => c.kind === "faithful");
+  return [
+    ...(game.golems.length ? ["F505", "F506"] : []),
+    ...(faithful ? ["F813", "F814"] : []),
+    ...(game.doctrine && !game.laws.includes("F827") ? ["F823"] : []),
+    ...(game.fate.includes("F16") || game.seats.some(Boolean) ? ["F1609", "F1610"] : []),
+  ];
+}
+
 /** The Empire in a campaign: the Policies, the one in force with its Govern edict card on hover, and the Laws in the rules booklet. Govern with Authority replaces Govern the Imperial Reach in the Steward's Act III. */
 function Empire({ game, who }: { game: Campaign; who: (s: number) => string }) {
   const [now, ...rest] = game.govern;
@@ -2411,12 +2447,12 @@ function Empire({ game, who }: { game: Campaign; who: (s: number) => string }) {
           Campaign Kit One
         </div>
       )}
-      {(game.laws.length > 0 || game.golems.length > 0 || game.doctrine || game.jammed || game.regime) && (
+      {(game.laws.length > 0 || implied(game).length > 0 || game.doctrine || game.jammed || game.regime) && (
         <div className="text-xs">
           {Object.entries(BOOKLET).map(([side, ids]) => {
             const cards =
               side === "Laws"
-                ? [...game.laws.filter((id) => !Object.values(BOOKLET).some((x) => x.has(id))), ...(game.golems.length ? ["F505", "F506"] : [])]
+                ? [...game.laws.filter((id) => !Object.values(BOOKLET).some((x) => x.has(id))), ...implied(game)]
                 : [...ids].filter((id) => game.laws.includes(id) || (id === "F821" && game.doctrine && !game.laws.includes("F827")));
             // two-sided cards the engine tracks by state: the Economy by the Magnate's standing, the Doctrine by its side
             const states =
@@ -2516,14 +2552,18 @@ function Court({ game, decision, choose, were, pace }: { game: Game; decision: D
       <div className="mb-2 flex items-start justify-between gap-2">
         <h2 className="label m-0">
           Court ·{" "}
-          <span className="count align-bottom" data-tip={`${game.courtDeck.length} card${game.courtDeck.length === 1 ? "" : "s"} in the Court deck`}>
+          <span className="count font-sans font-normal tracking-normal align-bottom [font-variant-caps:normal]" data-tip={`${game.courtDeck.length} card${game.courtDeck.length === 1 ? "" : "s"} in the Court deck`}>
             <CourtBack />
             {game.courtDeck.length}
           </span>
           {game.courtDiscard.length > 0 && (
             <>
               {" · "}
-              <button className="bg-transparent p-0 text-inherit [font-variant-caps:small-caps] underline decoration-dotted underline-offset-2" aria-expanded={discards} onClick={() => setDiscards(!discards)}>
+              <button
+                className="bg-transparent p-0 font-sans font-normal tracking-normal text-inherit [font-variant-caps:normal] underline decoration-dotted underline-offset-2"
+                aria-expanded={discards}
+                onClick={() => setDiscards(!discards)}
+              >
                 {game.courtDiscard.length} discarded
               </button>
             </>

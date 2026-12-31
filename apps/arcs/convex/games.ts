@@ -127,7 +127,7 @@ export const start = mutation({
     ...options,
     versions: v.optional(v.record(v.string(), v.string())),
   },
-  handler: async (ctx, { table, players, bots, leaders, lores, campaign, kit, halls, vaults, artifacts, politics, feature, split, card, hints, versions }) => {
+  handler: async (ctx, { table, players, bots, leaders, lores, campaign, kit, halls, vaults, artifacts, politics, feature, split, card, hints, undo, versions }) => {
     const { db } = ctx;
     const people = await Promise.all(players.map(async (player) => ({ player, name: (await db.get("players", player))?.name })));
     const seats = shuffle([...people, ...bots.map((bot) => ({ bot }))], Math.random);
@@ -143,6 +143,7 @@ export const start = mutation({
       seats,
       split,
       hints,
+      undo,
       versions,
       idle: true,
       ...(campaign
@@ -215,6 +216,21 @@ export const drop = mutation({
   },
 });
 
+/** Drops `game` like `drop`, and starts another at its table with the same people, bots and settings. */
+export const redeal = mutation({
+  args: { game: v.id("games"), player: v.id("players") },
+  handler: async (ctx, { game: id, player }) => {
+    const { db } = ctx;
+    const game = (await db.get("games", id))!;
+    if (!game.idle || game.dropped || seatOf(game, player) < 0) return;
+    await db.patch("games", id, { dropped: true });
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { _id, _creationTime, last, turn, step, held, progress, power, winner, ...settings } = game;
+    const next = await db.insert("games", { ...settings, seed: Math.floor(Math.random() * 2 ** 32), seats: shuffle(game.seats, Math.random) });
+    await play(ctx, (await db.get("games", next))!, { picks: [], bots: [], engines: [] }, []);
+  },
+});
+
 /** Ends `player`'s held turn. */
 export const confirm = mutation({
   args: { game: v.id("games"), player: v.id("players") },
@@ -227,7 +243,7 @@ export const confirm = mutation({
   },
 });
 
-/** Takes back `player`'s pick, if it was the last one made and drew nothing hidden. */
+/** Takes `player`'s game back to before their pick `to`, if its table lets them. */
 export const undo = mutation({
   args: { game: v.id("games"), player: v.id("players"), n: v.number(), to: v.number(), engine: v.optional(v.string()) },
   handler: async (ctx, { game: id, player, n, to, engine }) => {
@@ -238,7 +254,7 @@ export const undo = mutation({
     const past = loaded.picks;
     const seat = seatOf(game, player);
     const { bots } = setup(game);
-    if (n !== past.length || !undoTo(after(game, past, loaded.start), seat, bots).includes(to)) throw new ConvexError("that pick can't be taken back");
+    if (n !== past.length || !undoTo(after(game, past, loaded.start), seat, bots, game.undo).includes(to)) throw new ConvexError("that pick can't be taken back");
     const picks = past.slice(0, to);
     await save(db, id, loaded, { picks, bots: loaded.bots.slice(0, to), engines: loaded.engines });
     const { game: g } = after(game, picks, loaded.start);

@@ -12,6 +12,7 @@ The site is a Next.js (pages router) and Convex app like `../hilt`'s, at arcs.pl
 - `convex/games.ts`: `decide` checks that the pick is for the decision the game waits on, and saves it.
 - When a bot is up, `decide` schedules `bots`. That action picks for the bots up to the next person. `record` saves those picks unless the game has moved on.
 - When a person's last action ends their turn, the game is `held` until they call `confirm`. They can still undo until then, unless the action showed them something hidden. No bot or other person moves while it's held. Choosing "End my turn" needs no confirm.
+- A game saved with `undo` at "any" lets its only person take back any of their picks (`undoTo` in `src/replay.ts`). A second person makes it play as "turn". Nobody can undo a finished game.
 
 ## Engines
 
@@ -54,6 +55,7 @@ The site is a Next.js (pages router) and Convex app like `../hilt`'s, at arcs.pl
 - Passkeys work only on arcs.place, for good: another domain would lock everyone out. In development they work on localhost:3050, and not at another machine's name. Playing never needs one, and no function but those of `accounts` and `passkeys` reads an account.
 - The ✕ on "Your tables" archives a table for you: it moves to the Archived list until you bring it back or open it. Nothing is deleted, and the dashboard still shows its games. A reply in a chat there puts a dot on "Archived".
 - Until a person picks, a started game's decision box has a "Change game settings" button. It takes everyone back to the lobby with the settings kept (`games:drop`). The game stays in the database, marked `dropped`, so feedback sent from it keeps its chat.
+- A campaign or a Leaders & Lore game has a "Redeal" button there too. It drops the game and starts another at the table with the same settings and shuffled seats (`games:redeal`).
 - A picked setup card belongs to one player count. When the count changes, the lobby shows Random, and the pick comes back with the count.
 - People come before bots: a bot gives up its seat when a person needs it. A sixth person waits, and sits down once someone leaves.
 - Closing a tab leaves the table at once (`players:leave`). Otherwise a person is gone 30 seconds after their last ping.
@@ -81,10 +83,11 @@ The site is a Next.js (pages router) and Convex app like `../hilt`'s, at arcs.pl
 - Each game saves its `step`: what it waits on, like an action card (`follow`), pips to spend (`pips`) or a battle's hits (`hits`). The Games tab shows it for an abandoned game.
 - `games:decide` times each pick a person makes, from the last pick by anyone. The seat's device keeps the seconds by `step`, in `paces`. They stay off `logs`: every viewer rereads the log on every pick.
 - The Progress tab has four sections (`src/components/Progress.tsx`). Players gives each person with 2 games or a shared one a row, over the days. What brings people back splits everyone by their first game. Games draws each game to where it stopped, under the share still playing and over what it stopped at. Features draws each game with each option. A tick marks each build, from the first game started on it. Click one to split Games before and after it. A game with an error within half an hour of its last pick shows red. It reads nothing past `usage:games` and `errors:list`.
+- An open dashboard gets the newest 50 games again every 10 minutes, while its tab shows. A hidden tab catches up when you come back to it.
 - `usage:games` leaves out the browser tests' tables (`test-…`).
 - The Bots and Devices tabs draw a mark per game (`src/components/Panels.tsx`). Opening Devices reads the logs of games from before picks were timed, for their average pace.
 - Each browser keeps a random id in `localStorage` (`src/browser.ts`). Each device report carries it, so the Progress tab counts a person's games across tables. Games from before 2026-12-21 have no id. Each of their seats counts as someone new at each table.
-- The Errors tab lists the errors that browsers, Next's server and the bots reported, and counts the open ones. Resolve hides one. Each report carries its build's time (`BUILT`). A report from a build made after the resolve reopens the error. A page left open on an older build only adds to its count.
+- The Errors tab lists the errors that browsers, Next's server, and the bots reported, and counts the open ones. It updates live. Its games' links load once. Resolve hides one. Each report carries its build's time (`BUILT`). A report from a build made after the resolve reopens the error. A page left open on an older build only adds to its count.
 - The `chats` table holds one feedback chat per game. The people seated at the game share it with the site's owner. "Send feedback" at the table opens it, and so does "Your feedback" under the table on the home page. A gold dot on each means a message you haven't read, from the owner or from others at the table. Closing the chat at a table, or opening it on the home page, marks it read for your seat (`seen`). Someone watching has no chat.
 - Each message keeps the pick its sender had on screen. A 👍 or 👎 at a game's end saves on its click, as a message with no words.
 - The Feedback tab lists the chats, the latest first, and updates live. The names and devices load once. It counts those where a player had the last word. Resolve takes one off the count without a reply, until someone says more. Edit changes your newest message. `pnpm feedback` prints the chats waiting for a reply.

@@ -10,7 +10,7 @@ import { defaultPolicy } from "../players.ts";
 import { DieFace, faceName } from "./Dice";
 import { SEATS, tint } from "./seats";
 import { useStored } from "./stored.ts";
-import { AmbitionIcon, CourtName, objectiveImage, WithIcons, WithPips } from "./Resource";
+import { AmbitionIcon, CourtName, fateImage, objectiveImage, WithIcons, WithPips } from "./Resource";
 
 type Option = { c: Choice; i: number };
 const of = <K extends Choice["kind"]>(options: Option[], kind: K) => options.filter((o) => o.c.kind === kind) as { c: Of<K>; i: number }[];
@@ -118,16 +118,24 @@ export function Prompt({
     // an Intermission is its Act's 4th chapter, and its Fates are for the next Act
     const act = game instanceof Campaign ? game.era + +(game.chapter > 3) : 0;
     const aim = c.kind === "fate" ? objective(c.fate, act, (game as Campaign).kit) : undefined;
+    const name = aim && title(aim);
     return (
       <li key={i}>
         <button className="option w-full px-2 text-left" onClick={() => choose(i)} data-stop={c.kind === "stop" || undefined} data-tip={c.kind === "upgrade" || c.kind === "outfit" ? ABOARD[c.piece] : undefined}>
           {c.kind === "fate" ? (
             <>
               {describe(game, seat, c, who).replace(FATE_NAMES[c.fate], "")}
-              <span className="tip" data-tip={aim?.replace(/\*/g, "")} data-card={objectiveImage(c.fate, act)}>
+              <span className="tip" data-tip={`The ${FATE_NAMES[c.fate]}'s Fate card`} data-card={fateImage(c.fate)}>
                 {FATE_NAMES[c.fate]}
               </span>
-              {aim && `: ${title(aim)}`}
+              {name && (
+                <>
+                  {": "}
+                  <span className="tip" data-tip={aim.replace(/\*/g, "")} data-card={objectiveImage(c.fate, act)}>
+                    {name}
+                  </span>
+                </>
+              )}
             </>
           ) : (
             <WithIcons text={describe(game, seat, c, who)} color={SEATS[seat]} damaged={hurt(c)} />
@@ -644,6 +652,7 @@ function Battle({
           <button
             key={d}
             className={d === defender ? "primary" : "quiet"}
+            style={{ background: d === defender ? tint(game, d) : undefined }}
             onClick={() => {
               setDefender(d);
               setCounts(DICE.map(([, f], k) => Math.min(counts[k], Math.max(...options.filter((o) => o.c.defender === d).map((o) => f(o.c))))));
@@ -656,7 +665,16 @@ function Battle({
       {steppers}
       {game.is(decision.seat, "LEAD11") && <Notes game={game} who={who} notes={[{ id: "LEAD11", text: "Wary: you can't collect more assault dice than skirmish dice." }]} className="" />}
       <button className="primary" disabled={!match} onClick={() => match && choose(match.i)}>
-        {assault + skirmish + raid ? (match ? "Battle" : "No such roll") : match ? "Battle with no dice" : "Pick your dice"}
+        {match ? (
+          <>
+            Battle <span style={{ color: tint(game, defender), WebkitTextStroke: "3px black", paintOrder: "stroke" }}>{who(defender)}</span>
+            {!(assault + skirmish + raid) && " with no dice"}
+          </>
+        ) : assault + skirmish + raid ? (
+          "No such roll"
+        ) : (
+          "Pick your dice"
+        )}
       </button>
     </div>
   );

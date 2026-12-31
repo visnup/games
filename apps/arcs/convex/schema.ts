@@ -28,6 +28,8 @@ export const options = {
   card: v.optional(v.string()),
   /** Whether the game has a Hint button. Until a table sets it, one person has it and more don't. */
   hints: v.optional(v.boolean()),
+  /** How far back a player may take picks: none, their own back to the last that showed them something hidden, or any while they're the only person. "turn" when unset. */
+  undo: v.optional(v.union(v.literal("off"), v.literal("turn"), v.literal("any"))),
 };
 
 /** What a table's next game will be, which anyone at the table can change. */

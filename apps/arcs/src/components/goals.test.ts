@@ -26,4 +26,7 @@ test("every objective has a title", () => {
         if (text) assert.match(title(text) ?? "", /^[A-Z][^*\n]+$/, `F${k}, Act ${act}`);
       }
   assert.equal(title(objective("F12", 2)!), "Grow Your Hoard of Resources");
+  assert.equal(title(objective("F25", 1, true)!), "Shape Imperial Policy");
+  assert.equal(title(objective("F26", 1, true)!), "Form the Militant Vanguard");
+  assert.equal(title(objective("F26", 3, true)!), "Ensure Freestate Hegemony");
 });

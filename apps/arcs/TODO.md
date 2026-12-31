@@ -28,6 +28,27 @@ The user set this order on 2026-12-28, and put the first item on top on 2026-12-
 
 Turn notifications are a good idea and not urgent. Flagship totals and the map's auto-zoom are low priority.
 
+## The engine redesign
+
+It's on `next-engine`, and it lands in one freeze (the user, 2026-12-30). Each card's rules move into a record beside the card's own words. The user wants it complete: the engine names a card only where a record can't hold the rule. On 2026-12-30 `game.ts` and `campaign.ts` still named cards 707 times, down from 1,025.
+
+Before it lands, in order:
+
+1. Merge `main` in. Rerun the rules tests and the side-by-side games against the old engine. Only the differences we meant to make may show.
+2. Audit the records: read each quote against the code beside it. The side-by-side games only prove that the new engine matches the old one, so old misreadings are still there. Fix what the audit finds in the same freeze.
+3. Fuzz on new seeds: 3,000 campaigns, then 6,000 base and Leaders & Lore games.
+4. Measure the speed of a game and of a playout, and win back what the redesign lost.
+5. Play paired games on the old and new engines with Easy, Medium and Hard. Some choices are listed in a new order, which can change how a bot breaks a tie. Retrain only if Hard got weaker.
+6. Bring the user every open ruling that could change the engine.
+7. Run the browser tests, freeze, then run the preflight on live games.
+
+After it lands:
+
+1. Run `npm run -s smoke`, then `node scripts/errors.ts` for new errors and stuck games.
+2. Queue the full bot baselines overnight. The rule fixes in the same freeze change play a little.
+3. Rebuild `rules/corpus.md` from this checkout, and check that `docs/engine.md` says how to add a card.
+4. Tell hprabowo076 on [visnup/games issue 1](https://github.com/visnup/games/issues/1) once all their fixes are live, then close it and [their pull request](https://github.com/visnup/games/pull/2). Passage Storms and Lords Gain Power after a seize are left. The user replied on 2026-12-30.
+
 ## Online play
 
 People play live since the Reddit post on 2026-12-18.
@@ -60,6 +81,7 @@ The user asked on 2026-12-23 for what makes a game over days easier or nicer. Se
 
 - **A complete and playable online campaign.** The user asked on 2026-12-20. Re-audit the board against the campaign's rules and cards. Survey what a person at a physical table sees and does that the site doesn't show or offer. Next: play a whole campaign on the dev server, and fix whatever stops it or leaves a person unsure what to do. The missing rules below come first, in the user's order of 2026-12-25.
 - **Summits with people.** People accepted 2 of 19 bots' proposals in production's export of 2026-12-20. Bots now skip pure asks and refused repeats (`history/campaign.md`). Next: in the next export, count proposals people accept. Then offer the Magnate guide's trade by name: resources toward a Monopoly for Favors.
+- **Open offers in Summits.** Asked for by a campaign player on 2026-12-30 (`grand-nova-6gzn`). They want to know what a bot is likely to trade during a Summit. With people, they want to put up what they have and let someone name a price. Next: design both.
 - **Take-backs** stop at the last hidden draw or another person's pick.
 - **The campaign's setup.** 56% of campaigns stop before a card (42 of 75). Next: watch someone new do the Fate pick and the two settles.
 
@@ -86,6 +108,7 @@ The user asked on 2026-12-21. Grow how many people come back and finish a game, 
 - **Phones.** Phones lost more games early than desktops did, but 34 phone games can't settle it. Recount at about 90 phone games.
 - **Recount multiplayer.** 0 of 72 tables with 2 people finished. A reopened tab used to join as a second person, so that number is suspect. Recount after a week of browser ids. Count games that ran past 12 hours too.
 - **Tables strangers can join.** The user raised it on 2026-12-29. An "Open to anyone" setting in the lobby would list the table on the home page. Bots fill the empty seats, so a host never waits to start. Start with that, and add matchmaking only if open tables fill. About 4 people have a game going in the same afternoon hour, and 1 or 2 overnight (`history/online.md`). That's too few to match. To decide: what happens when a stranger leaves mid-game, whether someone can take over a bot's seat after the start, and which names strangers see. Keep reads down: the home page's list is one small query.
+- **A tutorial for new players.** The user asked for it on 2026-12-30. It teaches with the game's own components: the map, the player boards, the cards, the dice, and the decision box. A test game's link already opens a set board at a chosen pick, so each lesson could be a set position with a few picks to make.
 - **Ask Buried Giant.** The site shows their art and loads their card images from their CDN. More traffic means more exposure. Ask for their blessing before any push for new players. It's the user's call.
 - **Post to Reddit and BGG again,** once a moment can be shared.
 
@@ -257,7 +280,7 @@ The kits are four zips, 190 MB, outside the repo. Their Dropbox links are in the
    - The kit Admiral never completes Act I. It ends 15.9 of 20 spaces short. Both placement sources need a Regent's starport, and bots build 0.05 a campaign. Next: spread Imperial ships over more clusters before ambitions score.
    - The kit Conspirator completes 60% against 64% off, and wins less. Its funnel's links hold at the same rates, so the cause is unknown.
 2. **The lobby's names.** Options follow the boxes Buried Giant sells (the user, 2026-12-26). "Campaign Kit One" and "Kit Three" are only names of downloads.
-   - A single game's menus say Original and New, as for the Court deck and Leaders & Lore. The Politics menu lists Random and each card by name. The "Reach Feature" menu does the same.
+   - A single game's menus use the publisher's names: Scavengers & Scouts for the Court deck, and Fated Leaders for Leaders & Lore. The Politics menu lists Random and each card by name. The "Reach Feature" menu does the same.
    - A campaign's "Campaign Kit One" becomes "2026 Campaign Update", if its cards are that box's. That match is our inference. The new Fates have a "Beyond the Reach & Halls of Power" switch.
 3. **5 players.** Medium's steps were tuned at 2 to 4. Hard's action model never trained on 5: action round 9 added 5-player data and lost. Campaigns stay at 2 to 4.
 4. **Bots for the seven new Fates.** They have no `WORTH` values. Medium completes the Boss's Act II objective in 0.4% of its campaigns, and never the Herald's (`history/kit.md`). It completes the Councilor's Act I in about 3% without proposing deals, and nobody has measured it with them. It never uses Reach Congress. Next: `WORTH` values and `fated` steps, and `redeal` for Spies and Dance Partners.
@@ -270,6 +293,21 @@ The kits are four zips, 190 MB, outside the repo. Their Dropbox links are in the
 
 ## Later
 
+- **A sandbox for playing online.** The user raised it on 2026-12-30 as a big one for the future. People at a table move their own pieces around by hand. Pieces keep their places and their operations, but the engine enforces nothing and does nothing on its own. A table picks the mode before it starts, and a game can't switch.
+  - A saved game could stay a seed and a list, with operations in place of picks: move a ship, draw a card, roll dice, take a resource. The engine has methods for many (`docs/engine.md`), but some set off card triggers. The engine redesign moves those into card records, which a sandbox could leave out.
+  - Hidden hands can work as they do now: the page has every card and doesn't draw what you shouldn't see.
+  - To decide: who may move shared things, like the Court, the decks, and the dice.
+- **Bots that gang up.** The user asked on 2026-12-30 what 3 bots against a 4th would unlock.
+  - First measure it in the base game. The online Hard's search scores a playout by its own seat's chance of winning (`chance`). A partner would score it by the partners' chances added up. Play 3 of them against 1 Hard, which wins 25% of the time in an even table. How far that falls says how much a table can do to one player.
+  - Results so far, base game at 4 players, where an even share is 25% (2026-12-30). The scripts are `gang.ts` and `pack.ts` on the local branch `bots-gang-up`.
+    - 3 Hards that add up their own chances leave 1 Hard with 5.2% of 96 games (±4.5). It averages 17 Power, and the best partner averages 33.
+    - 3 Hards that only care that 1 Hard doesn't win leave it with 1 win in 96 games. It averages 8 Power, and the best of the 3 averages 32.
+    - 3 Hards that each add their own chance to the leader's chance of losing leave 1 Hard at 26.0% of 96 games (±9.0), an even share. They turn on each other as much as on it. This doesn't say yet what leading costs.
+    - 1 Medium has no room to fall: it wins 1 of 96 games against 3 selfish Hards, and 0 of 96 against 3 that add up their chances.
+    - 3 Mediums can't do it by rule. With a truce among them, 1 Medium wins 27.1% of 4,000 games (±1.4), up from 24.5%. When they also go for it at every chance, it wins 28.5%. Hard without its search wins 53.2% and 51.1% of 2,000 (±2.2), up from 50.1%. The online Hard wins 95.3% of 128 games (±3.7) against 3 normal Mediums, 96.1% (±3.4) against the truce, and 90.6% (±5.2) when they go for it. That last drop is within the noise. Medium doesn't look ahead, so it can't tell which attacks hurt.
+  - Next, measure what leading costs at a table that gangs up on the leader: how often the leader after each chapter goes on to win, there and among selfish Hards. That's nearer to how people play.
+  - It could give a "You against the table" setting, a harder level with no stronger bot, teams of people and bots, and advice for the guide on not looking like the leader. The guide says the bots can't read when a table will gang up.
+  - To decide: whether partners see each other's hands. Say so in the lobby, and never do it unasked. Leave these games out of the bots' usual win rates.
 - **The base game's league may cycle.** A table that raids unguarded systems could beat "move everything, guard nothing".
 - **Blanket "never" rules in the cheat sheet.** Find the case where each pays (`decisions.ts`).
 - **"Arcs has few written guides."** Check it, and say which guides the bots have seen.

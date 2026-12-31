@@ -943,12 +943,24 @@ export const NAMES = Object.keys(STEPS) as StepName[];
 
 export const defaultPolicy = heuristic(...NAMES);
 
-/** Whether `c` wastes itself: moves ships straight back, clears Outrage `seat` doesn't have, or taxes their own city when the supply is out. */
+/** Each system's distance to the nearest one `goal` accepts. */
+export function hops(c: Game, goal: (s: number) => boolean): number[] {
+  const dist = Array(c.adj.length).fill(Infinity);
+  const queue: number[] = [];
+  for (let s = 0; s < c.adj.length; s++) if (goal(s)) ((dist[s] = 0), queue.push(s));
+  for (let i = 0; i < queue.length; i++) for (const t of c.adj[queue[i]]) if (dist[t] === Infinity) ((dist[t] = dist[queue[i]] + 1), queue.push(t));
+  return dist;
+}
+
+/** Whether `c` wastes itself: moves ships straight back, Catapults to a gate it could have reached sooner, clears Outrage `seat` doesn't have, or taxes their own city when the supply is out. */
 export function idle(g: Game, seat: number, c: Choice) {
   const p = g.players[seat];
   const { turn } = g;
   if (c.kind === "move") {
     const w = turn?.went;
+    const task = top(g);
+    // the first gate of a Catapult is its first hop
+    if (task.t === "catapult" && task.hops > 1 && isGate(c.to)) return !w || hops(g, (s) => s === w.to)[c.to] < task.hops;
     return !!w && c.from === w.to && c.to === w.from && c.damaged === w.damaged && !c.imperial && !c.judged && !c.flagship;
   }
   if (c.kind === "prelude") return !!c.clear && !g.print(c.card)!.clears!.outrage.some((r) => p.outrage.includes(r));

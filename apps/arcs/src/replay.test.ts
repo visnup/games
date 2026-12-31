@@ -130,6 +130,20 @@ test("a campaign's guesses can't be taken back: a foil, a Clue or a search for t
   assert.ok(kinds.size, "no guesses");
 });
 
+test("a table sets how far back undo goes, and any point needs one person", () => {
+  const setup = { players: 3, seed: 5, bots: [false, "default", "default"] as (string | false)[] };
+  const { made } = replay({ ...setup, bots: Array(3).fill("default") }, []);
+  const r = replay({ ...setup, bots: [false, false, false] }, made.slice(0, 150));
+  const mine = r.seats.flatMap((s, k) => (s === 0 ? [k] : [])).reverse();
+  assert.ok(mine.length > undoTo(r, 0, setup.bots).length);
+  assert.deepEqual(undoTo(r, 0, setup.bots, "any"), mine);
+  assert.deepEqual(undoTo(r, 0, setup.bots, "off"), []);
+  const friend = [false, false, "default"] as (string | false)[];
+  assert.deepEqual(undoTo(r, 0, friend, "any"), undoTo(r, 0, friend, "turn"));
+  const over = replay({ ...setup, bots: [false, false, false] }, made);
+  assert.deepEqual(undoTo(over, 0, setup.bots, "any"), []);
+});
+
 test("a person may take back picks past bots' picks, but not past another person's", () => {
   const { made } = replay({ players: 3, seed: 5, leaders: true, bots: Array(3).fill("default") }, []);
   let past = 0;

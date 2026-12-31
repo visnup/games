@@ -1,4 +1,5 @@
 import { type ObjectType, v } from "convex/values";
+import type { Id } from "./_generated/dataModel.js";
 import { internalMutation, internalQuery, mutation, type MutationCtx, query, type QueryCtx } from "./_generated/server.js";
 import { numberOf } from "./tables.js";
 import { owner } from "./owner.js";
@@ -14,17 +15,18 @@ const error = {
 };
 const clip = (s: string | undefined, n: number) => s?.slice(0, n);
 
-/** Counts a repeat of an error, or saves a new one. */
+/** Counts a repeat of an error and keeps its latest details, or saves a new one. */
 async function add({ db }: MutationCtx, where: "client" | "server" | "bot", e: ObjectType<typeof error>) {
   const message = clip(e.message, 500)!;
+  const latest = Object.fromEntries(Object.entries({ stack: clip(e.stack, 4000), url: clip(e.url, 300), agent: clip(e.agent, 300) }).filter(([, x]) => x));
   const seen = await db
     .query("errors")
     .withIndex("byMessage", (q) => q.eq("where", where).eq("message", message).eq("game", e.game))
     .first();
   // a page left open on a build from before the fix doesn't reopen it
   const again = seen?.resolved !== undefined && (e.built ?? Date.now()) > seen.resolved;
-  if (seen) return await db.patch("errors", seen._id, { count: seen.count + 1, last: Date.now(), ...(e.agent && { agent: clip(e.agent, 300) }), ...(again && { resolved: undefined, reopened: Date.now() }) });
-  await db.insert("errors", { where, message, stack: clip(e.stack, 4000), url: clip(e.url, 300), game: e.game, agent: clip(e.agent, 300), count: 1, last: Date.now() });
+  if (seen) return await db.patch("errors", seen._id, { count: seen.count + 1, last: Date.now(), ...latest, ...(again && { resolved: undefined, reopened: Date.now() }) });
+  await db.insert("errors", { where, message, game: e.game, ...latest, count: 1, last: Date.now() });
 }
 
 export const report = mutation({
@@ -43,20 +45,15 @@ export const resolve = mutation({
   },
 });
 
-/** The newest errors, each with a link to its game: `/<table>/<n>`. */
-const newest = async ({ db }: QueryCtx) =>
-  Promise.all(
-    (await db.query("errors").order("desc").take(200))
-      .sort((a, b) => b.last - a.last)
-      .map(async (e) => {
-        const g = e.game && (await db.get("games", e.game));
-        if (!g) return { ...e, link: undefined };
-        const n = await numberOf(db, g);
-        return { ...e, link: `/${g.table}/${n}` };
-      }),
-  );
+const newest = async ({ db }: QueryCtx) => (await db.query("errors").order("desc").take(200)).sort((a, b) => b.last - a.last);
 
-/** `newest`, for the site's owner. */
+/** `game`'s link: `/<table>/<n>`. */
+const link = async ({ db }: QueryCtx, game: Id<"games">) => {
+  const g = await db.get("games", game);
+  return g ? `/${g.table}/${await numberOf(db, g)}` : undefined;
+};
+
+/** The newest errors, for the site's owner. It reads no games: a subscription would rerun on each pick. */
 export const list = query({
   args: { key: v.string() },
   handler: async (ctx, { key }) => {
@@ -65,8 +62,17 @@ export const list = query({
   },
 });
 
-/** `newest`, for `scripts/errors.ts`. */
-export const all = internalQuery({ args: {}, handler: newest });
+/** Links to `games`. Fetch it once: a subscription would rerun on each pick. */
+export const links = query({
+  args: { games: v.array(v.id("games")), key: v.string() },
+  handler: async (ctx, { games, key }) => {
+    await owner(ctx, key);
+    return Promise.all(games.slice(0, 200).map(async (game) => ({ game, link: await link(ctx, game) })));
+  },
+});
+
+/** The newest errors with their links, for `scripts/errors.ts`. */
+export const all = internalQuery({ args: {}, handler: async (ctx) => Promise.all((await newest(ctx)).map(async (e) => ({ ...e, link: e.game && (await link(ctx, e.game)) }))) });
 
 /** The last day's games that have waited on a bot for over 5 minutes, which its action's `catch` can't report. */
 export const stuck = internalQuery({
