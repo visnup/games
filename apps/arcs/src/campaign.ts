@@ -16,16 +16,12 @@ import {
   GOVERN,
   type Govern,
   GRAND,
-  HULL,
   LORE_COURT,
   lores,
   REFUGEES,
-  RESOLUTION,
-  RESOLUTION2,
   ROGUES,
   SLIPSTREAM,
   TRACTOR,
-  UNSTABLE,
   UPGRADE_CARDS,
 } from "./fates.ts";
 import {
@@ -56,7 +52,7 @@ import {
   standard,
   pull,
 } from "./game.ts";
-import { HALLS_CARDS, HALLS_RESOLUTION2, HERALD_EDICTS, HERALDS, NEW_FATES } from "./halls.ts";
+import { HALLS_CARDS, HERALD_EDICTS, HERALDS, NEW_FATES } from "./halls.ts";
 import { cluster, isGate, name, RESOURCES, type Resource, SLOTS, SYSTEMS, TYPE } from "./map.ts";
 import { ARSENAL, box, CAPTIVE, CELLS, type Goes, HOARD, LEAGUE, type Rule, type Store, SYMPATHY, TRUST, TWISTED, VAULT, WELL } from "./cards/rule.ts";
 import { ACTS } from "./cards/acts.ts";
@@ -8111,134 +8107,9 @@ export class Campaign extends Game {
     return [false, false];
   }
 
-  /** A Fate's Act II Resolution card. `RESOLUTION2` holds the cards it adds to the Court deck. */
+  /** A Fate's Act II Resolution card. */
   conclude(seat: number) {
-    const fate = this.fate[seat]!;
-    const done = !this.objective[seat];
-    const steps = ACTS[fate]?.[2]?.resolution?.[done ? "done" : "failed"];
-    if (steps) return steps.forEach((step) => step.does?.(this, seat));
-    if (done && fate === "F29") this.heist(seat);
-    if (!done && fate === "F25") this.forget("CO09");
-    if (fate === "F26" && this.reserved) {
-      if (done) {
-        this.issue(this.reserved);
-      }
-      this.reserved = null;
-    }
-    const cards = [...((RESOLUTION2[fate] ?? HALLS_RESOLUTION2[fate])?.[done ? "done" : "failed"] ?? [])];
-    const bury = (which: (c: Court) => boolean) => this.bury(...this.dredge(which));
-    switch (fate) {
-      case "F2":
-        // Spirit of Freedom, or the Commonwealth Ambition marker goes
-        if (done) {
-          this.grant(seat, "F224");
-        } else this.laws = this.laws.filter((x) => x !== "F214");
-        break;
-      case "F3":
-        if (done) {
-          bury((c) => c.name === "Mining Interest" || c.name === "Shipping Interest");
-          this.hire(seat, FATE_CARDS.F322);
-        } else {
-          cards.push(FATE_CARDS.F323, FATE_CARDS.F324);
-          this.monopolies.forEach((holder, i) => {
-            if (holder !== null) return;
-            this.retired.push(i);
-            cards.push(RESOLUTION.F3.failed.find((c) => c.suit === RESOURCES[i])!);
-          });
-        }
-        break;
-      case "F4":
-        if (done) cards.push(...["F416", "F417", "F418", "F419", "F420", "F421"].map((id) => FATE_CARDS[id]));
-        else {
-          cards.push(FATE_CARDS.F422);
-          this.laws = this.laws.filter((x) => x !== "F413");
-        }
-        break;
-      case "F8": {
-        // The Prophet for The Young Light, or Set Lay Doctrine and Repressed Faith
-        const p = this.players[seat];
-        const light = p.guild.findIndex((c) => c.id === "F816");
-        if (!done) this.laws.push("F827", "F828");
-        else if (light >= 0) {
-          this.scrapped.push(...p.guild.splice(light, 1));
-          this.hire(seat, FATE_CARDS.F825);
-        }
-        break;
-      }
-      case "F6":
-        if (!done) break;
-        this.laws.push("F619");
-        cards.push(FATE_CARDS.F620, FATE_CARDS.F621);
-        break;
-      case "F5":
-        if (done) cards.push(FATE_CARDS.F517, FATE_CARDS.F518, FATE_CARDS.F519);
-        else bury((c) => UNSTABLE.some((u) => u.id === c.id));
-        break;
-      case "F9":
-        cards.push(FATE_CARDS[done ? "F905" : "F906"]);
-        if (done && this.flagship[seat]) this.stack.push({ t: "outfit", seat });
-        if (done) break;
-        this.opened = true;
-        this.clues = [];
-        this.forget("F902");
-        break;
-      case "F10":
-        if (done) {
-          this.hire(seat, FATE_CARDS.F1006);
-        } else {
-          cards.push(FATE_CARDS.F1009, FATE_CARDS.F1010);
-          this.flags = this.banners.length;
-        }
-        break;
-      case "F13":
-        if (done) {
-          // Blight Fury
-          this.grant(seat, "F1304");
-          cards.push(...["F1305", "F1306", "F1307", "F1308", "F1309"].map((id) => FATE_CARDS[id]));
-        } else cards.push(FATE_CARDS.F1309, FATE_CARDS.F1310, FATE_CARDS.F1311);
-        break;
-      case "F11":
-        if (done) break;
-        cards.push(FATE_CARDS.F1111);
-        this.forget("F1103");
-        this.forget("F1104");
-        this.fragments = [];
-        this.hammer = null;
-        break;
-      case "F14":
-        this.forget("F1402");
-        // a completed objective flips the Witnesses on the map to Psionic in the supply
-        if (done) {
-          this.restock("psionic", this.witnesses.length);
-          this.minted += this.witnesses.length;
-        }
-        this.witnesses = [];
-        break;
-      case "F15": {
-        if (done) {
-          cards.push(FATE_CARDS.F1505, FATE_CARDS.F1506);
-          break;
-        }
-        this.forget("F1502");
-        if (this.reclaim(seat, "F1503")) {
-          this.restock("weapon", this.arsenal);
-          this.arsenal = 0;
-        }
-        break;
-      }
-      case "F16":
-        if (done) {
-          // Warden's Levy and 2 Feast Days
-          this.grant(seat, "F1612");
-          cards.push(FATE_CARDS.F1613, FATE_CARDS.F1614);
-          break;
-        }
-        this.forget("F1602");
-        if (this.attachments.some((x) => x.card.id === "F1602")) this.issued--;
-        this.attachments = this.attachments.filter((x) => x.card.id !== "F1602");
-        break;
-    }
-    this.issue(...cards);
+    for (const step of ACTS[this.fate[seat]!]?.[2]?.resolution?.[this.objective[seat] ? "failed" : "done"] ?? []) step.does?.(this, seat);
   }
 
   /** A Fate's Act I Resolution card. */
@@ -8246,34 +8117,14 @@ export class Campaign extends Game {
     for (const step of ACTS[this.fate[seat]!]?.[1]?.resolution?.[this.objective[seat] ? "failed" : "done"] ?? []) step.does?.(this, seat);
   }
 
+  /** The steps of a Fate's setup card for Act `act`, or of Campaign Kit One's where it replaces the card. */
+  setupCard(seat: number, act: 1 | 2 | 3) {
+    const setup = ACTS[this.fate[seat]!]?.[act]?.setup;
+    return ((this.kit && setup?.kit) || setup)?.steps ?? [];
+  }
   /** A B Fate's Act II setup steps that follow gaining the Flagship. */
   equip(seat: number) {
-    const p = this.players[seat];
-    const f = this.flagship[seat]!;
-    for (const step of ACTS[this.fate[seat]!]?.[2]?.setup?.steps ?? []) if (step.aboard) step.does?.(this, seat);
-    if (this.plays(seat, "F9")) {
-      f.upgrades[SLIPSTREAM] = { kind: "starport", damaged: false };
-      f.upgrades[HULL] = { kind: "city", damaged: false };
-      p.starports--;
-      p.cities--;
-      this.fit(seat);
-      // the player to the right writes down a planet
-      this.stack.push({ t: "hide", seat: (seat + this.n - 1) % this.n });
-    }
-    if (this.plays(seat, "F11")) {
-      f.upgrades[SLIPSTREAM] = { kind: "starport", damaged: false };
-      p.starports--;
-    }
-    if (this.plays(seat, "F10")) {
-      f.upgrades[SLIPSTREAM] = { kind: "starport", damaged: false };
-      f.upgrades[DEFENSE] = { kind: "starport", damaged: false };
-      p.starports -= 2;
-      // Replenish to 6 Loyal ships beside the Flagship, then scrap any 4
-      let loyal = -1;
-      for (let s = 0; s < SYSTEMS; s++) loyal += this.ships(s, seat);
-      this.place(seat, f.system, Math.max(0, Math.min(6 - loyal, p.ships)));
-      for (let k = 0; k < 4; k++) this.stack.push({ t: "scrapShip", seat, supply: true });
-    }
+    for (const step of this.setupCard(seat, 2)) if (step.aboard) step.does?.(this, seat);
   }
 
   /** Replaces the Councilor's seat card with `id`, on its front. */
@@ -8285,106 +8136,8 @@ export class Campaign extends Game {
 
   /** A Fate's Act II setup card: a kept A Fate's, or a B Fate's. */
   secondSetup(seat: number) {
-    const fate = this.fate[seat]!;
-    this.objective[seat] = this.start(fate, 2);
-    for (const step of ACTS[fate]?.[2]?.setup?.steps ?? []) if (!step.aboard) step.does?.(this, seat);
-    if (fate === "F25") {
-      this.seatCouncilor(seat, "CO08");
-      this.grant(seat, "CO09");
-      this.laws.push("CO10");
-    }
-    if (fate === "F26") {
-      this.laws.push("RA13", "RA14");
-      this.discontent = [];
-      this.hire(seat, HALLS_CARDS.RA12);
-    }
-    if (fate === "F27") {
-      this.hire(seat, HALLS_CARDS.SO02);
-      this.laws.push("SO03");
-      this.ball = [];
-      this.discard.push(this.cards().findLast((c) => c.event)!);
-    }
-    if (fate === "F29") {
-      this.laws.push("SP03");
-      this.grant(seat, "SP02");
-    }
-    if (fate === "F28") {
-      // Clashes and Mob Captain
-      this.laws.push("BO03");
-      this.hire(seat, HALLS_CARDS.BO02);
-    }
-    if (fate === "F9") {
-      // Uncovering Clues. The player to the right writes down a planet.
-      this.grant(seat, "F902");
-    }
-    if (fate === "F16") {
-      // Claims of Nobility
-      this.grant(seat, "F1602");
-    }
-    if (fate === "F15") {
-      // Oath of Peace and Arsenal Keepers, after Provoking Weapon Outrage
-      this.calm(seat);
-      this.outrage(seat, "weapon", null);
-      this.grant(seat, "F1502");
-      this.hire(seat, FATE_CARDS.F1503);
-    }
-    if (fate === "F14") {
-      // Witnesses and Well of Empathy: a Witness at each Weapon planet
-      this.calm(seat);
-      this.grant(seat, "F1402");
-      this.grant(seat, "F1403");
-      for (let s = 0; s < SYSTEMS; s++) if (TYPE[s] === "weapon") this.witnesses.push(s);
-    }
-    if (fate === "F13") {
-      // Spore Ships. `next()` scraps 2 Loyal ships from the supply or the map and refills the fleet to 8.
-      this.hire(seat, FATE_CARDS.F1302);
-    }
-    if (fate === "F11") {
-      // Sycophants and Hammer Fragments: a Fragment on each planet of the rolled symbol
-      this.hire(seat, FATE_CARDS.F1102);
-      this.grant(seat, "F1103");
-      this.dice();
-      for (let s = this.rolled.symbol; s < SYSTEMS; s += 4) this.fragments.push(s);
-    }
-    if (fate === "F10") {
-      // Planting Banners, Banners of Hegemony and Song of the Banner
-      this.grant(seat, "F1002");
-      this.grant(seat, "F1004");
-      this.laws.push("F1003");
-    }
-    if (fate === "F1") this.laws.push("F113");
-    if (fate === "F3") {
-      // the Monopoly cards, Gain Monopolies, Monopoly Consent and War Profiteering
-      this.monopolies = RESOURCES.map(() => null);
-      this.laws.push("F318", "F319", "F320");
-    }
-    // Advocate's Demand and Guild Negotiations
-    if (fate === "F4") this.laws.push("F413", "F414");
-    if (fate === "F5") {
-      // Librarians, Knowledge Set Free and the extra Event card
-      this.hire(seat, FATE_CARDS.F513);
-      this.laws.push("F514", "F515");
-    }
-    if (fate === "F2") {
-      // Commonwealth Ambition, Call for Armistice and Commonwealth Membership
-      this.laws.push("F214", "F215", "F222");
-      this.members = this.players.map(() => true);
-      this.armistices = 2;
-    }
-    if (fate === "F8") {
-      // Set Doctrine and Doctrinal Faith
-      this.doctrine = this.initiative === seat ? "zeal" : "wisdom";
-      this.ideals = AMBITIONS.map(() => null);
-    }
-    if (fate === "F7") {
-      this.issue(FATE_CARDS.F713);
-    }
-    if (fate === "F6") {
-      // Partisan Seizing is now everyone's, and the Partisan gains People's Hero
-      this.laws.push("F616");
-      this.forget("F603");
-      this.grant(seat, "F617");
-    }
+    this.objective[seat] = this.start(this.fate[seat]!, 2);
+    for (const step of this.setupCard(seat, 2)) if (!step.aboard) step.does?.(this, seat);
   }
 
   /** A Fate's Act III setup card. Only a C Fate has an objective. */
@@ -8607,8 +8360,7 @@ export class Campaign extends Game {
 
   /** A Fate's Act I setup card. */
   fateSetup(seat: number) {
-    const setup = ACTS[this.fate[seat]!]?.[1]?.setup;
-    for (const step of ((this.kit && setup?.kit) || setup)?.steps ?? []) step.does?.(this, seat);
+    for (const step of this.setupCard(seat, 1)) step.does?.(this, seat);
   }
   /** Campaign Kit One: `seat` takes the initiative in setup, before the placements in turn order (3.2.2.7). */
   opens(seat: number) {
