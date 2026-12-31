@@ -300,6 +300,9 @@ The kits are four zips, 190 MB, outside the repo. Their Dropbox links are in the
   - To decide: who may move shared things, like the Court, the decks, and the dice.
 - **Bots that gang up.** The user asked on 2026-12-30 what 3 bots against a 4th would unlock.
   - First measure it in the base game. The online Hard's search scores a playout by its own seat's chance of winning (`chance`). A partner would score it by the partners' chances added up. Play 3 of them against 1 Hard, which wins 25% of the time in an even table. How far that falls says how much a table can do to one player.
+  - Results so far, base game at 4 players, where an even share is 25% (2026-12-30). More are running.
+    - 3 Hards that add up their own chances leave 1 Hard with 5.2% of 96 games (±4.5). It averages 17 Power, and the best partner averages 33.
+    - 3 Mediums can't do it by rule. With a truce among them, 1 Medium wins 27.1% of 4,000 games (±1.4), up from 24.5%. When they also go for it at every chance, it wins 28.5%. Hard without its search wins 53.2% and 51.1% of 2,000 (±2.2), up from 50.1%. Medium doesn't look ahead, so it can't tell which attacks hurt.
   - Then try a gang that forms only against whoever leads, and breaks up when someone else does. That's nearer to how people play. Compare it with selfish Hard bots.
   - It could give a "You against the table" setting, a harder level with no stronger bot, teams of people and bots, and advice for the guide on not looking like the leader. The guide says the bots can't read when a table will gang up.
   - To decide: whether partners see each other's hands. Say so in the lobby, and never do it unasked. Leave these games out of the bots' usual win rates.
