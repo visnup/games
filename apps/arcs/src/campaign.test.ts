@@ -786,6 +786,36 @@ test("F318 Gain Monopolies: scrapped resources aren't in play", () => {
   assert.equal(g.monopolies[i], 1, "2 of the 3 in play");
 });
 
+test("F319 Monopoly Consent: a returned Favor forces the holder's consent to one Transfer in the Call to Order", () => {
+  // F319: "In the Call to Order, the player who called the Summit may force the Monopoly holder's consent by returning 1 Favor of theirs to them."
+  // judge 200: "One returned Favor forces consent for one Transfer, the one the caller is forcing in the Call to Order. It does not carry into Negotiations"
+  const g = fated("F3");
+  for (const p of g.players) p.slots = p.slots.map(() => null);
+  g.monopolies = [1, null, null, null, null];
+  // the cheapest slots, 1 key each
+  g.players[2].slots[1] = g.players[2].slots[2] = "material";
+  g.favors = [
+    [0, 2, 2],
+    [0, 0, 0],
+    [0, 0, 0],
+  ];
+  g.forced = [];
+  g.stack = [{ t: "endChapter" }, { t: "talks", seat: 0, passes: 0, made: [0, 0, 0] }, { t: "order", seat: 0, left: false, revived: false }];
+  const force = (slot: number): Choice => ({ kind: "force", from: 2, deal: { a: "resource", slot } });
+  g.apply({ kind: "compel", holder: 1 });
+  g.apply(force(2));
+  g.stack = g.stack.filter((t) => t.t !== "arrange");
+  assert.deepEqual([g.stack.at(-1)!.t, g.players[2].slots[2], g.forced, g.favors[0]], ["order", null, [], [0, 1, 1]]);
+  // the second Transfer needs another Favor of the holder's
+  const offered = () => g.options(g.stack.at(-1)!)!.some((c) => c.kind === "force" && c.from === 2 && c.deal.a === "resource" && c.deal.slot === 1);
+  assert.ok(!offered());
+  g.apply({ kind: "compel", holder: 1 });
+  assert.ok(offered());
+  // a consent forced and unused doesn't carry into the Negotiations
+  g.apply({ kind: "stop" });
+  assert.deepEqual([g.stack.at(-1)!.t, g.forced, g.consents(2, 0, { a: "resource", slot: 1 }, null)], ["talks", [], [1]]);
+});
+
 test("Content with Your Riches: the Magnate chooses the Monopoly to scrap, with its resources in the Trust", () => {
   const g = start();
   const p = g.players[0];

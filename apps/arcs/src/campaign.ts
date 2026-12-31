@@ -733,7 +733,7 @@ export class Campaign extends Game {
   retired: number[] = [];
   /** The resources the Magnate's grand ambitions scrapped, by resource index. */
   removed: number[] = RESOURCES.map(() => 0);
-  /** Monopoly holders whose consent this Summit's caller forced. */
+  /** Monopoly holders whose consent the Summit's caller forced, each for the next Transfer they force in the Call to Order. */
   forced: number[] = [];
   /** The lore deck, and the lore cards the Caretaker gave away in this Summit, each as the Rival's seat and the card. */
   loreDeck!: Court[];
@@ -5358,7 +5358,11 @@ export class Campaign extends Game {
       case "force": {
         const { seat } = t as { seat: number };
         const cost = this.price(c.from, c.deal);
-        const holders = this.consents(c.from, seat, c.deal, null);
+        // a forced consent covers this one Transfer (judge 200)
+        const forced = this.forced.splice(0);
+        const needed = this.consents(c.from, seat, c.deal, null);
+        this.forced = forced.filter((h) => !needed.includes(h));
+        const holders = needed.filter((h) => !forced.includes(h));
         if (holders.length) {
           this.stack.push({ t: "consent", seat: holders[0], rest: holders.slice(1), from: c.from, to: seat, give: c.deal, get: null, forced: true, ...(c.spies && { spies: c.spies }) });
           return;
@@ -5640,6 +5644,8 @@ export class Campaign extends Game {
         if (c.now) this.flipTitles();
         return;
       case "stop":
+        // a forced consent ends with the Call to Order
+        if (t.t === "order") this.forced = [];
         if (this.kit && t.t === "demand") {
           this.stack.pop();
           if (!this.players[t.from].agents) return;

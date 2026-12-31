@@ -951,6 +951,7 @@ The audit read every card record against the card's printed words. Judges ruled 
 - [Claims of Nobility](https://buriedgiant.visnup.com/arcs/c/ARCS-F1602)' Crisis is an event. So its "city you control" counts a First Regent's city in an Empire-controlled system (14.1.3). The Claim Fief action on a turn goes by ordinary control.
 - [Spore Guides](https://buriedgiant.visnup.com/arcs/c/ARCS-F2103)' Seed lets the Naturalist return more agents than the roll needs ("For each Loyal agent you choose to return"). Each agent changes the roll by 1 either way, so the extra ones come 2 at a time.
 - [Vow of Survival](https://buriedgiant.visnup.com/arcs/c/ARCS-F1802) with Tax Riots in the Court: a Survivalist who wins Tyrant loses second place's Power (judge 195: "Vow picks which marker value pays out (second place). Tax Riots sets that value's sign (negative).").
+- Monopoly Consent (F319) and Guild Negotiations (F414): a Favor returned to force the holder's consent covers one Transfer (judge 200: "One returned Favor forces consent for one Transfer, the one the caller is forcing in the Call to Order. It does not carry into Negotiations").
 
 ## Not in the engine yet
 

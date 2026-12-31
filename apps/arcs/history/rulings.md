@@ -289,3 +289,4 @@ The audits found most of them. The second audit's 36 counts bullets, so it's low
 - 2026-12-30, Conspiracies (source: the records audit, item 6). The Conspirator could refill with a Guild card after securing Passage Storms, or a Council with the Storms attached. Passage Storms keeps that space, so nothing refills.
 - 2026-12-30, Spore Guides (source: the records audit, item 7). Seed returned only the fewest agents that reach the cluster. The Naturalist chooses how many to return, so Seed also offers 2 more at a time.
 - 2026-12-30, Vow of Survival (source: judge 195). With Tax Riots in the Court, a Survivalist who won Tyrant lost first place's Power. They lose second place's, with no city bonus.
+- 2026-12-30, Monopoly Consent and Guild Negotiations (source: judge 200). A Favor returned to force a holder's consent covered every Transfer of the Summit. It covers the one Transfer the caller forces next in the Call to Order, and ends with the Call to Order.
