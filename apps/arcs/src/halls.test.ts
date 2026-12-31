@@ -285,6 +285,51 @@ test("SP03 Spies: a card with a Spy keeps its powers and raid cost, loses its su
   assert.ok(!g.decision()!.options.some((c) => c.kind === "prelude"));
 });
 
+test("SP03 Spies: a Spy leaves a power that discards nothing, and a clean copy keeps every power", () => {
+  // RULINGS.md, the Spymaster: "A card with a Spy keeps its powers and its raid cost. ... It can't pay for a Prelude or a power that discards it."
+  const uses = (id: string, on: "declare" | "seize", spied: boolean) => {
+    const g = spymaster();
+    g.players[1].guild = [card(id)];
+    g.court[1].agents[2] = 1;
+    g.players[2].agents--;
+    if (spied) g.infiltrate(0, 1, 0);
+    return (g.powers({ t: "when", seat: 1, on, done: [] }) ?? []).some((c) => c.kind === "use" && c.card === id);
+  };
+  // KC17: "When you declare an ambition, you may gain 1 Psionic." KC12: "When you seize the initiative, you may return all Rival agents from a card in the Court."
+  for (const [id, on] of [
+    ["KC17", "declare"],
+    ["KC25", "declare"],
+    ["KC12", "seize"],
+  ] as const)
+    assert.deepEqual([id, uses(id, on, false), uses(id, on, true)], [id, true, true]);
+  // KC20: "you may score and clean up a declared ambition, then discard this card."
+  {
+    const g = spymaster();
+    g.players[1].guild = [card("KC20")];
+    g.markers[0].box = "tycoon";
+    const voice = () => (g.powers({ t: "when", seat: 1, on: "seize", done: [] }) ?? []).some((c) => c.kind === "use");
+    assert.ok(voice());
+    g.infiltrate(0, 1, 0);
+    assert.ok(!voice());
+  }
+  // KC17: "Prelude: You may discard this to steal a Psionic or Psionic card."
+  const g = spymaster();
+  g.players[1].guild = [card("KC17"), { ...card("KC17") }];
+  g.players[2].slots[0] = "psionic";
+  g.infiltrate(0, 1, 0);
+  g.infiltrated = true;
+  g.lead = { suit: "aggression", number: 2, pips: 2 };
+  prelude(g, 1);
+  const options = g.decision()!.options;
+  assert.ok(options.some((c) => c.kind === "prelude" && c.card === "KC17"));
+  g.apply(options.find((c) => c.kind === "prelude" && c.card === "KC17")!);
+  g.decision();
+  assert.deepEqual(
+    g.players[1].guild.map((c) => [c.id, c.spy]),
+    [["KC17", 0]],
+  );
+});
+
 test("SP03 Spies: once a Prelude, any player spends a resource to place a Spy on a Rival's Guild card of its suit", () => {
   const g = spymaster();
   g.players[2].slots[0] = "fuel";

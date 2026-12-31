@@ -2272,8 +2272,11 @@ export class Campaign extends Game {
   }
   /** A card with a Spy can't be discarded. */
   drop(seat: number, id: string) {
-    if (this.spies && this.players[seat].guild.find((c) => c.id === id)!.spy !== undefined) return;
-    super.drop(seat, id);
+    const { guild } = this.players[seat];
+    // a copy with a Spy stays
+    const clean = (c: Court) => c.id === id && c.spy === undefined;
+    if (guild.some((c) => c.id === id) && !guild.some(clean)) return;
+    this.ditch(...pull(guild, clean));
     this.gone(seat, id);
   }
   /** An agent of `seat`'s fills `rival`'s Outrage slot for `r`, which doesn't Provoke Outrage. */
@@ -2320,7 +2323,10 @@ export class Campaign extends Game {
   }
   powers(t: Extract<Task, { t: "when" }>) {
     const { guild } = this.players[t.seat];
-    const out = (super.powers(t) ?? [{ kind: "stop" }]).filter((c) => c.kind !== "use" || !guild.some((x) => x.id === c.card && x.spy !== undefined && x.text.includes("may discard this")));
+    // a power that discards its card needs a copy with no Spy
+    const out = (super.powers(t) ?? [{ kind: "stop" }]).filter(
+      (c) => c.kind !== "use" || !guild.some((x) => x.id === c.card && /discard this/.test(x.text.split(/\**Prelude/)[0])) || guild.some((x) => x.id === c.card && x.spy === undefined),
+    );
     if (t.on === "declare" && !t.done.includes("SP08") && this.has(t.seat, "SP08") && this.courtDeck.some((c) => c.kind === "guild"))
       out.push({ kind: "use", card: "SP08" }, ...(this.stack.some((x) => x.t === "whisper") ? [{ kind: "use", card: "SP07" } as const] : []));
     return out.length > 1 ? out : null;
@@ -5878,7 +5884,7 @@ export class Campaign extends Game {
     // Guild Overseers, which spares lore
     const barred = this.has(p.seat, "F403") && !this.placing(seat);
     if (this.laws.includes("SP03") && !this.infiltrated) this.infiltrable(seat, out);
-    const spied = this.spies ? p.guild.filter((c) => c.spy !== undefined && discards(c)).map((c) => c.id) : [];
+    const spied = this.spies ? p.guild.filter((c) => discards(c) && !p.guild.some((x) => x.id === c.id && x.spy === undefined)).map((c) => c.id) : [];
     return out.filter((c) => c.kind !== "prelude" || (!this.turn!.secured.includes(c.card) && !spied.includes(c.card) && (!barred || this.knows(p.seat, c.card))));
   }
   prelude(seat: number, c: Of<"prelude">) {
