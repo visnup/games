@@ -654,8 +654,15 @@ export function Map({
           // Gate Ports, Gate Stations and Cloud Cities build past the slots
           const slots = !hole ? Math.max(SLOTS[s], game.buildings[s].length) : s === covered[0] ? game.buildings[VOID].length : 0;
           const buildings = spots(s, slots).slice(0, slots);
+          // the city under its cluster's Seat token, and the token's middle, its notch over the city's point
+          const seated = game instanceof Campaign && game.seats[cluster(s)]?.[0] === sys ? buildings[game.seats[cluster(s)]![1]] : undefined;
+          const throne = seated && [seated[0], seated[1] - CITY[1] / 2 - 4];
           const [lw, lh] = gate ? [24, 19.2] : [22, 22];
-          const fixed = [[tx - lw / 2, ty - lh / 2, tx + lw / 2, ty + lh / 2], ...buildings.map(([bx, by]) => [bx - CITY[0] / 2, by - CITY[1] / 2, bx + CITY[0] / 2, by + CITY[1] / 2])];
+          const fixed = [
+            [tx - lw / 2, ty - lh / 2, tx + lw / 2, ty + lh / 2],
+            ...buildings.map(([bx, by]) => [bx - CITY[0] / 2, by - CITY[1] / 2, bx + CITY[0] / 2, by + CITY[1] / 2]),
+            ...(throne ? [[throne[0] - ROUND / 2, throne[1] - ROUND / 2, throne[0] + ROUND / 2, throne[1] + ROUND / 2]] : []),
+          ];
           // across the wedge, but along a planet's near 3 and 9 o'clock, where across would fall straight down or up. In a gate, level, facing left or right by cluster
           const middle = (span(s).a0 + span(s).a1) / 2;
           const heading = gate ? (cluster(s) % 2) * 180 : Math.abs(Math.sin(rad(middle))) < Math.sin(rad(15)) ? middle : middle + 90;
@@ -784,6 +791,11 @@ export function Map({
                 </g>
               ) : hole ? null : (
                 <Resource r={game.planet(s)!} x={tx - 11} y={ty - 11} width={22} height={22} />
+              )}
+              {throne && (
+                <g {...explain(`Seat of cluster ${cluster(s) + 1}`, "F1609")} transform={`translate(${throne.join(" ")})`}>
+                  <Seat c={cluster(s)} />
+                </g>
               )}
               {buildings.map(([bx, by], i) => {
                 const b = game.buildings[sys][i];
@@ -1215,7 +1227,6 @@ function tokens(game: Game, s: number, seat: number, who: (s: number) => string)
             : { title: "Ceasefire: at War", card: "F1508", cell: 17 },
         ]
       : []),
-    ...game.seats.flatMap((x, k) => (x?.[0] === s ? [{ title: `Seat of cluster ${k + 1}`, card: "F1609", cell: 18 + k }] : [])),
   ];
 }
 
@@ -1224,6 +1235,24 @@ const tokenBox = (t: Token) => {
   const [w, h] = t.src && !t.small ? PASSAGE : [ROUND, ROUND];
   return [-w / 2, -h / 2, w / 2, h / 2];
 };
+
+/** Cluster `c`'s Seat token centered on 0, as on the Seats & Fiefs card: notched to sit on a city's point. */
+function Seat({ c }: { c: number }) {
+  return (
+    <g>
+      <path d="M-6.1 12.8A14.2 14.2 0 1 1 6.1 12.8L2.2 5.2Q0 1.6 -2.2 5.2Z" fill="#c98374" stroke="#d2a63f" strokeWidth={1.2} strokeLinejoin="round" />
+      <text x={-1} y={1} textAnchor="middle" fill="black" className="font-display text-[15px] font-bold">
+        {c + 1}
+        <tspan dy={-4} className="text-[7px]">
+          {["ST", "ND", "RD", "TH", "TH", "TH"][c]}
+        </tspan>
+      </text>
+      <ellipse cx={8} cy={7.6} rx={2} ry={0.7} fill="black" />
+      <path d="M8 0L10.2 3.2L8 7.6L5.8 3.2Z" fill="#b5532f" />
+      <circle cx={8} cy={3.1} r={0.8} fill="#f4e6da" />
+    </g>
+  );
+}
 
 /** A token centered on 0. */
 function TokenImage({ token: t }: { token: Token }) {
