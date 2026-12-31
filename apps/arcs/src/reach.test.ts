@@ -538,3 +538,33 @@ test("Campaign Kit One: Monopolies' Crisis has the player with initiative pick w
   g.apply({ kind: "gain", resource: "fuel" });
   assert.deepEqual([g.monopolies, g.players[0].slots, g.stack.length], [[1, null, null, null, null], held, 0]);
 });
+
+// F1509: "the First Regent may flip 1 Ceasefire token to War in a cluster where the Empire controls at least 2 systems."
+test("Empire Balks at Peace: the First Regent may end the Peace of a cluster with Imperial ships in 2 systems", () => {
+  const { g } = begin(["F2", "F3", "F6"]);
+  const c = g.clusters[0];
+  g.peace = [0, 1, 2, 3, 4, 5].map((x) => x === c);
+  for (let s = 4 * c; s < 4 * c + 4; s++) g.fresh[s][g.E] = 0;
+  g.fresh[4 * c + 1][g.E] = 1;
+  assert.equal(g.options({ t: "balk", seat: 0 }), null);
+  g.fresh[4 * c + 2][g.E] = 1;
+  g.stack = [{ t: "balk", seat: 0 }];
+  assert.deepEqual(g.options(g.stack[0]), [{ kind: "stop" }, { kind: "balk", cluster: c }]);
+  g.apply({ kind: "balk", cluster: c });
+  assert.deepEqual([g.peace[c], g.stack.length], [false, 0]);
+});
+
+// F7 Edict 03 in Campaign Kit One: "you may replace a ship of each Regent at one of their starports with an Imperial ship."
+test("Campaign Kit One: Requisition Ships with too few Imperial ships asks the player with initiative for the Regents", () => {
+  const { g } = begin(["F2", "F3", "F6"], true);
+  g.imperial = 2;
+  g.stack = [{ t: "short", seat: 0, among: [0, 1, 2], picked: [] }];
+  assert.deepEqual(
+    g.options(g.stack[0]),
+    [0, 1, 2].map((seat) => ({ kind: "anoint", seat })),
+  );
+  g.apply({ kind: "anoint", seat: 2 });
+  assert.deepEqual(g.stack, [{ t: "short", seat: 0, among: [0, 1], picked: [2] }]);
+  g.apply({ kind: "anoint", seat: 0 });
+  assert.deepEqual(g.stack, [{ t: "ships", seat: -1, regents: [2, 0] }]);
+});
