@@ -1090,7 +1090,7 @@ export class Campaign extends Game {
     return seat in this.players ? { lore, guild, laws: this.laws, abilities: this.abilities(seat) } : { lore, guild };
   }
   /** What the Laws say about `key`, where the question names no player. */
-  decrees<K extends keyof Rule<this>>(key: K) {
+  decrees<K extends keyof Rule<this>>(key: K): NonNullable<Rule<this>[K]>[] {
     return saying(held<this>(this.printing, LAWS, { lore: NOBODY.lore, guild: NOBODY.guild, laws: this.laws }, this), key);
   }
   /** Whether a card of `seat`'s, or Doctrinal Faith after a Faithful card this round, keeps them from declaring `a`. */
@@ -2516,9 +2516,13 @@ export class Campaign extends Game {
     if (owner === to) this.discharge(to, k);
     else this.mount(to, owner, k);
   }
+  /** Whether a card has `seat` move and repair the Blight they control. */
+  tending(seat: number): boolean {
+    return this.says(seat, "tends").length > 0;
+  }
   /** Whether `seat` moves and repairs the Blight in `s`, which they control. */
   tends(seat: number, s: number) {
-    return this.says(seat, "tends").length > 0 && this.controls(s, seat);
+    return this.tending(seat) && this.controls(s, seat);
   }
   /** The Gate Wraith in Act III, or -1. */
   wraith() {
@@ -2986,10 +2990,10 @@ export class Campaign extends Game {
         out.push(...again);
       }
     }
-    if (a === "move")
+    if (a === "move" && this.tending(seat))
       for (let from = 0; from < this.fresh.length; from++) {
         const [f, d] = [this.fresh[from][this.B], this.damaged[from][this.B]];
-        if (f + d && this.tends(seat, from)) for (const to of this.lanes(seat, from)) for (let x = 0; x <= f; x++) for (let y = 0; y <= d; y++) if (x || y) out.push({ kind: "drift", from, to, fresh: x, damaged: y });
+        if (f + d && this.controls(from, seat)) for (const to of this.lanes(seat, from)) for (let x = 0; x <= f; x++) for (let y = 0; y <= d; y++) if (x || y) out.push({ kind: "drift", from, to, fresh: x, damaged: y });
       }
     if (a === "move" && this.fresh.length > SYSTEMS) this.moves(seat, TWISTED, this.fresh[TWISTED][seat], this.damaged[TWISTED][seat], out);
     if (a === "move") {
@@ -3049,17 +3053,19 @@ export class Campaign extends Game {
     if (a === "repair") out.push(...this.refits(seat));
     // Judge's Chosen: the Judge's Flagship is their Loyal ship (F2404 FAQ), and repairing it repairs an Upgrade or Armor (20.3.2)
     if (a === "repair" && this.judge(seat) >= 0) for (const c of this.refits(this.judge(seat))) out.push({ ...c, owner: this.judge(seat) });
-    if (a === "repair")
+    if (a === "repair") {
+      const tending = this.tending(seat);
       for (let s = 0; s < this.fresh.length; s++) {
         if (this.damaged[s][this.E] && this.commands(seat, s)) out.push({ kind: "repair", system: s, piece: "imperial" });
         // Judge's Chosen: the Judge's ships, like their own
         if (this.chosen === seat && this.damaged[s][this.judge(seat)]) out.push({ kind: "repair", system: s, piece: "judged" });
-        if (this.damaged[s][this.B] && this.tends(seat, s)) out.push({ kind: "repair", system: s, piece: "blight" });
+        if (tending && this.damaged[s][this.B] && this.controls(s, seat)) out.push({ kind: "repair", system: s, piece: "blight" });
         if (this.role("Survivalist") === seat && this.worn[this.bunkers.indexOf(s)] >= 2) out.push({ kind: "repair", system: s, piece: "bunker" });
         if (this.herald === seat && this.tattered.includes(s)) out.push({ kind: "repair", system: s, piece: "banner" });
         if (!this.uses(seat, s)) continue;
         for (const kind of ["city", "starport"] as const) if (this.buildings[s].some((b) => b?.owner === this.F && b.kind === kind && b.damaged)) out.push({ kind: "repair", system: s, piece: `free ${kind}` });
       }
+    }
   }
 
   /** Adds taxing the city in `s`'s `slot`, once for each type a gate's city gives. Adds nothing if `out` lists it from `start` on, or if `seat` taxed it this turn. */
