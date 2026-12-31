@@ -1,6 +1,6 @@
 import * as Plot from "@observablehq/plot";
 import type { FunctionReturnType } from "convex/server";
-import { useConvex } from "convex/react";
+import { useConvex, useQuery } from "convex/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../../convex/_generated/api";
 import { key } from "../browser.ts";
@@ -44,6 +44,15 @@ export function reach(g: Row) {
   const { act = 0, chapter, round } = g.progress!;
   const at = all.findLastIndex((c) => c.act === act && c.c <= chapter);
   return g.winner !== undefined ? all.length * 6 : at * 6 + (all[at].c < chapter ? 6 : Math.min(Math.max(round, 1), 6)) - 0.5;
+}
+
+/** The site's owner, by each browser and player they've played as. */
+export function useMine(rows: Row[]): Set<string> {
+  const tables = useQuery(api.accounts.get, { key: key() })?.tables;
+  return useMemo(() => {
+    const players = new Set<string>(tables?.map((t) => t.player));
+    return new Set(rows.flatMap((g) => g.seats.flatMap((s, i) => (s.id && players.has(s.id) ? [g.devices.find((d) => d.seat === i)?.browser ?? s.id] : []))));
+  }, [rows, tables]);
 }
 
 /** Everyone's games against bots alone, oldest first, each beside the same person's games before and after it. */
@@ -157,7 +166,7 @@ function draw(all: Game[], games: Game[], width: number, spec: Spec) {
         Plot.frame({ strokeOpacity: 0.1 }),
         Plot.text(lineups, { fy: (l: string) => l, text: () => "" }), // Plot drops an empty row's frame and axis
         ...extra,
-        Plot.dot(data, { x: value, y: "jitter", fy: "row", r: 2.4, fill: "color", fillOpacity: (g: Game) => (filled(g) ? 0.9 : 0), stroke: "color", strokeWidth: 1, className: "games" }),
+        Plot.dot(data, { x: value, y: "jitter", fy: "row", r: 2, fill: "color", fillOpacity: (g: Game) => (filled(g) ? 0.9 : 0), stroke: "color", strokeWidth: 1, className: "games" }),
         ...(first ? [] : [Plot.tickX(data, Plot.groupZ({ x: "median" }, { x: value, z: "row", fy: "row", stroke: "white", strokeWidth: 1.5 }))]),
         Plot.tip(data, Plot.pointer({ x: value, y: "jitter", fy: "row", title: describe })),
       ],
@@ -187,47 +196,59 @@ function draw(all: Game[], games: Game[], width: number, spec: Spec) {
     });
   const rounds = (campaign: boolean): Plot.ScaleOptions => {
     const all = chapters(campaign);
-    return { domain: [0, all.length * 6 + 0.5], ticks: [...all.map((_, i) => i * 6), all.length * 6], tickFormat: (t: number) => (t === all.length * 6 ? "end" : all[t / 6].label) };
+    return { domain: [0, all.length * 7], ticks: [...all.map((_, i) => i * 6), all.length * 6], tickFormat: (t: number) => (t === all.length * 6 ? "end" : all[t / 6].label) };
   };
+  /** Beside "end", how many of a row's games finished, those left in the first round included. */
+  const finished = (campaign: boolean) =>
+    Plot.text(
+      lineups.flatMap((l) => {
+        const gs = all.filter((g) => g.row === l && !!g.campaign === campaign);
+        return gs.length ? [{ l, text: `${Math.round((100 * gs.filter((g) => g.over).length) / gs.length)}%\nof ${gs.length}` }] : [];
+      }),
+      { x: chapters(campaign).length * 6, fy: "l", text: "text", dx: 6, textAnchor: "start", fontSize: 9, fillOpacity: 0.8 },
+    );
   const steps = (campaign: boolean) => Array.from({ length: chapters(campaign).length * 6 + 2 }, (_, i) => i);
 
   const every = Math.ceil(days / 12);
   const draws: Record<Panel, (share: number) => void> = {
     day: (share) => {
+      const shown = Array.from({ length: Math.ceil(days / every) }, (_, i) => start + (days - 1 - i * every) * DAY);
       panel(
         share,
         "day started",
         {
-          domain: [start, start + (days + Math.max(1, days / 3)) * DAY],
-          ticks: Array.from({ length: Math.ceil(days / every) }, (_, i) => start + i * every * DAY),
+          domain: [start + days * DAY, start - Math.max(1, days / 3) * DAY],
+          ticks: shown.map((t) => t + DAY / 2),
+          tickSize: 0,
+          grid: false,
           tickFormat: (t: number) => String(new Date(t).getDate()),
         },
         (g) => g.created,
         Array.from({ length: Math.min(days * 4, 60) + 1 }, (_, i) => start + (i * days * DAY) / Math.min(days * 4, 60)),
         (g) => g.chosen,
-        { first: true, extra: [note((gs, l) => `${gs.length} g ${new Set(gs.map((g) => g.who)).size} p\n${all.filter((g) => g.row === l && early(g)).length} early`, "right")] },
+        { first: true, extra: [Plot.gridX(shown), note((gs, l) => `${gs.length} g ${new Set(gs.map((g) => g.who)).size} p\n${all.filter((g) => g.row === l && early(g)).length} early`, "right")] },
       );
     },
     base: (share) => {
       panel(
         share,
-        "how far, base and Leaders & Lore",
+        "progress, base and Leaders & Lore",
         rounds(false),
         (g) => g.far,
         steps(false),
         (g) => g.over,
-        { shown: (g) => !g.campaign },
+        { shown: (g) => !g.campaign, extra: [finished(false)] },
       );
     },
     campaign: (share) => {
       panel(
         share,
-        "how far, campaigns",
+        "progress, campaigns",
         rounds(true),
         (g) => g.far,
         steps(true),
         (g) => g.over,
-        { shown: (g) => !!g.campaign },
+        { shown: (g) => !!g.campaign, extra: [finished(true)] },
       );
     },
     pace: (share) => {
@@ -361,8 +382,9 @@ const LEVEL_NAMES = [...COLOR.domain, "people", "none"];
 
 /** How people fare with each lineup of bots, a mark for each game one person played against them. */
 export function Bots({ games, ...props }: Props) {
+  const mine = useMine(games);
   const [all, spec] = useMemo((): [Game[], Spec] => {
-    const all = gamesOf(games).map((g) => ({ ...g, row: g.lineup }));
+    const all = gamesOf(games).flatMap((g) => (mine.has(g.who) ? [] : [{ ...g, row: g.lineup }]));
     const size = (l: string) => ["E", "M", "H"].indexOf(l[0]) * 10 + l.split(",")[0].length + (new Set(l.split(",")[0]).size > 1 ? 50 : 0) - (l.includes(",") ? 0.5 : 0);
     const rows = [...new Set(all.map((g) => g.lineup))].sort((a, b) => size(a) - size(b));
     return [
@@ -381,7 +403,7 @@ export function Bots({ games, ...props }: Props) {
         matrix: { title: "their next game", columns: LEVEL_NAMES, has: (g, k) => g.next === k },
       },
     ];
-  }, [games]);
+  }, [games, mine]);
   return <Panels all={all} spec={spec} title="One person against bots" note="Filled: they chose the lineup, finished, finished, finished, won." {...props} />;
 }
 
@@ -425,11 +447,12 @@ export function Devices({ games, ...props }: Props) {
     const untimed = games.filter((g) => !g.idle && g.created < TIMED && g.devices.length && !g.devices.some((d) => d.paces)).map((g) => g.id);
     void convex.query(api.usage.picks, { games: untimed, key: key() }).then(setCounts);
   }, [convex, games]);
+  const mine = useMine(games);
   const all = useMemo(() => {
     const by = new Map(counts.map((c) => [c.game, c.picks]));
     return gamesOf(games).flatMap((g): Game[] => {
       const { device } = g;
-      if (!device) return [];
+      if (!device || mine.has(g.who)) return [];
       const gaps = Object.values(device.paces ?? {}).flat();
       const timed = gaps.length >= 10;
       const picks = by.get(g.id) ?? 0;
@@ -437,12 +460,13 @@ export function Devices({ games, ...props }: Props) {
       const pace = timed ? gaps.sort((a, b) => a - b)[gaps.length >> 1] : picks >= 30 && g.time < 3 * 3600e3 ? g.time / 1e3 / picks : undefined;
       return [{ ...g, row: SHAPES.find(([, is]) => is(device))![0], color: form(device), pace, timed }];
     });
-  }, [games, counts]);
+  }, [games, counts, mine]);
   const windows = useMemo(() => {
     const last = new Map<string, Device & { over: boolean }>();
-    for (const g of games.filter((g) => !g.idle).toSorted((a, b) => a.created - b.created)) for (const d of g.devices) last.set(d.browser ?? `${g.id} ${d.seat}`, { ...d, over: g.winner !== undefined });
+    for (const g of games.filter((g) => !g.idle).toSorted((a, b) => a.created - b.created))
+      for (const d of g.devices) if (!mine.has(d.browser ?? g.seats[d.seat].id ?? "")) last.set(d.browser ?? `${g.id} ${d.seat}`, { ...d, over: g.winner !== undefined });
     return (width: number) => (last.size ? map([...last.values()], width) : []);
-  }, [games]);
+  }, [games, mine]);
   return (
     <div className="w-full min-w-0">
       <Panels all={all} spec={DEVICES} title="One person against bots, by window" note="Filled: they chose the lineup, finished, finished, each pick was timed, finished." {...props} />
@@ -454,23 +478,45 @@ export function Devices({ games, ...props }: Props) {
 /** Everyone's latest window: width by height, each edge's histogram and running share, and which traits go together. */
 function map(people: (Device & { over: boolean })[], width: number) {
   const traits = 520;
-  const w = width - traits - 170;
-  const height = 420;
+  const deep = 48; // of every histogram and running share
+  const w = width - traits - 2 * deep - 54;
   const style = "background: transparent; font-size: 10px; overflow: visible; --plot-background: var(--table)";
-  const x: Plot.ScaleOptions = { domain: [280, 2700], clamp: true };
-  const y: Plot.ScaleOptions = { domain: [350, 1400], clamp: true };
+  const x: Plot.ScaleOptions = { domain: [0, 2700], clamp: true };
+  const y: Plot.ScaleOptions = { domain: [0, 1400], clamp: true };
+  const height = ((w - 44) * 1400) / 2700 + 36; // a pixel across is a pixel down, inside the margins
   const every = (from: number, to: number, by: number) => Array.from({ length: Math.floor((to - from) / by) + 1 }, (_, i) => from + i * by);
-  const [wide, tall] = [every(400, 2600, 200), every(400, 1300, 100)];
+  const [wide, tall] = [every(200, 2600, 200), every(200, 1200, 200)];
   const below = (k: "width" | "height", v: number) => Math.round((100 * people.filter((d) => d[k] < v).length) / people.length);
   const run = (k: "width" | "height", [from, to]: number[]) => every(from, to, 10).map((v) => ({ v, p: below(k, v) }));
+  // a bar's length is the square root of its people, split by their share of it
+  const bars = (k: "width" | "height", by: number, most: number) =>
+    [...Map.groupBy(people, (d) => Math.floor(Math.min(d[k], most - 1) / by) * by)].flatMap(([from, ds]) => {
+      let below = 0;
+      return FORMS.domain.flatMap((name) => {
+        const n = ds.filter((d) => form(d) === name).length;
+        const end = (m: number) => (m / ds.length) ** 2 * ds.length;
+        const part = { from, to: from + by, low: end(below), high: end((below += n)), name, title: `${from} to ${from + by}\n${n} ${name}${n < ds.length ? ` of ${ds.length}` : ""}` };
+        return n ? [part] : [];
+      });
+    });
+  const [byWidth, byHeight] = [bars("width", 40, 2700), bars("height", 25, 1400)];
+  const count: Plot.ScaleOptions = { type: "sqrt", domain: [0, Math.max(...[...byWidth, ...byHeight].map((b) => b.high))] };
+  // the board's layouts, from `Board.tsx`'s breakpoints
+  const [two, three] = [640, 900];
+  const breaks = Plot.ruleX([two, three], { stroke: "#f2cf63", strokeOpacity: 0.6 });
+  const layouts = [
+    { at: two, name: "1 column", is: (d: Device) => d.width < two },
+    { at: two, name: "2 columns", is: (d: Device) => d.width >= two && d.width < three },
+    { at: three, name: "3 columns", is: (d: Device) => d.width >= three },
+  ].map(({ at, name, is }) => ({ at, text: `${name}\n${Math.round((100 * people.filter(is).length) / people.length)}%` }));
   const sizes = [
     [1500, 900],
     [1280, 700],
     [411, 732],
   ];
   const left = { width: w, marginLeft: 40, marginRight: 4, style };
-  const right = { height, marginTop: 2, marginBottom: 2, marginLeft: 4, style };
-  const label = (text: string) => Object.assign(document.createElement("div"), { className: "px-1 text-xs opacity-60", textContent: text });
+  const right = { height, marginTop: 2, marginBottom: 34, marginLeft: 4, style };
+  const label = (text: string) => Object.assign(document.createElement("div"), { className: "self-end px-1 text-xs opacity-60", textContent: text });
   const has: [string, (d: Device) => boolean][] = [
     ...FORMS.domain.map((f): [string, (d: Device) => boolean] => [f, (d) => form(d) === f]),
     ["touch", (d) => d.input === "touch"],
@@ -491,7 +537,7 @@ function map(people: (Device & { over: boolean })[], width: number) {
   const names = has.map(([name]) => name);
   const together = Plot.plot({
     width: traits,
-    height: height + 80,
+    height: Math.min(500, 2 * deep + 22 + height),
     marginLeft: 100,
     marginRight: 30,
     marginTop: 82,
@@ -506,79 +552,87 @@ function map(people: (Device & { over: boolean })[], width: number) {
     ],
   });
   const corner = document.createElement("div");
-  corner.className = "row-span-2";
+  corner.className = "row-span-3";
   corner.append(together);
-  return [
-    Plot.plot({
-      ...left,
-      height: 80,
-      marginTop: 6,
-      marginBottom: 2,
-      x: { ...x, axis: null },
-      y: { ticks: 3, label: null },
-      color: FORMS,
-      marks: [Plot.rectY(people, Plot.binX<Plot.RectYOptions>({ y: "count" }, { x: "width", fill: form, thresholds: every(280, 2720, 40), inset: 0.4, tip: true }))],
-    }),
-    label(""),
-    label(""),
-    corner,
-    Plot.plot({
-      ...left,
-      height,
-      marginTop: 2,
-      marginBottom: 2,
-      x: { ...x, axis: null },
-      y: { ...y, grid: true, label: null },
-      color: FORMS,
-      opacity: { type: "identity" },
-      marks: [
-        Plot.gridX(wide),
-        Plot.rect(sizes, { x1: 280, y1: 350, x2: "0", y2: "1", stroke: "white", strokeOpacity: 0.35, strokeDasharray: "4,3" }),
-        Plot.text(sizes, { x: "0", y: "1", text: ([a, b]: number[]) => `${a}×${b}`, textAnchor: "end", dx: -4, dy: -6, fillOpacity: 0.7 }),
-        Plot.dot(people, { x: "width", y: "height", r: 3, fill: form, stroke: form, fillOpacity: (d: { over: boolean }) => (d.over ? 0.75 : 0) }),
-        Plot.tip(
-          people,
-          Plot.pointer({
-            x: "width",
-            y: "height",
-            title: (d: (typeof people)[number]) =>
-              `${d.width}×${d.height} at ${Math.round(d.ratio * 100) / 100}×\n${d.input ?? "no taps yet"}${d.hover ? ", hovers" : ""}\nlast game ${d.over ? "finished" : "unfinished"}`,
-          }),
-        ),
-      ],
-    }),
-    Plot.plot({
-      ...right,
-      width: 90,
-      x: { axis: null },
-      y: { ...y, axis: null },
-      color: FORMS,
-      marks: [Plot.rectX(people, Plot.binY<Plot.RectXOptions>({ x: "count" }, { y: "height", fill: form, thresholds: every(350, 1400, 25), inset: 0.4, tip: true }))],
-    }),
-    Plot.plot({
-      ...right,
-      width: 80,
-      marginRight: 26,
-      x: { domain: [0, 100], axis: null },
-      y: { ...y, axis: null },
-      marks: [
-        Plot.areaX(run("height", [350, 1400]), { y: "v", x: "p", fill: "#8f89c4", fillOpacity: 0.3 }),
-        Plot.text(tall, { y: (d: number) => d, x: (d: number) => below("height", d), text: (d: number) => `${below("height", d)}%`, dx: 4, textAnchor: "start" }),
-      ],
-    }),
-    Plot.plot({
-      ...left,
-      height: 88,
-      marginTop: 12,
-      marginBottom: 34,
-      x: { ...x, ticks: wide, label: "window width, and the share of people narrower", labelAnchor: "center", labelArrow: "none" },
-      y: { domain: [0, 100], ticks: 3, grid: true, label: null, tickFormat: (d: number) => `${d}%` },
-      marks: [
-        Plot.areaY(run("width", [280, 2700]), { x: "v", y: "p", fill: "#8f89c4", fillOpacity: 0.3 }),
-        Plot.text(wide, { x: (d: number) => d, y: (d: number) => below("width", d), text: (d: number) => String(below("width", d)), dy: -6 }),
-      ],
-    }),
-    label("people by window height"),
-    label("shorter"),
-  ];
+  const narrower = Plot.plot({
+    ...left,
+    height: deep + 14,
+    marginTop: 12,
+    marginBottom: 2,
+    x: { ...x, axis: null },
+    y: { domain: [0, 100], ticks: 3, grid: true, label: null, tickFormat: (d: number) => `${d}%` },
+    marks: [
+      Plot.areaY(run("width", [0, 2700]), { x: "v", y: "p", fill: "#8f89c4", fillOpacity: 0.3 }),
+      Plot.text(wide, { x: (d: number) => d, y: (d: number) => below("width", d), text: (d: number) => String(below("width", d)), dy: -6 }),
+      breaks,
+    ],
+  });
+  const widths = Plot.plot({
+    ...left,
+    height: deep + 8,
+    marginTop: 6,
+    marginBottom: 2,
+    x: { ...x, axis: null },
+    y: { ...count, ticks: [0, 10, 40], tickFormat: "d", label: null },
+    color: FORMS,
+    marks: [Plot.rect(byWidth, { x1: "from", x2: "to", y1: "low", y2: "high", fill: "name", inset: 0.4, title: "title", tip: true }), breaks, Plot.text(["people"], { frameAnchor: "top-left", dx: 4, fillOpacity: 0.6 })],
+  });
+  const scatter = Plot.plot({
+    ...left,
+    height,
+    marginTop: 2,
+    marginBottom: 34,
+    x: { ...x, ticks: wide, label: "width", labelAnchor: "center", labelArrow: "none" },
+    y: { ...y, ticks: tall, grid: true, label: null },
+    color: FORMS,
+    opacity: { type: "identity" },
+    marks: [
+      Plot.gridX(wide),
+      breaks,
+      ...layouts.map((l, i) => Plot.text([l], { x: "at", text: "text", frameAnchor: "top", textAnchor: i ? "start" : "end", dx: i ? 4 : -4, dy: 4, fill: "#f2cf63" })),
+      Plot.text(["↑ height"], { frameAnchor: "top-left", textAnchor: "end", dx: 2, dy: 4 }),
+      Plot.rect(sizes, { x1: 0, y1: 0, x2: "0", y2: "1", stroke: "white", strokeOpacity: 0.35, strokeDasharray: "4,3" }),
+      // the widest box's label goes outside it, clear of the next one's
+      ...sizes.map(([a, b], k) => Plot.text([`${a}×${b}`], { x: [a], y: [0], textAnchor: k ? "end" : "start", dx: k ? -4 : 4, dy: -6, fillOpacity: 0.7 })),
+      Plot.dot(people, { x: "width", y: "height", r: 2, fill: form, stroke: form, fillOpacity: (d: { over: boolean }) => (d.over ? 0.75 : 0) }),
+      Plot.crosshair(people, { x: "width", y: "height", color: "white", ruleStrokeOpacity: 0.5, textFill: "white", textStroke: "var(--table)", textStrokeWidth: 8 }),
+    ],
+  });
+  const heights = Plot.plot({
+    ...right,
+    width: deep + 24,
+    marginRight: 20,
+    x: { ...count, axis: null },
+    y: { ...y, axis: null },
+    color: FORMS,
+    marks: [Plot.rect(byHeight, { y1: "from", y2: "to", x1: "low", x2: "high", fill: "name", inset: 0.4, title: "title", tip: true })],
+  });
+  const shorter = Plot.plot({
+    ...right,
+    width: deep + 30,
+    marginRight: 26,
+    x: { domain: [0, 100], axis: null },
+    y: { ...y, axis: null },
+    marks: [
+      Plot.areaX(run("height", [0, 1400]), { y: "v", x: "p", fill: "#8f89c4", fillOpacity: 0.3 }),
+      Plot.text(tall, { y: (d: number) => d, x: (d: number) => below("height", d), text: (d: number) => `${below("height", d)}%`, dx: 4, textAnchor: "start" }),
+    ],
+  });
+  // the crosshair runs on through the charts at the edges
+  const extend = (chart: typeof scatter, at: (d: Device) => Record<string, number>) => {
+    const line = chart.appendChild(document.createElementNS("http://www.w3.org/2000/svg", "line"));
+    line.setAttribute("stroke", "white");
+    line.setAttribute("stroke-opacity", "0.5");
+    scatter.addEventListener("input", () => {
+      line.style.display = scatter.value ? "" : "none";
+      if (scatter.value) for (const [k, v] of Object.entries(at(scatter.value as Device))) line.setAttribute(k, String(v));
+    });
+  };
+  const across = (d: Device) => scatter.scale("x")!.apply(d.width) as number;
+  const down = (d: Device) => scatter.scale("y")!.apply(d.height) as number;
+  extend(narrower, (d) => ({ x1: across(d), x2: across(d), y1: 12, y2: deep + 14 }));
+  extend(widths, (d) => ({ x1: across(d), x2: across(d), y1: 0, y2: deep + 10 }));
+  extend(heights, (d) => ({ x1: -4, x2: deep + 24, y1: down(d), y2: down(d) }));
+  extend(shorter, (d) => ({ x1: 0, x2: deep + 4, y1: down(d), y2: down(d) }));
+  return [narrower, label(""), label(""), corner, widths, label("people"), label(""), scatter, heights, shorter];
 }

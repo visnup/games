@@ -1,12 +1,9 @@
 import * as Plot from "@observablehq/plot";
-import { useQuery } from "convex/react";
 import { useRouter } from "next/router";
 import { useMemo } from "react";
-import { api } from "../../convex/_generated/api";
-import { key } from "../browser";
 import { actName } from "../describe.ts";
 import { length } from "./Kind";
-import { chapters, COLOR, DAY, type Device, Drawn, early, form, reach, type Row } from "./Panels";
+import { chapters, COLOR, DAY, type Device, Drawn, early, form, reach, type Row, useMine } from "./Panels";
 import { LEVELS } from "./seats";
 
 /** An error's game, and when it last came up. */
@@ -34,7 +31,7 @@ const LEVEL = { domain: [...COLOR.domain, "People"], range: [...COLOR.range, "#e
 const SYMBOL = { domain: ["Base", "Leaders & Lore", "Campaign"], range: ["circle", "diamond", "triangle"] };
 const STYLE = "background: transparent; font-size: 10px; overflow: visible; --plot-background: var(--table)";
 const HEAT = "#8b66e8";
-const LEFT = 116;
+const LEFT = 70;
 /** How solid a game's part of a total is: won, lost, then unfinished. */
 const ENDS: [(g: Play) => boolean, number][] = [
   [(g) => g.won, 1],
@@ -49,26 +46,28 @@ const LIVE = new Date(2026, 11, 18).getTime();
 const KNOWN = new Date(2026, 11, 21).getTime();
 /** What a game waits on, by its `step`. Others show as the engine names them. */
 export const STEPS: Record<string, string> = {
-  lead: "a lead",
-  follow: "an action card",
+  lead: "lead",
+  follow: "action card",
   seize: "seizing",
-  prelude: "the start of a turn",
-  pips: "pips to spend",
-  confirm: "ending the turn",
-  free: "a free action",
-  extra: "an extra action",
+  prelude: "start of turn",
+  pips: "pips",
+  confirm: "ending turn",
+  free: "free action",
+  extra: "extra action",
   hits: "battle hits",
-  reroll: "a battle reroll",
+  reroll: "reroll",
   raid: "raid keys",
-  arrange: "arranging resources",
-  mulligan: "a mulligan",
-  draft: "the draft",
-  fate: "picking a Fate",
-  settle: "placing starting pieces",
-  talks: "a Summit",
-  ask: "a Summit",
-  answer: "a Summit offer",
+  arrange: "arranging",
+  mulligan: "mulligan",
+  draft: "draft",
+  fate: "Fate pick",
+  settle: "setup",
+  talks: "Summit",
+  ask: "Summit",
+  answer: "offer",
 };
+/** A label too wide for the left margin, on two lines. */
+const wrapped = (label: string) => label.replace(/^(Leaders|Reach|another|picked|saw a|2\+ lore) /, "$1\n");
 const stepName = (g: Row) => STEPS[g.step!] ?? g.step!;
 
 const midnight = (t: number) => new Date(t).setHours(0, 0, 0, 0);
@@ -178,7 +177,8 @@ function players({ games, people }: ReturnType<typeof played>, now: number, cut:
   const cuts = cut ? [Plot.ruleX([cut], { stroke: "white", strokeDasharray: "3,2" })] : [];
   const starts = people
     .flatMap((p) => p.games.map((g, i) => ({ t: g.created, which: i ? "another game" : "first game", end: ENDS.findIndex(([ended]) => ended(g)) })))
-    .sort((a, b) => b.which.localeCompare(a.which) || a.end - b.end);
+    // finished games stack under unfinished ones, and first games under later ones
+    .sort((a, b) => +(a.end === 2) - +(b.end === 2) || b.which.localeCompare(a.which) || a.end - b.end);
   const edges = range(days * 4 + 1).map((i) => at(0) + (i * DAY) / 4);
   type Bin = { t: number; lines: string[] };
   const bins = edges.slice(1).flatMap((to, i): Bin[] => {
@@ -214,7 +214,7 @@ function players({ games, people }: ReturnType<typeof played>, now: number, cut:
         ),
       ),
       ...cuts,
-      Plot.text(["↑ games started"], { frameAnchor: "top-left", textAnchor: "end", dx: 2, dy: -8 }),
+      Plot.text(["↑ games"], { frameAnchor: "top-left", textAnchor: "end", dx: 2, dy: -8 }),
       Plot.text(growth, { x: "t", frameAnchor: "top", dy: -8, text: (d: { change: number }) => `${d.change < 0 ? "−" : "+"}${Math.abs(d.change)}%`, fill: "white", fontWeight: 600 }),
       Plot.tip(
         bins,
@@ -276,7 +276,7 @@ function players({ games, people }: ReturnType<typeof played>, now: number, cut:
         Plot.text(rows, {
           x: at(days),
           y: "y",
-          text: (p: Person) => (rows[p.y + 1] && midnight(rows[p.y + 1].games[0].created) === midnight(p.games[0].created) ? "" : date(p.games[0].created)),
+          text: (p: Person) => (rows[p.y + 1] && midnight(rows[p.y + 1].games[0].created) === midnight(p.games[0].created) ? "" : weekday(p.games[0].created)),
           textAnchor: "end",
           dx: -6,
           fontSize: 8,
@@ -411,7 +411,7 @@ function players({ games, people }: ReturnType<typeof played>, now: number, cut:
     marginTop: 4,
     marginBottom: 4,
     x: { ...x, axis: null },
-    y: { type: "band", domain: cohorts.map(([t]) => t), tickFormat: date, label: null, tickSize: 0 },
+    y: { type: "band", domain: cohorts.map(([t]) => t), tickFormat: weekday, label: null, tickSize: 0 },
     marks: [
       Plot.barX(cells, {
         x1: "day",
@@ -561,7 +561,7 @@ function returning({ people }: ReturnType<typeof played>, now: number, width: nu
         marks: [
           Plot.frame({ strokeOpacity: 0.05 }),
           Plot.text(names, { fy: (n: string) => n, text: () => "" }), // Plot gives a row without marks an axis of its own
-          Plot.dot(dots, { x: "wait", y: "jitter", fy: "name", r: 2.4, symbol: "kind", stroke: "level", fill: "level", fillOpacity: (d: Dot) => (d.over ? 0.9 : 0) }),
+          Plot.dot(dots, { x: "wait", y: "jitter", fy: "name", r: 2, symbol: "kind", stroke: "level", fill: "level", fillOpacity: (d: Dot) => (d.over ? 0.9 : 0) }),
           Plot.tip(dots, Plot.pointer({ x: "wait", y: "jitter", fy: "name", title })),
         ],
       }),
@@ -591,7 +591,7 @@ function returning({ people }: ReturnType<typeof played>, now: number, width: nu
           const data = shares.filter((s) => s.which === which);
           return [
             Plot.ruleY(data, { x1: "low", x2: "high", y: "name", stroke: "which", strokeOpacity: 0.45, strokeWidth: 3, dy: i ? 4 : -4 }),
-            Plot.dot(data, { x: "share", y: "name", fill: "which", r: 3, dy: i ? 4 : -4 }),
+            Plot.dot(data, { x: "share", y: "name", fill: "which", r: 2, dy: i ? 4 : -4 }),
             Plot.text(data.slice(0, 1), { x: "high", y: "name", text: "which", fill: "which", textAnchor: "start", dx: 5, dy: i ? 4 : -4, fontSize: 9 }),
           ];
         }),
@@ -737,7 +737,7 @@ function stops(games: Play[], group: keyof typeof GROUPS, cut: number, width: nu
             Plot.link(drawn, { x1: 0, x2: "far", y1: "y", y2: "y", stroke: "key", strokeOpacity: 0.45, strokeWidth: Math.min(4, (300 / span) * 0.8) }),
             Plot.text(
               keys.map((k) => ({ k, gs: drawn.filter((g) => g.key === k) })),
-              { x: 0, y: (d: { gs: Line[] }) => (d.gs[0].y + d.gs.at(-1)!.y) / 2, text: (d: { k: string; gs: Line[] }) => `${d.k}  ${d.gs.length}`, textAnchor: "end", dx: -6 },
+              { x: 0, y: (d: { gs: Line[] }) => (d.gs[0].y + d.gs.at(-1)!.y) / 2, text: (d: { k: string; gs: Line[] }) => `${wrapped(d.k)}\n${d.gs.length}`, textAnchor: "end", dx: -6 },
             ),
             Plot.tip(drawn, Plot.pointer({ x: "far", y: "y", title })),
           ],
@@ -879,12 +879,12 @@ function features(games: Play[], everyone: Play[], now: number, cut: number | un
         marginBottom: 20,
         x: axis,
         y: { domain: [-0.5, 0.5], axis: null },
-        fy: { domain: names, label: null, tickSize: 0, axis: "left", padding: 0.08, round: false },
+        fy: { domain: names, label: null, tickSize: 0, axis: "left", tickFormat: wrapped, padding: 0.08, round: false },
         color: LEVEL,
         marks: [
           lines,
           Plot.frame({ strokeOpacity: 0.06 }),
-          Plot.dot(marks, { x: "created", y: "jitter", fy: "f", r: 1.9, stroke: "level", strokeWidth: 0.8, fill: "level", fillOpacity: (g: Play) => (g.over ? 1 : 0) }),
+          Plot.dot(marks, { x: "created", y: "jitter", fy: "f", r: 2, stroke: "level", strokeWidth: 0.8, fill: "level", fillOpacity: (g: Play) => (g.over ? 1 : 0) }),
           ...cuts,
           Plot.tip(marks, Plot.pointer({ x: "created", y: "jitter", fy: "f", title })),
         ],
@@ -960,11 +960,8 @@ function Section({
 export function Progress({ rows, errors, now, quick, single, children }: { rows: Row[]; errors: Failure[]; now: number; quick: boolean; single: boolean; children: React.ReactNode }) {
   const router = useRouter();
   const all = useMemo(() => played(rows, errors, now), [rows, errors, now]);
-  const tables = useQuery(api.accounts.get, { key: key() })?.tables;
-  const people = useMemo(() => {
-    const mine = new Set<string>(tables?.map((t) => t.player));
-    return all.people.filter((p) => !p.games.some((g) => g.seats.some((s, i) => s.id && mine.has(s.id) && (g.devices.find((d) => d.seat === i)?.browser ?? s.id) === p.id)));
-  }, [all, tables]);
+  const mine = useMine(rows);
+  const people = useMemo(() => all.people.filter((p) => !mine.has(p.id)), [all, mine]);
   const cut = Number(router.query.cut) || undefined;
   const made = cut ? builds(all.games).find((b) => b.t === cut) : undefined;
   const asked = String(router.query.group);
