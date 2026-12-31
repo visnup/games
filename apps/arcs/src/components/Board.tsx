@@ -436,6 +436,9 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier, onRefuse
   // the replay stops at a new chapter's first pick until the player starts it
   const after = (k: number) => (k < picks.length ? keyOf(picks[k]) : now);
   const [started, setStarted] = useState(() => after(shown));
+  // an undo goes back before what showed
+  if (shown > saved.log.length) setShown(saved.log.length);
+  if (started > now) setStarted(now);
   const next = seat < 0 ? -1 : picks.findIndex((p, k) => after(k + 1) > started && after(k + 1) !== keyOf(p) && !between(p)) + 1 || -1;
   const end = next > 0 ? next : saved.log.length;
   const at = step ? Math.min(shown, end) : end;
@@ -544,7 +547,7 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier, onRefuse
   const take = useMutation(api.games.take);
   const undo = useMutation(api.games.undo);
   // taking back a turn's first pick takes back not seizing too
-  const back = (at === saved.log.length ? undoTo(replayed, seat, setup(saved).bots) : []).filter((k, i, all) => {
+  const back = (at === saved.log.length ? undoTo(replayed, seat, setup(saved).bots, saved.undo) : []).filter((k, i, all) => {
     const before = picks[k - 1]?.choice;
     return !(all[i + 1] === k - 1 && before.kind === "seize" && !before.card);
   });
@@ -659,6 +662,7 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier, onRefuse
       picks={picks.slice(0, at)}
       who={who}
       back={back}
+      updates={saved.engines.slice(1).map((s) => s.from)}
       viewing={viewing}
       left={left !== null && !picks.slice(left, at).some((p) => p.seat === seat) ? left : null}
       view={(k) => setViewing(k === viewing || (k === at - 1 && !back.includes(k)) ? null : k)}
@@ -1210,6 +1214,8 @@ function Heading({ act, chapter, hand }: { act: number; chapter: number; hand: n
   );
 }
 
+const LINE_ACROSS = "flex items-center gap-2 py-1 text-xs opacity-60 before:h-px before:flex-1 before:bg-current after:h-px after:flex-1 after:bg-current";
+
 /** Every pick, newest first, scrolled to the newest, under a header for each chapter and hand that sticks while its picks show. The current turn is bold. A line marks where you `left`. Clicking a pick shows the game after it. */
 function Log({
   game,
@@ -1217,6 +1223,7 @@ function Log({
   who,
   back,
   left,
+  updates,
   viewing,
   view,
   onFeedback,
@@ -1227,6 +1234,8 @@ function Log({
   who: (s: number) => string;
   back: number[];
   left: number | null;
+  /** The picks a newer engine started at. */
+  updates: number[];
   viewing: number | null;
   view: (k: number) => void;
   onFeedback?: () => void;
@@ -1333,7 +1342,8 @@ function Log({
                       hollow={!!game.feature?.covered}
                       view={pick}
                     />
-                    {k === left && <li className="flex items-center gap-2 py-1 text-xs opacity-60 before:h-px before:flex-1 before:bg-current after:h-px after:flex-1 after:bg-current">You left here</li>}
+                    {k === left && <li className={LINE_ACROSS}>You left here</li>}
+                    {updates.includes(k) && <li className={LINE_ACROSS}>Engine updated</li>}
                   </Fragment>
                 ))}
               </ol>

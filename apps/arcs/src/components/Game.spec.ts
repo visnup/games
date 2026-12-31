@@ -316,6 +316,37 @@ test("seizing waits behind an option", async ({ page }) => {
   await expect(seize).toBeHidden();
 });
 
+test("a table that lets you undo to any point goes back chapters, and then plays on", async ({ page }) => {
+  test.setTimeout(15e3);
+  await startAt(page, { bots: ["default", "default"], undo: "any" }, (g, d) => g.chapter === 3 && d.seat === 0);
+  await expect(page.locator("[data-decision]")).toBeVisible();
+  const entries = page.locator("li:has([aria-label='You can take this pick back'])");
+  await entries.last().click();
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await expect(entries).toHaveCount(0);
+  await expect(page.locator("h3.label", { hasText: "Chapter 2" })).toHaveCount(0);
+  await play(page, page.getByRole("button", { name: "Start the next chapter" }), ending);
+});
+
+test("a table can turn undo off, and a second person rules out any point", async ({ browser }) => {
+  test.setTimeout(15e3);
+  const [a, b] = await Promise.all([0, 1].map(async () => (await browser.newContext()).newPage()));
+  const table = testTable();
+  await a.goto(`/${table}`);
+  const undo = (page: Page) => page.getByLabel("Undo");
+  await expect(undo(a)).toHaveValue("turn");
+  await undo(a).selectOption("any");
+  await b.goto(`/${table}`);
+  await expect(undo(b)).toHaveValue("turn");
+  await expect(undo(b).getByRole("option", { name: "Any point" })).toBeDisabled();
+  await expect(undo(a)).toHaveValue("turn");
+  let n = 0;
+  await startAt(a, { bots: ["default", "default"], undo: "off" }, (g, d) => n++ > 20 && d.seat === 0 && g.turn?.seat === 0 && g.turn.pips === 1);
+  await expect(a.locator("[data-decision]")).toBeVisible();
+  await expect(a.getByLabel("You can take this pick back")).toHaveCount(0);
+  await expect(a.getByTitle("Take back your last pick")).toHaveCount(0);
+});
+
 test("a double-clicked undo shows no error", async ({ page }) => {
   test.setTimeout(10e3);
   await page.goto(`/${testTable()}`);
@@ -403,6 +434,7 @@ test("a game begun before a rules change plays on, and is reviewed", async ({ pa
   await startAt(page, { bots: ["default", "default"], engine: FIRST }, (g) => g.chapter === 5);
   await playToTheEnd(page);
   await expect(page.getByRole("heading", { name: "How you played" })).toBeVisible();
+  await expect(page.getByText("Engine updated")).toHaveCount(1);
   await page.goto(`${new URL(page.url()).pathname}/1?at=40`);
   await expect(page.getByText(/^After .*’s pick$/)).toBeVisible();
 });
@@ -483,7 +515,11 @@ async function search(there: There, players: number, campaign?: boolean, engine?
 }
 
 /** Seats `page`, and then `other`, at a game played for everyone until `there`. */
-async function startAt(page: Page, { bots, campaign, other, held, engine }: { bots: ("default" | "hard")[]; campaign?: boolean; other?: Page; held?: number; engine?: string }, there: Start | There) {
+async function startAt(
+  page: Page,
+  { bots, campaign, other, held, engine, undo }: { bots: ("default" | "hard")[]; campaign?: boolean; other?: Page; held?: number; engine?: string; undo?: "off" | "any" },
+  there: Start | There,
+) {
   const { seed, picks } = typeof there === "function" ? await search(there, bots.length + (other ? 2 : 1), campaign, engine) : there;
   const table = testTable();
   // the last to arrive takes the first seat
@@ -491,7 +527,7 @@ async function startAt(page: Page, { bots, campaign, other, held, engine }: { bo
     await p.goto(`/${table}`);
     await expect(p.getByRole("button", { name: /^Start \d-player game$/ })).toBeVisible();
   }
-  await promisify(execFile)("pnpm", ["exec", "convex", "run", "test:start", JSON.stringify({ table, seed, picks, bots, campaign, people: other ? 2 : 1, held, engine })]);
+  await promisify(execFile)("pnpm", ["exec", "convex", "run", "test:start", JSON.stringify({ table, seed, picks, bots, campaign, people: other ? 2 : 1, held, engine, undo })]);
 }
 
 /** The log's header for `chapter` of `act`. */

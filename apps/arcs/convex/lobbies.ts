@@ -4,7 +4,7 @@ import { settings } from "./schema.js";
 
 const defaults: ObjectType<typeof settings> = { bots: ["default", "default"], leaders: false, campaign: false, split: true };
 
-const settingsOf = ({ bots, leaders, lores, campaign, kit, halls, vaults, artifacts, politics, feature, split, card, hints }: ObjectType<typeof settings>) => ({
+const settingsOf = ({ bots, leaders, lores, campaign, kit, halls, vaults, artifacts, politics, feature, split, card, hints, undo }: ObjectType<typeof settings>) => ({
   bots,
   leaders,
   lores,
@@ -18,6 +18,7 @@ const settingsOf = ({ bots, leaders, lores, campaign, kit, halls, vaults, artifa
   split,
   card,
   hints,
+  undo,
 });
 
 const lobbyOf = (db: QueryCtx["db"], table: string) =>

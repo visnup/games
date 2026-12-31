@@ -151,6 +151,7 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
   const [step, setStep] = useState(stepSpeed);
   const players = useActive(table) ?? [];
   const hints = settings.hints ?? players.length < 2;
+  const undo = settings.undo === "any" && players.length > 1 ? "turn" : settings.undo;
   const seats = campaign ? 4 : most;
   // people come before bots, and a bot is back once they leave
   const bots = settings.bots.slice(0, Math.max(0, seats - players.length));
@@ -337,6 +338,19 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
             Hints
             <input type="checkbox" className="size-4" checked={hints} onChange={(e) => set({ hints: e.target.checked })} />
           </label>
+          <label
+            className={`mt-2 ${SETTING}`}
+            title="Your turn: back to the last pick that showed something hidden. Any point: back to any of your picks, with the same dice and cards to come. It needs a table with one person."
+          >
+            Undo
+            <select className={SELECT} value={undo ?? "turn"} onChange={(e) => set({ undo: e.target.value as Settings["undo"] })}>
+              <option value="off">Off</option>
+              <option value="turn">Your turn</option>
+              <option value="any" disabled={players.length > 1}>
+                Any point
+              </option>
+            </select>
+          </label>
           <label className={`mt-2 ${SETTING}`}>
             Show others&apos; plays one at a time
             <select
@@ -375,6 +389,7 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
                 split,
                 card,
                 hints,
+                undo,
                 versions: JSON.parse(process.env.VERSIONS!),
               })
             }

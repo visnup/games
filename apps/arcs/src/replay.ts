@@ -157,11 +157,13 @@ export const standing = (g: Game) => ({
 
 /**
  * The picks `seat` may take back to, newest first: their own since the last that showed them
- * something hidden, with only bots' picks between them and now. `bots` is the setup's.
+ * something hidden, with only bots' picks between them and now. `bots` is the setup's. With `undo`
+ * at "any", the only person at the table may take back all of theirs that this engine made.
  */
-export function undoTo({ game, n, drawn, seats }: ReturnType<typeof replay>, seat: number, bots: Setup["bots"]) {
+export function undoTo({ game, n, drawn, seats }: ReturnType<typeof replay>, seat: number, bots: Setup["bots"], undo: "off" | "turn" | "any" = "turn") {
   const out: number[] = [];
-  if (game.over) return out;
+  if (game.over || undo === "off") return out;
+  if (undo === "any" && bots.filter((b) => !b).length === 1) return seats.flatMap((s, k) => (s === seat ? [k] : [])).reverse();
   for (let k = n - 1; k > drawn[seat]; k--) {
     if (seats[k] === seat) out.push(k);
     else if (!bots[seats[k]]) break;

@@ -12,6 +12,7 @@ The site is a Next.js (pages router) and Convex app like `../hilt`'s, at arcs.pl
 - `convex/games.ts`: `decide` checks that the pick is for the decision the game waits on, and saves it.
 - When a bot is up, `decide` schedules `bots`. That action picks for the bots up to the next person. `record` saves those picks unless the game has moved on.
 - When a person's last action ends their turn, the game is `held` until they call `confirm`. They can still undo until then, unless the action showed them something hidden. No bot or other person moves while it's held. Choosing "End my turn" needs no confirm.
+- A game saved with `undo` at "any" lets its only person take back any of their picks (`undoTo` in `src/replay.ts`). A second person makes it play as "turn". Nobody can undo a finished game.
 
 ## Engines
 
