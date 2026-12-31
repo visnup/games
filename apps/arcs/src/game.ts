@@ -1521,7 +1521,7 @@ export class Game {
     return this.inPlay(seat).records;
   }
   inPlay(seat: number) {
-    return held<this>(this.printing, seat, this.sources(seat), (id) => this.print(id));
+    return held<this>(this.printing, seat, this.sources(seat), this);
   }
   /** What `seat`'s records come from. */
   sources(seat: number): Sources {
@@ -1594,7 +1594,7 @@ export class Game {
     if (
       (this.vaults && guild) ||
       trove?.artifacts.some((a) => a.seat === seat) ||
-      this.commons().some((id) => this.print(id)!.powers?.some((x) => x.on === on)) ||
+      (trove && this.commons().some((id) => this.print(id)!.powers?.some((x) => x.on === on))) ||
       this.print(this.players[seat].leader ?? "")?.powers?.some((x) => x.on === on)
     )
       this.stack.push({ t: "when", seat, on, done: [], ...more });
@@ -2317,7 +2317,7 @@ export class Game {
           const allowed = this.allowed(turn);
           const start = out.length;
           this.actions(t.seat, allowed, false, out);
-          for (const x of this.cannot(t.seat)) if ("pip" in x) keep(out, start, (c) => !x.pip(this, turn, c));
+          for (const cannot of this.says(t.seat, "cannot")) for (const x of cannot) if ("pip" in x) keep(out, start, (c) => !x.pip(this, turn, c));
           // Tactical and Charismatic, first
           const pair = this.pair(t.seat);
           if (pair && copyOrPivot(turn.mode) && allowed.includes(pair.to) && this.actions(t.seat, [pair.may]).some((c) => standard(c) && this.leaves(t.seat, c, pair.to))) out.push({ kind: "first", action: pair.may });

@@ -14,23 +14,23 @@ const last: Partial<Record<Printing, Held<never>[]>> = {};
 /** A seat with no player, like the Empire's. */
 export const NOBODY: Sources = { lore: [], guild: [] };
 
-function same(ids: string[], { leader, lore, guild, laws = [], abilities = [] }: Sources) {
+function same(ids: string[], { leader, lore, guild, laws, abilities }: Sources) {
   let i = 0;
   if (leader && ids[i++] !== leader) return false;
-  for (const id of lore) if (ids[i++] !== id) return false;
-  for (const c of guild) if (ids[i++] !== c.id) return false;
-  for (const id of laws) if (ids[i++] !== id) return false;
-  for (const id of abilities) if (ids[i++] !== id) return false;
+  for (let k = 0; k < lore.length; k++) if (ids[i++] !== lore[k]) return false;
+  for (let k = 0; k < guild.length; k++) if (ids[i++] !== guild[k].id) return false;
+  if (laws) for (let k = 0; k < laws.length; k++) if (ids[i++] !== laws[k]) return false;
+  if (abilities) for (let k = 0; k < abilities.length; k++) if (ids[i++] !== abilities[k]) return false;
   return i === ids.length;
 }
 
 /** The records of `from`, looked up again only when its cards differ from the last ones at `seat`, in any game. Two copies of a card are one record. */
-export function held<G extends Game>(printing: Printing, seat: number, from: Sources, print: (id: string) => Rule<G> | undefined): Held<G> {
+export function held<G extends Game>(printing: Printing, seat: number, from: Sources, game: { print(id: string): Rule<G> | undefined }): Held<G> {
   const seats = (last[printing] ??= []) as Held<G>[];
   if (seats[seat] && same(seats[seat].ids, from)) return seats[seat];
   const ids = [...(from.leader ? [from.leader] : []), ...from.lore, ...from.guild.map((c) => c.id), ...(from.laws ?? []), ...(from.abilities ?? [])];
   const records = [...new Set(ids)].flatMap((id): Entry<G>[] => {
-    const rule = print(id);
+    const rule = game.print(id);
     return rule ? [[id, rule]] : [];
   });
   return (seats[seat] = { ids, records, says: {} });
