@@ -123,6 +123,47 @@ export const FATE_RULES: Record<string, Rule> = {
       }),
     ],
   },
+  // Pilgrims
+  F908: {
+    actions: [
+      act({
+        says: ["Use the Portal (Move): If you control the Portal token, take all Pilgrims from its system onto your objective card.", "Untuck a Seek the Portal card from here and place it on top of the Court deck."],
+        as: "move",
+        kind: "deliver",
+        offers: (g, seat, out) => g.opened && g.controls(g.portal!, seat) && out.push({ kind: "deliver" }),
+        does(g) {
+          const here = g.pilgrims.map((s) => s === g.portal);
+          g.delivered += here.filter(Boolean).length;
+          g.pilgrims = g.pilgrims.filter((_, k) => !here[k]);
+          g.walked = g.walked.filter((_, k) => !here[k]);
+          g.untuck();
+        },
+      }),
+    ],
+  },
+  // Building Bunkers
+  F1803: {
+    actions: [
+      act({
+        says: "You can build Bunkers on planets, max 1 per planet, in systems with Loyal pieces if you also scrap 1 agent from your supply.",
+        as: "build",
+        kind: "bunker",
+        offers(g, seat, out) {
+          if (!g.players[seat].agents || g.bunkers.length + g.wrecks.reduce((x, k) => x + (k ?? 0), 0) >= 9) return;
+          // it captures an agent from a Rival's supply
+          const rivals = g.players.flatMap((q, o) => (o !== seat && q.agents ? [o] : []));
+          for (let s = 0; s < SYSTEMS; s++) if (TYPE[s] && !g.bunkers.includes(s) && g.present(s, seat)) for (const rival of rivals.length ? rivals : [null]) out.push({ kind: "bunker", system: s, rival });
+        },
+        does(g, seat, c) {
+          g.players[seat].agents--;
+          g.eaten[seat] = (g.eaten[seat] ?? 0) + 1;
+          g.bunkers.push(c.system);
+          g.worn.push(g.hostile(c.system, seat) ? 2 : 0);
+          if (c.rival !== null) g.capture(seat, c.rival);
+        },
+      }),
+    ],
+  },
   // Imperial Authority
   F102: {
     actions: [

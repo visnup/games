@@ -8,17 +8,23 @@ import {
   CAMPAIGN_COURT,
   COUNCIL,
   DEMAND,
+  CONTROL,
+  CRANE,
+  DEFENSE,
   FATE_CARDS,
   FATES,
   GOVERN,
   type Govern,
   GRAND,
+  HULL,
   LORE_COURT,
   lores,
   REFUGEES,
   RESOLUTION,
   RESOLUTION2,
   ROGUES,
+  SLIPSTREAM,
+  TRACTOR,
   UNSTABLE,
   UPGRADE_CARDS,
 } from "./fates.ts";
@@ -61,7 +67,6 @@ type Piece = { kind: "city" | "starport"; damaged: boolean };
 export type Flagship = { system: number; upgrades: (Piece | null)[]; armor: (Piece | null)[] };
 /** The Flagship board's slots, left to right, and the planet type each Upgrade and its Armor builds at. Hull builds at any planet. */
 export const UPGRADES = UPGRADE_CARDS.map((c) => c.name);
-const [SLIPSTREAM, TRACTOR, CONTROL, DEFENSE, CRANE, HULL] = [0, 1, 2, 3, 4, 5];
 export const UPGRADE_AT: (Resource | null)[] = ["fuel", "relic", "psionic", "weapon", "material", null];
 export const ARMOR_AT: (Resource | null)[] = ["relic", "weapon", "material", "psionic", "fuel", null];
 /** The B Fates whose Act II setup starts with a Flagship. */
@@ -1085,13 +1090,17 @@ export class Campaign extends Game {
   }
   /** A Law binds every player. */
   heeds(seat: number, id: string) {
-    return this.wields(seat, id) || this.laws.includes(id);
+    return this.wields(seat, id) || this.laws.includes(id) || this.abilities(seat).includes(id);
   }
-  /** The records in play for `seat`, as this game's print has them: their lore, their Guild cards, then the Laws. Two copies of a card are one record. */
+  /** The ability cards `seat`'s Fate gives them this Act. */
+  abilities(seat: number): readonly string[] {
+    return ACTS[this.fate[seat] ?? ""]?.[this.era as 1 | 2 | 3]?.abilities ?? [];
+  }
+  /** The records in play for `seat`, as this game's print has them: their lore, their Guild cards, the Laws, then their Fate's ability cards. Two copies of a card are one record. */
   *records(seat: number): Generator<[string, Rule]> {
     if (seat >= this.n) return;
     const p = this.players[seat];
-    for (const id of new Set([...p.lore, ...p.guild.map((c) => c.id), ...this.laws])) {
+    for (const id of new Set([...p.lore, ...p.guild.map((c) => c.id), ...this.laws, ...this.abilities(seat)])) {
       const rule = this.print(id);
       if (rule) yield [id, rule];
     }
@@ -2992,14 +3001,7 @@ export class Campaign extends Game {
           out.push(...again);
         }
       }
-      // Pilgrims' Use the Portal
-      if (a === "move" && this.era === 3 && this.plays(seat, "F9") && this.opened && this.controls(this.portal!, seat)) out.push({ kind: "deliver" });
-      // Building Bunkers: 1 a planet, for an agent scrapped from the supply, and it captures an agent from a Rival's supply
-      if (a === "build" && p.agents && this.era === 3 && this.plays(seat, "F18") && this.bunkers.length + this.wrecks.reduce((x, k) => x + (k ?? 0), 0) < 9) {
-        const rivals = this.players.flatMap((q, o) => (o !== seat && q.agents ? [o] : []));
-        for (let s = 0; s < SYSTEMS; s++) if (TYPE[s] && !this.bunkers.includes(s) && this.present(s, seat)) for (const rival of rivals.length ? rivals : [null]) out.push({ kind: "bunker", system: s, rival });
-      }
-      offer(a, "MA03", "RA04", "F2103", ARMS, "F1006", "F1012", "F1402");
+      offer(a, "F908", "F1803", "MA03", "RA04", "F2103", ARMS, "F1006", "F1012", "F1402");
       if (a === "move")
         for (let from = 0; from < this.fresh.length; from++) {
           const [f, d] = [this.fresh[from][this.B], this.damaged[from][this.B]];
@@ -7021,24 +7023,9 @@ export class Campaign extends Game {
       (c.armor ? f!.armor : f!.upgrades)[c.slot]!.damaged = false;
       return;
     }
-    if (c.kind === "bunker") {
-      p.agents--;
-      this.eaten[seat] = (this.eaten[seat] ?? 0) + 1;
-      this.bunkers.push(c.system);
-      this.worn.push(this.hostile(c.system, seat) ? 2 : 0);
-      if (c.rival === null) return;
-      return this.capture(seat, c.rival);
-    }
     if (c.kind === "anger") {
       this.stack.push({ t: "anger", seat, rolled: Math.floor(this.rng() * 6) });
       return;
-    }
-    if (c.kind === "deliver") {
-      const here = this.pilgrims.map((s) => s === this.portal);
-      this.delivered += here.filter(Boolean).length;
-      this.pilgrims = this.pilgrims.filter((_, k) => !here[k]);
-      this.walked = this.walked.filter((_, k) => !here[k]);
-      return this.untuck();
     }
     if (c.kind === "fragment") {
       this.fragments = this.fragments.filter((s) => s !== c.system);
@@ -8128,6 +8115,8 @@ export class Campaign extends Game {
   conclude(seat: number) {
     const fate = this.fate[seat]!;
     const done = !this.objective[seat];
+    const steps = ACTS[fate]?.[2]?.resolution?.[done ? "done" : "failed"];
+    if (steps) return steps.forEach((step) => step.does?.(this, seat));
     if (done && fate === "F29") this.heist(seat);
     if (!done && fate === "F25") this.forget("CO09");
     if (fate === "F26" && this.reserved) {
@@ -8216,15 +8205,6 @@ export class Campaign extends Game {
         this.fragments = [];
         this.hammer = null;
         break;
-      case "F12": {
-        if (done) {
-          this.hire(seat, FATE_CARDS.F1205);
-        } else cards.push(FATE_CARDS.F1205);
-        if (done) this.stack.push({ t: "stash", seat });
-        else for (const r of this.hoard.splice(0)) this.restock(r);
-        if (!done) this.reclaim(seat, "F1203");
-        break;
-      }
       case "F14":
         this.forget("F1402");
         // a completed objective flips the Witnesses on the map to Psionic in the supply
@@ -8270,6 +8250,7 @@ export class Campaign extends Game {
   equip(seat: number) {
     const p = this.players[seat];
     const f = this.flagship[seat]!;
+    for (const step of ACTS[this.fate[seat]!]?.[2]?.setup?.steps ?? []) if (step.aboard) step.does?.(this, seat);
     if (this.plays(seat, "F9")) {
       f.upgrades[SLIPSTREAM] = { kind: "starport", damaged: false };
       f.upgrades[HULL] = { kind: "city", damaged: false };
@@ -8282,13 +8263,6 @@ export class Campaign extends Game {
     if (this.plays(seat, "F11")) {
       f.upgrades[SLIPSTREAM] = { kind: "starport", damaged: false };
       p.starports--;
-    }
-    if (this.plays(seat, "F12")) {
-      f.upgrades[TRACTOR] = { kind: "starport", damaged: false };
-      f.upgrades[DEFENSE] = { kind: "starport", damaged: false };
-      p.starports -= 2;
-      // Replenish: a ship on the gate of each cluster with no Loyal ships
-      for (let gate = 0; gate < SYSTEMS; gate += 4) if (![0, 1, 2, 3].some((k) => this.ships(gate + k, seat))) this.place(seat, gate, 1);
     }
     if (this.plays(seat, "F10")) {
       f.upgrades[SLIPSTREAM] = { kind: "starport", damaged: false };
@@ -8313,6 +8287,7 @@ export class Campaign extends Game {
   secondSetup(seat: number) {
     const fate = this.fate[seat]!;
     this.objective[seat] = this.start(fate, 2);
+    for (const step of ACTS[fate]?.[2]?.setup?.steps ?? []) if (!step.aboard) step.does?.(this, seat);
     if (fate === "F25") {
       this.seatCouncilor(seat, "CO08");
       this.grant(seat, "CO09");
@@ -8363,11 +8338,6 @@ export class Campaign extends Game {
     if (fate === "F13") {
       // Spore Ships. `next()` scraps 2 Loyal ships from the supply or the map and refills the fleet to 8.
       this.hire(seat, FATE_CARDS.F1302);
-    }
-    if (fate === "F12") {
-      // Pirate Hoard and Pirate Fleet
-      this.grant(seat, "F1202");
-      this.hire(seat, FATE_CARDS.F1203);
     }
     if (fate === "F11") {
       // Sycophants and Hammer Fragments: a Fragment on each planet of the rolled symbol
@@ -8421,6 +8391,7 @@ export class Campaign extends Game {
   thirdSetup(seat: number) {
     const fate = this.fate[seat]!;
     this.objective[seat] = HRF && fate === "F20" ? 15 : this.start(fate, 3);
+    for (const step of ACTS[fate]?.[3]?.setup?.steps ?? []) step.does?.(this, seat);
     // Imperial Sponsor, and Govern with Authority in place of Govern the Imperial Reach
     if (fate === "F1") this.laws.push("F123", "F124");
     // Closed & Open Economy
@@ -8482,13 +8453,6 @@ export class Campaign extends Game {
       this.hire(seat, FATE_CARDS.F2103);
       this.laws.push("F2104");
     }
-    if (fate === "F18") {
-      // Vow of Survival, Building Bunkers, Bunkers and Captive Release
-      this.grant(seat, "F1802");
-      this.bunkers = [];
-      this.worn = [];
-      this.laws.push("F1804", "F1805");
-    }
     if (fate === "F24") {
       // Vow of Fairness, The Arbiter and Judge Sets Agenda
       this.grant(seat, "F2402");
@@ -8535,14 +8499,6 @@ export class Campaign extends Game {
     if (fate === "F10") {
       // Happy Hosts
       this.hire(seat, FATE_CARDS.F1012);
-    }
-    if (fate === "F9") {
-      // Pilgrims: a token at each planet of the rolled symbol, and 3 Seek the Portal cards
-      this.dice();
-      this.pilgrims = [0, 1, 2, 3, 4, 5].map((c) => 4 * c + this.rolled.symbol);
-      this.walked = [];
-      this.delivered = 0;
-      this.seeks = 3;
     }
     // Martial Law
     if (fate === "F7") this.laws.push("F720");

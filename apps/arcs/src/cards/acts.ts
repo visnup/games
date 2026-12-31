@@ -1,18 +1,25 @@
 // Each Fate's setup and Resolution cards, a numbered step at a time.
 import { shuffle } from "kit/rng.ts";
 import type { Campaign } from "../campaign.ts";
-import { FAITH, FATE_CARDS, LIAISONS, RESOLUTION, UNSTABLE } from "../fates.ts";
+import { DEFENSE, FAITH, FATE_CARDS, LIAISONS, RESOLUTION, RESOLUTION2, TRACTOR, UNSTABLE } from "../fates.ts";
 import { HALLS_CARDS, HALLS_RESOLUTION } from "../halls.ts";
-import { RESOURCES } from "../map.ts";
+import { RESOURCES, SYSTEMS } from "../map.ts";
 
 /** A step of a Fate's card, for the Fate's player `seat`. A step with no `does` has nothing to do here, like scrapping cards that never entered the game. */
-export type Step = { says: string | string[]; does?(g: Campaign, seat: number): unknown };
+export type Step = {
+  says: string | string[];
+  /** It waits until the player has placed the Flagship that the card's first step gives them. */
+  aboard?: true;
+  does?(g: Campaign, seat: number): unknown;
+};
 /** A card of a Fate: its heading in `rules/corpus.md`, and its steps in the order the engine takes them. */
 type Card = { card: string; steps: Step[] };
 /** One Act of a Fate. */
 export type Stage = {
   /** The setup card, and Campaign Kit One's where it replaces the card. */
   setup?: Card & { kit?: Card };
+  /** The ability cards its player plays by during the Act. Their rules are in `FATE_RULES`. */
+  abilities?: string[];
   /** The Resolution card: its steps for a completed objective, and for a failed one. */
   resolution?: { card: string; done: Step[]; failed: Step[] };
 };
@@ -277,6 +284,114 @@ export const ACTS: Record<string, { 1?: Stage; 2?: Stage; 3?: Stage }> = {
           { says: "Scrap your Spreading the Faith (03), The Young Light (16), and Plot to Kidnap (17).", does: (g) => g.forget("F803") },
           adds("Add The Prodigal One (18) and Secret Order (19) to the Court deck.", "F8", "failed"),
           FAITHFUL,
+        ],
+      },
+    },
+  },
+  // Pathfinder
+  F9: {
+    3: {
+      abilities: ["F908"],
+      setup: {
+        card: "Pathfinder Act III Setup (F907A)",
+        steps: [
+          { says: "Gain the Pilgrims card (08)." },
+          {
+            // `next` places the first once the Court is dealt
+            says: ["Place 1 Seek the Portal card (09) on top of the Court deck.", "Tuck the other 2 Seek the Portal cards (10–11) under the Pilgrims card (08)."],
+            does: (g) => (g.seeks = 3),
+          },
+          {
+            says: ["Collect the 6 Pilgrim tokens.", "Roll the event die and place 1 Pilgrim token at each planet of the rolled symbol."],
+            does(g) {
+              g.dice();
+              g.pilgrims = [0, 1, 2, 3, 4, 5].map((c) => 4 * c + g.rolled.symbol);
+              g.walked = [];
+              g.delivered = 0;
+            },
+          },
+        ],
+      },
+    },
+  },
+  // Pirate
+  F12: {
+    2: {
+      setup: {
+        card: "Pirate Act II Setup (F1201A)",
+        steps: [
+          // `next` asks where it goes
+          { says: "You gain a Flagship—take a Flagship board and set it up as described on the board back." },
+          {
+            says: "Place 1 fresh starport each on your Tractor Beam and Defense Array Upgrades.",
+            aboard: true,
+            does(g, seat) {
+              const f = g.flagship[seat]!;
+              f.upgrades[TRACTOR] = { kind: "starport", damaged: false };
+              f.upgrades[DEFENSE] = { kind: "starport", damaged: false };
+              g.players[seat].starports -= 2;
+            },
+          },
+          gains("Gain the Pirate Hoard (02) and Pirate Fleet (03).", ["F1202"], ["F1203"]),
+          {
+            says: "Replenish your fleet—in each cluster where you have no Loyal ships, place 1 ship on the gate.",
+            aboard: true,
+            does(g, seat) {
+              for (let gate = 0; gate < SYSTEMS; gate += 4) if (![0, 1, 2, 3].some((k) => g.ships(gate + k, seat))) g.place(seat, gate, 1);
+            },
+          },
+        ],
+      },
+      resolution: {
+        card: "Pirate Act II Resolution (F1204)",
+        done: [
+          gains("Gain Pirate Smugglers (05).", [], ["F1205"]),
+          { says: "Scrap Call to Action (06) and Silver-Tongues (07)." },
+          {
+            says: [
+              "You may spend Fuel, Material, and Relics on your Pirate Hoard for their Prelude actions, ignoring ship build limits for Material.",
+              "You may place any resources from it onto your player board.",
+              "Return all resources remaining on it to the supply.",
+            ],
+            does: (g, seat) => g.stack.push({ t: "stash", seat }),
+          },
+        ],
+        failed: [
+          {
+            says: "Add your Pirate Fleet (03), Pirate Smugglers (05), Call to Action (06), and Silver-Tongues (07) to the Court deck.",
+            does(g, seat) {
+              g.reclaim(seat, "F1203");
+              g.issue(...RESOLUTION2.F12.failed, FATE_CARDS.F1205);
+            },
+          },
+          {
+            says: "Return all resources from your Pirate Hoard to the supply.",
+            does(g) {
+              for (const r of g.hoard.splice(0)) g.restock(r);
+            },
+          },
+        ],
+      },
+    },
+  },
+  // Survivalist
+  F18: {
+    3: {
+      abilities: ["F1803"],
+      setup: {
+        card: "Survivalist Act III Setup (F1801A)",
+        steps: [
+          // `next` asks
+          { says: "If you have a Flagship, you may Resettle—as described on the back of the Flagship board." },
+          gains("Gain Vow of Survival (02).", ["F1802"], []),
+          {
+            says: "Gain the Building Bunkers card (03) and collect the 9 Bunker tokens on it.",
+            does(g) {
+              g.bunkers = [];
+              g.worn = [];
+            },
+          },
+          { says: "Add the Bunkers (04) and Captive Release cards (05) to the rules booklet.", does: (g) => g.laws.push("F1804", "F1805") },
         ],
       },
     },

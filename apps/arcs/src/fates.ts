@@ -9,6 +9,14 @@ const UPRISING = (print: string): Court => ({
   text: "**Crisis:** Destroy every damaged ship. Bury this card.\n\n**When Secured:** Choose a cluster on the map. You place 1 ship in each system of that cluster. Discard this card.",
 });
 
+/** A Flagship board's Upgrade slots. */
+export const SLIPSTREAM = 0,
+  TRACTOR = 1,
+  CONTROL = 2,
+  DEFENSE = 3,
+  CRANE = 4,
+  HULL = 5;
+
 /** The Imperial Council, the Court's leftmost card in the campaign (♦01). */
 export const COUNCIL: Court = {
   id: "AID01",
