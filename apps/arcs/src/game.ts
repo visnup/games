@@ -803,6 +803,15 @@ export class Game {
     this.stack.push({ t: "setup" }, ...Array.from({ length: 1 + lores }, () => order).flatMap((o) => o.map((seat): Task => ({ t: "draft", seat }))));
   }
 
+  /** `seat` places an agent on Court card `i`, which isn't an influence. */
+  post(seat: number, i: number) {
+    this.players[seat].agents--;
+    this.court[i].agents[seat]++;
+  }
+  /** `seat` influences Court card `i`. */
+  influence(seat: number, i: number) {
+    this.post(seat, i);
+  }
   /** `seat` places an agent on each of their Outrage slots `types`, and discards nothing. */
   cover(seat: number, ...types: Resource[]) {
     const p = this.players[seat];
@@ -3325,8 +3334,7 @@ export class Game {
       if (t.t === "beloved") this.stack.pop();
       else if (t.t === "lobby") t.n--;
       else t.done = [...t.done, c.card];
-      this.players[t.seat].agents--;
-      this.court[c.card].agents[t.seat]++;
+      this.influence(t.seat, c.card);
       return;
     }
 
@@ -3513,8 +3521,7 @@ export class Game {
         else this.gain(seat, this.print(c.card)?.actions?.find((x) => x.gains)?.gains ?? "weapon");
         return;
       case "influence":
-        p.agents--;
-        this.court[c.card].agents[seat]++;
+        this.influence(seat, c.card);
         return;
       case "shift": {
         const { agents } = this.court[c.from];

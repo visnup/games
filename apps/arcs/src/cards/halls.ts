@@ -62,11 +62,7 @@ const HEEDS: Record<Heed["card"], { left(g: Campaign, seat: number): number; eac
     left: (g, seat) => g.players[seat].agents,
     each: (g, t) => g.court.flatMap(({ card }, i) => (!t.done.includes(i) && (card.kind === "council" ? g.session && !g.jammed : !g.courts.length || g.peer(t.seat, card)) ? [i] : [])),
     choice: (card) => ({ kind: "influence", card }),
-    does(g, t, at) {
-      g.annex(t.seat, at);
-      g.players[t.seat].agents--;
-      g.court[at].agents[t.seat]++;
-    },
+    does: (g, t, at) => g.influence(t.seat, at),
   },
   HE11: {
     // a system for each Loyal starport yet to build

@@ -1462,12 +1462,12 @@ export class Campaign extends Game {
   tokens(seat: number) {
     return this.seats.flatMap((_, c) => ((this.lord(c) === seat || this.vassal(seat, c)) && !this.courts.some((x) => x.fief === c) ? [c] : []));
   }
-  /** What the cards say follows as `seat` influences Court card `i`, before their agent is on it. */
-  annex(seat: number, i: number) {
+  influence(seat: number, i: number) {
     for (const x of this.says(seat, "influenced")) {
       const t = x.asks(this, seat, i);
       if (t) this.stack.push(t);
     }
+    super.influence(seat, i);
   }
   /** Claim Fief: above a card with no attached card, and a Seat whenever there's a city for one. A forced claim with no such card ignores that requirement. */
   fiefs(seat: number, forced = false): Choice[] {
@@ -2952,7 +2952,7 @@ export class Campaign extends Game {
     if (a === "build" && this.flagship[seat]) keep(out, start, (c) => !(c.kind === "build" && c.piece !== "ship" && !c.cloud && !isGate(c.system)));
     // Feudal Courts: only a Lord or Vassal of its Fief influences or secures a card with a Court token
     if ((a === "influence" || a === "secure") && this.courts.length) {
-      keep(out, start, (c) => !((c.kind === "influence" || c.kind === "secure" || c.kind === "bargain") && !this.peer(seat, this.court[c.card].card)));
+      keep(out, start, (c) => !((c.kind === "influence" || c.kind === "secure") && !this.peer(seat, this.court[c.card].card)));
     }
     if (a === "influence" || a === "secure") {
       const council = this.court.findIndex((c) => c.card.kind === "council");
@@ -5481,7 +5481,6 @@ export class Campaign extends Game {
     }
     this.culled = false;
     if (this.turn) this.turn.went = undefined;
-    if (c.kind === "influence") this.annex(seat, c.card);
     // Liaisons: a new action counts only if it contains the standard action (rules FAQ on 5.2.2), so Bargain and Resettle do, and Nurture and Fire Rifles don't
     if (pip && this.turn?.mode === "copy" && !this.turn.liaised) for (const [, rule] of this.ordered(seat)) rule.copied?.does(this, seat, (STANDARD[c.kind] ?? c.kind) as Action);
     if (c.kind === "rifles") {

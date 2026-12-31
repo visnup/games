@@ -205,8 +205,7 @@ export const AGENTS: Tasks["agents"] = {
   apply: {
     place(g, t, c) {
       t.n--;
-      g.players[t.seat].agents--;
-      g.court[c.card].agents[t.seat]++;
+      g.post(t.seat, c.card);
     },
   },
 };
@@ -694,8 +693,8 @@ export const FATE_RULES: Record<string, Rule> = {
         as: "secure",
         kind: "bargain",
         offers(g, seat, out) {
-          g.court.forEach(({ agents }, card) => {
-            const rival = agents.findIndex((k, o) => o !== seat && k > 0 && (agents.every((x, other) => other === o || x < k) || g.spirit(o, card)));
+          g.court.forEach((x, card) => {
+            const rival = x.agents.findIndex((_, o) => o !== seat && (g.securable(o, card) || g.spirit(o, card)) && g.peer(o, x.card));
             if (rival >= 0) out.push({ kind: "bargain", card, rival });
           });
         },
@@ -721,8 +720,7 @@ export const FATE_RULES: Record<string, Rule> = {
         apply: {
           influence(g, t, c) {
             t.n--;
-            g.players[t.seat].agents--;
-            g.court[c.card].agents[t.seat]++;
+            g.influence(t.seat, c.card);
           },
           secure(g, t, c) {
             g.stack.pop();
@@ -2106,8 +2104,10 @@ export const FATE_RULES: Record<string, Rule> = {
           insiders(g, t) {
             g.stack.pop();
             if (!g.session) return g.convene();
-            g.court.find((x) => x.card.kind === "council")!.agents[t.seat]++;
-            g.players[t.seat].agents--;
+            g.influence(
+              t.seat,
+              g.court.findIndex((x) => x.card.kind === "council"),
+            );
           },
         },
       },
@@ -2328,8 +2328,7 @@ export const FATE_RULES: Record<string, Rule> = {
         apply: {
           influence(g, t, c) {
             g.stack.pop();
-            g.players[t.seat].agents--;
-            g.court[c.card].agents[t.seat]++;
+            g.influence(t.seat, c.card);
           },
         },
       },
@@ -2702,10 +2701,11 @@ export const FATE_RULES: Record<string, Rule> = {
       no: 75,
       says: ["If Diplomatic Fiasco is not in the Court, search the Court deck for it, attach it to the Imperial Council card, and flip the Imperial Council to its In Session side.", "Shuffle the Court deck."],
       does(g) {
-        if (g.court.some((c) => c.card.id === "CC13")) return;
-        const fiasco = g.courtDeck.findIndex((c) => c.id === "CC13");
-        g.convene();
-        if (fiasco >= 0) g.attachments.push({ under: g.court.find((c) => c.card.kind === "council")!.card, card: g.courtDeck.splice(fiasco, 1)[0] });
+        if (!g.court.some((c) => c.card.id === "CC13") && !g.attachments.some((x) => x.card.id === "CC13")) {
+          const fiasco = g.courtDeck.findIndex((c) => c.id === "CC13");
+          g.convene();
+          if (fiasco >= 0) g.attachments.push({ under: g.court.find((c) => c.card.kind === "council")!.card, card: g.courtDeck.splice(fiasco, 1)[0] });
+        }
         g.shuffleIn();
       },
     },
@@ -2946,9 +2946,7 @@ export const FATE_RULES: Record<string, Rule> = {
         apply: {
           influence(g, t, c) {
             g.stack.pop();
-            g.annex(t.seat, c.card);
-            g.players[t.seat].agents--;
-            g.court[c.card].agents[t.seat]++;
+            g.influence(t.seat, c.card);
           },
           secure(g, t, c) {
             g.stack.pop();

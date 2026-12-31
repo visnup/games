@@ -12,6 +12,7 @@ const WRITERS: [what: string, write: RegExp, methods: string[]][] = [
   ["resources on cards", /\bthis\.((well|arsenal|sympathy)(\+\+|--| [+-]= )|(hoard|vault)\.(push|splice\((?!0\))))/, ["vacate", "mint", "apply:stow", "apply:freeze"]],
   ["a store, from a record", /\bg\.((well|arsenal|sympathy)(\+\+|--| [-+]?= )|(hoard|vault|league|trust)(\.(push|splice|pop|shift|unshift)| = )|cells(\[.+?\])?(\.push| = | \?\?= ))/, ["clone"]],
   ["a field picked by name", /\bthis\[[^\]]+\](\+\+|--| [+-]?= |\.push|\.splice)/, ["put", "clear", "vacate", "breach"]],
+  ["an agent on a Court card", /\bagents\[(t\.seat|seat)\]\+\+/, ["post"]],
   ["the supply", /supply(\[.+?\]|\.\w+)(\+\+| \+= )/, ["restock"]],
   ["the Court discard pile", /courtDiscard(\.push|\.unshift| = \[)/, ["ditch", "constructor"]],
   ["the bottom of the Court deck", /courtDeck(\.push| = (?!shuffle))/, ["bury", "issue", "intermission", "clone"]],

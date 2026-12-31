@@ -1397,6 +1397,40 @@ test("F103 Dealmakers: Bargain may choose a card that a Rival could secure only 
   assert.ok(g.stack.some((t) => t.t === "bargain" && t.n === 2));
 });
 
+test("F103 Dealmakers with F1618 Feudal Courts: the Rival who secures must be the Lord or Vassal", () => {
+  // F103: "Choose a Court card that a Rival could secure." F1618: "To influence or secure a card that has a Court token, you must be a Lord or Vassal in the respective Fief." (judge 228)
+  const offered = (lord: number) => {
+    const g = start("F1");
+    g.laws.push("F1618");
+    const s = TYPE.indexOf("material");
+    g.buildings[s][0] = { owner: lord, kind: "city", damaged: false };
+    g.seats[Math.floor(s / 4)] = [s, 0];
+    const i = g.court.findIndex((c) => c.card.kind === "guild");
+    g.court[i].agents = [0, 2, 0];
+    g.courts.push({ card: g.court[i].card, fief: Math.floor(s / 4) });
+    return g.actions(0, ["secure"]).some((c) => c.kind === "bargain");
+  };
+  assert.deepEqual([offered(0), offered(1)], [false, true]);
+});
+
+test("F1618 Feudal Courts: each influence of Bargain and Command Chaos on an empty card may place a Court token", () => {
+  // F1618: "When you influence an empty card in the Court except the Imperial Council, you may also place the Court token…"
+  for (const task of [
+    { t: "bargain", seat: 0, n: 1 },
+    { t: "sway", seat: 0 },
+  ] as const) {
+    const g = start("F1");
+    g.laws.push("F1618");
+    const s = TYPE.indexOf("material");
+    g.buildings[s][0] = { owner: 0, kind: "city", damaged: false };
+    g.seats[Math.floor(s / 4)] = [s, 0];
+    g.stack.push({ ...task });
+    const i = g.court.findIndex((c) => c.card.kind === "guild");
+    g.apply({ kind: "influence", card: i });
+    assert.deepEqual([g.court[i].agents[0], g.stack.at(-1)!.t], [1, "court"]);
+  }
+});
+
 test("Steward: Dealmakers' Bargain has a Rival secure a card without Captives, then influences once for each of their agents and secures", () => {
   const g = start("F1");
   const i = g.court.findIndex((c) => c.card.kind === "guild");
@@ -3755,7 +3789,7 @@ test("Partisan's Act II Resolution cards: Terror Strike destroys damaged pieces 
 test("F619 Guilds Decry Terror: the Court deck is shuffled, and with no Diplomatic Fiasco to find the Council still flips", () => {
   // F619, as corrected by the errata: "If Diplomatic Fiasco is not in the Court, search the Court deck for it, attach it to the Imperial Council card, and flip the Imperial Council to its In Session side. Shuffle the Court deck."
   const fiasco = CAMPAIGN_COURT.find((c) => c.id === "CC13")!;
-  const law = (where: "deck" | "discard" | "court") => {
+  const law = (where: "deck" | "discard" | "court" | "attached") => {
     const g = fated("F6");
     g.laws.push("F619");
     g.court = g.court.filter((c) => c.card.id !== "CC13");
@@ -3764,6 +3798,7 @@ test("F619 Guilds Decry Terror: the Court deck is shuffled, and with no Diplomat
     if (where === "deck") g.courtDeck.splice(3, 0, fiasco);
     if (where === "discard") g.courtDiscard.push(fiasco);
     if (where === "court") g.court.push({ card: fiasco, agents: g.players.map(() => 0) });
+    if (where === "attached") g.attachments.push({ under: g.court[0].card, card: fiasco });
     g.session = false;
     const deck = g.courtDeck.filter((c) => c !== fiasco).map((c) => c.id);
     fateEdicts(g);
@@ -3781,8 +3816,12 @@ test("F619 Guilds Decry Terror: the Court deck is shuffled, and with no Diplomat
   // judge 201: "Nothing attaches, but the Imperial Council still flips to In Session (returning to the Court if it was tucked), and the Court deck is shuffled."
   const none = law("discard");
   assert.deepEqual([none.g.session, none.g.attachments.length, none.g.courtDiscard.includes(fiasco), none.shuffled], [true, 0, true, true]);
+  // "Shuffle the Court deck." is a sentence of its own (judge 227)
   const there = law("court");
-  assert.deepEqual([there.g.session, there.shuffled], [false, false]);
+  assert.deepEqual([there.g.session, there.shuffled], [false, true]);
+  // "all the attached cards are considered to be in the Court" (LederCards/cards#61)
+  const attached = law("attached");
+  assert.deepEqual([attached.g.session, attached.g.attachments.length, attached.shuffled], [false, 1, true]);
 });
 
 test("Admiral's Act III: Martial Law takes the Imperial Fleet from Regents without Imperial Officers or Rogue Admirals", () => {
