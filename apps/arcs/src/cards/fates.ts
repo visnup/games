@@ -323,8 +323,14 @@ export const FATE_RULES: Record<string, Rule> = {
   // Guild Negotiations
   F414: {
     deals: {
-      says: ["In Summits, you can take a new Negotiation action, Transfer Guild Support:", "Give a Guild card."],
+      says: [
+        "In Summits, you can take a new Negotiation action, Transfer Guild Support:",
+        "Give a Guild card.",
+        "This requires the Advocate's consent if they are in play.",
+        "You may force the Advocate's consent by returning 1 Favor of theirs to them.",
+      ],
       offers: (g, from, to, out) => g.players[from].guild.forEach((c, card) => c.keys !== 0 && out.push({ a: "guild", card })),
+      consent: (g) => g.role("Advocate"),
     },
   },
   // Reconcile with the Outraged

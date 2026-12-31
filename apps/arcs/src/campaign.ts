@@ -4024,8 +4024,8 @@ export class Campaign extends Game {
           }
         }
         // Monopoly Consent. Campaign Kit One's Monopolies can't be forced
-        for (const holder of new Set([...(this.kit ? [] : this.monopolies), this.laws.includes("F414") && this.role("Advocate") >= 0 ? this.role("Advocate") : null]))
-          if (holder !== null && holder !== t.seat && !this.forced.includes(holder)) {
+        for (const holder of new Set([...(this.kit ? [] : this.monopolies), ...this.decrees("deals").map((x) => x.consent?.(this) ?? null)]))
+          if (holder !== null && holder >= 0 && holder !== t.seat && !this.forced.includes(holder)) {
             if (this.returnable(t.seat, holder)) out.push({ kind: "compel", holder });
             for (const spies of this.bribes(t.seat, holder)) if (spies.length === 1) out.push({ kind: "compel", holder, spies });
           }

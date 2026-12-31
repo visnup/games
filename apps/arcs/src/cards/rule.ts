@@ -399,7 +399,9 @@ type Print<G extends Game> = {
     /** Its holder cannot seize by discarding a second action card. */
     discards?: false;
     /** Adds the other ways they may seize. */
-    offers(g: G, seat: number, out: Choice[]): void;
+    offers?(g: G, seat: number, out: Choice[]): void;
+    /** They seize when they Surpass with a card of this suit, or Pivot with one and spend none of its pips. */
+    suit?: Suit;
   };
   /** What its holder must do with the card they play, if they can. */
   must?: Quote & { surpass?: true; declare?: true };
@@ -462,6 +464,8 @@ type Print<G extends Game> = {
     unasked?(g: G, seat: number, t: Doing<"talks">, out: Choice[]): void;
     /** Adds what the Summit's caller may do with it in the Call to Order. */
     called?(g: G, seat: number, out: Choice[]): void;
+    /** A Law's: the player whose consent its action requires too, or -1. The caller may force it like a Monopoly holder's. */
+    consent?(g: G): number;
   };
   /** It's every player's card while `if` holds. Each of them may use its powers. */
   everyone?: Quote & { if(g: G): boolean };

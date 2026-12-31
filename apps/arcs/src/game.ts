@@ -2306,7 +2306,7 @@ export class Game {
         const others: Choice[] = r && !p.outrage.includes(r) ? [{ kind: "outrage", resource: r }] : [];
         const says = this.says(t.seat, "seizing");
         const hand = says.some((x) => x.discards === false) ? [] : this.distinct(p.hand);
-        for (const x of says) x.offers(this, t.seat, others);
+        for (const x of says) x.offers?.(this, t.seat, others);
         if (!this.canSeize(t.seat) || !(hand.length || others.length)) return null;
         return [{ kind: "seize", card: null }, ...hand.map((card): Choice => ({ kind: "seize", card })), ...others, ...this.heralds(t.seat)];
       }
@@ -3069,9 +3069,8 @@ export class Game {
                 ? { t: "turn", seat, card: c.card, suit: lead.suit, pips: lead.pips, mode: "pivot" }
                 : { t: "turn", seat, card: c.card, suit: c.card.suit, pips: this.pivots(p, c.card), mode: "pivot" };
         this.stack.push(turn);
-        const boss = this.vaults && c.card.suit === "construction" && this.has(p.seat, "KC03");
         // a Faithful 7 doesn't seize by Surpassing
-        if (c.mode === "surpass" && ((c.card.number === 7 && !c.card.faithful) || c.card.machine || boss) && this.seized === null) {
+        if (c.mode === "surpass" && ((c.card.number === 7 && !c.card.faithful) || c.card.machine || (this.vaults && this.says(seat, "seizing").some((x) => x.suit === c.card.suit))) && this.seized === null) {
           this.seized = seat;
           this.when(seat, "seize");
         } else this.stack.push({ t: "seize", seat });
@@ -3110,14 +3109,10 @@ export class Game {
         this.endPrelude();
         const turn = this.turn!;
         this.turn = null;
-        // Labor Boss, on a Pivot
-        if (
-          this.vaults &&
-          turn.mode === "pivot" &&
-          this.has(turn.seat, "KC03") &&
-          this.played.some((x) => x.seat === turn.seat && x.up && x.card.suit === "construction" && turn.pips === this.pivots(this.players[turn.seat], x.card))
-        )
-          this.seizes(turn.seat);
+        // a card that seizes on a Pivot with no pip spent
+        if (this.vaults && turn.mode === "pivot")
+          for (const { suit } of this.says(turn.seat, "seizing"))
+            if (suit && this.played.some((x) => x.seat === turn.seat && x.up && x.card.suit === suit && turn.pips === this.pivots(this.players[turn.seat], x.card))) this.seizes(turn.seat);
         return;
       }
       case "stop": {

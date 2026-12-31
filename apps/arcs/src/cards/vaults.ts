@@ -147,6 +147,13 @@ export const VAULTS_RULES: Record<string, Rule<Game>> = {
     powers: [speculates("fuel", "When you seize the initiative, you may discard this to discard all Fuel held by Rivals and gain 1 Power for each discarded.")],
   },
   // Repair Crews
+  // Labor Boss
+  KC03: {
+    seizing: {
+      says: ["When you play a Construction card to Surpass, you seize the initiative.", "When you play a Construction card to Pivot, you seize the initiative if you spend none of the card's action pips."],
+      suit: "construction",
+    },
+  },
   // AutoClerk
   KC05: { pips: { says: "You may spend action pips of Construction cards to tax.", construction: "tax" } },
   KC04: {
