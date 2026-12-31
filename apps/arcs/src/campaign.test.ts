@@ -1864,6 +1864,27 @@ test("F405 Liaison attach targets", () => {
   assert.deepEqual(targets, [0, 1, 3, 4]);
 });
 
+test("F405 Liaisons: the Prelude may attach to the Council tucked under a played card", () => {
+  // F405: "You may attach this to a Court card with no agents to declare the Tycoon ambition."
+  // the FAQ on 13.2: "It's technically still there" (RULINGS.md, judged 2026-12-29)
+  const g = start();
+  g.players[0].guild.push(LIAISONS[0]);
+  const [{ card: council }] = g.court.splice(
+    g.court.findIndex((c) => c.card.kind === "council"),
+    1,
+  );
+  [g.session, g.tucked] = [false, 1];
+  g.turn!.prelude = true;
+  const tucked = () => g.preludes(0).find((c) => c.kind === "prelude" && c.card === LIAISONS[0].id && c.target === -1);
+  const c = tucked()!;
+  assert.equal(describe(g, 0, c), "Use Material Liaisons on Imperial Council");
+  g.stack = [{ t: "act", seat: 0 }];
+  g.apply(c);
+  assert.deepEqual([g.attachments, g.markers.some((m) => m.box === "tycoon")], [[{ under: council, card: LIAISONS[0] }], true]);
+  g.players[0].guild.push(LIAISONS[1]);
+  assert.ok(!g.preludes(0).some((c) => c.kind === "prelude" && c.target === -1));
+});
+
 test("Advocate's Resolution and Act II: Guild Overseers goes to the Court deck with the Liaisons or Guild Struggle; a Liaison gains on a Copy and attaches to declare; the Advocate's Demand takes a Guild card for a Favor; the objective counts suits and Rivals with fewer Guild cards", () => {
   const f = start("F4");
   const p = f.players[0];

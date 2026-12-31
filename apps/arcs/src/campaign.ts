@@ -1784,6 +1784,15 @@ export class Campaign extends Game {
     const holds = ({ seat }: Player) => [...this.jailed(seat), ...this.taken(seat)].some(({ owner }) => !this.regent[owner]);
     return policy === "peace" ? this.chapter : policy === "war" ? this.players.filter((p) => this.regent[p.seat] && holds(p)).length : new Set(this.trust).size;
   }
+  /** The Court's spaces whose card has no agents and no attached card. -1 is the Council tucked under a played card, "technically still" in the Court (the FAQ on 13.2). */
+  vacant() {
+    const free = (card: Court) => !this.attachments.some((x) => x.under === card);
+    return [...(this.tucked !== null && free(COUNCIL) ? [-1] : []), ...this.court.flatMap(({ card, agents }, i) => (!agents.some(Boolean) && free(card) ? [i] : []))];
+  }
+  /** The card in the Court's space `i`, with the tucked Council at -1. */
+  berth(i: number) {
+    return i < 0 ? COUNCIL : this.court[i].card;
+  }
   /** Whether an Armistice is in the Court. */
   armistice() {
     return this.attachments.some((x) => ARMISTICES.includes(x.card.id)) || this.court.some((c) => ARMISTICES.includes(c.card.id));

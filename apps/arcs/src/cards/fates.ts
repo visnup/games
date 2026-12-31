@@ -1,5 +1,5 @@
 import type { Campaign, CampaignTask } from "../campaign.ts";
-import { ARMISTICES, BANNER, COUNCIL, FAITH, FATE_CARDS, ROGUES } from "../fates.ts";
+import { ARMISTICES, BANNER, FAITH, FATE_CARDS, ROGUES } from "../fates.ts";
 import { type Action, AMBITIONS, type Ambition, highest } from "../cards.ts";
 import { AGENT, type Choice, CITY, type Of, pull, same, SHIP, type Target, type Task } from "../game.ts";
 import { cluster, isGate, name, type Resource, RESOURCES, SYSTEMS, TYPE } from "../map.ts";
@@ -21,10 +21,10 @@ const liaison = (a: Ambition, says: string, action: Action, r: Resource, copy: s
     says,
     offers(g, seat, { id }, i, out) {
       if (g.barred(seat, a) || !g.markers.some((m) => !m.box)) return;
-      for (const [target, x] of g.court.entries()) if (!x.agents.some(Boolean) && !g.attachments.some((y) => y.under === x.card)) out.push({ kind: "prelude", card: id, target });
+      for (const target of g.vacant()) out.push({ kind: "prelude", card: id, target });
     },
     does(g, seat, c) {
-      g.attachments.push({ under: g.court[c.target!].card, card: pull(g.players[seat].guild, (x) => x.id === c.card)[0] });
+      g.attachments.push({ under: g.berth(c.target!), card: pull(g.players[seat].guild, (x) => x.id === c.card)[0] });
       g.declare(seat, a);
     },
   },
@@ -618,13 +618,11 @@ export const FATE_RULES: Record<string, Rule> = {
         kind: "recover",
         offers(g, seat, out) {
           if (!g.courtDiscard.some((c) => c.kind === "guild")) return;
-          // a tucked Council is "technically still" in the Court (FAQ on 13.2)
-          if (g.tucked !== null && !g.attachments.some((x) => x.under.kind === "council")) out.push({ kind: "recover", card: -1 });
-          g.court.forEach(({ card, agents }, i) => !agents.some(Boolean) && !g.attachments.some((x) => x.under === card) && out.push({ kind: "recover", card: i }));
+          for (const card of g.vacant()) out.push({ kind: "recover", card });
         },
         does(g, seat, c) {
           const i = g.courtDiscard.findLastIndex((x) => x.kind === "guild");
-          g.attachments.push({ under: c.card < 0 ? COUNCIL : g.court[c.card].card, card: g.courtDiscard.splice(i, 1)[0] });
+          g.attachments.push({ under: g.berth(c.card), card: g.courtDiscard.splice(i, 1)[0] });
           if (g.plays(seat, "F4") && g.has(seat, "F403")) g.advance(seat, 2);
         },
       }),

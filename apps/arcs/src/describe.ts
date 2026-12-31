@@ -812,7 +812,7 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
       if (c.card === "L24") return `Spend ${trophy(g, c.slot!, c.target!, whom)} to influence`;
       if (c.card === "L25") return `Spend ${captive(c.target!, c.slot === SHIP, whom)} to secure`;
       const by = (x: Game["played"][number]) => (x.up || x.seat === seat ? cardName(x.card) : `${who(x.seat)}'s face-down card`);
-      const target = c.target === undefined ? null : LIAISONS.some((x) => x.id === c.card) ? `on ${courtTitle(g, g.court[c.target].card)}` : `by ${by(g.played[c.target])}`;
+      const target = c.target === undefined ? null : LIAISONS.some((x) => x.id === c.card) ? `on ${courtTitle(g, c.target < 0 ? COUNCIL : g.court[c.target].card)}` : `by ${by(g.played[c.target])}`;
       const most = interest(g, seat, c.card);
       const count = most ? Math.min(c.count!, Math.max(1, most.got + most.stolen)) : c.count;
       const what = [
