@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { isDeepStrictEqual } from "node:util";
 import { COURT } from "../court.ts";
+import { describe } from "../describe.ts";
 import { blank, fleet, leads, s, turn } from "../test.ts";
 
 const weapons = (g: ReturnType<typeof blank>) => [...g.players[0].slots, ...g.players[0].extra].filter((r) => r === "weapon").length;
@@ -79,4 +80,19 @@ test("LEAD10 Ruthless: a destroyed Rival city ransacks the Court before the tax 
   while (g.stack.some((t) => t.t === "retake")) g.apply(g.decision()!.options.find((c) => c.kind === "outrage" && c.resource === r) ?? g.decision()!.options[0]);
   assert.equal(held(), 1);
   assert.equal(g.players[0].captives[1], 2);
+});
+
+test("LEAD10 Ruthless: says what the hit does to the building", () => {
+  const says = (g: ReturnType<typeof blank>) => describe(g, 0, g.decision()!.options.at(-1)!);
+  for (const damaged of [false, true]) {
+    const g = setup(damaged);
+    g.apply({ kind: "tax", system: s("1.1"), slot: 0 });
+    assert.equal(says(g), `Tax my city at 1 weapon, ${damaged ? "destroying" : "damaging"} it`);
+    const h = setup(false);
+    h.buildings[s("1.1")][0] = { owner: 0, kind: "starport", damaged };
+    turn(h, 0, "construction");
+    h.stack = [{ t: "act", seat: 0 }];
+    h.apply({ kind: "build", system: s("1.1"), piece: "ship" });
+    assert.equal(says(h), damaged ? "Destroy my starport at 1 weapon and build nothing" : "Build a ship at 1 weapon, damaging the starport");
+  }
 });

@@ -667,6 +667,13 @@ const anyone = (g: Game, who: (s: number) => string) => (s: number) => (s < g.pl
 /** What the current decision is about, for its header. */
 export const asks = (g: Game, who: (s: number) => string) => words(g, who)?.[0];
 
+/** The building Ruthless hits to take `c` again. */
+function hit(g: Game, seat: number, c: Extract<Choice, { kind: "tax" | "build" }>) {
+  if (g.stack.at(-1)?.t !== "ruthless") return;
+  const bs = g.buildings[c.system];
+  return c.kind === "tax" ? bs[c.slot] : c.yard !== undefined ? bs[c.yard] : (bs.find((b) => b?.kind === "starport" && b.owner === seat) ?? bs.find((b) => b?.kind === "starport"));
+}
+
 /** A choice in a few words, as `seat` would say it, naming other seats by `who`. */
 export function describe(g: Game, seat: number, c: Choice, who = (s: number) => `seat ${s + 1}`): string {
   const k = "rolled" in g ? (g as Campaign) : null;
@@ -690,13 +697,17 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
       const empty = !!r && !g.supply[r] && !(g.stack.at(-1)?.t === "act" && g.turn?.prelude && g.turn.spent.includes(r));
       if (c.slot < 0 && c.system === VOID) return `Tax the Void for ${r}${empty ? " (supply empty)" : ""}`;
       if (c.slot < 0) return `Tax the Psionic Storm at ${at(c.system)}${empty ? " (supply empty)" : ""}`;
+      const wrecks = hit(g, seat, c);
       const whose = owner === undefined ? "an empty slot" : g.ownerless(owner) ? "the Vault" : `${owner === seat ? "my" : "a Rival's"} city`;
-      return `Tax ${whose} at ${at(c.system)}${c.loyal ? " like it's Loyal" : ""}${c.as ? ` for ${c.as}` : r ? "" : " for nothing"}${empty ? " (supply empty)" : ""}`;
+      return `Tax ${whose} at ${at(c.system)}${c.loyal ? " like it's Loyal" : ""}${c.as ? ` for ${c.as}` : r ? "" : " for nothing"}${empty ? " (supply empty)" : ""}${wrecks ? `, ${wrecks.damaged ? "destroying" : "damaging"} it` : ""}`;
     }
-    case "build":
+    case "build": {
+      const wrecks = hit(g, seat, c);
+      if (wrecks?.damaged) return `Destroy ${wrecks.owner === seat ? "my" : "a Rival's"} starport at ${at(c.system)} and build nothing`;
       return c.summon
         ? `Summon a ship at ${at(c.system)}`
-        : `Build a ${c.cloud ? "cloud city" : c.piece} at ${at(c.system)}${c.cloud ? `, paying ${c.slot === undefined ? g.planet(c.system) : g.loot(seat, c.slot)}${c.slot === undefined ? "" : onCard(c.slot) || ` ${"⚷".repeat(RAID[c.slot])}`}` : ""}${c.flagship ? (c.judged ? " with the Judge's Flagship" : " with the Ship Crane") : ""}${c.yard === undefined ? "" : ` with ${g.buildings[c.system][c.yard]?.owner === seat ? "my" : "a Rival's"} ${g.buildings[c.system][c.yard]?.damaged ? "damaged" : "fresh"} starport`}`;
+        : `Build a ${c.cloud ? "cloud city" : c.piece} at ${at(c.system)}${c.cloud ? `, paying ${c.slot === undefined ? g.planet(c.system) : g.loot(seat, c.slot)}${c.slot === undefined ? "" : onCard(c.slot) || ` ${"⚷".repeat(RAID[c.slot])}`}` : ""}${c.flagship ? (c.judged ? " with the Judge's Flagship" : " with the Ship Crane") : ""}${c.yard === undefined ? "" : ` with ${g.buildings[c.system][c.yard]?.owner === seat ? "my" : "a Rival's"} ${g.buildings[c.system][c.yard]?.damaged ? "damaged" : "fresh"} starport`}${wrecks ? ", damaging the starport" : ""}`;
+    }
     case "annex": {
       const b = g.buildings[c.system][c.slot]!;
       return `Annex ${g.ownerless(b.owner) ? "the Vault" : `${whom(b.owner)}'s ${b.kind}`} at ${at(c.system)}`;
