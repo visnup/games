@@ -7477,11 +7477,9 @@ export class Campaign extends Game {
     if (!steps) return this.bury(card);
     for (const step of steps) "goes" in step ? this.send(card, step.goes) : step.does(this, seat, card, loyal);
   }
-  /** A Vox card's Crisis, if it's still in the Court. */
+  /** A Vox card's Crisis, if it's still in the Court or attached to a card there (18.3.1). */
   crisis(card: Court) {
-    const i = this.court.findIndex((c) => c.card === card);
-    const attached = this.attachments.findIndex((x) => x.card === card);
-    if (i < 0 && (attached < 0 || !["F2206", "CC13", "RA05", "RA20"].includes(card.id))) return;
+    if (!this.court.some((c) => c.card === card) && !this.attachments.some((x) => x.card === card)) return;
     const steps = this.print(card.id)?.crisis;
     for (const step of steps ?? []) "goes" in step ? this.send(card, step.goes) : "does" in step && step.does(this, card);
   }
