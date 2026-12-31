@@ -2274,6 +2274,18 @@ export class Campaign extends Game {
     super.drop(seat, id);
     this.gone(seat, id);
   }
+  /** Places `r` on card `id`. */
+  stock(id: string, r: Resource) {
+    this.put(
+      CARDED.find((x) => x.id === id)!,
+      0,
+      r,
+    );
+  }
+  /** Adds `r` to the Imperial Trust. */
+  fund(r: Resource) {
+    this.trust.push(r);
+  }
   /** The resources on card `id` return to the supply, or go as a discard. */
   unstock(id: string, discard = false) {
     const s = CARDED.find((x) => x.id === id)!;
@@ -5580,7 +5592,7 @@ export class Campaign extends Game {
         }
         this.tithes[d.from] = c.resource;
         // Arsenal Keepers and Green Vault, "Even if you're taking for the Imperial Trust!"
-        this.trust.push(c.resource);
+        this.fund(c.resource);
         this.tidy(d.seat);
         if (c.resource === "weapon" && this.has(d.seat, "F1503")) this.stack.push({ t: "stow", seat: d.seat, r: "weapon", to: "arsenal", trust: true });
         if ((c.resource === "material" || c.resource === "fuel") && this.knows(d.seat, "F2002")) this.stack.push({ t: "freeze", seat: d.seat, r: c.resource, trust: true });

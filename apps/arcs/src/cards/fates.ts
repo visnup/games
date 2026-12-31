@@ -495,7 +495,7 @@ export const FATE_RULES: Record<string, Rule> = {
         apply: {
           gain(g, t, c) {
             g.supply[c.resource]--;
-            g.league.push(c.resource);
+            g.stock("F302", c.resource);
             if (!--t.n) g.stack.pop();
           },
         },
@@ -2181,7 +2181,7 @@ export const FATE_RULES: Record<string, Rule> = {
         apply: {
           endow(g, t, c) {
             g.stack.pop();
-            g.trust.push(g.withdraw(t.seat, c.resource, c.slot));
+            g.fund(g.withdraw(t.seat, c.resource, c.slot));
           },
         },
       },

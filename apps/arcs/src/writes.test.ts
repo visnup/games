@@ -10,6 +10,7 @@ const WRITERS: [what: string, write: RegExp, methods: string[]][] = [
   ["a building", /\bb\.owner = |buildings\[.+?\]\[.+?\] = /, ["constructor", "found", "raze", "convert", "free", "apply:homestead"]],
   ["resources in slots", /(slots|\.extra)(\[[^\]]+\] = |\.push|\.splice)/, ["hold", "vacate", "strip", "fit", "arrangements", "receive", "surge", "apply", "settled"]],
   ["resources on cards", /\bthis\.((well|arsenal|sympathy)(\+\+|--| [+-]= )|(hoard|vault)\.(push|splice\((?!0\))))/, ["vacate", "auto:imperial", "apply:flip", "apply:stow", "apply:freeze", "apply:demand"]],
+  ["a store, from a record", /\bg\.((well|arsenal|sympathy)(\+\+|--| [-+]?= )|(hoard|vault|league|trust)(\.(push|splice|pop|shift|unshift)| = )|cells(\[.+?\])?(\.push| = | \?\?= ))/, ["clone"]],
   ["a field picked by name", /\bthis\[[^\]]+\](\+\+|--| [+-]?= |\.push|\.splice)/, ["put", "clear", "vacate", "breach"]],
   ["the supply", /supply(\[.+?\]|\.\w+)(\+\+| \+= )/, ["restock"]],
   ["the Court discard pile", /courtDiscard(\.push|\.unshift| = \[)/, ["ditch", "constructor"]],
