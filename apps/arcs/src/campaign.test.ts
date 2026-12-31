@@ -6986,6 +6986,27 @@ test("the log counts ships repaired and agents captured", () => {
   assert.equal(say("0 captures 2 agents of 1", who), "Red captures 2 agents of Teal");
 });
 
+test("F2404 Judge's Chosen: a Repair action repairs one damaged Upgrade or Armor on the Judge's Flagship", () => {
+  // F2404: "You may take actions with the Judge's Loyal ships." Its FAQ: "The Judge's Flagship is indeed their Loyal ship."
+  // 20.3.2: "When you repair your Flagship, repair an Upgrade or Armor."
+  const g = start();
+  g.era = 3;
+  g.fate[0] = "F24";
+  g.thirdSetup(0);
+  g.chosen = 1;
+  const hurt = () => ({ kind: "city" as const, damaged: true });
+  g.flagship[0] = { system: 0, upgrades: [null, null, hurt(), null, null, null], armor: [null, null, hurt(), null, null, null] };
+  const refits = (seat: number) => g.actions(seat, ["repair"]).filter((c) => c.kind === "refit");
+  assert.deepEqual(refits(1), [
+    { kind: "refit", slot: 2, armor: true, owner: 0 },
+    { kind: "refit", slot: 2, armor: false, owner: 0 },
+  ]);
+  assert.deepEqual(refits(2), []);
+  g.act(1, refits(1)[0]);
+  assert.deepEqual([g.flagship[0]!.armor[2]!.damaged, g.flagship[0]!.upgrades[2]!.damaged], [false, true]);
+  assert.deepEqual(refits(1), [{ kind: "refit", slot: 2, armor: false, owner: 0 }]);
+});
+
 test("F2404 Judge's Chosen: uses the Judge's Slipstream Drive and their own, once each a turn", () => {
   // F2404 FAQ: "You could use their Flagship to build ships, Catapult move". The user ruled 2026-12-27: each Drive once a turn
   const g = start();

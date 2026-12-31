@@ -3107,6 +3107,8 @@ export class Campaign extends Game {
     const judged = this.judge(seat) >= 0 ? this.flagship[this.judge(seat)] : null;
     if (a === "build" && judged && p.ships && this.judgedCraned < (judged.upgrades[CRANE] ? 2 : 1)) out.push({ kind: "build", system: judged.system, piece: "ship", flagship: true, judged: true });
     if (a === "repair") out.push(...this.refits(seat));
+    // Judge's Chosen: the Judge's Flagship is their Loyal ship (F2404 FAQ), and repairing it repairs an Upgrade or Armor (20.3.2)
+    if (a === "repair" && this.judge(seat) >= 0) for (const c of this.refits(this.judge(seat))) out.push({ ...c, owner: this.judge(seat) });
     if (a === "repair")
       for (let s = 0; s < this.fresh.length; s++) {
         if (this.damaged[s][this.E] && this.commands(seat, s)) out.push({ kind: "repair", system: s, piece: "imperial" });
@@ -5728,7 +5730,8 @@ export class Campaign extends Game {
       return this.restore(seat, PIECE[c.piece], -1);
     }
     if (c.kind === "refit") {
-      (c.armor ? f!.armor : f!.upgrades)[c.slot]!.damaged = false;
+      const mended = this.flagship[c.owner ?? seat]!;
+      (c.armor ? mended.armor : mended.upgrades)[c.slot]!.damaged = false;
       return;
     }
     if (c.kind === "anger") {
