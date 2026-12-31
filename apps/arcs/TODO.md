@@ -27,6 +27,26 @@ The user set this order on 2026-12-28.
 
 Turn notifications are a good idea and not urgent. Flagship totals and the map's auto-zoom are low priority.
 
+## The engine redesign
+
+It's on `next-engine`, and it lands in one freeze (the user, 2026-12-30). Each card's rules move into a record beside the card's own words. The user wants it complete: the engine names a card only where a record can't hold the rule. On 2026-12-30 `game.ts` and `campaign.ts` still named cards 707 times, down from 1,025.
+
+Before it lands, in order:
+
+1. Merge `main` in. Rerun the rules tests and the side-by-side games against the old engine. Only the differences we meant to make may show.
+2. Audit the records: read each quote against the code beside it. The side-by-side games only prove that the new engine matches the old one, so old misreadings are still there. Fix what the audit finds in the same freeze.
+3. Fuzz on new seeds: 3,000 campaigns, then 6,000 base and Leaders & Lore games.
+4. Measure the speed of a game and of a playout, and win back what the redesign lost.
+5. Play paired games on the old and new engines with Easy, Medium and Hard. Some choices are listed in a new order, which can change how a bot breaks a tie. Retrain only if Hard got weaker.
+6. Bring the user every open ruling that could change the engine.
+7. Run the browser tests, freeze, then run the preflight on live games.
+
+After it lands:
+
+1. Run `npm run -s smoke`, then `node scripts/errors.ts` for new errors and stuck games.
+2. Queue the full bot baselines overnight. The rule fixes in the same freeze change play a little.
+3. Rebuild `rules/corpus.md` from this checkout, and check that `docs/engine.md` says how to add a card.
+
 ## Online play
 
 People play live since the Reddit post on 2026-12-18.
