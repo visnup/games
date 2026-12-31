@@ -1,8 +1,24 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
+import { taken } from "./keys.ts";
+
+/** The way each key moves the view, by where it sits: WASD is ZQSD on a French keyboard. */
+const WAYS: Record<string, [number, number]> = {
+  KeyW: [0, -1],
+  KeyA: [-1, 0],
+  KeyS: [0, 1],
+  KeyX: [0, 1],
+  KeyD: [1, 0],
+  ArrowUp: [0, -1],
+  ArrowLeft: [-1, 0],
+  ArrowDown: [0, 1],
+  ArrowRight: [1, 0],
+};
+/** How fast they move it, in px a ms. */
+const SPEED = 0.9;
 
 type View = { x: number; y: number; s: number };
 
-/** A `width` × `height` surface to pan by scrolling or dragging, and to zoom by pinching, Shift-scrolling or the buttons. `controls` go under the buttons. It starts fit to its box. With a `frame`, it fits that element's box instead, and its buttons sit at the frame's corner. The middle of what it fits stays within the surface's circle, so nobody can pan the map out of sight. */
+/** A `width` × `height` surface to pan by scrolling, dragging, WASD, or the arrow keys, and to zoom by pinching, Shift-scrolling or the buttons. `controls` go under the buttons. It starts fit to its box. With a `frame`, it fits that element's box instead, and its buttons sit at the frame's corner. The middle of what it fits stays within the surface's circle, so nobody can pan the map out of sight. */
 export function Canvas({
   width,
   height,
@@ -122,9 +138,29 @@ export function Canvas({
   }, [invert]);
 
   useEffect(() => {
+    const held = new Set<string>();
+    let frame = 0;
+    const slide = (last: number) => {
+      frame = requestAnimationFrame((now) => {
+        const ways = [...held].map((k) => WAYS[k]);
+        const by = (axis: 0 | 1) => -Math.sign(ways.reduce((sum, way) => sum + way[axis], 0)) * SPEED * (now - last);
+        panBy(by(0), by(1));
+        slide(now);
+      });
+    };
+    const stop = () => (held.clear(), cancelAnimationFrame(frame));
+    const up = (e: KeyboardEvent) => held.delete(e.code) && !held.size && stop();
     const key = (e: KeyboardEvent) => {
-      // leave the browser's own Ctrl and Cmd zoom alone, and typing in fields
-      if (e.ctrlKey || e.metaKey || e.altKey || (e.target instanceof Element && e.target.closest("input, textarea, select"))) return;
+      // leave the browser's own shortcuts alone, and macOS sends no keyup for a key held with Cmd
+      if (e.ctrlKey || e.metaKey || e.altKey) return stop();
+      if (taken(e)) return;
+      // an arrow in the focused log scrolls it
+      if (e.code in WAYS && (!e.code.startsWith("Arrow") || (e.target as Element).matches("body, button, a"))) {
+        e.preventDefault();
+        if (!held.size) slide(performance.now());
+        held.add(e.code);
+        return;
+      }
       if (e.key === "-") zoomBy(0.8);
       else if (e.key === "+" || e.key === "=") zoomBy(1.25);
       else if (e.key === "0") refit();
@@ -132,7 +168,14 @@ export function Canvas({
       e.preventDefault();
     };
     addEventListener("keydown", key);
-    return () => removeEventListener("keydown", key);
+    addEventListener("keyup", up);
+    addEventListener("blur", stop);
+    return () => {
+      stop();
+      removeEventListener("keydown", key);
+      removeEventListener("keyup", up);
+      removeEventListener("blur", stop);
+    };
   }, []);
 
   const down = (e: React.PointerEvent) => {

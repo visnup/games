@@ -56,11 +56,7 @@ The user asked on 2026-12-23 for what makes a game over days easier or nicer. Se
 
 - **Flagship totals.** Show what a Flagship board adds up to, in a small line like "2 attack dice · 1 ship left to build this turn". The dice are its fresh starports. The Ship Crane raises its ships a turn from 1 to 2 (`craned`).
 - **Auto-zoom.** When a decision lights systems, fit them. When it lights none, fit the whole map.
-- **The keyboard.** Simon asked on 2026-12-31 to move the map with it, as in Tabletop Simulator. They wrote AWDX. I audited the rest that day, in Chrome at 1500×900. Tab and Enter can play a turn from the decision box. The map has only `-`, `+` and `0`.
-  - Move the map with WASD and the arrows.
-  - Pick options with 1 to 9, numbered in the decision box. A pick drops focus to the page, and the next option is 2 tabs away. After a reload it's 8.
-  - Undo with Z or Backspace. Nothing does it now.
-  - Let Escape put back a half-made pick, like a chosen system. It only closes the feedback box and the browser's own menus.
+- **The keyboard.** I audited it on 2026-12-31, in Chrome at 1500×900. The map, the decision box, and undo have keys since (`docs/online.md`). What's left:
   - Let Tab reach the log's picks. Only a click opens one.
   - Show a card on focus. Its text and picture come only on hover or a tap.
   - The cards in your hand, a resource you can spend, and a Flagship's slots say they're buttons, but Tab skips them. The decision box offers the same picks.

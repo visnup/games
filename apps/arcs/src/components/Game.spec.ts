@@ -254,6 +254,44 @@ test("the hint about the map lists its systems, and a move's destinations", asyn
   await expect(page.locator("ol li", { hasText: /Move \d+ ship/ }).first()).toBeVisible();
 });
 
+test("the keyboard moves the map, lets go of a system, takes a pick back, and folds the decision box", async ({ page }) => {
+  test.setTimeout(8e3);
+  await startAt(page, { bots: ["default", "default"] }, (g, d) => d.seat === 0 && g.turn?.prelude === false && d.options.filter((c) => c.kind === "build").length > 1);
+  const box = page.locator("[data-decision]");
+  const end = box.getByRole("button", { name: "End my turn" });
+  await expect(end).toBeVisible();
+
+  const left = async () => (await page.getByRole("img", { name: "The map", exact: true }).boundingBox())!.x;
+  const before = await left();
+  await page.keyboard.down("d");
+  await expect.poll(left).toBeLessThan(before - 20);
+  await page.keyboard.up("d");
+  const stopped = await left();
+  await page.waitForTimeout(100);
+  expect(await left()).toBe(stopped);
+
+  await page.keyboard.press("Escape");
+  await expect(end).toBeHidden();
+  await page.keyboard.press("Escape");
+  await expect(end).toBeVisible();
+
+  // a system from the map lets go
+  await page.locator("g[data-system]:has(.animate-pulse)").first().dispatchEvent("click");
+  await expect(page.getByRole("heading", { name: "actions left" })).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("heading", { name: "actions left" })).toBeVisible();
+
+  const n = await box.getAttribute("data-decision");
+  await box.getByRole("listitem").filter({ hasText: "Build" }).getByRole("button").first().click();
+  await expect(box).not.toHaveAttribute("data-decision", n!);
+  // the first shows the pick to take back, and the second takes it
+  await expect(page.getByTitle("Take back your last pick")).toBeVisible();
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(page.getByRole("button", { name: "Back to now" })).toBeVisible();
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(box).toHaveAttribute("data-decision", n!);
+});
+
 test("the log keeps your place while others play, and follows the newest pick from the top", async ({ page }) => {
   test.setTimeout(10e3);
   let n = 0;
@@ -513,7 +551,12 @@ test("starting the next chapter ends the turn that finished the last one", async
   });
   const next = page.getByRole("button", { name: "Start the next chapter" });
   await play(page, next, (k) => [k.option, k.confirm, k.lit]);
-  await next.click();
+  // the button you clicked last keeps the focus
+  const fold = page.getByRole("button", { name: "Log", exact: true });
+  await fold.click();
+  await fold.click();
+  await page.keyboard.press("Space");
+  await expect(next).toBeHidden();
   await expect(page.locator("li", { hasText: /Chapter \d begins/ }).first()).toBeVisible();
   await expect(page.getByRole("button", { name: "End my turn" })).toBeHidden();
 });

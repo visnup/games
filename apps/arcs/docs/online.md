@@ -123,6 +123,12 @@ The site is a Next.js (pages router) and Convex app like `../hilt`'s, at arcs.pl
 - Spacing: `p-2` in the board's side columns, `p-4` in a floating panel and `p-6` in the home page's and lobby's. Sections sit 12px apart, and 8px separates a heading from what's under it. Lengths in `em` are only for cards, which scale. In a row of counts, 2px separates an icon from its number, 8px separates two counts and 4px separates a label from the first.
 - `Piece` in `components/Resource.tsx` draws a piece by its `shape` (`components/seats.ts`): an Imperial ship has its own shape, and Blight is its token. The words follow the cards: "Blight" and "Blight Trophy", never a ship.
 - People pick their color in the lobby. `players.color` holds the wish, and the account and `localStorage` keep it for the next table. `games.start` saves each person's on their seat, and whoever sat first keeps a color two people want. A seat without one gets its own number's color, or the first one free (`src/colors.ts`). A campaign has no pink: its Conspiracy tokens don't.
+- The keyboard's keys go by where they sit, so other layouts work (`components/keys.ts`, `Canvas.tsx`).
+  - WASD, X, and the arrows move the map. `-`, `+`, and `0` zoom and fit it.
+  - The dashed hint about the map lists the lit systems when clicked, for a move, its destination, and a battle.
+  - Enter and Space press the button that's all there is to do: "End my turn" once you're out of actions, "Start the next chapter", or "Continue". They leave a move, a battle, and a reroll alone. A button that Tab reached gets the key instead.
+  - Cmd+Z or Ctrl+Z is the undo arrow. A second press takes back the pick that the first one shows.
+  - Escape leaves a system or an earlier pick. With none of those, it folds the decision box.
 - `components/seats.ts` holds the seats' colors and names. `SEATS` and `tint` are CSS variables that `Board` sets to the game's colors. What a color alone can't draw reads the `Colors` context: names, ship prints, and Conspiracy tokens. A heading in your own color uses `text-accent`: the board sets `--accent` to your seat's color.
 
 ## Deploy

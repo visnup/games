@@ -26,6 +26,7 @@ import { knows, type Past, rerun } from "../past.ts";
 import { replay, setup, undoTo, unseized } from "../replay.ts";
 import { ENGINE, type Stretch, UPDATED } from "../stretches.ts";
 import { Canvas } from "./Canvas";
+import { taken } from "./keys.ts";
 import { type Flight, Map, MAP_SIZE, MapMenu, Marks, spotsNow } from "./Map";
 import { agentsOn, bankOf, courtAt, type Crossing, crossing, guildAt, resourceAt, spentAt, supplyOf } from "./changes.ts";
 import { type Move, moving } from "./moving.ts";
@@ -597,6 +598,36 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier, onRefuse
   const folds = viewing === null && (!!mine || !!scoring || game.over);
   const unpicked = unpick(picking);
   const undoes = viewing === null && (!!unpicked || seizing === n || back.length > 0);
+  const takeBack = () => (unpicked ? setPicking(unpicked) : seizing === n ? setSeizing(-1) : setViewing(back[0]));
+  const keyed = useRef(false); // whether the keyboard moved the focus: a clicked button turns :focus-visible at the next key
+  const press = useEffectEvent((e: KeyboardEvent) => {
+    if (e.altKey || e.repeat || feedback || taken(e)) return;
+    if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key.toLowerCase() === "z") {
+      e.preventDefault();
+      if (viewing !== null && back.includes(viewing)) (setViewing(null), undoBack(viewing));
+      else if (undoes) takeBack();
+    } else if (e.metaKey || e.ctrlKey) return;
+    else if (e.key === "Escape") {
+      if (viewing !== null) setViewing(null);
+      else if (unpicked && picking.to === null) setPicking(unpicked);
+      else if (folds) setOpen(!open);
+    } else if ((e.key === "Enter" || e.key === " ") && !(keyed.current && document.activeElement !== document.body)) {
+      const button = box.current!.querySelector<HTMLButtonElement>("[data-enter]");
+      if (!button) return;
+      e.preventDefault();
+      (document.activeElement as HTMLElement | null)?.blur(); // or Space presses the clicked button on keyup
+      button.click();
+    }
+  });
+  useEffect(() => {
+    const focused = (e: FocusEvent) => (keyed.current = (e.target as Element).matches(":focus-visible"));
+    addEventListener("keydown", press);
+    addEventListener("focusin", focused);
+    return () => {
+      removeEventListener("keydown", press);
+      removeEventListener("focusin", focused);
+    };
+  }, []);
   const pad = ["", "pr-6", "pr-14"][+folds + +undoes];
   const [all, setAll] = useStored("showOutOfPlay");
   const [invert, setInvert] = useStored("invertZoom");
@@ -797,7 +828,7 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier, onRefuse
       >
         <div className={`absolute right-3 z-10 flex gap-1 ${mine && open ? "top-3" : "top-[1.2rem]"}`}>
           {undoes && (
-            <button className="faint" onClick={() => (unpicked ? setPicking(unpicked) : seizing === n ? setSeizing(-1) : setViewing(back[0]))} title="Take back your last pick">
+            <button className="faint" onClick={takeBack} title="Take back your last pick">
               <Undo className="block size-4" />
             </button>
           )}
@@ -863,6 +894,7 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier, onRefuse
             <Scored picks={picks.slice(0, at)} starts={starts} game={game} who={who} />
             <button
               className="primary mt-3 w-full py-1.5"
+              data-enter
               onClick={() => {
                 setStarted(after(at));
                 if (held === seat) void confirm({ game: saved._id, player: me! });
@@ -874,7 +906,7 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier, onRefuse
         ) : held === seat ? (
           <>
             <h2 className={`label m-0 mb-2 flex min-h-[1.9rem] items-center text-accent opacity-100 ${pad}`}>Out of actions</h2>
-            <button className="primary w-full py-1.5" onClick={() => confirm({ game: saved._id, player: me! })}>
+            <button className="primary w-full py-1.5" data-enter onClick={() => confirm({ game: saved._id, player: me! })}>
               End my turn
             </button>
           </>
