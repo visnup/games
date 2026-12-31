@@ -7,6 +7,7 @@ import { LEVELS } from "./seats";
 
 const kindOf = (g: Row) => (g.campaign ? "Campaign" : g.leaders ? "Leaders & Lore" : "Base");
 const color = (level: string) => LEVEL.range[LEVEL.domain.indexOf(level)];
+const shade = (g: Row) => color(levelOf(g));
 const PEOPLE = color("People");
 const ended = (g: Row) => ({ over: g.winner !== undefined, won: typeof g.winner === "number" && !("bot" in g.seats[g.winner]) });
 const solid = (g: Row) => ENDS.find(([is]) => is(ended(g)))![1];
@@ -19,7 +20,7 @@ const margin = (g: Row) => {
 /** The most Power the margins' bars show to each side. */
 const FAR = 40;
 const across = (m: number) => (Math.sign(m) * Math.sqrt(Math.min(Math.abs(m), FAR) / FAR) + 1) / 2;
-const ahead = (g: Row) => (margin(g)! > 0 ? PEOPLE : color(levelOf(g)));
+const ahead = (g: Row) => (margin(g)! > 0 ? PEOPLE : shade(g));
 /** The minutes that fill the Lasted column. */
 const LONG = 240;
 const lasted = (g: Row) => Math.sqrt(Math.min(g.time / 60e3, LONG) / LONG);
@@ -35,7 +36,7 @@ export function Mark({ game: g }: { game: Row }) {
   const { won, over } = ended(g);
   return (
     <svg viewBox="0 0 10 10" className="size-2.5 mt-[5px] shrink-0 self-start overflow-visible" aria-hidden>
-      <path d={SHAPES[SYMBOL.range[SYMBOL.domain.indexOf(kindOf(g))]]} fill={color(levelOf(g))} fillOpacity={won ? 1 : over ? 0.3 : 0} stroke={color(levelOf(g))} strokeWidth="1.4" />
+      <path d={SHAPES[SYMBOL.range[SYMBOL.domain.indexOf(kindOf(g))]]} fill={shade(g)} fillOpacity={won ? 1 : over ? 0.3 : 0} stroke={shade(g)} strokeWidth="1.4" />
     </svg>
   );
 }
@@ -49,7 +50,7 @@ export function Reach({ game: g, failed }: { game: Row; failed: boolean }) {
         const part = Math.min(1, Math.max(0, far(g) - i));
         return (
           <span key={i} className={`h-2.5 bg-white/8 ${failed && part && far(g) <= i + 1 ? "outline outline-[#ff4d4d]" : ""}`} style={{ width: CELL - 1, marginRight: 1 }}>
-            <span className="block h-full" style={{ width: `${100 * part}%`, background: color(levelOf(g)), opacity: Math.max(solid(g), 0.45) }} />
+            <span className="block h-full" style={{ width: `${100 * part}%`, background: shade(g), opacity: Math.max(solid(g), 0.45) }} />
           </span>
         );
       })}
@@ -77,7 +78,7 @@ export const Seats = ({ game: g }: { game: Row }) => (
 export const Lasted = ({ game: g }: { game: Row }) => (
   <span className="relative block">
     {length(g.time) || "—"}
-    <span className="absolute bottom-0 left-0 h-0.5" style={{ width: `${100 * lasted(g)}%`, background: color(levelOf(g)), opacity: Math.max(solid(g), 0.45) }} />
+    <span className="absolute bottom-0 left-0 h-0.5" style={{ width: `${100 * lasted(g)}%`, background: shade(g), opacity: Math.max(solid(g), 0.45) }} />
   </span>
 );
 
@@ -143,11 +144,11 @@ const bars = (games: Row[], rows: string[], of: (g: Row) => string, most: number
 };
 /** How many games fall in each of `bins` equal parts of the column, `at` 0 to 1 across it. A bar's height is the square root of its games, split by their share of it when they have an `ink`. */
 const histogram =
-  (games: Row[], bins: number, at: (g: Row) => number, { span = (w) => w, ink, marks = [] }: { span?: (width: number) => number; ink?: (g: Row) => string; marks?: Plot.Markish[] } = {}) =>
+  (games: Row[], bins: number, at: (g: Row) => number, { span = (w) => w, ink }: { span?: (width: number) => number; ink?: (g: Row) => string } = {}) =>
   (width: number) => {
     const parts = [...Map.groupBy(games, (g) => Math.min(bins - 1, Math.floor(at(g) * bins)))].flatMap(([k, gs]) => {
       let low = 0;
-      return [...Map.groupBy(gs, ink ?? (() => "white"))].map(([fill, part]) => ({ k, fill, low, high: (low += part.length / Math.sqrt(gs.length)) }));
+      return [...Map.groupBy(gs, ink ?? (() => "white"))].sort(([a], [b]) => LEVEL.range.indexOf(a) - LEVEL.range.indexOf(b)).map(([fill, part]) => ({ k, fill, low, high: (low += part.length / Math.sqrt(gs.length)) }));
     });
     return Plot.plot({
       ...small,
@@ -156,9 +157,8 @@ const histogram =
       x: { axis: null, domain: [0, bins], range: [0, span(width)] },
       y: { axis: null },
       marks: [
-        Plot.rect(parts, { x1: "k", x2: (d: { k: number }) => d.k + 1, y1: "low", y2: "high", fill: "fill", fillOpacity: ink ? 0.85 : 0.5, insetLeft: 0.5, insetRight: 0.5 }),
+        Plot.rect(parts, { x1: "k", x2: (d: { k: number }) => d.k + 1, y1: "low", y2: "high", fill: "fill", fillOpacity: ink ? 0.85 : 0.5, insetRight: 1, shapeRendering: "crispEdges" }),
         Plot.ruleY([0], { strokeOpacity: 0.3 }),
-        ...marks,
       ],
     });
   };
@@ -170,7 +170,7 @@ export const Summary = memo(function Summary({ className, day, games, most, chan
     <tr className={`${className} align-bottom`}>
       <th className="label text-right! whitespace-pre-line">
         {day.replace(" ", "\n")}
-        <Chart plot={histogram(games, 24, (g) => hour(g) / 24)} />
+        <Chart plot={histogram(games, 24, (g) => hour(g) / 24, { span: () => 48 })} />
       </th>
       <th className="font-normal! opacity-75">
         {games.length} {games.length === 1 ? "game" : "games"}
@@ -190,7 +190,7 @@ export const Summary = memo(function Summary({ className, day, games, most, chan
             games.filter((g) => g.progress),
             10,
             (g) => far(g) / 10,
-            { span: () => CELL * 10 },
+            { span: () => CELL * 10, ink: shade },
           )}
         />
       </th>
@@ -203,6 +203,7 @@ export const Summary = memo(function Summary({ className, day, games, most, chan
             games.filter((g) => g.time),
             12,
             lasted,
+            { ink: shade },
           )}
         />
       </th>
@@ -215,7 +216,7 @@ export const Summary = memo(function Summary({ className, day, games, most, chan
             games.filter((g) => margin(g) !== undefined),
             16,
             (g) => across(margin(g)!),
-            { span: () => 64, ink: (g) => (margin(g) ? ahead(g) : "white"), marks: [Plot.ruleX([8], { strokeOpacity: 0.6 })] },
+            { span: () => 64, ink: (g) => (margin(g) ? ahead(g) : "white") },
           )}
         />
       </th>
