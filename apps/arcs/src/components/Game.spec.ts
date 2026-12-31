@@ -792,9 +792,10 @@ test("an archived table waits in its own list, and a visit brings it back", asyn
   await page.goto(`/${table}`);
   await page.getByRole("button", { name: "Start 3-player game" }).click();
   await expect(yourBoard(page)).toBeVisible();
-  await page.goto("/");
+  const [convex] = await Promise.all([page.waitForEvent("websocket", (ws) => ws.url().includes("/api/")), page.goto("/")]);
   await expect(list("Archived")).toBeHidden();
-  await page.getByRole("button", { name: `Archive ${table}` }).click();
+  // the page hides the table before the server has archived it, and a reload would lose that
+  await Promise.all([convex.waitForEvent("framereceived", (f) => String(f.payload).includes("MutationResponse")), page.getByRole("button", { name: `Archive ${table}` }).click()]);
   await expect(row).toBeHidden();
   await page.reload();
   await list("Archived").click();
