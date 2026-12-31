@@ -3342,6 +3342,28 @@ test("Steward's Act III: the First Regent sets the Policy; Govern with Authority
   assert.deepEqual(g.trust, []);
 });
 
+test("F225B Founder's Act III objective: nobody won a Commonwealth ambition that a Crisis undeclared", () => {
+  // F225B: "The Commonwealth won the Commonwealth ambition and..."
+  // F214 FAQ: "It returns during scoring even if the ambition did not score any points."
+  const g = fated("F2");
+  g.objective[0] = 0;
+  g.conclude(0);
+  g.era = 3;
+  g.thirdSetup(0);
+  g.members = [true, false, false];
+  g.markers.forEach((m) => (m.box = null));
+  g.markers[0].box = "warlord";
+  g.commonwealth = "warlord";
+  g.players[0].trophies[g.B][0] = 3;
+  const s = g.buildings.findIndex((_, k) => TYPE[k] && !g.blocked[k]);
+  g.buildings[s] = [1, 2, 3].map(() => ({ owner: g.F, kind: "city" as const, damaged: false }));
+  g.fresh[s].fill(0);
+  g.damaged[s].fill(0);
+  assert.ok(g.grand(0)[0]);
+  g.markers[0].box = null;
+  assert.deepEqual(g.grand(0), [false, false]);
+});
+
 test("Founder's Act III: Spirit of Freedom secures on a tie with a non-Member; the Founder calls an Armistice after the least Member; Freedom Fighters destroys damaged ships beside a fresh Free city", () => {
   const g = fated("F2");
   g.objective[0] = 0;

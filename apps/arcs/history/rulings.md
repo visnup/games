@@ -278,3 +278,4 @@ The audits found most of them. The second audit's 36 counts bullets, so it's low
 - 2026-12-30, Free States Revolt (source: the records audit, item 14). Its Crisis skipped the Imperial ships at a Free piece on the Twisted Passage.
 - 2026-12-30, Whisperers (source: the records audit, item 13). A player with both copies, the Councilor's and the Spymaster's, buried one on declaring Tyrant. Each copy says to bury it.
 - 2026-12-30, Gain Monopolies (source: the records audit, item 22). Its total of a type's resources in play still counted the ones a Fate had scrapped. The card says scrapping removes them from play.
+- 2026-12-30, the Founder's Act III objective (source: the records audit, item 19). Its grand ambitions counted a Commonwealth win in a box a Crisis had undeclared. Nobody wins an undeclared ambition.

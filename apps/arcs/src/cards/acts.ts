@@ -163,7 +163,7 @@ const unbeaten = (g: Campaign, seat: number, a: Ambition) => {
 /** The Free cities that neither the Empire nor a player outside the Commonwealth controls, or none unless the Commonwealth won its ambition. */
 const commonwealth = (g: Campaign) => {
   const a = g.commonwealth;
-  if (!a) return 0;
+  if (!a || !g.markers.some((m) => m.box === a)) return 0;
   const tally = (member: boolean) => g.players.filter((_, s) => g.members[s] === member).map((q) => g.count(a, q.seat));
   const common = tally(true).reduce((x, k) => x + k, 0);
   if (!common || [...tally(false), g.neutral?.[a as Ambition] ?? 0].some((k) => k >= common)) return 0;
