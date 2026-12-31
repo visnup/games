@@ -27,13 +27,13 @@ type Play = Row & {
 };
 type Person = { id: string; name?: string; known: boolean; games: Play[]; y: number };
 
-const LEVEL = { domain: [...COLOR.domain, "People"], range: [...COLOR.range, "#e24d8b"] };
-const SYMBOL = { domain: ["Base", "Leaders & Lore", "Campaign"], range: ["circle", "diamond", "triangle"] };
+export const LEVEL = { domain: [...COLOR.domain, "People"], range: [...COLOR.range, "#e24d8b"] };
+export const SYMBOL = { domain: ["Base", "Leaders & Lore", "Campaign"], range: ["circle", "diamond", "triangle"] };
 const STYLE = "background: transparent; font-size: 10px; overflow: visible; --plot-background: var(--table)";
 const HEAT = "#8b66e8";
 const LEFT = 70;
 /** How solid a game's part of a total is: won, lost, then unfinished. */
-const ENDS: [(g: Play) => boolean, number][] = [
+export const ENDS: [(g: Pick<Play, "won" | "over">) => boolean, number][] = [
   [(g) => g.won, 1],
   [(g) => g.over && !g.won, 0.62],
   [(g) => !g.over, 0.32],
@@ -44,6 +44,11 @@ const MOST = 150;
 const LIVE = new Date(2026, 11, 18).getTime();
 /** When devices started to carry their browser's id. */
 const KNOWN = new Date(2026, 11, 21).getTime();
+/** The bots' level in a game: "Mixed" with more than one, "People" with none. */
+export const levelOf = (g: Row) => {
+  const levels = new Set(g.seats.flatMap((s) => (s.bot ? [LEVELS[s.bot].name] : [])));
+  return levels.size > 1 ? "Mixed" : ([...levels][0] ?? "People");
+};
 /** What a game waits on, by its `step`. Others show as the engine names them. */
 export const STEPS: Record<string, string> = {
   lead: "lead",
@@ -105,14 +110,13 @@ function played(rows: Row[], errors: Failure[], now: number): { games: Play[]; p
     .flatMap((g): Play[] => {
       const seats = g.seats.flatMap((s, i) => (s.id ? [{ i, browser: g.devices.find((d) => d.seat === i)?.browser, id: s.id as string, name: s.name }] : []));
       if (!seats.length) return [];
-      const levels = [...new Set(g.seats.flatMap((s) => (s.bot ? [LEVELS[s.bot].name] : [])))];
       const who = [...new Set(seats.map((s) => s.browser ?? s.id))];
       const over = g.winner !== undefined;
       const game: Play = {
         ...g,
         who,
         kind: g.campaign ? "Campaign" : g.leaders ? "Leaders & Lore" : "Base",
-        level: levels.length > 1 ? "Mixed" : (levels[0] ?? "People"),
+        level: levelOf(g),
         device: g.devices.find((d) => d.seat === seats[0].i),
         first: !people.has(who[0]),
         far: reach(g),
@@ -919,7 +923,7 @@ function features(games: Play[], everyone: Play[], now: number, cut: number | un
   ];
 }
 
-function Legend({ color }: { color: { domain: string[]; range: string[] } }) {
+export function Legend({ color }: { color: { domain: string[]; range: string[] } }) {
   return color.domain.map((name, i) => (
     <span key={name} className="whitespace-nowrap">
       <span className="mr-1 inline-block size-2.5 rounded-full" style={{ background: color.range[i] }} />
