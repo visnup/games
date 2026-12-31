@@ -79,6 +79,19 @@ test("BO03 Clashes: each hit takes a Rival agent the Clasher picks, and each Riv
   assert.equal(g.players[2].trophies[0][AGENT], before[2][0] + 1);
 });
 
+test("BO03 Clashes: a player rolls at most the 6 skirmish dice", () => {
+  // BO03: "You roll 1 skirmish die plus one per Loyal agent there, and Rivals roll 1 skirmish die per agent of theirs there."
+  // 2.5.2: "There are 18 battle dice, 6 each of Assault, Skirmish, and Raid." judge 197: "the formula asks for 1 + 7 = 8 skirmish dice, so the player rolls 6."
+  const g = start("F28", 2);
+  g.court[1].agents = [7, 1, 0];
+  turn(g, 0);
+  rigged(g, HIT, HIT, HIT, HIT, HIT, HIT, HIT, MISS);
+  pick(g, "clash", (c) => (c as { card: number }).card === 1);
+  const mug = g.stack.find((t) => t.t === "mug")!;
+  const surrender = g.stack.find((t) => t.t === "surrender")!;
+  assert.deepEqual([mug.hits, surrender.hits[1]], [6, 1]);
+});
+
 test("BO03 Clashes: any player may Clash with a Loyal agent on the card, the Council included, and a Regent takes Regent Trophies there", () => {
   const g = start("F28", 2);
   const council = g.court.findIndex((c) => c.card.kind === "council");
@@ -455,6 +468,21 @@ test("SP03 Spies: seizing the initiative may expose one Rival's Spies on your ca
       [undefined, 2],
     ],
   );
+});
+
+test("SP03 Spies: an expose rolls at most the 6 skirmish dice, and a 7th Spy stays", () => {
+  // SP03: "Roll a skirmish die for each Spy of theirs on cards that you hold."
+  // judge 197: "the formula asks for 7 dice, so 6 are rolled. The 7th Spy gets no die and is taken as neither Trophy nor Captive."
+  const g = spymaster();
+  g.players[1].guild = [];
+  for (const id of ["BC13", "BC09", "BC16", "BC01", "BC02", "BC05", "BC11"]) {
+    g.players[1].guild.push(card(id));
+    spy(g, 0, 1, id);
+  }
+  const trophies = g.players[1].trophies[0][AGENT];
+  rigged(g, HIT, HIT, HIT, HIT, HIT, HIT, HIT);
+  g.expose(1, 0);
+  assert.deepEqual([g.players[1].trophies[0][AGENT], g.players[1].guild.filter((c) => c.spy === 0).length], [trophies + 6, 1]);
 });
 
 // "When you seize the initiative, you may expose one Rival"

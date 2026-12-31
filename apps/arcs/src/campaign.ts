@@ -619,6 +619,8 @@ type Rumor = { system: number; says: "cluster" | "symbol" | "false"; up: boolean
 /** The options that are a standard action under another name: building Upgrades, Free buildings and Bunkers, and moving Blight. */
 const STANDARD: Partial<Record<Choice["kind"], Action>> = { upgrade: "build", raise: "build", bunker: "build", resettle: "build", drift: "move", bargain: "secure" };
 export const GOLEMS = ["Warrior", "Protector", "Seeker", "Harvester"];
+/** The box's skirmish dice (2.5.2), the most one player rolls. */
+const SKIRMISH = 6;
 /** Whether a Golem token hides its kind: Sleeping, on the map. */
 export const hidden = (g: { awake: boolean; system: number | null }) => !g.awake && g.system !== null;
 /** Guild cards' new actions, which Guild Overseers limits: the ones in their records, and Elder Broker's Trade, which has none yet. */
@@ -2248,17 +2250,18 @@ export class Campaign extends Game {
   /** `seat` rolls for each Spy on their cards, or each of `of`'s. */
   expose(seat: number, of?: number) {
     for (const o of of === undefined ? this.order() : [of]) {
-      const n = this.players[seat].guild.filter((c) => c.spy === o).length;
+      const n = Math.min(SKIRMISH, this.players[seat].guild.filter((c) => c.spy === o).length);
       const hits = this.volley(n);
       if (n && this.visionary(seat)) this.stack.push({ t: "exposed", seat, of: o, hits, blanks: n - hits });
       else this.arrest(seat, o, hits);
     }
   }
-  /** `seat` takes `of`'s Spies on their cards, `hits` of them as Trophies and the rest as Captives. */
+  /** `seat` takes `of`'s Spies on their cards, `hits` of them as Trophies and the rest as Captives. A Spy past the 6 dice stays. */
   arrest(seat: number, of: number, hits: number) {
     const { guild } = this.players[seat];
+    let dice = SKIRMISH;
     guild.forEach((c, i) => {
-      if (c.spy !== of) return;
+      if (c.spy !== of || dice-- <= 0) return;
       const hit = hits-- > 0;
       this.log?.(`${seat} exposes a Spy of ${of} on ${c.id}: a ${hit ? "Trophy" : "Captive"}`);
       this.unmole(guild, i, () => (hit ? this.trophy(seat, of, AGENT) : this.imprison(seat, of)));
@@ -2399,12 +2402,14 @@ export class Campaign extends Game {
   clash(seat: number, i: number, of?: number) {
     const { card, agents } = this.court[i];
     this.log?.(`${seat} clashes at ${card.id}`);
-    const hits = this.volley(1 + agents[seat]);
+    // each player's roll stops at the 6 skirmish dice
+    const dice = agents.map((k, o) => Math.min(SKIRMISH, k + +(o === seat)));
+    const hits = this.volley(dice[seat]);
     const blows = agents.map(() => 0);
-    for (const o of this.order()) if (o !== seat && agents[o] && (of ?? o) === o) blows[o] = this.volley(agents[o]);
+    for (const o of this.order()) if (o !== seat && agents[o] && (of ?? o) === o) blows[o] = this.volley(dice[o]);
     this.stack.push({ t: "surrender", seat, card: i, hits: blows }, { t: "mug", seat, card: i, hits, of });
-    blows.forEach((k, o) => o !== seat && agents[o] && (of ?? o) === o && this.visionary(o) && this.stack.push({ t: "clashed", seat: o, hits: k, blanks: agents[o] - k }));
-    if (this.visionary(seat)) this.stack.push({ t: "clashed", seat, hits, blanks: 1 + agents[seat] - hits });
+    blows.forEach((k, o) => o !== seat && agents[o] && (of ?? o) === o && this.visionary(o) && this.stack.push({ t: "clashed", seat: o, hits: k, blanks: dice[o] - k }));
+    if (this.visionary(seat)) this.stack.push({ t: "clashed", seat, hits, blanks: dice[seat] - hits });
   }
   /** `by` takes up to `k` of `owner`'s agents on Court card `i` as Trophies. */
   seizeAgents(by: number, owner: number, i: number, k: number) {
