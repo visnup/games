@@ -828,7 +828,10 @@ export const FATE_RULES: Record<string, Rule> = {
         does(g, seat) {
           const s = g.hammer!;
           g.ceasefire(seat, s, g.smashed(s));
-          for (const b of g.buildings[s]) if (b && !g.spares(seat, b.owner)) g.harm(s, b.owner, seat);
+          const harmed = g.buildings[s].filter((b) => b && !g.spares(seat, b.owner));
+          for (const b of harmed) g.harm(s, b!.owner, seat);
+          // the action sets off Empathy for All with nothing there to harm too (card FAQ)
+          if (!harmed.length) g.empathize(s, seat);
           g.stack.push({ t: "shatter", seat });
           g.each((o) => o !== seat && { t: "resist", seat: o, against: seat });
         },

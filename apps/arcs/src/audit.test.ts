@@ -489,6 +489,23 @@ test("L02 Galactic Rifles: not into or out of the Twisted Passage", () => {
   assert.ok(!options(g, 0, "battle").some((c) => c.kind === "rifles" && (c.system === TWISTED || c.target === TWISTED)));
 });
 
+test("F1103B Breaking Worlds: Break World at a planet with no building still sets off Empathy for All", () => {
+  // F1103B FAQ: "Does taking this action at all trigger Empathy for All? Yes! Even if you do not end up controlling the planet and thus breaking it."
+  // F1409: "When a player harms anything at a planet that matches a resource they have, they Provoke Outrage of that planet type."
+  const g = start("F11", 2);
+  outlaws(g);
+  const s = PLANET("fuel");
+  g.players[0].lore = ["F1103", "F1104"];
+  g.laws.push("F1409");
+  g.hammer = s;
+  g.players[0].slots[0] = "fuel";
+  SHIP(g, s, 0, 1);
+  SHIP(g, s, 1, 3);
+  turn(g, 0);
+  pick(g, "breakWorld", () => true);
+  assert.deepEqual(g.players[0].outrage, ["fuel"]);
+});
+
 test("F1103B Breaking Worlds: the Truce Law and the Armistice block Break World", () => {
   // FAQ: "Do the Imperial Truce Law and Armistice block this? Yes."
   const g = start("F11", 3);
