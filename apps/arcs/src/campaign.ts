@@ -626,8 +626,6 @@ export const GUILD_ACTIONS: ReadonlySet<Choice["kind"]> = new Set<Choice["kind"]
  */
 const CRISES: (string | string[])[] = ["F302", "F503", "F513", "F319", ROGUES, "CO03", "SP03", "F1602"];
 /** Where `id` comes in `order`, or past its end. */
-/** The Fates in the order the log has their objectives advance at a chapter's end. */
-const EARNERS = ["F1", "F7", "F4", "F5", "F29", "F15", "F16", "F14", "F12", "F10", "F2", "F3", "F17", "F20", "F21", "F24", "F19"];
 const rank = (order: (string | string[])[], id: string) => {
   const i = order.findIndex((x) => x === id || (typeof x !== "string" && x.includes(id)));
   return i < 0 ? order.length : i;
@@ -7014,7 +7012,7 @@ export class Campaign extends Game {
     if (a === "warlord") this.warlord = true;
     // Imperial Celebration
     if (this.regime === "peace" && this.players.some((p) => this.regent[p.seat] && place[p.seat] === 1)) for (const p of this.players) if (this.regent[p.seat] && place[p.seat] === 2) p.power += this.bonus(p);
-    for (const seat of this.earners()) this.advance(seat, this.objectiveCard(seat)?.scored?.advance(this, seat, a, place, before) ?? 0, this.era);
+    for (const seat of this.order()) this.advance(seat, this.objectiveCard(seat)?.scored?.advance(this, seat, a, place, before) ?? 0, this.era);
     if (a === this.commonwealth) this.share(a, before);
     // the Boss
     this.racket(a, place);
@@ -7808,10 +7806,6 @@ export class Campaign extends Game {
     const objective = ACTS[this.fate[seat] ?? ""]?.[this.era as 1 | 2 | 3]?.objective;
     return (this.kit && objective?.kit) || objective;
   }
-  /** The seats in the order their objective cards advance at the same moment. */
-  earners() {
-    return this.players.map((p) => p.seat).sort((x, y) => rank(EARNERS, this.fate[x] ?? "") - rank(EARNERS, this.fate[y] ?? ""));
-  }
   /** Whether `seat` won an ambition this chapter. */
   triumphed(seat: number) {
     return HRF ? this.champions.filter((x) => x === seat).length === 1 : this.victors[seat];
@@ -7825,7 +7819,7 @@ export class Campaign extends Game {
   }
   /** After a chapter's scoring: what each objective card says of the end of a chapter. */
   chapterEnd() {
-    for (const seat of this.earners()) for (const line of this.objectiveCard(seat)?.ends ?? []) this.advance(seat, line.advance(this, seat), this.era, line.part);
+    for (const seat of this.order()) for (const line of this.objectiveCard(seat)?.ends ?? []) this.advance(seat, line.advance(this, seat), this.era, line.part);
   }
   /** Act III's end of a chapter: Shatter the Relics, then a completed final objective wins. */
   finale() {
