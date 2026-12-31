@@ -1024,7 +1024,7 @@ export const FATE_RULES: Record<string, Rule> = {
           for (let s = 0; s < g.fresh.length; s++)
             if (g.damaged[s][g.B] && g.controls(s, seat)) {
               // with an empty supply, it gains nothing
-              const types = TYPE[s] ? [TYPE[s]!] : RESOURCES.filter((as) => g.supply[as]);
+              const types = TYPE[s] ? [TYPE[s]!] : RESOURCES.filter((as) => g.stocked(as));
               for (const as of types.length ? types : [RESOURCES[0]]) out.push({ kind: "harvest", system: s, as });
             }
         },
