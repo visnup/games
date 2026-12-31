@@ -21,6 +21,10 @@ import { useSky } from "./Sky";
 
 const notice = "m-0 grid min-h-dvh place-items-center text-xl font-semibold tracking-wide opacity-75";
 
+/** A color's dot, or a ring for whichever is left. */
+const swatch = (color?: Color) => (color ? HUES[COLORS.indexOf(color)] : "radial-gradient(circle, transparent 4.5px, rgb(255 255 255 / 0.4) 5px)");
+const Swatch = ({ color }: { color?: Color }) => <span className="size-3 shrink-0 rounded-full" style={{ background: swatch(color) }} />;
+
 /** The color you last picked, if any. */
 const savedColor = () => COLORS.find((c) => typeof localStorage !== "undefined" && c === localStorage.getItem("color"));
 
@@ -195,43 +199,43 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
             {players.map((p, i) =>
               p._id === me ? (
                 <li key={p._id} className={row}>
+                  <select
+                    aria-label="Your color"
+                    title="Your color"
+                    className="colors -m-3 size-9 shrink-0 cursor-pointer overflow-hidden rounded-full p-3 text-transparent"
+                    style={{ background: `${swatch(colors[i])} content-box` }}
+                    value={colors[i] ?? ""}
+                    onChange={(e) => pick(palette(campaign).find((c) => c === e.target.value))}
+                  >
+                    <option value="">
+                      <Swatch /> Any color
+                    </option>
+                    {palette(campaign).map((c, k) => (
+                      <option key={c} value={c} disabled={c !== colors[i] && colors.includes(c)}>
+                        <Swatch color={c} /> {HUE_NAMES[k]}
+                      </option>
+                    ))}
+                  </select>
                   <input
                     aria-label="Your name"
-                    className="-ml-2 min-w-0 flex-1 rounded-lg bg-white px-2 py-1 text-black"
+                    className="-ml-1 min-w-0 flex-1 rounded-lg bg-white px-1 py-1 text-black"
                     value={name}
                     placeholder={players.length > 1 ? `Player ${p.seat + 1}` : "Player"}
                     maxLength={24}
                     onChange={(e) => setName(e.target.value)}
                   />
-                  <span role="group" aria-label="Your color" className="flex gap-1.5">
-                    {palette(campaign).map((c, k) => {
-                      const on = colors[i] === c;
-                      const taken = !on && colors.includes(c);
-                      return (
-                        <button
-                          key={c}
-                          aria-label={HUE_NAMES[k]}
-                          aria-pressed={on}
-                          title={taken ? `${HUE_NAMES[k]} is taken` : HUE_NAMES[k]}
-                          disabled={taken}
-                          className={`size-5 rounded-full p-0 ${on ? "outline-2 outline-offset-2 outline-white" : "opacity-60 hover:opacity-100 disabled:opacity-15"}`}
-                          style={{ background: HUES[k] }}
-                          onClick={() => pick(on ? undefined : c)}
-                        />
-                      );
-                    })}
-                  </span>
                   <span className="w-7 text-center text-sm opacity-75">you</span>
                 </li>
               ) : (
                 <li key={p._id} className={row}>
-                  {colors[i] && <span title={HUE_NAMES[COLORS.indexOf(colors[i])]} className="size-3 rounded-full" style={{ background: HUES[COLORS.indexOf(colors[i])] }} />}
+                  <Swatch color={colors[i]} />
                   {p.name ?? `Player ${p.seat + 1}`}
                 </li>
               ),
             )}
             {bots.map((kind, i) => (
               <li key={`bot${i}`} className={row}>
+                <Swatch />
                 <span className="flex-1">Bot</span>
                 <span role="group" aria-label="Bot level" className="flex rounded-lg bg-white/10 p-0.5">
                   {(Object.keys(LEVELS) as Level[])

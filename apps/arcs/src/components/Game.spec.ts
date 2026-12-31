@@ -763,15 +763,16 @@ test("everyone at a table shares its settings", async ({ browser }) => {
 test("people pick their colors, which the game and their next table keep", async ({ browser }) => {
   const table = testTable();
   const [a, b] = await Promise.all([1, 2].map(async () => (await browser.newContext()).newPage()));
-  const dot = (page: Page, color: string) => page.getByRole("group", { name: "Your color" }).getByRole("button", { name: color });
+  const color = (page: Page) => page.getByRole("combobox", { name: "Your color" });
+  const taken = (page: Page, name: string) => color(page).getByRole("option", { name, includeHidden: true });
   await a.goto(`/${table}`);
-  await dot(a, "Pink").click();
+  await color(a).selectOption("Pink");
   await b.goto(`/${table}`);
-  await expect(dot(b, "Pink")).toBeDisabled();
-  await dot(b, "White").click();
-  await expect(dot(a, "White")).toBeDisabled();
+  await expect(taken(b, "Pink")).toBeDisabled();
+  await color(b).selectOption("White");
+  await expect(taken(a, "White")).toBeDisabled();
   await a.getByRole("button", { name: /^Start/ }).click();
-  for (const [page, color] of [
+  for (const [page, hue] of [
     [a, "rgb(240, 140, 196)"],
     [b, "rgb(232, 230, 227)"],
   ] as const) {
@@ -783,12 +784,12 @@ test("people pick their colors, which the game and their next table keep", async
         probe.style.color = "var(--accent)";
         return getComputedStyle(probe).color;
       }),
-    ).toBe(color);
+    ).toBe(hue);
   }
   await a.goto(`/${testTable()}`);
-  await expect(dot(a, "Pink")).toHaveAttribute("aria-pressed", "true");
-  await dot(a, "Pink").click();
-  await expect(dot(a, "Pink")).toHaveAttribute("aria-pressed", "false");
+  await expect(color(a)).toHaveValue("pink");
+  await color(a).selectOption("Any color");
+  await expect(color(a)).toHaveValue("");
 });
 
 test("a table can change its settings until someone picks", async ({ browser }) => {
