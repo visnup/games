@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { Campaign } from "./campaign.ts";
-import { CAMPAIGN_COURT, COUNCIL } from "./fates.ts";
+import { Campaign, TWISTED } from "./campaign.ts";
+import { CAMPAIGN_COURT, COUNCIL, FATE_CARDS } from "./fates.ts";
 import { describe, say } from "./describe.ts";
 import { type Choice, face, type Game, mulberry32, RAID } from "./game.ts";
 import { TYPE } from "./map.ts";
-import { blank, card, fleet, give, learns, leads, turn } from "./test.ts";
+import { blank, card, court, fleet, give, learns, leads, turn } from "./test.ts";
 
 /** Rules of the campaign's Act I that the audit of 2026-12-28 found, by their words. */
 const kindsOf = (g: Game) => [...new Set(g.decision()!.options.map((c) => c.kind))];
@@ -580,4 +580,63 @@ test("The Caretaker scraps Ancient Holdings: its resource returns to the supply,
   g.stack = [{ t: "feed", seat: 2, lore: true }];
   g.apply({ kind: "feed", lore: "L13" });
   assert.deepEqual([g.supply.relic, p.slots.length, p.lore, g.golems, g.issued], [had + 1, 6, ["F503"], [{ kind: 0, system: null, seat: null, slot: null, awake: true }], issued - 1]);
+});
+
+test("F2202 Catapult Overdrive: Rival starports its holder controls, and on through the Twisted Passage", () => {
+  // "You may Catapult move with Rival starports you control." "When you Catapult move into the Twisted Passage, you may continue your Catapult move, ignoring control and Blight."
+  const { g } = begin(["F2", "F3", "F6"]);
+  const s = planet(g);
+  clear(g, s);
+  g.buildings[s] = [{ owner: 1, kind: "starport", damaged: false }];
+  g.fresh[s][0] = 2;
+  g.fresh.push(g.fresh[0].map(() => 0));
+  g.damaged.push(g.damaged[0].map(() => 0));
+  g.fresh[TWISTED][g.B] = 1;
+  g.fresh[TWISTED][1] = 3;
+  assert.deepEqual([g.catapults(0, s), g.launchers(0, s), g.halts(0, TWISTED, 1)], [false, [], true]);
+  g.players[0].lore.push("F2202");
+  assert.deepEqual([g.catapults(0, s), g.launchers(0, s), g.halts(0, TWISTED, 1)], [true, [0], false]);
+  // only into the Twisted Passage
+  const gate = s - (s % 4);
+  clear(g, gate);
+  g.fresh[gate][g.B] = 1;
+  assert.ok(g.halts(0, gate, null));
+});
+
+test("F1302 Spore Ships: Blight ends no Catapult move of its holder's", () => {
+  // "When you take a Catapult move, Blight no longer ends it."
+  const { g } = begin(["F2", "F3", "F6"]);
+  const gate = planet(g) - 1;
+  clear(g, gate);
+  g.fresh[gate][g.B] = 1;
+  assert.ok(g.halts(0, gate, null));
+  g.hire(0, FATE_CARDS.F1302);
+  assert.ok(!g.halts(0, gate, null));
+  // a Rival's control still ends it
+  assert.ok(g.halts(0, gate, 1));
+});
+
+test("F705 Honor Guard: no Rival steals its holder's Weapon cards while they have a Weapon", () => {
+  // "Your Weapon Guild cards cannot be stolen while you have any Weapons."
+  const { g } = begin(["F2", "F3", "F6"]);
+  g.players[1].guild = [court("BC06"), court("BC11")];
+  g.hire(1, FATE_CARDS.F705);
+  const card = (suit: string) => g.players[1].guild.findIndex((c) => c.suit === suit && c.id !== "F705");
+  const take = (suit: string): Choice => ({ kind: "take", from: 1, card: card(suit) });
+  g.players[1].slots = ["fuel", null, null, null, null, null];
+  assert.deepEqual([g.honored(0, take("weapon")), g.honored(0, take("fuel"))], [false, false]);
+  g.players[1].slots = ["weapon", null, null, null, null, null];
+  assert.deepEqual([g.honored(0, take("weapon")), g.honored(0, take("fuel"))], [true, false]);
+});
+
+test("F1402 Witnesses: its holder is present where a Witness is", () => {
+  // "Witness tokens are your Loyal pieces."
+  const { g } = begin(["F2", "F3", "F6"]);
+  const s = planet(g);
+  clear(g, s);
+  g.buildings[s] = g.buildings[s].map(() => null);
+  g.witnesses = [s];
+  assert.ok(!g.present(s, 0));
+  g.players[0].lore.push("F1402");
+  assert.deepEqual([g.present(s, 0), g.present(s, 1), g.defends(s, 0)], [true, false, false]);
 });
