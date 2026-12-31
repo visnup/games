@@ -75,6 +75,24 @@ export const LORE_RULES: Record<string, Rule<Game>> = {
     building: { says: "You always build ships fresh.", ships: "fresh" },
     battle: { says: "When defending in battle, the attacker cannot collect raid dice if you have a fresh defending starport.", harbors: (g, seat, s) => g.port(seat, s) },
   },
+  // Railgun Arrays
+  L12: {
+    battle: {
+      says: "When defending in battle, before the attacker collects dice, they must take 1 hit if any Loyal defending ships are fresh.",
+      braces(g, seat, c) {
+        if (!g.fresh[c.system][seat]) return;
+        g.log?.(`${seat} uses L12`);
+        return { t: "hits", on: "attacker", n: 1 };
+      },
+    },
+  },
+  // Predictive Sensors
+  L15: {
+    battle: {
+      says: "When defending in battle, before the attacker collects dice, you may move any number of fresh Loyal ships from systems adjacent to the battle system into it.",
+      braces: (g, seat, { system }) => (g.adj[system].some((x) => g.fresh[x][seat]) ? { t: "sensors", seat, system, done: [] } : undefined),
+    },
+  },
   // Repair Drones
   L07: {
     fought: {

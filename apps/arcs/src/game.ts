@@ -3656,18 +3656,15 @@ export class Game {
     const p = this.players[seat];
     return p.lore.length > 0 && this.knows(p.seat, "L19") && this.live("empath");
   }
-  /** Before the attacker collects dice: Railgun Arrays' hit, then Predictive Sensors' moves (the attacker orders them, 22.1.2, and the hit first never costs it more). */
+  /** Before the attacker collects dice, the defender's cards act: Railgun Arrays' hit, then Predictive Sensors' moves (the attacker orders them, 22.1.2, and the hit first never costs it more). */
   brace(c: Of<"battle">) {
-    const { system: s, defender: def } = c;
-    const sensors = this.knows(def, "L15") && this.adj[s].some((x) => this.fresh[x][def]);
-    const railgun = this.knows(def, "L12") && this.fresh[s][def] > 0;
-    if (!sensors && !railgun) return this.roll(c);
-    this.stack.push({ t: "railgun", c });
-    if (sensors) this.stack.push({ t: "sensors", seat: def, system: s, done: [] });
-    if (railgun) {
-      this.log?.(`${def} uses L12`);
-      this.stack.push({ t: "hits", on: "attacker", n: 1 });
+    const before: Task[] = [];
+    for (const [, rule] of this.ordered(c.defender)) {
+      const t = rule.battle?.braces?.(this, c.defender, c);
+      if (t) before.push(t);
     }
+    if (!before.length) return this.roll(c);
+    this.stack.push({ t: "railgun", c }, ...before);
   }
   /** The tasks that both sides' cards add for the end of battle `c`, which `seat` attacks in. */
   aftermath(seat: number, c: Of<"battle">) {
@@ -3792,13 +3789,7 @@ export class Game {
   }
   /** Whether something works after `seat` battles `def` at `s`, even with no dice. */
   drills(seat: number, s: number, def: number) {
-    const p = this.players[seat];
-    const hurt = this.damaged[s][seat] > 0;
-    return (
-      [seat, def].some((q) => this.says(q, "fought").some((x) => x.drills?.(this, q, s, q === seat))) ||
-      (this.is(p.seat, "LEAD06") && this.tactical()) ||
-      (p.guild.length > 0 && ((hurt && this.has(p.seat, "KC04")) || (this.fresh[s][seat] > 0 && this.has(p.seat, "KC10"))))
-    );
+    return [seat, def].some((q) => this.says(q, "fought").some((x) => x.drills?.(this, q, s, q === seat)));
   }
   /** Whether Tactical's move follows a battle: one a pip pays for, on a Copy or Pivot. */
   tactical() {

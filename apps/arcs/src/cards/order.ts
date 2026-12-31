@@ -7,6 +7,9 @@ import { HERALD_EDICTS } from "../halls.ts";
  * A declared ambition and a battle's end stack their tasks: the card asked last goes first.
  */
 const ORDER: (string | string[])[] = [
+  // before the attacker collects dice
+  "L15",
+  "L12",
   // a battle's end
   "LEAD16",
   "LEAD01",

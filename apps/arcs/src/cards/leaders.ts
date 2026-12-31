@@ -20,6 +20,7 @@ const resilient = (g: Game, t: { of: number; system: number }) => {
   g.fresh[t.system][t.of] += k;
   if (k) g.log?.(`${t.of} repairs ${k > 1 ? `${k} ships` : "ship"} at ${name(t.system)}`);
 };
+const TACTICAL = "When you Copy or Pivot to battle, you may move before or after you battle.";
 const GENEROUS = "To declare an ambition, you must give 1 Guild card to your Rival with the least Power.";
 
 export const LEADER_RULES: Record<string, Rule<Game>> = {
@@ -137,7 +138,11 @@ export const LEADER_RULES: Record<string, Rule<Game>> = {
     },
   },
   // Warrior
-  LEAD06: { pairs: { says: "When you Copy or Pivot to battle, you may move before or after you battle.", may: "move", to: "battle" }, scoring: just("empath", "Empath") },
+  LEAD06: {
+    pairs: { says: TACTICAL, may: "move", to: "battle" },
+    fought: { says: TACTICAL, drills: (g, seat, s, attacks) => attacks && g.tactical() },
+    scoring: just("empath", "Empath"),
+  },
   // Mystic
   LEAD02: { taxed: along("Psionic", "psionic") },
   // Agitator

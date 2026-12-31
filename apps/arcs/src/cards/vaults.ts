@@ -101,6 +101,8 @@ export const whisper = (id: string) =>
   });
 
 /** A Speculator's power, for the resource `r`. */
+const MENDS = "After attacking in battle, you may discard this card to repair all Loyal damaged ships in the battle system.";
+const PURSUES = "After attacking in battle, you may move fresh ships once from the battle system.";
 const TYCOON = { says: "Discard this if you declare Tycoon.", declare: "tycoon" } as const;
 const EMPATH = { says: "Discard this if you declare Empath.", declare: "empath" } as const;
 const speculates = (r: Resource, says: string): Power<Game> => ({
@@ -146,9 +148,10 @@ export const VAULTS_RULES: Record<string, Rule<Game>> = {
   },
   // Repair Crews
   KC04: {
+    fought: { says: MENDS, drills: (g, seat, s, attacks) => attacks && g.damaged[s][seat] > 0 },
     powers: [
       {
-        says: "After attacking in battle, you may discard this card to repair all Loyal damaged ships in the battle system.",
+        says: MENDS,
         on: "battle",
         offers: (g, t, id, out) => out.push({ kind: "use", card: id }),
         does(g, t, c) {
@@ -205,9 +208,10 @@ export const VAULTS_RULES: Record<string, Rule<Game>> = {
   },
   // Elite Pilots
   KC10: {
+    fought: { says: PURSUES, drills: (g, seat, s, attacks) => attacks && g.fresh[s][seat] > 0 },
     powers: [
       {
-        says: "After attacking in battle, you may move fresh ships once from the battle system.",
+        says: PURSUES,
         on: "battle",
         offers(g, t, id, out) {
           const moves: Choice[] = [];

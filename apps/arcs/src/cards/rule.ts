@@ -136,6 +136,8 @@ export type Dice<G extends Game = Campaign> = Quote & {
   raid?: number;
   /** Whether no attacker collects raid dice against its holder, who defends in `s`. */
   harbors?(g: G, seat: number, s: number): boolean;
+  /** Before the attacker collects dice in battle `c`, which its holder defends in: the task. */
+  braces?(g: G, seat: number, c: Of<"battle">): Task | undefined;
   /** What it changes of the roll once the dice land in battle `b`, which its holder attacks or defends in. */
   rolled?(g: G, seat: number, b: Battle): void;
   /** The hits its holder deals to damage or destroy a Blight, in place of 2. */
