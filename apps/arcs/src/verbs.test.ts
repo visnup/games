@@ -88,6 +88,20 @@ test("Refugees are scrapped when the Planet Hammer's holder steals one", () => {
   assert.deepEqual([ids(g, 0), g.scrapped.map((c) => c.id)], [["BC09"], ["F1105"]]);
 });
 
+test("Refugees with a Spy are scrapped when their holder has the Planet Hammer, and the Spy goes home", () => {
+  // Refugees: "Scrap this if you have the Planet Hammer."
+  // Spies: "Cards with a spy have no suit and cannot be discarded." Judge 222: "Spies blocks only discarding and scrapping is a different action."
+  const g = start();
+  g.players[0].guild = [{ ...card("F1105"), spy: 1, bare: card("F1105") }, card("BC09")];
+  g.spies = 1;
+  g.players[1].agents--;
+  const agents = g.players[1].agents;
+  g.players[0].lore = ["F1104"];
+  g.recall();
+  // 22.3.3: "Pieces that you place and return come from and go to their original supply by default."
+  assert.deepEqual([ids(g, 0), g.scrapped.map((c) => [c.id, c.spy]), g.spies, g.players[1].agents], [["BC09"], [["F1105", undefined]], 0, agents + 1]);
+});
+
 test("Oath of Peace is scrapped once its holder isn't the Peacekeeper", () => {
   for (const fate of ["F15", "F17"]) {
     const g = start();

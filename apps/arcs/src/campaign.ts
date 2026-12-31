@@ -2825,11 +2825,12 @@ export class Campaign extends Game {
       }
     }
     const buried = p.guild.filter((c) => goes(c.id) === "bury");
-    // a Refugees card with a Spy stays: the engine found the card by its suit, which a Spy hides
-    const scrapped = p.guild.filter((c) => c.spy === undefined && goes(c.id) === "scrap");
+    const scrapped = p.guild.filter((c) => goes(c.id) === "scrap");
     if (!buried.length && !scrapped.length) return;
     p.guild = p.guild.filter((c) => !buried.includes(c) && !scrapped.includes(c));
     this.bury(...buried);
+    // a Spy stops only a discard, and goes home
+    scrapped.forEach((c, i) => c.spy !== undefined && this.unmole(scrapped, i));
     this.scrapped.push(...scrapped);
   }
   /** Clears `seat`'s Outrage of type `r`, or all of it. The agents on those Outrage slots go home, and placeholders go first. */
