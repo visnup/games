@@ -152,17 +152,17 @@ export default function Home() {
         <title>Arcs Online</title>
         <meta
           name="description"
-          content="Play Arcs, the board game of fleets, cities, and a fickle Court, online for free. 2 to 5 players, the base game, Leaders & Lore, and the Blighted Reach campaign, with bots in the empty seats. Fan-made."
+          content="Play Arcs, the board game, online for free. Raid, tax, and scheme against your friends in space. 1 to 5 players, with or without bots. The base game, Leaders & Lore, and the Blighted Reach campaign. Fan-made."
         />
         <link rel="canonical" href="https://arcs.place/" />
       </Head>
-      <Share title="Arcs Online" description="Fleets, cities, and a fickle Court, for 2 to 5. Play the board game online with friends or bots, for free." image="/share.jpg" />
+      <Share title="Arcs Online" description="Raid, tax, and scheme against your friends in space. Play the board game online for free, for 1 to 5 players, with or without bots." image="/share.jpg" />
       <section className="panel h-fit w-full max-w-md px-6 pt-10 pb-6 text-center">
         <h1 className="font-display flex items-center justify-center gap-3 text-5xl font-bold tracking-wider [font-variant-caps:small-caps]">
           <Image src="/favicon.svg" alt="" width={56} height={56} className="size-14" />
           Arcs
         </h1>
-        <p className="mt-3 mb-7 leading-relaxed text-balance opacity-75">A game of fleets, cities, and a fickle Court, for 2 to 5. Send friends a link to play together, with bots in the empty seats.</p>
+        <p className="mt-3 mb-7 leading-relaxed text-balance opacity-75">Raid, tax, and scheme against your friends in space. For 1 to 5 players: send a link to play together, with or without bots.</p>
         <button className="primary w-full py-2 text-lg" onClick={start}>
           Start a table
         </button>

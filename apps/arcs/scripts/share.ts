@@ -16,7 +16,7 @@ await page.evaluate(
   `<div style="height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;text-align:center">
     <img src="/favicon.svg" width="120" height="120">
     ${word(170)}
-    <div style="font:500 34px/1.35 var(--font-sans);width:760px;text-wrap:balance">Fleets, cities, and a fickle Court. Play online with friends or bots.</div>
+    <div style="font:500 34px/1.35 var(--font-sans);width:760px;text-wrap:balance">Raid, tax, and scheme against your friends in space.</div>
   </div>`,
 );
 await page.waitForTimeout(2500);
