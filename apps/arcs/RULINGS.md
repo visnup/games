@@ -946,6 +946,7 @@ The audit read every card record against the card's printed words. Judges ruled 
 - [Pilgrims](https://buriedgiant.visnup.com/arcs/c/ARCS-F908)' moves are one Prelude action, once a turn ("You cannot interrupt this Prelude action with other ones, like spending Fuel."). After the first Pilgrim moves, the player moves others or ends the action. No Pilgrim moves later that turn.
 - [Galactic Bards](https://buriedgiant.visnup.com/arcs/c/ARCS-F610)' declaration may come before the choice to seize by Provoking Outrage too (F610 FAQ: "Either order."). Relic Outrage discards the Bards, so the order matters.
 - A secured card and its attached card with a When Secured each resolve in the order the player picks (13.2.2: "If both have When Secured actions, resolve them in either order."). The Council's own When Secured and the Armistice's keep their fixed place.
+- [Stone-Speakers](https://buriedgiant.visnup.com/arcs/c/ARCS-F504) on a declaration made before the choice to seize ends that choice too ("you may end your turn immediately").
 
 ## Not in the engine yet
 

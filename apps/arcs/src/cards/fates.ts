@@ -1136,11 +1136,11 @@ export const FATE_RULES: Record<string, Rule> = {
           return out;
         },
         apply: {
-          // the turn ends: one not begun leaves the stack, and one under way loses its pips and Prelude
+          // the turn ends: one not begun leaves the stack with its choice to seize, and one under way loses its pips and Prelude
           hush(g, { seat }, c) {
             g.stack.pop();
             const i = g.stack.findLastIndex((x) => x.t === "turn" && x.seat === seat);
-            if (i >= 0) g.stack.splice(i, 1);
+            if (i >= 0) g.stack = g.stack.filter((x, k) => k !== i && !(k > i && x.t === "seize"));
             else if (g.turn?.seat === seat) {
               g.endPrelude();
               g.turn.pips = 0;

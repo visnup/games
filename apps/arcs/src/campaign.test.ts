@@ -1896,6 +1896,30 @@ test("13.2.2 Securing: with a When Secured on the card and on its attached card,
   }
 });
 
+test("F504 Stone-Speakers: ending the turn on a Bards declaration made before seizing also ends the chance to seize", () => {
+  // F504: "When you declare an ambition, you may end your turn immediately."
+  // F610 FAQ: "In what order do you choose to seize the initiative and declare an ambition? Either order."
+  const g = start("F5");
+  assert.ok(g.has(0, "F504"));
+  g.players[0].guild.push(CAMPAIGN_CARDS.get("BC25")!);
+  g.lead = card("construction", 2);
+  g.leadNumber = 2;
+  g.declared = false;
+  g.initiative = 1;
+  g.seized = null;
+  const c = card("construction", 4);
+  g.players[0].hand = [c, card("mobilization", 2)];
+  g.stack = [{ t: "endRound" }, { t: "follow", seat: 2 }, { t: "follow", seat: 0 }];
+  g.apply({ kind: "play", card: c, mode: "surpass" });
+  g.apply(g.decision()!.options.find((x) => x.kind === "declare")!);
+  g.apply(g.decision()!.options.find((x) => x.kind === "hush")!);
+  for (let d = g.decision()!; d.seat === 0; d = g.decision()!) {
+    assert.notEqual(g.stack.at(-1)!.t, "seize");
+    g.apply(d.options[0]);
+  }
+  assert.deepEqual([g.seized, g.stack.at(-1)], [null, { t: "follow", seat: 2 }]);
+});
+
 test("F405 Liaisons: the Prelude may attach to the Council tucked under a played card", () => {
   // F405: "You may attach this to a Court card with no agents to declare the Tycoon ambition."
   // the FAQ on 13.2: "It's technically still there" (RULINGS.md, judged 2026-12-29)
