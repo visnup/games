@@ -1,5 +1,6 @@
 // The lore cards. A campaign plays them the same way.
-import { CRATES, DICE, face, type Game, LOYAL, RAID, SHIP, STARPORT } from "../game.ts";
+import { AMBITIONS } from "../cards.ts";
+import { AGENT, CRATES, DICE, face, type Game, LOYAL, RAID, SHIP, standard, STARPORT } from "../game.ts";
 import { isGate, name, SLOTS, TYPE } from "../map.ts";
 import type { Choice } from "../game.ts";
 import { play, type Rule } from "./rule.ts";
@@ -212,6 +213,33 @@ export const LORE_RULES: Record<string, Rule<Game>> = {
       }),
     ],
   },
+  // Warlord's Terror
+  L24: {
+    prelude: {
+      says: "While Warlord is declared, you may spend Trophies in your Prelude, returning them, to influence once for each.",
+      offers(g, seat, { id }, i, out) {
+        if (g.live("warlord") && g.actions(seat, ["influence"], true).some(standard)) for (const { owner: target, k: slot } of g.taken(seat)) out.push({ kind: "prelude", card: id, target, slot });
+      },
+      does(g, seat, c) {
+        g.relinquish(seat, c.target!, c.slot!);
+        g.stack.push({ t: "free", seat, allowed: ["influence"], bare: true });
+      },
+    },
+  },
+  // Tyrant's Ego
+  L25: {
+    prelude: {
+      says: "While Tyrant is declared, you may spend Captives in your Prelude, returning them, to secure once for each.",
+      offers(g, seat, { id }, i, out) {
+        if (g.live("tyrant") && g.actions(seat, ["secure"], true).some(standard)) for (const { owner: target, k } of g.jailed(seat)) out.push({ kind: "prelude", card: id, target, ...(k === SHIP && { slot: SHIP }) });
+      },
+      does(g, seat, c) {
+        g.parole(seat, c.target!, c.slot ?? AGENT);
+        g.restore(c.target!, c.slot ?? AGENT);
+        g.stack.push({ t: "free", seat, allowed: ["secure"], bare: true });
+      },
+    },
+  },
   // Tyrant's Authority
   L26: {
     actions: [
@@ -231,5 +259,30 @@ export const LORE_RULES: Record<string, Rule<Game>> = {
         },
       }),
     ],
+  },
+  // Tycoon's Ambition
+  L27: {
+    prelude: {
+      says: "While Tycoon is declared, before taking any other actions, you may discard all of your Material and Fuel to declare exactly 1 undeclared ambition.",
+      offers(g, seat, { id }, i, out) {
+        if (g.live("tycoon") && !g.turn!.preludes && g.placeable(seat) && g.canDeclare(seat))
+          for (const ambition of AMBITIONS) if (!g.live(ambition) && !g.barred(seat, ambition)) out.push({ kind: "prelude", card: id, ambition });
+      },
+      does(g, seat, c) {
+        for (const r of ["material", "fuel"] as const) g.strip(seat, r);
+        g.declare(seat, c.ambition!);
+      },
+    },
+  },
+  // Tycoon's Charm
+  L28: {
+    prelude: {
+      says: "While Tycoon is declared, you may discard any number of Material and Fuel to gain 1 resource for each.",
+      offers: (g, seat, { id }, i, out) => g.live("tycoon") && g.purse(seat, "material") + g.purse(seat, "fuel") && g.turn!.charmed !== g.means(seat) && out.push({ kind: "prelude", card: id }),
+      does(g, seat) {
+        g.turn!.charmed = g.means(seat);
+        g.stack.push({ t: "charm", seat, n: g.purse(seat, "material") + g.purse(seat, "fuel") });
+      },
+    },
   },
 };

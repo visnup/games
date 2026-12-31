@@ -60,7 +60,7 @@ import { HALLS_CARDS, HERALD_EDICTS, HERALDS, NEW_FATES } from "./halls.ts";
 import { cluster, isGate, name, RESOURCES, type Resource, SLOTS, SYSTEMS, TYPE } from "./map.ts";
 import { ARSENAL, box, BOXES, CAPTIVE, CELLS, type Goes, HOARD, LEAGUE, type Rule, type Store, SYMPATHY, TRUST, TWISTED, VAULT, WELL } from "./cards/rule.ts";
 import { ACTS } from "./cards/acts.ts";
-import { ADDED, KINDS, RULES } from "./cards/rules.ts";
+import { ADDED, BASE, KINDS, RULES } from "./cards/rules.ts";
 
 type Piece = { kind: "city" | "starport"; damaged: boolean };
 /** A Flagship: the system its piece is in, and its board's 6 Upgrade slots with an Armor slot above each. */
@@ -5943,7 +5943,7 @@ export class Campaign extends Game {
     this.slips(seat, seat, out);
     if (this.judge(seat) >= 0) this.slips(seat, this.judge(seat), out);
     const p = this.players[seat];
-    for (const [i, card] of p.guild.entries()) if (!this.turn!.secured.includes(card.id)) this.print(card.id)?.prelude?.offers(this, seat, card, i, out);
+    for (const [i, card] of p.guild.entries()) if (!this.turn!.secured.includes(card.id) && !BASE[card.id]) this.print(card.id)?.prelude?.offers(this, seat, card, i, out);
     // Guild Overseers, which spares lore
     const barred = this.has(p.seat, "F403") && !this.placing(seat);
     if (this.laws.includes("SP03") && !this.infiltrated) this.infiltrable(seat, out);

@@ -4,6 +4,7 @@ import { type Action, AMBITIONS, type Ambition, highest } from "../cards.ts";
 import { AGENT, type Choice, CITY, type Of, pull, same, SHIP, type Target, type Task } from "../game.ts";
 import { cluster, isGate, name, type Resource, RESOURCES, SYSTEMS, TYPE } from "../map.ts";
 import { shuffle } from "kit/rng.ts";
+import { cartel } from "./base.ts";
 import { act, ARSENAL, type Asked, box, BOXES, BURY, CAPTIVE, copies, DISCARD, type Doing, HOARD, LEAGUE, type Rule, type Tasks, TWISTED, TYPED, VAULT, WELL } from "./rule.ts";
 
 /** Whether Golem `kind` is out of play: no player has it, and it isn't on the map. */
@@ -33,19 +34,6 @@ const liaison = (a: Ambition, says: string, action: Action, r: Resource, copy: s
 const guildmaster = (suit: Resource, says: string): Rule => ({
   declared: { says, does: (g, seat, a) => box(suit) === a && g.stack.push({ t: "guildmaster", seat, suit }) },
   tasks: { guildmaster: { says, ...GUILDMASTER } },
-});
-/** A Cartel, whose Prelude steals an `r`. */
-const cartel = (r: Resource, says: string): Rule => ({
-  prelude: {
-    says,
-    offers(g, seat, { id }, i, out) {
-      if (g.players.some((q) => q.seat !== seat && !g.guarded(q.seat) && g.stealable(q.seat, r)) && g.robs(seat, i, r)) out.push({ kind: "prelude", card: id });
-    },
-    does(g, seat, c) {
-      g.drop(seat, c.card);
-      g.stack.push({ t: "rob", seat, what: r, n: 1, optional: false });
-    },
-  },
 });
 
 /** Spreading the Faith's Teach, as either print words it. */
@@ -1253,9 +1241,9 @@ export const FATE_RULES: Record<string, Rule> = {
       },
     },
   }),
-  F309: cartel("weapon", "You may discard this to steal 1 Weapon."),
-  F310: cartel("psionic", "You may discard this to steal 1 Psionic."),
-  F311: cartel("relic", "You may discard this to steal 1 Relic."),
+  F309: { prelude: cartel("weapon", "You may discard this to steal 1 Weapon.") },
+  F310: { prelude: cartel("psionic", "You may discard this to steal 1 Psionic.") },
+  F311: { prelude: cartel("relic", "You may discard this to steal 1 Relic.") },
   F405: liaison("tycoon", "You may attach this to a Court card with no agents to declare the Tycoon ambition.", "build", "material", "When you Copy to build, you may gain 1 Material."),
   F406: liaison("tycoon", "You may attach this to a Court card with no agents to declare the Tycoon ambition.", "move", "fuel", "When you Copy to move, you may gain 1 Fuel."),
   F407: liaison("warlord", "You may attach this to a Court card with no agents to declare the Warlord ambition.", "battle", "weapon", "When you Copy to battle, you may gain 1 Weapon."),

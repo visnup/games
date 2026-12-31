@@ -64,10 +64,10 @@ export type Secured<G extends Game = Campaign> = Quote & ({ does(g: G, seat: num
 export type Crisis<G extends Game = Campaign> = Quote & ({ does(g: G, card: Court): unknown } | { goes: Goes } | { holder(g: G, seat: number): unknown });
 /** Something a card's holder cannot do: declare `a`, or tax their Loyal cities in `s`. */
 export type Cannot<G extends Game = Campaign> = Quote & ({ declare(g: G, seat: number, a: Ambition): boolean } | { tax(g: G, seat: number, s: number): boolean });
-/** A Guild card's Prelude action. */
+/** A Prelude action of a Guild card or a lore card. */
 export type Prelude<G extends Game = Campaign> = Quote & {
-  /** Adds its choices to `out`, for Guild card `i` of `seat`'s. */
-  offers(g: G, seat: number, card: Court, i: number, out: Choice[]): void;
+  /** Adds its choices to `out`, for card `i` of `seat`'s Guild cards, or of their lore. */
+  offers(g: G, seat: number, card: { id: string }, i: number, out: Choice[]): void;
   does(g: G, seat: number, c: Of<"prelude">): void;
 };
 /** An action a card adds: its choices for the standard action it's taken as, and what one of them does. A card that only widens a standard action adds choices of that action's kind, and has no `does`. */

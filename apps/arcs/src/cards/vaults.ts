@@ -1,7 +1,9 @@
 import { AMBITIONS } from "../cards.ts";
 import type { Court } from "../court.ts";
 import { type Choice, type Game, pull } from "../game.ts";
-import { DISCARD, RIOTS, type Rule, STRIKES, type Tasks } from "./rule.ts";
+import type { Resource } from "../map.ts";
+import { cartel, MUSTER } from "./base.ts";
+import { DISCARD, type Prelude, RIOTS, type Rule, STRIKES, type Tasks } from "./rule.ts";
 
 /** War Propaganda's Weapon card, and Violent Rhetoric's, which searches the Court deck by choice. */
 export const PROPAGANDA: Tasks<Game>["propaganda"] = {
@@ -29,7 +31,42 @@ export const PROPAGANDA: Tasks<Game>["propaganda"] = {
 };
 
 /** Lost Vaults' Court cards, by id. */
+/** An Auditor's Prelude, which steals an `r` or a card of its suit. */
+const audit = (r: Resource, says: string): Prelude<Game> => ({
+  says,
+  offers: (g, seat, { id }, i, out) => g.options({ t: "rob", seat, what: r, n: 1, optional: false, cards: true }) && out.push({ kind: "prelude", card: id }),
+  does(g, seat, c) {
+    g.drop(seat, c.card);
+    g.stack.push({ t: "rob", seat, what: r, n: 1, optional: false, cards: true });
+  },
+});
+
 export const VAULTS_RULES: Record<string, Rule<Game>> = {
+  // Dust Dealer
+  KC08: {
+    prelude: {
+      says: "You may discard this to gain Material and Fuel in any mixture up to your empty resource slots.",
+      offers(g, seat, { id }, i, out) {
+        const room = g.empty(g.players[seat]);
+        for (let count = 0; count <= Math.min(room, g.supply.material); count++)
+          for (let fuel = 0; count + fuel <= room && fuel <= g.supply.fuel; fuel++) if (count + fuel) out.push({ kind: "prelude", card: id, count, fuel });
+      },
+      does(g, seat, c) {
+        g.drop(seat, c.card);
+        for (let i = 0; i < c.count!; i++) g.gain(seat, "material");
+        for (let i = 0; i < c.fuel!; i++) g.gain(seat, "fuel");
+      },
+    },
+  },
+  // Underworld Goons, Court Sergeant, Mercenary Outfit, Data Eater and Pillager Gang
+  KC11: { prelude: MUSTER },
+  KC12: { prelude: MUSTER },
+  KC13: { prelude: MUSTER },
+  KC14: { prelude: MUSTER },
+  KC15: { prelude: MUSTER },
+  // Psionic Auditor and Relic Auditor
+  KC17: { prelude: audit("psionic", "You may discard this to steal a Psionic or Psionic card.") },
+  KC25: { prelude: audit("relic", "You may discard this to steal a Relic or Relic card.") },
   // War Propaganda
   KC26: {
     court: { says: "Players may declare Warlord with any card number.", declare: ["warlord"] },
@@ -112,4 +149,6 @@ export const VAULTS_RULES: Record<string, Rule<Game>> = {
       DISCARD,
     ],
   },
+  // Weapon Cartel
+  KC32: { prelude: cartel("weapon", "You may discard this to steal 1 Weapon.") },
 };

@@ -1,9 +1,9 @@
 // The base game's Court cards. A campaign plays them the same way.
-import { AMBITIONS } from "../cards.ts";
+import { AMBITIONS, type Suit } from "../cards.ts";
 import { COURT } from "../court.ts";
-import { AGENT, type Choice, CITY, type Game } from "../game.ts";
-import { RESOURCES, TYPE } from "../map.ts";
-import { DISCARD, play, type Rule, type Tasks } from "./rule.ts";
+import { AGENT, type Choice, CITY, type Game, RAID } from "../game.ts";
+import { type Resource, RESOURCES, TYPE } from "../map.ts";
+import { DISCARD, play, type Prelude, type Rule, type Tasks } from "./rule.ts";
 
 /** Prison Wardens' Captives, one at a time: Pressgang returns one for a resource, and Execute moves one to the Trophies. */
 export const WARDENS: NonNullable<Tasks<Game>["captives"]> = {
@@ -40,6 +40,60 @@ export const WARDENS: NonNullable<Tasks<Game>["captives"]> = {
   },
 };
 
+/** A Rival `seat` could steal from. */
+const marks = (g: Game, seat: number, r?: Resource) => g.players.some((q) => q.seat !== seat && !g.guarded(q.seat) && (r ? g.stealable(q.seat, r) : RESOURCES.some((x) => g.stealable(q.seat, x))));
+/** An Interest's Prelude, which gains `r`. */
+const interest = (r: Resource, says: string): Prelude<Game> => ({
+  says,
+  offers(g, seat, { id }, i, out) {
+    for (let count = 1; count <= g.capacity(seat, r); count++) out.push({ kind: "prelude", card: id, count });
+  },
+  does(g, seat, c) {
+    g.drop(seat, c.card);
+    g.interest(seat, r, c.count!);
+  },
+});
+/** A Cartel's Prelude, which steals an `r`. */
+export const cartel = (r: Resource, says: string): Prelude<Game> => ({
+  says,
+  offers: (g, seat, { id }, i, out) => marks(g, seat, r) && g.robs(seat, i, r) && out.push({ kind: "prelude", card: id }),
+  does(g, seat, c) {
+    g.drop(seat, c.card);
+    g.stack.push({ t: "rob", seat, what: r, n: 1, optional: false });
+  },
+});
+const UNIONS: Record<string, Suit> = { BC04: "administration", BC05: "construction", BC10: "mobilization", BC11: "aggression" };
+/** A Union, which waits beside a played card of its suit. */
+const union = (says: string): Rule<Game> => ({
+  prelude: {
+    says,
+    offers: (g, seat, { id }, i, out) =>
+      g.played.forEach((x, target) => x.up && !x.card.event && x.card.suit === UNIONS[id] && !g.unions.some((u) => u.target === target && UNIONS[u.card.id]) && out.push({ kind: "prelude", card: id, target })),
+    does(g, seat, c) {
+      const { guild } = g.players[seat];
+      g.unions.push({
+        seat,
+        card: guild.splice(
+          guild.findIndex((x) => x.id === c.card),
+          1,
+        )[0],
+        target: c.target!,
+      });
+    },
+  },
+});
+/** Nine Weapon cards' Prelude. */
+export const MUSTER: Prelude<Game> = {
+  says: "You may discard this to place 3 ships in a system you control.",
+  offers(g, seat, { id }, i, out) {
+    if (g.players[seat].ships) for (let s = 0; s < g.buildings.length; s++) if (g.controls(s, seat)) out.push({ kind: "prelude", card: id, system: s });
+  },
+  does(g, seat, c) {
+    g.drop(seat, c.card);
+    g.place(seat, c.system!, 3);
+  },
+};
+
 export const BASE_RULES: Record<string, Rule<Game>> = {
   // Mining Interest
   BC02: {
@@ -52,13 +106,38 @@ export const BASE_RULES: Record<string, Rule<Game>> = {
         does: (g, seat) => g.gain(seat, "material"),
       }),
     ],
+    prelude: interest("material", "You may discard this to gain Material up to your number of empty resource slots. If the Material supply empties, steal the Material instead."),
+  },
+  // Material Cartel
+  BC03: { prelude: cartel("material", "You may discard this to steal 1 Material.") },
+  // Admin Union and Construction Union
+  BC04: union("You may place this card next to a face-up played Administration card."),
+  BC05: union("You may place this card next to a face-up played Construction card."),
+  // Fuel Cartel
+  BC06: { prelude: cartel("fuel", "You may discard this to steal 1 Fuel.") },
+  // Gatekeepers
+  BC08: {
+    prelude: {
+      says: "You may discard this to place 1 ship in each gate (unless out of play).",
+      offers: (g, seat, { id }, i, out) => g.players[seat].ships && out.push({ kind: "prelude", card: id }),
+      does(g, seat, c) {
+        g.drop(seat, c.card);
+        const gates: number[] = [];
+        for (let s = 0; s < g.buildings.length; s += 4) gates.push(...[g.spot(s) ?? []].flat());
+        g.land(seat, gates);
+      },
+    },
   },
   // Shipping Interest
   BC09: {
     actions: [
       play({ says: "Synthesize (Build): Gain 1 Fuel.", as: "build", kind: "synthesize", offers: (g, seat, out) => g.stocked("fuel") && out.push({ kind: "synthesize" }), does: (g, seat) => g.gain(seat, "fuel") }),
     ],
+    prelude: interest("fuel", "You may discard this to gain Fuel up to your number of empty resource slots. If the Fuel supply empties, steal the Fuel instead."),
   },
+  // Spacing Union and Arms Union
+  BC10: union("You may place this card next to a face-up played Mobilization card."),
+  BC11: union("You may place this card next to a face-up played Aggression card."),
   // Prison Wardens
   BC12: {
     actions: [
@@ -78,7 +157,10 @@ export const BASE_RULES: Record<string, Rule<Game>> = {
       }),
     ],
     tasks: { captives: WARDENS },
+    prelude: MUSTER,
   },
+  // Skirmishers
+  BC13: { prelude: MUSTER },
   // Court Enforcers
   BC14: {
     actions: [
@@ -104,6 +186,42 @@ export const BASE_RULES: Record<string, Rule<Game>> = {
         },
       }),
     ],
+    prelude: MUSTER,
+  },
+  // Loyal Marines
+  BC15: { prelude: MUSTER },
+  // Lattice Spies
+  BC16: {
+    prelude: {
+      says: "Before any other actions, you may discard this to seize the initiative.",
+      offers: (g, seat, { id }, i, out) => !g.turn!.preludes && g.canSeize(seat) && out.push({ kind: "prelude", card: id }),
+      does(g, seat, c) {
+        g.drop(seat, c.card);
+        g.seizes(seat);
+      },
+    },
+  },
+  // Farseers
+  BC17: {
+    prelude: {
+      says: "You may discard this and any number of cards from your hand. Draw the same number of cards (including Farseers) from the bottom of the action discard pile.",
+      offers: (g, seat, { id }, i, out) => g.discard.length + g.faceup.length && out.push({ kind: "prelude", card: id }),
+      does(g, seat, c) {
+        g.drop(seat, c.card);
+        g.stack.push({ t: "toss", seat, k: 1, tossed: 0 });
+      },
+    },
+  },
+  // Silver-Tongues
+  BC20: {
+    prelude: {
+      says: "You may discard this to steal a Guild card or resource.",
+      offers: (g, seat, { id }, i, out) => (g.players.some((q) => q.seat !== seat && q.guild.length) || marks(g, seat)) && g.robs(seat, i, "any") && out.push({ kind: "prelude", card: id }),
+      does(g, seat, c) {
+        g.drop(seat, c.card);
+        g.stack.push({ t: "rob", seat, what: "any", n: 1, optional: false });
+      },
+    },
   },
   // Elder Broker
   BC23: {
@@ -136,6 +254,33 @@ export const BASE_RULES: Record<string, Rule<Game>> = {
         },
       }),
     ],
+    prelude: {
+      says: "You may discard this to gain 1 Material, 1 Fuel, and 1 Weapon.",
+      offers: (g, seat, { id }, i, out) => (g.supply.material || g.supply.fuel || g.supply.weapon) && out.push({ kind: "prelude", card: id }),
+      does(g, seat, c) {
+        g.drop(seat, c.card);
+        g.award(seat, ["material", "fuel", "weapon"]);
+      },
+    },
+  },
+  // Relic Fence
+  BC24: {
+    prelude: {
+      says: "Once per turn, you may discard 1 resource to gain 1 Relic.",
+      offers(g, seat, { id }, i, out) {
+        const p = g.players[seat];
+        if (p.guild.findIndex((c) => c.id === id) !== i || g.turn!.fenced >= p.guild.filter((c) => c.id === id).length) return;
+        for (const { r, slot = p.slots.indexOf(r) } of g.usable(seat)) out.push({ kind: "prelude", card: id, slot });
+        // with no Relic to gain, the player can't rearrange, so which copy goes matters (FAQ on 9.2.1)
+        if (!g.supply.relic)
+          p.slots.forEach((r, slot) => r && r !== "relic" && p.slots.indexOf(r) < slot && !p.slots.some((x, j) => j < slot && x === r && RAID[j] === RAID[slot]) && out.push({ kind: "prelude", card: id, slot }));
+      },
+      does(g, seat, c) {
+        g.expend(g.vacate(seat, c.slot!));
+        g.turn!.fenced++;
+        g.gain(seat, "relic");
+      },
+    },
   },
   // Mass Uprising
   BC26: {

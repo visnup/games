@@ -39,7 +39,6 @@ const HUMBLES: Record<string, Ambition[]> = { KA05: ["keeper"], KA06: ["empath"]
 export const keysOf = (id: string) => (id === "KA12" ? 1 : 3);
 /** Steal slots from here on are the Material and Fuel in Captives (Evergreen Vaults). */
 export const CRATES = 7;
-const LORE_ID = /^L\d/;
 /** Assault faces that differ, for Seeker Torpedoes' rerolls. */
 const ASSAULT = [0, 1, 2, 4, 5];
 /** Open slots by how many open, the most costly to raid first. */
@@ -86,11 +85,7 @@ const DISCARDS = new Map<string, boolean>();
 export const discards = (c: Court) => DISCARDS.get(c.id) ?? (DISCARDS.set(c.id, /Prelude:\**\s*(Before any other actions, )?you may discard this/i.test(c.text)), DISCARDS.get(c.id)!);
 /** Guild cards by id, grouped by what they do. */
 export const LOYAL: Record<string, Resource> = { BC01: "material", BC07: "fuel", BC15: "weapon", BC19: "psionic", BC21: "relic" };
-const UNIONS: Record<string, Suit> = { BC04: "administration", BC05: "construction", BC10: "mobilization", BC11: "aggression" };
 export const CARTELS: Record<string, Resource> = { BC03: "material", BC06: "fuel", KC32: "weapon" };
-const INTERESTS: Record<string, Resource> = { BC02: "material", BC09: "fuel" };
-/** "Prelude: You may discard this to place 3 ships in a system you control." */
-const MUSTER = ["BC12", "BC13", "BC14", "BC15", "KC11", "KC12", "KC13", "KC14", "KC15"];
 /** The second Court deck's Guild cards, grouped by what they do. */
 const SMUGGLERS: Record<string, Resource> = { KC01: "material", KC06: "fuel" };
 const SPECULATORS: Record<string, Resource> = { KC02: "material", KC07: "fuel" };
@@ -2188,18 +2183,11 @@ export class Game {
     return this.clerk(turn) ? [...allowed, "tax"] : allowed;
   }
 
-  /** Lore's Prelude actions. */
+  /** Lore's Prelude actions: discarding a card to clear Outrage, then each card's own, in the cards' order. */
   rites(seat: number, out: Choice[]) {
-    const p = this.players[seat];
-    const turn = this.turn!;
-    for (const card of p.lore) if (CLEARS[card]) out.push({ kind: "prelude", card, clear: true });
-    if (this.knows(p.seat, "L24") && this.live("warlord") && this.actions(seat, ["influence"], true).some(standard))
-      for (const { owner: target, k: slot } of this.taken(seat)) out.push({ kind: "prelude", card: "L24", target, slot });
-    if (this.knows(p.seat, "L25") && this.live("tyrant") && this.actions(seat, ["secure"], true).some(standard))
-      for (const { owner: target, k } of this.jailed(seat)) out.push({ kind: "prelude", card: "L25", target, ...(k === SHIP && { slot: SHIP }) });
-    if (this.knows(p.seat, "L27") && this.live("tycoon") && !turn.preludes && this.placeable(seat) && this.canDeclare(seat))
-      for (const ambition of AMBITIONS) if (!this.live(ambition) && !this.barred(seat, ambition)) out.push({ kind: "prelude", card: "L27", ambition });
-    if (this.knows(p.seat, "L28") && this.live("tycoon") && this.purse(seat, "material") + this.purse(seat, "fuel") && turn.charmed !== this.means(seat)) out.push({ kind: "prelude", card: "L28" });
+    const { lore } = this.players[seat];
+    for (const card of lore) if (CLEARS[card]) out.push({ kind: "prelude", card, clear: true });
+    for (const id of lore.toSorted()) this.print(id)?.prelude?.offers(this, seat, { id }, lore.indexOf(id), out);
   }
   /** What `seat` could use, as text, to tell whether it changed since they last used Tycoon's Charm. */
   means(seat: number) {
@@ -2211,34 +2199,6 @@ export class Game {
     for (const x of this.players[seat].slots) if (x === r) k++;
     return k;
   }
-  /** A lore card's Prelude action. */
-  rite(seat: number, c: Of<"prelude">) {
-    const p = this.players[seat];
-    if (c.clear) {
-      this.unlearn(seat, c.card);
-      for (const r of CLEARS[c.card]) this.calm(seat, r);
-      return;
-    }
-    switch (c.card) {
-      case "L24":
-        this.relinquish(seat, c.target!, c.slot!);
-        this.stack.push({ t: "free", seat, allowed: ["influence"], bare: true });
-        return;
-      case "L25":
-        this.parole(seat, c.target!, c.slot ?? AGENT);
-        this.restore(c.target!, c.slot ?? AGENT);
-        this.stack.push({ t: "free", seat, allowed: ["secure"], bare: true });
-        return;
-      case "L27":
-        for (const r of ["material", "fuel"] as const) this.strip(p.seat, r);
-        return this.declare(seat, c.ambition!);
-      case "L28":
-        this.turn!.charmed = this.means(seat);
-        this.stack.push({ t: "charm", seat, n: this.purse(seat, "material") + this.purse(seat, "fuel") });
-        return;
-    }
-  }
-
   /** Prelude actions: spending resources, and Guild cards not secured in this Prelude. */
   preludes(seat: number): Choice[] {
     const p = this.players[seat];
@@ -2258,31 +2218,8 @@ export class Game {
       // "Can I spend resources in my Prelude without effect? Yes" (FAQ on 9.1)
       if (!out.slice(from).some((c) => c.kind === "spend" && c.card === undefined)) out.push({ kind: "spend", slot, as: r, empty: true });
     });
-    const rivals = p.guild.length ? Array.from({ length: this.n }, (_, i) => i).filter((i) => i !== seat) : [];
-    for (const [i, { id }] of p.guild.entries()) {
-      if (turn.secured.includes(id)) continue;
-      const card = id;
-      if (INTERESTS[id]) for (let count = 1; count <= this.capacity(seat, INTERESTS[id]); count++) out.push({ kind: "prelude", card, count });
-      else if (CARTELS[id] && rivals.some((v) => !this.guarded(v) && this.stealable(v, CARTELS[id])) && this.robs(seat, i, CARTELS[id])) out.push({ kind: "prelude", card });
-      else if (UNIONS[id])
-        this.played.forEach((x, target) => x.up && !x.card.event && x.card.suit === UNIONS[id] && !this.unions.some((u) => u.target === target && UNIONS[u.card.id]) && out.push({ kind: "prelude", card, target }));
-      else if (id === "BC08" && p.ships) out.push({ kind: "prelude", card });
-      if (MUSTER.includes(id) && p.ships) for (let s = 0; s < this.buildings.length; s++) if (this.controls(s, seat)) out.push({ kind: "prelude", card, system: s });
-      if (id === "KC08")
-        for (let count = 0; count <= Math.min(this.empty(p), this.supply.material); count++)
-          for (let fuel = 0; count + fuel <= this.empty(p) && fuel <= this.supply.fuel; fuel++) if (count + fuel) out.push({ kind: "prelude", card, count, fuel });
-      if (AUDITORS[id] && this.options({ t: "rob", seat, what: AUDITORS[id], n: 1, optional: false, cards: true })) out.push({ kind: "prelude", card });
-      if (id === "BC16" && !turn.preludes && this.canSeize(seat)) out.push({ kind: "prelude", card });
-      if (id === "BC17" && this.discard.length + this.faceup.length) out.push({ kind: "prelude", card });
-      if (id === "BC20" && rivals.some((v) => this.players[v].guild.length || (!this.guarded(v) && RESOURCES.some((r) => this.stealable(v, r)))) && this.robs(seat, i, "any")) out.push({ kind: "prelude", card });
-      if (id === "BC23" && (this.supply.material || this.supply.fuel || this.supply.weapon)) out.push({ kind: "prelude", card });
-      if (id === "BC24" && p.guild.findIndex((c) => c.id === id) === i && turn.fenced < p.guild.filter((c) => c.id === id).length) {
-        for (const { r, slot = p.slots.indexOf(r) } of this.usable(seat)) out.push({ kind: "prelude", card, slot });
-        // with no Relic to gain, the player can't rearrange, so which copy goes matters (FAQ on 9.2.1)
-        if (!this.supply.relic)
-          p.slots.forEach((r, slot) => r && r !== "relic" && p.slots.indexOf(r) < slot && !p.slots.some((x, i) => i < slot && x === r && RAID[i] === RAID[slot]) && out.push({ kind: "prelude", card, slot }));
-      }
-    }
+    // a campaign's own cards add theirs later
+    for (const [i, card] of p.guild.entries()) if (!turn.secured.includes(card.id)) BASE[card.id]?.prelude?.offers(this, seat, card, i, out);
     // a card that says you may discard it to do something can simply be discarded (card FAQ)
     for (const c of p.guild) if (!turn.secured.includes(c.id) && discards(c)) out.push({ kind: "prelude", card: c.id, empty: true });
     if (p.lore.length) this.rites(seat, out);
@@ -3884,60 +3821,23 @@ export class Game {
   turnOver(p: Player, card: Card) {
     if (card.faithful) p.hand = p.hand.map((x) => (x.faithful && x.number === card.number ? card : x));
   }
-  /** A Guild card's Prelude action. */
+  /** A card's Prelude action. */
   prelude(seat: number, c: Of<"prelude">) {
-    const p = this.players[seat];
     const id = c.card;
-    if (LORE_ID.test(id)) return this.rite(seat, c);
+    if (c.clear) {
+      this.unlearn(seat, id);
+      for (const r of CLEARS[id]) this.calm(seat, r);
+      return;
+    }
     if (c.empty) return this.drop(seat, id);
-    this.log?.(`${seat} uses ${id}`);
+    if (!this.knows(seat, id)) this.log?.(`${seat} uses ${id}`);
     if (id === "KA09") {
       this.artifact(id)!.used = true;
       this.stack.push({ t: "herald", seat });
       if (c.ambition) this.declare(seat, c.ambition);
       return;
     }
-    if (INTERESTS[id]) {
-      this.drop(seat, id);
-      this.interest(seat, INTERESTS[id], c.count!);
-    } else if (CARTELS[id]) {
-      this.drop(seat, id);
-      this.stack.push({ t: "rob", seat, what: CARTELS[id], n: 1, optional: false });
-    } else if (UNIONS[id]) {
-      const i = p.guild.findIndex((x) => x.id === id);
-      this.unions.push({ seat, card: p.guild.splice(i, 1)[0], target: c.target! });
-    } else if (id === "KC08") {
-      this.drop(seat, id);
-      for (let i = 0; i < c.count!; i++) this.gain(seat, "material");
-      for (let i = 0; i < c.fuel!; i++) this.gain(seat, "fuel");
-    } else if (AUDITORS[id]) {
-      this.drop(seat, id);
-      this.stack.push({ t: "rob", seat, what: AUDITORS[id], n: 1, optional: false, cards: true });
-    } else if (id === "BC08") {
-      this.drop(seat, id);
-      const gates: number[] = [];
-      for (let s = 0; s < this.buildings.length; s += 4) gates.push(...[this.spot(s) ?? []].flat());
-      this.land(seat, gates);
-    } else if (c.system !== undefined) {
-      this.drop(seat, id);
-      this.place(seat, c.system, 3);
-    } else if (id === "BC16") {
-      this.drop(seat, id);
-      this.seizes(seat);
-    } else if (id === "BC17") {
-      this.drop(seat, id);
-      this.stack.push({ t: "toss", seat, k: 1, tossed: 0 });
-    } else if (id === "BC20") {
-      this.drop(seat, id);
-      this.stack.push({ t: "rob", seat, what: "any", n: 1, optional: false });
-    } else if (id === "BC23") {
-      this.drop(seat, id);
-      this.award(seat, ["material", "fuel", "weapon"]);
-    } else if (id === "BC24") {
-      this.expend(this.vacate(seat, c.slot!));
-      this.turn!.fenced++;
-      this.gain(seat, "relic");
-    }
+    this.print(id)?.prelude?.does(this, seat, c);
   }
 
   /** A concrete action. `pip` is whether a card's pip paid for it, rather than a resource. */
