@@ -1367,8 +1367,10 @@ export const FATE_RULES: Record<string, Rule> = {
       does(g, seat, a, place, before) {
         // a Member's share of the Commonwealth's win stays
         if (place[seat] !== 1 || (a === g.commonwealth && g.members[seat])) return;
-        const second = g.markers.filter((m) => m.box === a).reduce((x, m) => x + m.second, 0);
-        g.players[seat].power = Math.min(g.players[seat].power, before[seat] + second);
+        // Tax Riots turns Tyrant's Power negative, and second place's is the smaller loss
+        const sign = g.sitting("scores")?.(a) ?? 1;
+        const second = before[seat] + sign * g.markers.filter((m) => m.box === a).reduce((x, m) => x + m.second, 0);
+        g.players[seat].power = sign < 0 ? second : Math.min(g.players[seat].power, second);
       },
     },
   },

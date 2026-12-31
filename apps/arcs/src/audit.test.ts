@@ -404,6 +404,22 @@ test("F2303 Conspiracies: securing Passage Storms refills nothing, so no Guild c
   }
 });
 
+test("F1802 Vow of Survival with Tax Riots: a Tyrant win loses second place's Power", () => {
+  // F1802: "In scoring, when you win any ambition, you only gain Power for second place."
+  // RA07: "Tyrant scores negative Power for its ambition markers."
+  // judge 195: "Vow picks which marker value pays out (second place). Tax Riots sets that value's sign (negative)."
+  const g = start("F18", 3);
+  assert.ok(g.knows(0, "F1802"));
+  g.court[1] = { card: card("RA07"), agents: [0, 0, 0] };
+  g.markers[0].box = "tyrant";
+  const { second } = g.markers[0];
+  g.players[0].captives[1] = 2;
+  g.buildings[PLANET("fuel")][0] = CITY(0);
+  const before = g.players[0].power;
+  g.score("tyrant");
+  assert.equal(g.players[0].power, before - second);
+});
+
 test("RA18 Ensure Freestate Hegemony: a Rival who wins Edenguard stops it", () => {
   // F2004 calls Edenguard "a new ambition".
   const g = radical(3);

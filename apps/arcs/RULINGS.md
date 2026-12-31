@@ -950,6 +950,7 @@ The audit read every card record against the card's printed words. Judges ruled 
 - [Dealmakers](https://buriedgiant.visnup.com/arcs/c/ARCS-F103)' Bargain may choose a card that a Rival could secure only on a tie with Spirit of Freedom (judge 202: "Spirit of Freedom gives the Rival that capability"). The tied Rival's agents return to their supply.
 - [Claims of Nobility](https://buriedgiant.visnup.com/arcs/c/ARCS-F1602)' Crisis is an event. So its "city you control" counts a First Regent's city in an Empire-controlled system (14.1.3). The Claim Fief action on a turn goes by ordinary control.
 - [Spore Guides](https://buriedgiant.visnup.com/arcs/c/ARCS-F2103)' Seed lets the Naturalist return more agents than the roll needs ("For each Loyal agent you choose to return"). Each agent changes the roll by 1 either way, so the extra ones come 2 at a time.
+- [Vow of Survival](https://buriedgiant.visnup.com/arcs/c/ARCS-F1802) with Tax Riots in the Court: a Survivalist who wins Tyrant loses second place's Power (judge 195: "Vow picks which marker value pays out (second place). Tax Riots sets that value's sign (negative).").
 
 ## Not in the engine yet
 
