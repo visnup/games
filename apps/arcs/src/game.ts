@@ -734,12 +734,11 @@ export class Game {
       }
       if (card.id === "void") {
         const taken = this.setup.seats.flat();
-        const free = TYPE.flatMap((r, s) => (r && !this.blocked[s] && !taken.includes(s) ? [s] : []));
         this.feature = { id: card.id, covered: [], lost: Array(players).fill(0) };
         for (const rows of [this.fresh, this.damaged]) rows.push(Array(players).fill(0));
         this.buildings.push([]);
         this.adj.push([]);
-        this.engulf(free[Math.floor(rng() * free.length)]);
+        this.engulf(this.somewhere(rng, (s) => !this.blocked[s] && !taken.includes(s)));
       }
     }
     const reach = politics === "random" ? POLITICS[Math.floor(rng() * POLITICS.length)] : POLITICS.find((x) => x.id === politics);
@@ -905,6 +904,12 @@ export class Game {
     do to = (to + 4 * way + SYSTEMS) % SYSTEMS;
     while (this.blocked[to]);
     return to;
+  }
+  /** A Feature's random planet that `fits`: the one the number and event dice name, or the next one clockwise that does. */
+  somewhere(rng: () => number, fits: (s: number) => boolean) {
+    let s = 4 * Math.floor(rng() * 6) + 1 + (Math.floor(rng() * 6) % 3);
+    for (let i = 0; i < SYSTEMS && !fits(s); i++) s = (s + (s % 4 === 3 ? 2 : 1)) % SYSTEMS;
+    return s;
   }
   /** How many systems a base game's map has: the Void is one more. */
   get systems() {
