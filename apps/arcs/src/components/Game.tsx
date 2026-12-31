@@ -1,6 +1,7 @@
 import { useConvex, useMutation, useQuery } from "convex/react";
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/router";
 import { type FunctionReference, type FunctionReturnType, getFunctionName } from "convex/server";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { key } from "../browser.ts";
@@ -8,7 +9,7 @@ import { setStepSpeed, type Speed, stepSpeed } from "kit/speed.ts";
 import { api } from "../../convex/_generated/api";
 import { useAccount } from "./account";
 import { cardImage, kitImage } from "./Resource";
-import { useActive } from "./active";
+import { useAround } from "./active";
 import { opening } from "./opening";
 import type { Id } from "../../convex/_generated/dataModel";
 import { Board } from "./Board";
@@ -78,6 +79,7 @@ const outlive = <M extends FunctionReference<"mutation">>(url: string, mutation:
 
 export function Game({ table }: { table: string }) {
   const account = useAccount();
+  const router = useRouter();
   const join = useMutation(api.players.join);
   const ping = useMutation(api.players.ping);
   const { url } = useConvex();
@@ -127,8 +129,12 @@ export function Game({ table }: { table: string }) {
     if (!player) return;
     const left = () => outlive(url, api.players.leave, { id: player.id });
     addEventListener("pagehide", left);
-    return () => removeEventListener("pagehide", left);
-  }, [url, player]);
+    router.events.on("routeChangeStart", left);
+    return () => {
+      removeEventListener("pagehide", left);
+      router.events.off("routeChangeStart", left);
+    };
+  }, [url, player, router]);
 
   // the home page lists only the tables where you hold a seat
   const seat = game?.seats.some((s) => "player" in s && s.player === player?.id) ? player?.id : undefined;
@@ -150,7 +156,7 @@ export function Game({ table }: { table: string }) {
 
 /** What a full table shows. It sits you down once someone leaves. */
 function Full({ table, sit, children }: { table: string; sit: () => void; children: ReactNode }) {
-  const active = useActive(table);
+  const active = useAround(table);
   const free = !!active && active.length < most;
   useEffect(() => {
     if (free) sit();
@@ -189,7 +195,7 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
     return () => clearTimeout(timeout);
   }, [keep, rename, me, name]);
   const [step, setStep] = useState(stepSpeed);
-  const active = useActive(table);
+  const active = useAround(table);
   const players = active ?? [];
   // who was here when you came, less whoever left since: anyone else just joined
   const [here, setHere] = useState<string[]>();
@@ -197,6 +203,7 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
   const still = active && (here ? here.filter((id) => active.some((p) => p._id === id)) : active.map((p) => p._id));
   if (still && still.length !== here?.length) setHere(still);
   const paint = useMutation(api.players.paint);
+  const leave = useMutation(api.players.leave);
   // shown before the server answers
   const [mine, setMine] = useState(savedColor);
   const colors = allot(
@@ -269,8 +276,20 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
                 </li>
               ) : (
                 <li key={p._id} className={`${row} ${visible && here && !here.includes(p._id) ? "joined" : ""}`} onAnimationEnd={(e) => e.target === e.currentTarget && setHere([...(here ?? []), p._id])}>
-                  <Person color={colors[i]} />
-                  {p.name ?? `Player ${p.seat + 1}`}
+                  <span className={`flex min-w-0 flex-1 items-center gap-2 ${p.away ? "opacity-50" : ""}`}>
+                    <Person color={colors[i]} />
+                    <span className="truncate">{p.name ?? `Player ${p.seat + 1}`}</span>
+                  </span>
+                  {p.away && (
+                    <>
+                      <span className="text-sm opacity-75" title="Their page is in the background. They keep their seat for 10 minutes.">
+                        away
+                      </span>
+                      <button className="quiet size-7 rounded-full p-0 text-sm" aria-label={`Remove ${p.name ?? `Player ${p.seat + 1}`}`} title="Remove" onClick={() => void leave({ id: p._id })}>
+                        ✕
+                      </button>
+                    </>
+                  )}
                 </li>
               ),
             )}

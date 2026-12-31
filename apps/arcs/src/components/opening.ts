@@ -17,7 +17,7 @@ export function useOpen() {
   return async (to: string, from?: string) => {
     convex.prewarmQuery({ query: api.games.get, args: { table: to } });
     convex.prewarmQuery({ query: api.lobbies.get, args: { table: to } });
-    convex.prewarmQuery({ query: api.players.active, args: { table: to, now: tick() } });
+    convex.prewarmQuery({ query: api.players.around, args: { table: to, now: tick() } });
     if (from) void copy({ from, to });
     const seat: Seat = { joined: join({ table: to }) };
     opening.set(to, seat);

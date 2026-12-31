@@ -16,8 +16,8 @@ const query = queryGeneric as QueryBuilder<DataModel, "public">;
 /** How long since a ping a player still counts as at the table. */
 export const window = 30e3;
 
-/** The Convex functions that seat people at a table of up to `seats`, for an app's `convex/players.ts`. */
-export function players(seats: number) {
+/** The Convex functions that seat people at a table of up to `seats`, for an app's `convex/players.ts`. Nobody else gets a player's seat until `keep` after their last ping. */
+export function players(seats: number, keep = window) {
   return {
     join: mutation({
       args: { table: v.string(), id: v.optional(v.id("players")) },
@@ -27,7 +27,7 @@ export function players(seats: number) {
         const returning = previous?.table === table ? previous : null;
         const active = await db
           .query("players")
-          .withIndex("byLastSeen", (q) => q.eq("table", table).gt("lastSeen", now - window))
+          .withIndex("byLastSeen", (q) => q.eq("table", table).gt("lastSeen", now - keep))
           .collect();
         const taken = new Set(active.filter((p) => p._id !== returning?._id).map((p) => p.seat));
         const seat = returning && !taken.has(returning.seat) ? returning.seat : Array.from({ length: seats }, (_, n) => n).find((n) => !taken.has(n));

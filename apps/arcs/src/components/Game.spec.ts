@@ -426,6 +426,25 @@ test("the lobby lists people apart from bots, and whoever joins waves once you'r
   await expect(b.locator(".joined")).toHaveCount(0);
 });
 
+test("the lobby keeps someone who's away, until they leave or you remove them", async ({ browser }) => {
+  const [a, b] = await Promise.all([0, 1].map(async () => (await browser.newContext()).newPage()));
+  const table = testTable();
+  // a minute ahead, as if everyone else's pings had stopped
+  await a.clock.setSystemTime(Date.now() + 60e3);
+  await a.goto(`/${table}`);
+  await b.goto(`/${table}`);
+  await b.getByLabel("Your name").fill("Sam");
+  const sam = a.getByRole("list", { name: "People" }).getByRole("listitem").filter({ hasText: "Sam" });
+  await expect(sam.getByText("away")).toBeVisible();
+  await expect(a.getByRole("button", { name: "Start with Sam and 2 bots" })).toBeVisible();
+  await b.getByRole("link", { name: "Home" }).click();
+  await expect(sam).toHaveCount(0);
+  await expect(b.getByRole("button", { name: "Start a table" })).toBeVisible();
+  await b.goBack();
+  await a.getByRole("button", { name: "Remove Sam" }).click();
+  await expect(sam).toHaveCount(0);
+});
+
 test("a table can turn undo off, and a second person rules out any point", async ({ browser }) => {
   test.setTimeout(15e3);
   const [a, b] = await Promise.all([0, 1].map(async () => (await browser.newContext()).newPage()));

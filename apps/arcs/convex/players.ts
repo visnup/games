@@ -2,17 +2,31 @@ import type { RegisteredQuery } from "convex/server";
 import { v } from "convex/values";
 import { players, window } from "kit/players.ts";
 import type { Doc } from "./_generated/dataModel.js";
-import { mutation } from "./_generated/server.js";
+import { mutation, query } from "./_generated/server.js";
 import { color } from "./schema.js";
 
-const kit = players(5);
+/** How long the lobby keeps someone after their last ping: a phone stops a page once you switch apps. */
+const keep = 10 * 60e3;
+const kit = players(5, keep);
 export const { join, ping } = kit;
 export const active = kit.active as RegisteredQuery<"public", { table: string; now: number }, Promise<Doc<"players">[]>>; // the kit's players have no color
+
+/** The people at `table` and those who stopped pinging lately, who are `away`. */
+export const around = query({
+  args: { table: v.string(), now: v.number() },
+  handler: async ({ db }, { table, now }) => {
+    const people = await db
+      .query("players")
+      .withIndex("byLastSeen", (q) => q.eq("table", table).gt("lastSeen", now - keep))
+      .collect();
+    return people.sort((a, b) => a.seat - b.seat).map(({ _id, seat, name, color, lastSeen }) => ({ _id, seat, name, color, away: lastSeen <= now - window }));
+  },
+});
 
 /** Marks `id` gone now, as if their pings had stopped long enough ago. */
 export const leave = mutation({
   args: { id: v.id("players") },
-  handler: ({ db }, { id }) => db.patch("players", id, { lastSeen: Date.now() - 2 * window }), // `useActive` asks as of up to 10 seconds ago
+  handler: ({ db }, { id }) => db.patch("players", id, { lastSeen: Date.now() - keep - window }), // the queries ask as of up to 10 seconds ago
 });
 
 /** Sets the color `id` wants in their table's next game, or none. */
