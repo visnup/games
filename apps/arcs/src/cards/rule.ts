@@ -1,3 +1,4 @@
+import type { Artifact } from "../artifacts.ts";
 import type { Campaign, Deal } from "../campaign.ts";
 import { type Action, AMBITIONS, type Ambition } from "../cards.ts";
 import type { Court } from "../court.ts";
@@ -169,6 +170,35 @@ type Print<G extends Game> = {
   declared?: Quote & { does(g: G, seat: number, a: Box): unknown };
   /** After ambition `a` scores, for its holder: `place` is each seat's place, and `before` each seat's Power before it scored. */
   scored?: Quote & { does(g: G, seat: number, a: Ambition, place: number[], before: number[]): unknown };
+  /** What it changes as an ambition scores. An artifact's holder is the player who has it. */
+  scoring?: Quote & {
+    /** What it adds to its holder's value for `a`. */
+    adds?(g: G, seat: number, a: Box): number;
+    /** The task that asks its holder before `a` scores. */
+    asks?(g: G, seat: number, a: Ambition): Task | undefined;
+    /** The task that scores `a` in the engine's place, where its holder alone is first. */
+    wins?(g: G, seat: number, a: Ambition): Task | undefined;
+    /** The ambition its holder scores second place's Power for when first, and no Power for when second. */
+    second?: Ambition;
+    /** Its holder gains Power for first place only. */
+    first?: true;
+    /** Whether the undeclared ambitions score, like they have the marker of lowest Power, and without city bonuses. */
+    undeclared?(g: G): boolean;
+    /** After `a` scores, as its cleanup starts. */
+    after?(g: G, seat: number, a: Ambition): unknown;
+  };
+  /** In cleanup, at a chapter's end. */
+  cleanup?: Quote & { does(g: G, seat: number): unknown };
+  /** When chosen, for a leader. */
+  chosen?: Quote & { does(g: G, seat: number): unknown };
+  /** An artifact's: as a player first takes it, in setup or from a Vault. */
+  found?: Quote & { does(g: G, seat: number): unknown };
+  /** An artifact's: when `thief` steals it. */
+  stolen?: Quote & { does(g: G, thief: number, a: Artifact): unknown };
+  /** An artifact's: the ambition marker it keeps, which only its holder places. */
+  keeps?: Quote & { marker: "highest" };
+  /** An artifact's: the ambitions a Rival of its holder declares with the lowest Available marker. */
+  humbles?: Quote & { ambitions: readonly Ambition[] };
   /** When Revealed, for the card with `id`: a card on top of the Court deck can be revealed there. */
   revealed?: Quote & { does(g: G, id: string): unknown };
   /** When Drawn, for the Court's slot `i`. */

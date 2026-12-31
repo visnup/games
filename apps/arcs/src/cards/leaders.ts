@@ -1,11 +1,95 @@
 // The leaders. A campaign plays them the same way.
+import { shuffle } from "kit/rng.ts";
+import { WEAPON_CARTEL } from "../artifacts.ts";
+import { AMBITIONS, type Ambition, deck } from "../cards.ts";
 import type { Game } from "../game.ts";
-import { SLOTS } from "../map.ts";
+import { RESOURCES, SLOTS } from "../map.ts";
 import { play, type Rule } from "./rule.ts";
 
+/** Just, Violent, and Academic, for the ambition `a`. */
+const just = (a: Ambition, name: string): Rule<Game>["scoring"] => ({ says: `When you're scoring ${name}, gain no Power for second place, and gain Power for second place if you get first place.`, second: a });
+
 export const LEADER_RULES: Record<string, Rule<Game>> = {
+  // Lightbringer
+  LEAD23: {
+    chosen: {
+      says: [
+        "Scrap 6 random cards from the action deck facedown and add the 6 Faithful action cards to it.",
+        "Take the Last Testament.",
+        "Place a Doctrine marker on a random side on each ambition box.",
+        "Flip the Doctrine card to a side you choose.",
+      ],
+      does(g, seat) {
+        const trove = g.trove!;
+        const out = shuffle(deck(g.n), g.rng).slice(0, 6);
+        trove.creed = { side: "zeal", ideals: AMBITIONS.map(() => (g.rng() < 0.5 ? "zeal" : "wisdom")), out };
+        trove.artifacts.push({ id: "KA12", seat, resources: [], tucked: [], secret: null, shown: false, adding: false, used: false, scored: [] });
+        // the stack comes from the action deck, which now has the Faithful cards
+        trove.stack = shuffle(g.cards(), g.rng).slice(0, trove.stack.length);
+        g.stack.push({ t: "creed", seat });
+      },
+    },
+    scored: {
+      says: "When you win an ambition, steal the Last Testament.",
+      does(g, seat, a, place) {
+        const testament = g.artifact("KA12");
+        if (testament && place[seat] === 1 && testament.seat !== seat) g.pilfer(seat, testament);
+      },
+    },
+    tasks: {
+      creed: {
+        options: () => [{ kind: "creed", side: "zeal" }, { kind: "creed", side: "wisdom" }], // prettier-ignore
+        apply: {
+          creed(g, t, c) {
+            g.stack.pop();
+            g.trove!.creed!.side = c.side;
+            g.log?.(`${t.seat} sets the Doctrine to ${c.side}`);
+          },
+        },
+      },
+    },
+  },
+  // Firebrand
+  LEAD24: {
+    chosen: {
+      says: "When chosen, place one of your Seizing cards near the card play area and stack the other four near you facedown.",
+      does(g, seat) {
+        g.trove!.seizing = { shown: null, stack: [...RESOURCES] };
+        g.stack.push({ t: "stoke", seat });
+      },
+    },
+    cleanup: {
+      says: "In cleanup, scrap the Seizing card in the card play area and choose one from your stack to replace it.",
+      does(g, seat) {
+        const seizing = g.trove!.seizing!;
+        seizing.shown = null;
+        if (seizing.stack.length) g.stack.push({ t: "stoke", seat });
+      },
+    },
+    tasks: {
+      stoke: {
+        options: (g) => g.trove!.seizing!.stack.map((resource) => ({ kind: "stoke", resource })),
+        apply: {
+          stoke(g, t, c) {
+            g.stack.pop();
+            g.trove!.seizing = { shown: c.resource, stack: g.trove!.seizing!.stack.filter((r) => r !== c.resource) };
+            g.log?.(`${t.seat} plays the ${c.resource} Seizing card`);
+          },
+        },
+      },
+    },
+  },
+  // Edenlord
+  LEAD25: { chosen: { says: "When chosen, add the Edenguard marker to the Tyrant ambition box.", does: (g) => (g.trove!.crates = g.players.map(() => [])) } },
   // Profiteer
   LEAD26: {
+    chosen: {
+      says: "When chosen, shuffle the Weapons Cartel card into the top four cards of the Court deck, and place the War Profiteering marker in the Warlord ambition box.",
+      does(g) {
+        g.trove!.profit = true;
+        g.courtDeck.unshift(...shuffle([WEAPON_CARTEL, ...g.courtDeck.splice(0, 4)], g.rng));
+      },
+    },
     powers: [
       {
         says: "When you seize the initiative, you may discard a Guild card you hold to gain 3 resources of its suit.",
@@ -22,11 +106,28 @@ export const LEADER_RULES: Record<string, Rule<Game>> = {
   },
   // Elder
   LEAD01: {
+    scoring: just("tyrant", "Tyrant"),
     fought: {
       says: "After defending in battle, you may influence if the attacker took any Trophies.",
       after: (g, seat, c, attacker) => (seat === attacker ? undefined : { t: "beloved", seat, trophies: g.trophied(g.players[attacker]) }),
     },
   },
+  // Fuel-Drinker
+  LEAD03: {
+    scoring: {
+      says: "After scoring, you must discard all of your Fuel if the Tycoon ambition was scored.",
+      after(g, seat, a) {
+        const k = a === "tycoon" && g.strip(seat, "fuel");
+        if (k) g.log?.(`${seat} discards ${k} fuel to LEAD03`);
+      },
+    },
+  },
+  // Warrior
+  LEAD06: { scoring: just("empath", "Empath") },
+  // Archivist
+  LEAD09: { scoring: just("tycoon", "Tycoon") },
+  // Noble
+  LEAD12: { scoring: { says: "When scoring, you only gain Power if you get first place", first: true } },
   // Upstart
   LEAD04: { cannot: [{ says: "You cannot tax cities that you do not control.", tax: (g, seat, s) => !g.controls(s, seat), any: true }] },
   // Rebel

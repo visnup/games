@@ -206,6 +206,28 @@ export const VAULTS_RULES: Record<string, Rule<Game>> = {
       },
     ],
   },
+  // Parade-Masters
+  KC22: {
+    scoring: {
+      says: ["When scoring an ambition you're winning, you may discard this to also score second place.", "The player currently in second places gains no Power."],
+      wins: (g, seat, a) => ({ t: "scoring", seat, a }),
+    },
+    tasks: {
+      scoring: {
+        options: () => [{ kind: "stop" }, { kind: "use", card: "KC22" }],
+        apply: {
+          stop(g, t) {
+            g.stack.pop();
+            g.score(t.a);
+          },
+          use(g, t) {
+            g.stack.pop();
+            g.score(t.a, t.seat, "KC22");
+          },
+        },
+      },
+    },
+  },
   // Truce Brokers
   KC23: {
     powers: [
