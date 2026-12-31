@@ -41,7 +41,7 @@ These come from the print-and-play, whose transcript is `rules/kit-three.md`. Ea
   - `Rule<Game>` is a card the base game plays: `base.ts`, `lore.ts` and `vaults.ts`. `Rule` is a card that needs a campaign. `BASE` in `rules.ts` holds the first kind, and `RULES` holds both.
   - `game.print(id)` is a card's record. `game.offer` adds a card's actions to a standard action's choices. `ADDED` finds the record that carries out a choice.
   - A kind of choice that several cards add, like the Refugees' Resettle, is carried out by any of their records. So `does` reads the choice.
-  - `node scripts/quotes.ts` lists the sentences no record quotes.
+  - `node scripts/quotes.ts` lists the sentences no record quotes. That covers a Fate's cards too. `node scripts/lookup.ts F1201A` lists a Fate card's quotes by the id its heading ends with.
 - A random game takes about 0.6 ms.
 - `Campaign` extends `Game` and overrides about 70 of its methods, like `controls`, `hostile`, `cards` and `ends`. Base sims run the same code either way.
 - Each change of hands has one method, and `Campaign` adds its triggers there. `src/writes.test.ts` names the methods that may write directly.
