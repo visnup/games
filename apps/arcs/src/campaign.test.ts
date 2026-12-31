@@ -2149,6 +2149,39 @@ test("Founder's Resolution and Act II: Book of Liberation builds Free buildings 
   assert.equal(g.objective[0], Math.max(0, 10 - free));
 });
 
+test("F513 Librarians: the lore goes on the card that refilled the Court when the secure also returns the Council", () => {
+  // F513: "After you secure a card, you may draw 1 lore card from the lore deck and attach it to the card that refilled the Court."
+  // 16.3: "If it flips while tucked under a card, return it to the Court."
+  const g = fated("F5");
+  const p = g.players[0];
+  p.guild.push(CAMPAIGN_CARDS.get("F116")!);
+  g.court.splice(
+    g.court.findIndex((c) => c.card.kind === "council"),
+    1,
+  );
+  g.tucked = 1;
+  g.session = false;
+  const i = 1;
+  g.court[i] = {
+    card: g.courtDeck.splice(
+      g.courtDeck.findLastIndex((c) => c.kind === "guild"),
+      1,
+    )[0],
+    agents: [1, 0, 0],
+  };
+  p.agents--;
+  const before = new Set(g.court.map((c) => c.card));
+  g.stack = [{ t: "act", seat: 0 }];
+  g.take(0, i, "captives");
+  for (let d = g.decision()!; g.stack.at(-1)!.t !== "act"; d = g.decision()!) g.apply(d.options.find((c) => c.kind === "shelve" || c.kind === "insiders") ?? d.options[0]);
+  assert.equal(g.court[0].card.kind, "council");
+  const refill = g.court.find((c) => !before.has(c.card) && c.card.kind !== "council")!;
+  assert.deepEqual(
+    g.attachments.filter((x) => x.card.kind === "lore").map((x) => x.under.id),
+    [refill.card.id],
+  );
+});
+
 test("F213 Founder of the Commonwealth: the title and the marker stay with a Founder who takes a new Fate", () => {
   // judge 198: "Only the failed branch of F223 scraps F213 and the marker. Completion therefore keeps them." 21.6.2.1: "Don't scrap anything that is in play"
   for (const done of [true, false]) {

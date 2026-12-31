@@ -2807,8 +2807,8 @@ export class Campaign extends Game {
     if (this.tucked === null) return;
     this.tucked = null;
     this.court.unshift(this.seated(COUNCIL));
-    // a space waiting for its refill moves along
-    this.stack = this.stack.map((t) => (t.t === "refill" ? { ...t, i: t.i + 1 } : t));
+    // a space waiting for its refill moves along, and so does Librarians' space
+    this.stack = this.stack.map((t) => (t.t === "refill" || t.t === "librarians" ? { ...t, i: t.i + 1 } : t));
     this.returned = !!this.lead;
   }
   /** `seat` flips their title to Outlaw. A First Regent hands the tile to the Regent with the most Power. */
