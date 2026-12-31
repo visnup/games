@@ -332,3 +332,4 @@ The audits found most of them. The second audit's 36 counts bullets, so it's low
 - 2026-12-31, Guilds Decry Terror (the second records audit and judge 227). With Diplomatic Fiasco attached to a Court card, the Edict flipped the Council. With it in the Court's row, the Edict didn't shuffle the deck.
 - 2026-12-31, Dealmakers' Bargain (the second records audit and judge 228). Feudal Courts checked the player who takes the Bargain. It now checks the Rival who secures the card. A Rival whom the Paranoid leader keeps from securing it can't be chosen either.
 - 2026-12-31, Feudal Courts (the second records audit). The influences of Bargain and Command Chaos never offered a Court token. Every influence now goes through `influence`.
+- 2026-12-31, the fuzz before the redesign's freeze. `--from 1080000` ran 3,000 campaigns (2,514,412 steps) and 6,000 base games (1,799,500 steps), and found nothing.

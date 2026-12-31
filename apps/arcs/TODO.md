@@ -30,7 +30,7 @@ Turn notifications are a good idea and not urgent. Flagship totals and the map's
 
 ## The engine redesign
 
-It's on `next-engine`, and it lands in one freeze (the user, 2026-12-30). Each card's rules move into a record beside the card's own words. The user wants it complete: the engine names a card only where a record can't hold the rule. On 2026-12-30 `game.ts` and `campaign.ts` still named cards 707 times, down from 1,025.
+It's on `next-engine`, and it lands in one freeze (the user, 2026-12-30). Each card's rules moved into a record beside the card's own words. `game.ts` and `campaign.ts` named cards 1,025 times. On 2026-12-31 they name them 77 times: tables of data, parts of two Fates woven into a core step (F124, F327), and cards whose record would only rename an `if`.
 
 Before it lands, in order:
 
@@ -38,9 +38,10 @@ Before it lands, in order:
 2. Audit the records: read each quote against the code beside it. The side-by-side games only prove that the new engine matches the old one, so old misreadings are still there. Fix what the audit finds in the same freeze.
 3. Fuzz on new seeds: 3,000 campaigns, then 6,000 base and Leaders & Lore games.
 4. Measure the speed of a game and of a playout, and win back what the redesign lost.
-5. Play paired games on the old and new engines with Easy, Medium and Hard. Some choices are listed in a new order, which can change how a bot breaks a tie. Retrain only if Hard got weaker.
-6. Bring the user every open ruling that could change the engine.
-7. Run the browser tests, freeze, then run the preflight on live games.
+5. Run `node scripts/carry.ts --n 60` and `--n 400 --base`. It hands the live engine's boards to this one in the middle of every kind of moment.
+6. Play paired games on the old and new engines with Easy, Medium and Hard. Some choices are listed in a new order, which can change how a bot breaks a tie. Retrain only if Hard got weaker.
+7. Bring the user every open ruling that could change the engine.
+8. Run the browser tests, freeze, then run the preflight on live games.
 
 After it lands:
 
@@ -308,6 +309,7 @@ The kits are four zips, 190 MB, outside the repo. Their Dropbox links are in the
   - Next, measure what leading costs at a table that gangs up on the leader: how often the leader after each chapter goes on to win, there and among selfish Hards. That's nearer to how people play.
   - It could give a "You against the table" setting, a harder level with no stronger bot, teams of people and bots, and advice for the guide on not looking like the leader. The guide says the bots can't read when a table will gang up.
   - To decide: whether partners see each other's hands. Say so in the lobby, and never do it unasked. Leave these games out of the bots' usual win rates.
+- **The order of what a declaration sets off.** Farseers and a leader's ability always come before the artifacts' and the second Court deck's (Upstart with Evergreen Vaults, for one), and Farseers before the Oracle's Prescient. Rule 22.1.2 lets the player pick. All of these are rare (the second records audit, 2026-12-31). `cards/order.ts` lists the orders the engine picks.
 - **The base game's league may cycle.** A table that raids unguarded systems could beat "move everything, guard nothing".
 - **Blanket "never" rules in the cheat sheet.** Find the case where each pays (`decisions.ts`).
 - **"Arcs has few written guides."** Check it, and say which guides the bots have seen.
