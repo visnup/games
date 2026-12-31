@@ -5948,6 +5948,8 @@ export class Campaign extends Game {
   }
   passInitiative(chose: boolean) {
     const before = this.initiative;
+    const { jammed } = this;
+    this.jammed = false;
     const dances = this.halls && this.has(before, "SO02");
     if (this.halls || this.zeroed !== null || this.passers.length) {
       // Dance Caller can skip a player, and the chapter waits on their pass too
@@ -5961,6 +5963,8 @@ export class Campaign extends Game {
     if (dances) this.stack.push({ t: "dance", seat: before });
     else this.handed(before);
     if (!this.jammed && this.knows(before, "SP02") && this.stack.some((t) => t.t === "lead")) this.stack.push({ t: "jam", seat: before });
+    // a pass ends the round (5.1.2)
+    if (jammed) this.stack.push({ t: "crises", seat: this.initiative, rolled: false });
   }
   /** Who consents to a swap with the Grand Ball: the Socialite, or the Summit's caller with no Socialite in play. */
   host() {

@@ -516,6 +516,27 @@ test("SP02 Comms Jamming: passing the initiative may bar the Council and event c
   assert.ok(g.actions(1, ["influence"]).some((c) => c.kind === "influence" && c.card === council));
 });
 
+test("SP02 Comms Jamming: a pass ends the jammed round, so the card returns and a Crisis resolves", () => {
+  // SP02: "This round, players cannot influence or secure the Imperial Council and cannot play event cards. At the end of the round, return this card and resolve a Crisis."
+  // 5.1.2: "give the initiative marker to the next clockwise player who has any cards in their hand, then immediately end the round."
+  const g = spymaster();
+  g.initiative = 0;
+  g.passes = 0;
+  g.passers = [];
+  g.played = [];
+  g.players.forEach((p, i) => (p.hand = [{ suit: "aggression", number: 2 + i, pips: 2 }]));
+  g.stack = [{ t: "lead" }];
+  pick(g, "pass");
+  pick(g, "jam");
+  assert.deepEqual([g.jammed, g.initiative], [true, 1]);
+  pick(g, "pass");
+  assert.deepEqual([g.jammed, g.initiative], [false, 2]);
+  assert.deepEqual(
+    g.stack.filter((t) => t.t === "crises"),
+    [{ t: "crises", seat: 2, rolled: false }],
+  );
+});
+
 test("SP01 Create a Spy Network: 1 for each Spy placed, and 1 for each Loyal Spy each time the Spymaster wins outright", () => {
   const g = spymaster();
   spy(g, 0, 1, "BC13");
