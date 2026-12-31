@@ -138,6 +138,7 @@ export type CampaignChoice =
   | { kind: "event"; card: Card }
   | { kind: "summit" }
   | { kind: "resolve"; what: "crises" | "edicts" }
+  | { kind: "resolve"; what: "secured"; card: string }
   | { kind: "laugh"; says: [boolean, boolean] }
   | { kind: "loot"; resource: Resource }
   | { kind: "petition" }
@@ -530,6 +531,7 @@ export type CampaignTask =
   | { t: "riches"; seat: number }
   | { t: "inter"; seat: number; card: Court }
   | { t: "search"; seat: number }
+  | { t: "whens"; seat: number; cards: { card: Court; loyal: number }[] }
   | { t: "pass"; seat: number }
   | { t: "mend"; card: Court }
   | { t: "summon"; seat: number }
@@ -3875,6 +3877,8 @@ export class Campaign extends Game {
         if (!out.length) add(true);
         return out.length ? out : null;
       }
+      case "whens":
+        return t.cards.map(({ card }): Choice => ({ kind: "resolve", what: "secured", card: card.id }));
       case "scatter": {
         const cards = this.postable();
         return cards.length ? cards.map((card): Choice => ({ kind: "scatter", card })) : null;
@@ -4929,6 +4933,15 @@ export class Campaign extends Game {
       }
       case "resolve": {
         const { seat } = t as { seat: number };
+        if (c.what === "secured") {
+          const task = t as Extract<Task, { t: "whens" }>;
+          const [{ card, loyal }] = task.cards.splice(
+            task.cards.findIndex((x) => x.card.id === c.card),
+            1,
+          );
+          if (!task.cards.length) this.stack.pop();
+          return this.whenSecured(seat, card, loyal);
+        }
         this.stack.pop();
         this.stack.push(c.what === "edicts" ? { t: "edicts" } : { t: "crises", seat, rolled: false });
         return;
@@ -6087,15 +6100,19 @@ export class Campaign extends Game {
     };
     const alone = ARMISTICES.includes(card.id);
     if (alone) tuck();
+    // with two When Secured actions, the player resolves them in either order (13.2.2)
+    const whens = [card, ...this.attachments.filter((x) => x.under === card).map((x) => x.card)].filter((x) => (x.kind === "vox" ? !ARMISTICES.includes(x.id) : x.kind === "guild" && this.record(x)?.secured));
+    const asks = whens.length > 1;
+    const order: Task = { t: "whens", seat, cards: whens.map((x) => ({ card: x, loyal: x === card ? agents[seat] : 0 })) };
     for (const { card: attached } of this.attachments.filter((x) => x.under === card)) {
       if (attached.kind === "faithful") this.draw(seat, attached);
       else if (ARMISTICES.includes(attached.id)) tuck();
       else if (attached.kind === "lore") this.learn(seat, attached);
-      else if (attached.kind === "vox") this.because(attached.id, () => this.secured(seat, attached, 0));
+      else if (attached.kind === "vox") asks || this.whenSecured(seat, attached, 0);
       else {
         p.guild.push(attached);
         if (as === "trophies" && this.battle) (this.battle.kept ??= []).push(attached.id);
-        this.hired(seat, attached, insiders);
+        this.hired(seat, attached, insiders, asks);
       }
     }
     this.attachments = this.attachments.filter((x) => x.under !== card);
@@ -6109,7 +6126,9 @@ export class Campaign extends Game {
     if (card.kind === "guild") {
       super.take(seat, i, as);
       if (scatter) this.stack.push(scatter);
-      return this.hired(seat, card, insiders);
+      this.hired(seat, card, insiders, asks);
+      if (asks) this.stack.push(order);
+      return;
     }
     this.court.splice(i, 1);
     agents.forEach((k, owner) => {
@@ -6125,6 +6144,7 @@ export class Campaign extends Game {
     // the Council's slot stays empty, but Passage Storms attached to it remains in the Court
     if (card.kind !== "council" || this.attachments.some((x) => x.under === x.card)) this.stack.push({ t: "refill", i });
     if (scatter) this.stack.push(scatter);
+    if (asks) this.stack.push(order);
     if (card.kind === "council") {
       this.session = false;
       this.tucked = seat;
@@ -6132,13 +6152,17 @@ export class Campaign extends Game {
     }
     if (card.kind === "faithful") return this.draw(seat, card);
     if (card.kind === "lore") return this.learn(seat, card);
-    if (alone) return;
-    this.because(card.id, () => this.secured(seat, card, agents[seat]));
+    if (alone || asks) return;
+    this.whenSecured(seat, card, agents[seat]);
   }
-  /** `seat` secured Guild card `card`, and may have had Council Insiders then. */
-  hired(seat: number, card: Court, insiders: boolean) {
-    // Guild Overseers' When Secured
-    if (card.id === "F403") this.stack.push({ t: "search", seat });
+  /** `card`'s When Secured, for `seat` who had `loyal` agents on it. */
+  whenSecured(seat: number, card: Court, loyal: number) {
+    if (card.kind !== "guild") return this.because(card.id, () => this.secured(seat, card, loyal));
+    for (const step of this.record(card)?.secured ?? []) if ("does" in step) step.does(this, seat, card, loyal);
+  }
+  /** `seat` secured Guild card `card`, and may have had Council Insiders then. Its When Secured waits when `later`. */
+  hired(seat: number, card: Court, insiders: boolean, later = false) {
+    if (!later) this.whenSecured(seat, card, 0);
     if (insiders) this.stack.push({ t: "insiders", seat });
   }
   /** `seat` gains lore card `id` from a Fate. */

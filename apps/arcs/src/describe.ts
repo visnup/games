@@ -1080,6 +1080,7 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
     case "summit":
       return "Call a Summit";
     case "resolve":
+      if (c.what === "secured") return `Resolve ${cardTitle(c.card)}'${cardTitle(c.card).endsWith("s") ? "" : "s"} When Secured first`;
       return `Resolve the ${c.what === "crises" ? "Crises" : "Edicts"}`;
     case "loot":
       return `Steal ${c.resource} from the Imperial Trust`;

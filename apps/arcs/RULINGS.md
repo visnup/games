@@ -945,6 +945,7 @@ The audit read every card record against the card's printed words. Judges ruled 
 - The Founder may place the Commonwealth Ambition marker on Edenguard or Blightkin (judge 199: "Declaring Edenguard or Blightkin is declaring an ambition"). The tile then scores as F214 says.
 - [Pilgrims](https://buriedgiant.visnup.com/arcs/c/ARCS-F908)' moves are one Prelude action, once a turn ("You cannot interrupt this Prelude action with other ones, like spending Fuel."). After the first Pilgrim moves, the player moves others or ends the action. No Pilgrim moves later that turn.
 - [Galactic Bards](https://buriedgiant.visnup.com/arcs/c/ARCS-F610)' declaration may come before the choice to seize by Provoking Outrage too (F610 FAQ: "Either order."). Relic Outrage discards the Bards, so the order matters.
+- A secured card and its attached card with a When Secured each resolve in the order the player picks (13.2.2: "If both have When Secured actions, resolve them in either order."). The Council's own When Secured and the Armistice's keep their fixed place.
 
 ## Not in the engine yet
 

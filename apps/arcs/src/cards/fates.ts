@@ -1722,8 +1722,8 @@ export const FATE_RULES: Record<string, Rule> = {
   },
   // Guild Overseers
   F403: {
+    secured: [{ says: "Search the Court deck and discard pile to take any 1 Guild card. If you searched the deck, shuffle it.", does: (g, seat) => g.stack.push({ t: "search", seat }) }],
     tasks: {
-      // `hired` asks
       search: {
         says: "Search the Court deck and discard pile to take any 1 Guild card. If you searched the deck, shuffle it.",
         options(g) {

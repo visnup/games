@@ -1864,6 +1864,38 @@ test("F405 Liaison attach targets", () => {
   assert.deepEqual(targets, [0, 1, 3, 4]);
 });
 
+test("13.2.2 Securing: with a When Secured on the card and on its attached card, the player picks which comes first", () => {
+  // 13.2.2: "When you secure a card, also secure its attached card. If both have When Secured actions, resolve them in either order."
+  // F403: "When Secured: Search the Court deck and discard pile to take any 1 Guild card."
+  // F613 Outrage Spreads prints BC28's words and has its id
+  for (const first of ["F403", "BC28"]) {
+    const g = start("F4");
+    for (const p of g.players) p.guild = p.guild.filter((c) => c.id !== "F403");
+    g.court[1] = { card: CAMPAIGN_CARDS.get("F613")!, agents: [2, 0, 0] };
+    g.players[0].agents -= 2;
+    g.attachments = [{ under: g.court[1].card, card: CAMPAIGN_CARDS.get("F403")! }];
+    g.stack = [{ t: "act", seat: 0 }];
+    g.take(0, 1, "captives");
+    const d = g.decision()!;
+    assert.deepEqual(d.options, [
+      { kind: "resolve", what: "secured", card: "BC28" },
+      { kind: "resolve", what: "secured", card: "F403" },
+    ]);
+    assert.equal(describe(g, 0, d.options[1]), "Resolve Guild Overseers' When Secured first");
+    g.apply({ kind: "resolve", what: "secured", card: first });
+    const order: string[] = [];
+    for (let e = g.decision(); e && g.stack.at(-1)!.t !== "act"; e = g.decision()) {
+      order.push(g.stack.at(-1)!.t);
+      g.apply(e.options.find((c) => c.kind === "search") ?? e.options[0]);
+    }
+    assert.deepEqual(
+      order.filter((t) => t === "search" || t === "spreads"),
+      first === "F403" ? ["search", "spreads"] : ["spreads", "search"],
+    );
+    assert.ok(g.has(0, "F403"));
+  }
+});
+
 test("F405 Liaisons: the Prelude may attach to the Council tucked under a played card", () => {
   // F405: "You may attach this to a Court card with no agents to declare the Tycoon ambition."
   // the FAQ on 13.2: "It's technically still there" (RULINGS.md, judged 2026-12-29)
