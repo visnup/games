@@ -374,7 +374,7 @@ export type CampaignTask =
   | { t: "fiasco"; seat: number; once?: boolean }
   | { t: "anthem"; seat: number }
   | { t: "agents"; seat: number; n: number }
-  | { t: "looms"; seat: number; keep?: true }
+  | { t: "looms"; seat: number; keep?: true; ships?: true }
   /** `again`: Empath's Vision rerolled it. */
   | { t: "anger"; seat: number; rolled: number; again?: true }
   | { t: "edict"; /** An Edict that waits its turn. */ id: string }
@@ -6185,16 +6185,20 @@ export class Campaign extends Game {
     const rule = RULES[id];
     return this.kit && rule?.kit ? { ...rule, ...rule.kit } : rule;
   }
+  /** A Court card's record. A Fate's copy of a card has its own where the copy's words differ. */
+  record(card: Court) {
+    return (card.print && this.print(card.print)) || this.print(card.id);
+  }
   /** A campaign Vox card's When Secured. */
   secured(seat: number, card: Court, loyal: number) {
-    const steps = this.print(card.id)?.secured;
+    const steps = this.record(card)?.secured;
     if (!steps) return this.bury(card);
     for (const step of steps) "goes" in step ? this.send(card, step.goes) : step.does(this, seat, card, loyal);
   }
   /** A Vox card's Crisis, if it's still in the Court or attached to a card there (18.3.1). */
   crisis(card: Court) {
     if (!this.court.some((c) => c.card === card) && !this.attachments.some((x) => x.card === card)) return;
-    const steps = this.print(card.id)?.crisis;
+    const steps = this.record(card)?.crisis;
     for (const step of steps ?? []) "goes" in step ? this.send(card, step.goes) : "does" in step && step.does(this, card);
   }
 

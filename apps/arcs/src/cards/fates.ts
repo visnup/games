@@ -230,10 +230,10 @@ const WITHDRAW: Tasks["withdraw"] = {
     },
   },
 };
-/** Blight Looms' When Secured, and Blight Panic's, which is mandatory. With Campaign Kit One, either card's places ships as the Kit's Blight Looms says. */
+/** Blight Looms' When Secured, and Blight Panic's, which is mandatory. Campaign Kit One's Blight Looms places `ships`. */
 export const LOOMS: Tasks["looms"] = {
   options(g, t) {
-    if (g.kit) return Array.from({ length: SYSTEMS }, (_, system): Choice => ({ kind: "parade", system })).filter((c) => !g.blocked[(c as Of<"parade">).system]);
+    if (t.ships) return Array.from({ length: SYSTEMS }, (_, system): Choice => ({ kind: "parade", system })).filter((c) => !g.blocked[(c as Of<"parade">).system]);
     const out: Choice[] = [{ kind: "stop" }];
     for (let c = 0; c < 6; c++) {
       const systems = [0, 1, 2, 3].map((k) => c * 4 + k);

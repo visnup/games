@@ -32,6 +32,12 @@ const looms = (says: string): Crisis => ({
   },
 });
 
+const BLIGHT_LOOMS: Rule = {
+  crisis: [MENDS, looms("Place 1 damaged Blight at each planet of the rolled symbol with no Blight."), BURY],
+  secured: [{ says: "You may destroy all damaged Blight in a cluster with Loyal pieces.", does: (g, seat) => g.stack.push({ t: "looms", seat }) }, BURY],
+  tasks: { looms: { says: "You may destroy all damaged Blight in a cluster with Loyal pieces.", ...LOOMS } },
+};
+
 /** The seat named replaces one of its Loyal cities with a Free city. */
 const ANTHEM: Tasks["anthem"] = {
   options(g, t) {
@@ -363,13 +369,13 @@ export const COURT_RULES: Record<string, Rule> = {
   },
   // Blight Looms
   CC15: {
-    crisis: [MENDS, looms("Place 1 damaged Blight at each planet of the rolled symbol with no Blight."), BURY],
-    secured: [{ says: "You may destroy all damaged Blight in a cluster with Loyal pieces.", does: (g, seat) => g.stack.push({ t: "looms", seat }) }, BURY],
-    tasks: { looms: { says: "You may destroy all damaged Blight in a cluster with Loyal pieces.", ...LOOMS } },
+    ...BLIGHT_LOOMS,
     kit: {
       crisis: [MENDS, looms("Place 1 damaged Blight at each planet of the rolled symbol with none."), BURY],
-      secured: [{ says: "Choose a system. Place 1 fresh ship there for each Blight in its cluster.", does: (g, seat) => g.stack.push({ t: "looms", seat }) }, BURY],
+      secured: [{ says: "Choose a system. Place 1 fresh ship there for each Blight in its cluster.", does: (g, seat) => g.stack.push({ t: "looms", seat, ships: true }) }, BURY],
       tasks: { looms: { says: "Choose a system. Place 1 fresh ship there for each Blight in its cluster.", ...LOOMS } },
     },
   },
+  // the Blight Speaker's Blight Looms, which the Kit doesn't replace
+  F1311: BLIGHT_LOOMS,
 };
