@@ -1471,7 +1471,8 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
       return `Settle at ${at(c.system)}`;
     case "bestow":
     case "fairness": {
-      const what = c.what === "resource" ? `${g.loot(seat, c.k)}${from(g, seat, c.k)}` : c.what === "captive" ? captive(c.owner, c.k === SHIP, who) : trophy(g, c.k, c.owner, who);
+      const holder = c.kind === "bestow" ? seat : c.from;
+      const what = c.what === "resource" ? `${g.loot(holder, c.k)}${from(g, holder, c.k)}` : c.what === "captive" ? captive(c.owner, c.k === SHIP, who) : trophy(g, c.k, c.owner, who);
       return c.kind === "bestow" ? `Give ${what} to ${who(c.to)}` : `Take ${what} from ${who(c.from)}${keys(g, 1)}`;
     }
     case "flip":

@@ -322,7 +322,7 @@ export type CampaignChoice =
   | { kind: "uproot" }
   | { kind: "homestead"; system: number; slot: number }
   | { kind: "bestow"; to: number; what: Spoil; owner: number; k: number }
-  | { kind: "fairness"; from: number; what: Exclude<Spoil, "resource">; owner: number; k: number }
+  | { kind: "fairness"; from: number; what: Spoil; owner: number; k: number }
   | { kind: "flip"; system: number }
   | { kind: "spawn"; system: number }
   | { kind: "station"; system: number }
@@ -4027,6 +4027,8 @@ export class Campaign extends Game {
           if (this.knows(b.defender, "F2402") && t.keys >= 1 && this.raiders()) {
             for (const { owner, k } of this.taken(b.defender)) out.push({ kind: "fairness", from: b.defender, what: "trophy", owner, k });
             for (const { owner, k } of this.jailed(b.defender)) out.push({ kind: "fairness", from: b.defender, what: "captive", owner, k });
+            // Material and Fuel in Captives are Captives (F2002 FAQ)
+            for (const k of new Set([...this.thaws(b.defender), ...this.frozen(b.defender)])) if (captive(k)) out.push({ kind: "fairness", from: b.defender, what: "resource", owner: b.defender, k });
           }
           shelves((s) => !RAIDED.includes(s.at));
           // Keeper's Trust on the Arsenal, the Well and the Hoard
@@ -5191,7 +5193,13 @@ export class Campaign extends Game {
       }
       case "fairness": {
         (t as { keys: number }).keys--;
-        return this.hand(c.from, this.battle!.attacker, c.what, c.owner, c.k);
+        const thief = this.battle!.attacker;
+        if (c.what !== "resource") return this.hand(c.from, thief, c.what, c.owner, c.k);
+        // it stays a Captive, and only the thief's own Green Vault freezes it
+        const r = this.vacate(c.from, c.k);
+        if (!this.knows(thief, "F2002")) return this.put(shelf(CELLS), thief, r);
+        this.keep(thief);
+        return void this.vault.push(r);
       }
       case "society": {
         const { seat } = t as Extract<Task, { t: "society" }>;

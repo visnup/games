@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ARSENAL, BUNKER, Campaign, type Deal, EDICTS, GOLEMS, HOARD, proposal, SYMPATHY, TRUST, TWISTED, VAULT, WELL } from "./campaign.ts";
+import { ARSENAL, BUNKER, Campaign, CELLS, type Deal, EDICTS, GOLEMS, HOARD, proposal, SYMPATHY, TRUST, TWISTED, VAULT, WELL } from "./campaign.ts";
 import { TRY } from "./fated.ts";
 import { AMBITIONS, deck, FAITHFUL, type Suit } from "./cards.ts";
 import { COURT } from "./court.ts";
@@ -4630,6 +4630,40 @@ test("Conspirator and Judge: a declared ambition takes a Conspiracy and no marke
   const pick = j.options(edict)!.find((c) => c.kind === "agenda" && c.ambition === "empath" && c.marker === 2)!;
   j.apply(pick);
   assert.deepEqual([j.markers[2].box, j.players[0].power], ["empath", 9 - j.markers[2].second]);
+});
+
+test("F2402 Vow of Fairness: a raid steals Material or Fuel in the Judge's Captives for 1 key, into the thief's Captives", () => {
+  // F2402: "Your Trophies and Captives can be stolen. Their raid cost is 1 key each."
+  // F2002 FAQ: "Your resources in your Captives box are still Captives, but they are no longer frozen". Judge 208 ruled where the Material goes
+  const g = start();
+  g.era = 3;
+  g.fate[0] = "F24";
+  g.thirdSetup(0);
+  const [p, q] = g.players;
+  p.lore = [...p.lore, "F2002"];
+  [g.keeper, g.vault] = [0, ["material"]];
+  g.supply.material--;
+  const s = g.fresh.findIndex((row) => row[0] > 0);
+  g.fresh[s][1]++;
+  q.ships--;
+  g.battle = { attacker: 1, defender: 0, system: s, roll: face(""), razed: [], fresh: true, assaults: 0, assault: null };
+  g.stack = [{ t: "raid", keys: 1 }];
+  const slots = [...q.slots];
+  const steal = { kind: "fairness", from: 0, what: "resource", owner: 0, k: VAULT } as const;
+  assert.deepEqual(
+    g.options(g.stack[0])!.filter((c) => c.kind === "fairness"),
+    [steal],
+  );
+  assert.equal(describe(g, 1, steal), "Take material on the Green Vault from seat 1 ⚷");
+  g.apply(steal);
+  assert.deepEqual([g.vault, g.cells[1], q.slots, g.frozen(1), g.stack], [[], ["material"], slots, [], [{ t: "raid", keys: 0 }]]);
+  // a thief with a Green Vault of their own freezes it
+  q.lore = [...q.lore, "F2002"];
+  g.cells[0] = ["fuel"];
+  g.supply.fuel--;
+  g.stack = [{ t: "raid", keys: 1 }];
+  g.apply({ kind: "fairness", from: 0, what: "resource", owner: 0, k: CELLS });
+  assert.deepEqual([g.cells[0], g.keeper, g.vault], [[], 1, ["fuel"]]);
 });
 
 test("F2402 Vow of Fairness", () => {

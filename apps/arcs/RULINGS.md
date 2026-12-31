@@ -296,6 +296,7 @@ Act III readings no ruling covers, not yet confirmed by the user:
 
 - Blight Society and Blight Fury: "Blight you control" is the Blight in a system you control. A Blight move is the move action's, one hop with any of the Blight there. Loyal ships can go along in the same move: the bold "**move**" modifies the standard action (8.3). A Catapult move leaves the Blight behind. Blight Society's agent scrap counts each action (a pip, a Guild card's action), so one battle scraps one agent. Blight Looms, Blight Panic, Harvest and Spawn scrap one too (F2102: "if you **damage** or **destroy** Blight"). Its Psionic spares the systems with any of the Naturalist's Loyal ships, damaged ones too.
 - Vow of Fairness offers each Trophy and Captive as its own steal for 1 key, beside the raid's other steals. The attacker takes them one at a time in any order (7.7.5: "one at a time"). The Arbiter's limit is the Rival's empty slots when scoring starts.
+- Vow of Fairness covers Material and Fuel in the Judge's Captives: they're Captives, so a raid steals each for 1 key, frozen or not (13.3.1 binds only the holder). The Material or Fuel goes to the thief's Captives, never a resource slot. Only a thief with a Green Vault of their own freezes it (judge 208).
 - Feudal Courts (`courts`): a Court token goes on the card just influenced, if it had no agents. The limit covers the influence and secure actions and Dealmakers' Bargain. A ransack takes a card with a token only when the ransacker is the Fief's Lord or a Vassal and destroyed the city in that Fief (F1618: "they can secure a card that has a Court token only if they destroyed a city in the respective Fief"). That sentence adds a condition. It doesn't lift the Lord-or-Vassal limit.
 - The Caretaker's grand ambitions always scrap: their last lore card other than the Golem Hearth, and a Golem they have.
 - Warden's Levy ships take 2 hits each, like ships. The first hit damages a fresh one, and once all are damaged the next destroys one (`scarred`).
@@ -498,7 +499,7 @@ The user ruled on two on 2026-12-26:
 - The kit names an "Edenguard marker" and prints none. We take it for the Evergreen Vaults card, the one the leader's icon names.
 - Evergreen Vaults is for every player, on any declaration, in any mix, each time. It takes from resource slots, Ancient Holdings' included. It doesn't take from a Cartel's supply or Jade Box.
 - Material and Fuel in Captives count for Tycoon and Tyrant. Tyrant's cleanup returns them to the supply. Tycoon's doesn't.
-- A raid can't take them. "Steal 1 Material" and "discard all Material" can.
+- A raid can't take them, except from a Judge with Vow of Fairness (below). "Steal 1 Material" and "discard all Material" can.
 - Righteous Fury skips the Outrage, in battle or out. The Trophy and the ransack stay. Other ways to provoke that Outrage still work.
 
 **The Profiteer**
