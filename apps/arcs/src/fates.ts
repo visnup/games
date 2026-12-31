@@ -123,6 +123,8 @@ export const C_FATES: readonly { id: string; name: string; third: [number, numbe
 ];
 /** Every Fate, old and new. */
 export const ALL_FATES: readonly { id: string; name: string }[] = [...FATES, ...B_FATES, ...C_FATES, ...NEW_FATES];
+/** Each Fate's id, by the name cards call its player: "the Magnate". */
+export const ROLES: Record<string, string> = Object.fromEntries(ALL_FATES.map((f) => [f.name, f.id]));
 
 /** The Act that deals a Fate: 1 for an A Fate, 2 for a B Fate, 3 for a C Fate. */
 export const dealtIn = (id: string) => NEW_FATES.find((f) => f.id === id)?.act ?? (C_FATES.some((f) => f.id === id) ? 3 : B_FATES.some((f) => f.id === id) ? 2 : 1);

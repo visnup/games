@@ -736,7 +736,7 @@ export const ACTS: Record<string, { 1?: Stage; 2?: Stage; 3?: Stage }> = {
         steps: [
           gains("Gain Imperial Officers (02).", [], ["F702"]),
           law("Add the Use Imperial Foundries edict (03) to the rules booklet.", "F703"),
-          { says: "Gain the First Regent tile unless the Steward is in play.", does: (g, seat) => g.fated("F1") < 0 && (g.first = seat) },
+          { says: "Gain the First Regent tile unless the Steward is in play.", does: (g, seat) => g.role("Steward") < 0 && (g.first = seat) },
         ],
         kit: {
           card: "Admiral - Act I (F7 Setup 01)",
@@ -745,7 +745,7 @@ export const ACTS: Record<string, { 1?: Stage; 2?: Stage; 3?: Stage }> = {
             {
               says: "If the Steward is not in play, take the First Regent tile and the initiative marker.",
               does(g, seat) {
-                if (g.fated("F1") >= 0) return;
+                if (g.role("Steward") >= 0) return;
                 g.first = seat;
                 g.opens(seat);
               },
@@ -1781,7 +1781,7 @@ export const ACTS: Record<string, { 1?: Stage; 2?: Stage; 3?: Stage }> = {
           SENIOR,
           {
             says: "If there is no Steward or Admiral in play, choose a Rival Regent—they gain the First Regent tile and the initiative marker.",
-            does: (g, seat) => g.fated("F1") < 0 && g.fated("F7") < 0 && g.stack.push({ t: "endorse", seat }),
+            does: (g, seat) => g.role("Steward") < 0 && g.role("Admiral") < 0 && g.stack.push({ t: "endorse", seat }),
             tasks: {
               endorse: {
                 options: (g, t) => g.players.flatMap((_, to): Choice[] => (to !== t.seat && g.regent[to] ? [{ kind: "endorse", to }] : [])),

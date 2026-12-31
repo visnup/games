@@ -338,7 +338,7 @@ export const FATE_RULES: Record<string, Rule> = {
     deals: {
       says: "In Summits, Rivals of the Pirate can take a new Negotiation action, Share Rumor: A Rival places their Loyal agent on a Rumor token that has your Loyal agent.",
       offers(g, from, to, out) {
-        if (![from, to].includes(g.fated("F12")) && g.players[to].agents) g.rumors.forEach((r, token) => r.agents[from] && !r.agents[to] && out.push({ a: "share", token }));
+        if (![from, to].includes(g.role("Pirate")) && g.players[to].agents) g.rumors.forEach((r, token) => r.agents[from] && !r.agents[to] && out.push({ a: "share", token }));
       },
     },
   },
@@ -688,7 +688,7 @@ export const FATE_RULES: Record<string, Rule> = {
         does(g, seat, c) {
           const i = g.courtDiscard.findLastIndex((x) => x.kind === "guild");
           g.attachments.push({ under: g.berth(c.card), card: g.courtDiscard.splice(i, 1)[0] });
-          if (g.plays(seat, "F4") && g.has(seat, "F403")) g.advance(seat, 2);
+          if (g.role("Advocate") === seat && g.has(seat, "F403")) g.advance(seat, 2);
         },
       }),
     ],
@@ -946,7 +946,7 @@ export const FATE_RULES: Record<string, Rule> = {
           g.fresh[c.system][g.B]--;
           g.damaged[c.system][g.B]++;
           g.infest(c.system, 1, true);
-          if (g.plays(seat, "F13")) g.advance(seat, g.damaged[c.system][g.B] - before - 1, 2);
+          if (g.role("Blight Speaker") === seat) g.advance(seat, g.damaged[c.system][g.B] - before - 1, 2);
         },
       }),
     ],
@@ -1294,7 +1294,7 @@ export const FATE_RULES: Record<string, Rule> = {
           calm(g, { seat }, c) {
             g.stack.pop();
             g.calm(seat, c.resource);
-            if (g.plays(seat, "F6")) g.advance(seat, g.players[seat].guild.length, 2);
+            if (g.role("Partisan") === seat) g.advance(seat, g.players[seat].guild.length, 2);
           },
         },
       },
@@ -1448,7 +1448,7 @@ export const FATE_RULES: Record<string, Rule> = {
   }),
   // Oath of Peace
   F1502: {
-    leaves: { says: "Scrap this if you're not the Peacekeeper.", if: (g, seat) => !g.plays(seat, "F15"), goes: "scrap" },
+    leaves: { says: "Scrap this if you're not the Peacekeeper.", if: (g, seat) => g.role("Peacekeeper") !== seat, goes: "scrap" },
     cannot: [{ says: "You cannot declare Warlord or gain Power from scoring it.", declare: (g, seat, a) => a === "warlord" }],
     scored: { says: "You cannot declare Warlord or gain Power from scoring it.", does: (g, seat, a, place, before) => a === "warlord" && (g.players[seat].power = before[seat]) },
   },
@@ -2368,7 +2368,7 @@ export const FATE_RULES: Record<string, Rule> = {
     edict: {
       no: 25,
       says: "Then, the Founder may do the same.",
-      does: (g) => (g.armistices > 0 && g.members.some(Boolean) && g.fated("F2") >= 0 ? [{ t: "armistice", seat: g.fated("F2") }] : []),
+      does: (g) => (g.armistices > 0 && g.members.some(Boolean) && g.role("Founder") >= 0 ? [{ t: "armistice", seat: g.role("Founder") }] : []),
     },
     tasks: { armistice: { says: "Then, the Founder may do the same.", ...ARMISTICE } },
   },
@@ -2382,7 +2382,7 @@ export const FATE_RULES: Record<string, Rule> = {
     edict: {
       no: 45,
       says: "The Advocate may choose 1 Guild card held by a Rival, but its suit cannot match any Guild card held by the Advocate.",
-      does: (g) => (g.fated("F4") >= 0 ? [{ t: "summon", seat: g.fated("F4") }] : []),
+      does: (g) => (g.role("Advocate") >= 0 ? [{ t: "summon", seat: g.role("Advocate") }] : []),
     },
     tasks: {
       // the `comply` task then asks the Rival
@@ -2603,7 +2603,7 @@ export const FATE_RULES: Record<string, Rule> = {
     edict: {
       no: 34,
       says: "If the Imperial Policy is War and the Peacekeeper is an Outlaw, the First Regent may flip 1 Ceasefire token to War in a cluster where the Empire controls at least 2 systems.",
-      does: (g) => (g.first !== null && g.govern[0] === "war" && g.fated("F15") >= 0 && !g.regent[g.fated("F15")] ? [{ t: "balk", seat: g.first }] : []),
+      does: (g) => (g.first !== null && g.govern[0] === "war" && g.role("Peacekeeper") >= 0 && !g.regent[g.role("Peacekeeper")] ? [{ t: "balk", seat: g.first }] : []),
     },
     tasks: {
       balk: {
@@ -2641,7 +2641,7 @@ export const FATE_RULES: Record<string, Rule> = {
         ],
         does(g) {
           dividends(g);
-          const keeper = g.fated("F15");
+          const keeper = g.role("Peacekeeper");
           const gates = g.peace.flatMap((on, c) => (on ? (g.spot(4 * c) ?? []) : []));
           if (keeper < 0) return;
           if (gates.length > g.players[keeper].ships) return [{ t: "dividends", seat: keeper, gates }];
@@ -2713,7 +2713,7 @@ export const FATE_RULES: Record<string, Rule> = {
       no: 65,
       says: "The Overlord loses Power based on their number of Outrage:",
       does(g) {
-        const overlord = g.players[g.fated("F17")];
+        const overlord = g.players[g.role("Overlord")];
         if (overlord) overlord.power -= [0, 1, 3, 6, 8, 10][overlord.outrage.length];
       },
     },
@@ -2724,7 +2724,7 @@ export const FATE_RULES: Record<string, Rule> = {
       no: 85,
       says: "In turn order, each player with more Power than the Survivalist does this:",
       does(g) {
-        const survivalist = g.fated("F18");
+        const survivalist = g.role("Survivalist");
         if (survivalist < 0) return;
         return g
           .order()
@@ -2737,7 +2737,7 @@ export const FATE_RULES: Record<string, Rule> = {
       release: {
         says: "If the Survivalist has any Captives that are Loyal to you, you may choose a Bunker that you control.",
         options(g, t) {
-          if (!g.jailed(g.fated("F18")).some((x) => x.owner === t.seat)) return null;
+          if (!g.jailed(g.role("Survivalist")).some((x) => x.owner === t.seat)) return null;
           const out: Choice[] = [{ kind: "stop" }];
           for (const system of g.bunkers) if (g.holds(system, t.seat)) out.push({ kind: "release", system });
           return out.length > 1 ? out : null;
@@ -2745,7 +2745,7 @@ export const FATE_RULES: Record<string, Rule> = {
         apply: {
           release(g, t, c) {
             g.stack.pop();
-            g.stack.push({ t: "ransom", seat: g.fated("F18"), rival: t.seat, system: c.system });
+            g.stack.push({ t: "ransom", seat: g.role("Survivalist"), rival: t.seat, system: c.system });
           },
         },
       },
@@ -2761,7 +2761,7 @@ export const FATE_RULES: Record<string, Rule> = {
         "The Redeemer can't declare it. On a tie, skip this.",
       ],
       does(g) {
-        const redeemer = g.fated("F19");
+        const redeemer = g.role("Redeemer");
         if (redeemer < 0) return;
         if (g.places("keeper")[redeemer] !== 1) g.players[redeemer].power -= g.markers.filter((m) => m.box === "keeper").reduce((x, m) => x + m.first, 0);
         if (g.markers.some((m) => m.box === "keeper")) return;
@@ -2778,11 +2778,11 @@ export const FATE_RULES: Record<string, Rule> = {
       no: 15,
       says: ["The Judge may declare any ambition, placing any unplaced ambition marker.", "Then, return the Judge's Chosen card to the Judge."],
       does: (g) =>
-        g.fated("F24") < 0
+        g.role("Judge") < 0
           ? []
           : [
-              { t: "agenda", seat: g.fated("F24") },
-              { t: "anoint", seat: g.fated("F24") },
+              { t: "agenda", seat: g.role("Judge") },
+              { t: "anoint", seat: g.role("Judge") },
             ],
     },
     tasks: {

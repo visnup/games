@@ -25,7 +25,7 @@ const herald = (says: string, to: (g: Campaign, seat: number, order: number[]) =
     no: 95,
     says,
     does(g) {
-      const seat = g.fated("F31");
+      const seat = g.role("Herald");
       return seat < 0 ? [] : [{ t: "entrust", seat, to: to(g, seat, g.order()) }];
     },
   },
@@ -166,7 +166,7 @@ export const HALLS_RULES: Record<string, Rule> = {
             g.forged.push(c.card);
             g.seen.push(c.card);
             g.players[seat].hand.push(c.card);
-            g.advance(g.fated("F30"), 3, 3);
+            g.advance(g.role("Machine"), 3, 3);
           },
         },
       },
@@ -323,7 +323,7 @@ export const HALLS_RULES: Record<string, Rule> = {
     edict: {
       no: 95,
       says: "The Radical may untuck the Freestate Congress card from here and attach it to the Imperial Council.",
-      does: (g) => (g.fated("F26") >= 0 ? [{ t: "congress", seat: g.fated("F26") }] : []),
+      does: (g) => (g.role("Radical") >= 0 ? [{ t: "congress", seat: g.role("Radical") }] : []),
     },
     tasks: {
       congress: {
@@ -368,7 +368,7 @@ export const HALLS_RULES: Record<string, Rule> = {
       TUCK,
       {
         says: "For each Free city with a Cadre, the Radical places a matching resource from Growing Discontent on an ambition box.",
-        does: (g) => g.stack.push({ t: "canvass", seat: g.fated("F26"), left: g.congress(), mine: false }),
+        does: (g) => g.stack.push({ t: "canvass", seat: g.role("Radical"), left: g.congress(), mine: false }),
       },
     ],
     secured: [

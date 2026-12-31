@@ -100,7 +100,7 @@ const govern = (policy: Govern, word: string): Rule => ({
     if: (g) => g.first !== null && g.govern[0] === policy,
     does(g) {
       // Campaign Kit One's Steward: resolving Govern as First Regent advances by the Chapter
-      if (g.kit && g.era === 1 && g.plays(g.first!, "F1")) g.advance(g.first!, g.chapter);
+      if (g.kit && g.era === 1 && g.role("Steward") === g.first!) g.advance(g.first!, g.chapter);
       return [{ t: "govern", seat: g.first! }];
     },
   },
