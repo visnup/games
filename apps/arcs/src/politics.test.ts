@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { load, save } from "./board.ts";
 import { COURT } from "./court.ts";
-import { type Choice, AGENT, Game, mulberry32 } from "./game.ts";
+import { type Choice, AGENT, CRATES, Game, mulberry32 } from "./game.ts";
 import { RESOURCES, TYPE } from "./map.ts";
 import { POLITICS } from "./politics.ts";
 import { blank, city, court, fleet, give, has, held, ids, prelude, s, turn } from "./test.ts";
@@ -221,6 +221,20 @@ test("Cordial Politics: a Rival gives the resource and keeps its agents on the c
   pick(g, { kind: "bribe", slot: 0 });
   g.decision();
   assert.deepEqual([row(g)[0], g.court[0].agents, g.players[0].captives, held(g.players[0], "fuel"), held(g.players[1])], ["BC02", [0, 2, 0], [0, 0, 1], 1, 0]);
+});
+
+test("Cordial Politics: a Rival may give a matching Material or Fuel from their Captives under Evergreen Vaults", () => {
+  const g = cordial([]);
+  g.trove = { artifacts: [], offers: [], stack: [], peeks: [], crates: [[], ["fuel", "material"], []] };
+  g.apply({ kind: "secure", card: 0 });
+  // "that Rival may give you a matching resource to prevent you from taking their agents as Captives"
+  // Evergreen Vaults: "Material and Fuel in Captives cannot be spent and are not discarded when provoking Outrage."
+  assert.equal(g.decision()!.seat, 1);
+  assert.deepEqual(options(g), [{ kind: "stop" }, { kind: "bribe", slot: CRATES }]);
+  g.apply({ kind: "bribe", slot: CRATES });
+  g.decision();
+  // judge 219: "Once given, the resource is no longer a Captive. It goes to the securing player's resource slots"
+  assert.deepEqual([g.court[0].agents, g.players[0].captives, held(g.players[0], "fuel"), g.trove.crates], [[0, 2, 0], [0, 0, 1], 1, [[], ["material"], []]]);
 });
 
 test("Cordial Politics: a Rival may decline, and the securer orders several", () => {

@@ -1569,11 +1569,18 @@ export class Game {
     if ((this.vaults && guild) || trove?.artifacts.some((a) => a.seat === seat) || (on === "declare" && trove?.crates) || this.print(this.players[seat].leader ?? "")?.powers?.some((x) => x.on === on))
       this.stack.push({ t: "when", seat, on, done: [], ...more });
   }
+  /** Cordial Politics: the slots `seat` may give an `r` from, one for each raid cost, and their Captives under Evergreen Vaults. */
+  placates(seat: number, r: Resource) {
+    const { slots } = this.players[seat];
+    const from = slots.flatMap((x, slot) => (x === r && !slots.some((y, i) => i < slot && y === r && RAID[i] === RAID[slot]) ? [slot] : []));
+    const crate = this.trove?.crates?.[seat].indexOf(r) ?? -1;
+    return crate < 0 ? from : [...from, CRATES + crate];
+  }
   /** Takes court card `i`: Loyal agents go home, Rival agents become captives (or trophies when ransacking). Then its When Secured, then a refill. */
   take(seat: number, i: number, as: "captives" | "trophies", refill = true) {
     const [{ card, agents }] = this.court.splice(i, 1);
     const p = this.players[seat];
-    const ask = as === "captives" && this.politics === "cordial" && card.kind === "guild" ? agents.flatMap((k, o) => (k && o !== seat && this.players[o].slots.includes(card.suit!) ? [o] : [])) : [];
+    const ask = as === "captives" && this.politics === "cordial" && card.kind === "guild" ? agents.flatMap((k, o) => (k && o !== seat && this.placates(o, card.suit!).length ? [o] : [])) : [];
     agents.forEach((k, owner) => {
       if (owner === seat) p.agents += k;
       else if (ask.includes(owner)) return;
@@ -2460,11 +2467,8 @@ export class Game {
         return Array.from({ length: t.n + 1 }, (_, count) => ({ kind: "trophies", owner: t.owner, count }));
       case "asking":
         return t.of.length ? t.of.map((of) => ({ kind: "hear", of })) : null;
-      case "bribe": {
-        const { slots } = this.players[t.seat];
-        const from = slots.flatMap((r, slot) => (r === t.suit && !slots.some((x, i) => i < slot && x === r && RAID[i] === RAID[slot]) ? [slot] : []));
-        return [{ kind: "stop" }, ...from.map((slot): Choice => ({ kind: "bribe", slot }))];
-      }
+      case "bribe":
+        return [{ kind: "stop" }, ...this.placates(t.seat, t.suit).map((slot): Choice => ({ kind: "bribe", slot }))];
       case "connected":
         if (!this.courtDeck.length) return null;
         return [{ kind: "secure", card: -1 }, ...this.instead(-1).map((instead): Choice => ({ kind: "secure", card: -1, instead }))];

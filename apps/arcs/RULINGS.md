@@ -980,6 +980,7 @@ The audit read the base game's, the leaders', the lore's, and Lost Vaults & Fate
 - [Herald's Trumpet](https://buriedgiant.visnup.com/arcs/c/ARCS-KA09)'s scoring is a scoring. The Cartels' Rivals discard right after it, and again at the chapter's end (judge 214: "Each Trumpet scoring is a scoring (6.2.1), so \"After scoring\" triggers right after it. The end-of-chapter scoring is a second scoring, so it triggers again."). Lavish discards Fuel after the Trumpet when it scored Tycoon. At the chapter's end Lavish acts only if Tycoon scores then, by a marker in its box or by Emperor's Writ. The Trumpet's ambitions still count as scored in cleanup, as above: Captives and Trophies go home.
 - Emperor's Writ scores again an ambition that the Trumpet scored that chapter (judge 215: "at end-of-chapter scoring that ambition has no marker in its box and counts as undeclared").
 - Messy doesn't stop a Mandate that Pivots on a Construction lead from repairing (judge 217: "the pip is a Mandate pip, not a Construction pip"). A Copy of a Construction card still spends a Construction pip, as above.
+- Under Cordial Politics a Rival may give a matching Material or Fuel from their Captives (judge 219: "Evergreen Vaults restricts only spending and Outrage discards. Give and spend are different terms"). The securer takes it into a resource slot.
 
 ## Not in the engine yet
 

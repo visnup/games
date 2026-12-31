@@ -803,7 +803,7 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
     case "hear":
       return `Ask ${who(c.of)} first`;
     case "bribe":
-      return `Give ${g.players[seat].slots[c.slot]} ${"⚷".repeat(RAID[c.slot])} to stay in the Court`;
+      return `Give ${g.loot(seat, c.slot)} ${c.slot < CRATES ? "⚷".repeat(RAID[c.slot]) : "from my Captives"} to stay in the Court`;
     case "gate":
       return `Into ${at(c.system)}`;
     case "prelude": {
