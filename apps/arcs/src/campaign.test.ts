@@ -4666,7 +4666,7 @@ test("F2402 Vow of Fairness: a raid steals Material or Fuel in the Judge's Capti
   assert.deepEqual([g.cells[0], g.keeper, g.vault], [[], 1, ["fuel"]]);
 });
 
-test("BC22 Sworn Guardians: no raid steals Material in the Judge's Captives through Vow of Fairness until the card is stolen", { todo: true }, () => {
+test("BC22 Sworn Guardians: no raid steals Material in the Judge's Captives through Vow of Fairness until the card is stolen", () => {
   // BC22: "Rivals cannot steal your resources and other Guild cards. (In battle they can steal this first and then spend keys.)"
   // F2402: "Your Trophies and Captives can be stolen." 22.4.2: "cannot" is absolute unless a card says "ignore". Judge 210
   const g = start();

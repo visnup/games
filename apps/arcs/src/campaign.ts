@@ -4029,8 +4029,8 @@ export class Campaign extends Game {
           if (this.knows(b.defender, "F2402") && t.keys >= 1 && this.raiders()) {
             for (const { owner, k } of this.taken(b.defender)) out.push({ kind: "fairness", from: b.defender, what: "trophy", owner, k });
             for (const { owner, k } of this.jailed(b.defender)) out.push({ kind: "fairness", from: b.defender, what: "captive", owner, k });
-            // Material and Fuel in Captives are Captives (F2002 FAQ)
-            for (const k of new Set([...this.thaws(b.defender), ...this.frozen(b.defender)])) if (captive(k)) out.push({ kind: "fairness", from: b.defender, what: "resource", owner: b.defender, k });
+            // Material and Fuel in Captives are Captives (F2002 FAQ), and still resources to Sworn Guardians (judge 210)
+            for (const k of new Set([...this.thaws(b.defender), ...this.frozen(b.defender)])) if (captive(k) && !guarded) out.push({ kind: "fairness", from: b.defender, what: "resource", owner: b.defender, k });
           }
           shelves((s) => !RAIDED.includes(s.at));
           // Keeper's Trust on the Arsenal, the Well and the Hoard
