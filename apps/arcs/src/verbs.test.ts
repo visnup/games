@@ -114,8 +114,10 @@ test("a Guild card secured under another card triggers what any secured Guild ca
   g.court[0] = { card: card("BC26"), agents: [1, 0, 0] };
   g.attachments = [{ under: g.court[0].card, card: card("F403") }];
   g.take(0, 0, "captives");
-  const tasks = g.stack.map((t) => t.t);
-  assert.ok(tasks.includes("search") && tasks.includes("insiders"));
+  // BC26 is a Vox card. 13.2.2: "If both have When Secured actions, resolve them in either order." So Guild Overseers' search waits for the pick
+  assert.ok(g.stack.some((t) => t.t === "whens") && g.stack.some((t) => t.t === "insiders"));
+  g.apply({ kind: "resolve", what: "secured", card: "F403" });
+  assert.ok(g.stack.some((t) => t.t === "search"));
   // "Nope!" (FAQ on 7.7.4): Outrage doesn't discard what the same battle ransacked
   const h = start();
   h.court[0] = { card: card("BC26"), agents: [0, 1, 0] };
