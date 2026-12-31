@@ -553,6 +553,7 @@ export const FATE_RULES: Record<string, Rule> = {
   },
   // Book of Liberation
   F204: {
+    cannot: [{ says: "You cannot harm Free buildings.", harm: (g, seat, owner) => owner === g.F }],
     actions: [
       act({
         says: ["You may build Free buildings, except in Empire-controlled systems.", "When you build a Free building on a planet, clear your Outrage of its type."],
@@ -1496,6 +1497,24 @@ export const FATE_RULES: Record<string, Rule> = {
   F407: liaison("warlord", "You may attach this to a Court card with no agents to declare the Warlord ambition.", "battle", "weapon", "When you Copy to battle, you may gain 1 Weapon."),
   F408: liaison("keeper", "You may attach this to a Court card with no agents to declare the Keeper ambition.", "secure", "relic", "When you Copy to secure, you may gain 1 Relic."),
   F409: liaison("empath", "You may attach this to a Court card with no agents to declare the Empath ambition.", "influence", "psionic", "When you Copy to influence, you may gain 1 Psionic."),
+  // Martial Law
+  F720: {
+    cannot: [
+      {
+        says: [
+          "Regents except the Admiral follow these rules if they do not have Imperial Officers or Rogue Admirals:",
+          "You cannot Command the Imperial Fleet.",
+          "If you're the First Regent, you don't control Empire-controlled systems for ambitions, objectives, and events.",
+          "When taking a Catapult move, Empire control of gates ends your move.",
+        ],
+        command: (g, seat) => g.regent[seat] && g.role("Admiral") !== seat && !g.players[seat].guild.some((c) => c.id === "F702" || ROGUES.includes(c.id)),
+      },
+    ],
+  },
+  // Repressed Faith
+  F828: { cannot: [{ says: "If you play a Faithful action card, you cannot declare ambitions that have no Ideal this turn.", played: (g, faithful, ideal) => faithful && !ideal }] },
+  // Dominant Faith
+  F830: { cannot: [{ says: "When you play a non-Faithful card, you cannot declare an ambition with an Ideal this turn.", played: (g, faithful, ideal) => !faithful && ideal }] },
   // Imperial Officers
   F702: { leaves: { ...OUTLAWED, says: "Bury this if you are an Outlaw." }, ignores: { says: "You ignore the Empire's Presence and Movement Laws.", laws: ["presence", "movement"] } },
   // Rogue Admirals

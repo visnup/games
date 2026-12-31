@@ -229,6 +229,7 @@ export const LEADER_RULES: Record<string, Rule<Game>> = {
   },
   // Demagogue
   LEAD08: {
+    cannot: [{ says: "You cannot secure Guild cards with only 1 Loyal agent on them.", secure: (g, seat, i) => g.court[i].agents[seat] === 1 && g.court[i].card.kind === "guild" }],
     declared: { says: "When you declare an ambition, you may influence any number of cards in the Court once.", placed: true, does: (g, seat) => g.stack.push({ t: "bold", seat, done: [] }) },
   },
   // Oracle

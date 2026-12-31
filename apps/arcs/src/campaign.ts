@@ -18,7 +18,6 @@ import {
   GRAND,
   LORE_COURT,
   REFUGEES,
-  ROGUES,
   ROLES,
   SLIPSTREAM,
   TRACTOR,
@@ -1103,10 +1102,8 @@ export class Campaign extends Game {
   faithless(seat: number, a: Box, leads?: boolean) {
     const faithful = leads ?? ((this.turn?.seat ?? seat) === seat && this.played.some((x) => x.seat === seat && x.card.faithful));
     const ideal = this.ideal(a);
-    // Repressed Faith: a Faithful card declares no ambition without an Ideal
-    if (faithful && !ideal && this.laws.includes("F828")) return true;
-    // Dominant Faith: another card declares no ambition with one, on the turn someone plays it
-    if (!faithful && !!ideal && this.laws.includes("F830") && (leads !== undefined || (this.turn?.seat === seat && this.played.some((x) => x.seat === seat)))) return true;
+    // a Law's limit holds on the turn someone plays the card
+    if (faithful || leads !== undefined || (this.turn?.seat === seat && this.played.some((x) => x.seat === seat))) for (const x of this.cannot(seat)) if ("played" in x && x.played(this, faithful, !!ideal)) return true;
     return faithful && !!ideal && ideal !== this.doctrine;
   }
   /** `t`'s options with `seat`'s Faithful cards playable on either side. */
@@ -1593,10 +1590,10 @@ export class Campaign extends Game {
   commands(seat: number, s: number) {
     return this.regent[seat] && !this.martial(seat) && (this.present(s, seat) || this.ignores(seat, "presence"));
   }
-  /** Martial Law binds a Regent who isn't the Admiral and has neither Imperial Officers nor Rogue Admirals. */
+  /** Whether a Law keeps `seat`, a Regent, from Commanding the Imperial Fleet. */
   martial(seat: number) {
-    const p = this.players[seat];
-    return this.laws.includes("F720") && this.regent[seat] && this.role("Admiral") !== seat && !p.guild.some((c) => c.id === "F702" || ROGUES.includes(c.id));
+    if (this.regent[seat]) for (const x of this.cannot(seat)) if ("command" in x && x.command(this, seat)) return true;
+    return false;
   }
   /** On their turn a Regent controls the Empire-controlled systems the Presence Law gives them. */
   controls(s: number, seat: number) {
@@ -1778,7 +1775,9 @@ export class Campaign extends Game {
   spares(by: number, owner: number) {
     if (by >= this.n) return false;
     const truce = this.members[by] && (owner === this.F || this.members[owner]) && this.armistice();
-    return truce || (owner === this.F && this.knows(by, "F204"));
+    if (truce) return true;
+    for (const x of this.cannot(by)) if ("harm" in x && x.harm(this, by, owner)) return true;
+    return false;
   }
   /** The Favors `giver` can give: their own agent, and any Rival's they hold (the designer on GitHub, LederCards/cards#147). */
   payable(giver: number) {
@@ -3109,7 +3108,7 @@ export class Campaign extends Game {
       if (this.ships(s, this.B)) defenders.push([this.B, 6]);
       // Book of Liberation and the Armistice name Free buildings, and a Cadre is none
       const free = this.buildings[s].some((b) => b?.owner === this.F);
-      if (free ? !armistice && !this.knows(seat, "F204") : this.cadre(s)) defenders.push([this.F, free ? 6 : 0]);
+      if (free ? !this.spares(seat, this.F) : this.cadre(s)) defenders.push([this.F, free ? 6 : 0]);
       for (const [defender, raids] of defenders) {
         // Judge's Chosen: the Judge's ships defend against an attack on the Judge
         const ally = defender !== judge ? judged : 0;

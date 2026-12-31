@@ -71,7 +71,7 @@ type Quote = { says: string | string[] };
 export type Secured<G extends Game = Campaign> = Quote & ({ does(g: G, seat: number, card: Court, loyal: number): unknown } | { goes: Goes });
 /** A step of a Crisis: `does` for a card in the Court, `holder` for a card in a play area. A Law's holder is the player with initiative. */
 export type Crisis<G extends Game = Campaign> = Quote & ({ does(g: G, card: Court): unknown } | { goes: Goes } | { holder(g: G, seat: number): unknown });
-/** Something a card's holder cannot do: declare `a`, declare any ambition (`declares`), use the actions on Guild cards (`guild`), spend a pip on an action (`pip`), change or enforce Imperial Policy (`policy`), or tax their Loyal cities in `s`. With `any`, its words are "cities": it bars a Rival's city that they tax like a Loyal one too. */
+/** Something a card's holder cannot do: declare `a`, declare any ambition (`declares`), use the actions on Guild cards (`guild`), spend a pip on an action (`pip`), change or enforce Imperial Policy (`policy`), tax their Loyal cities in `s`, secure a card, harm an owner's pieces, Command the Imperial Fleet, or declare with the card they play. With `any`, its words are "cities": it bars a Rival's city that they tax like a Loyal one too. A Law's holder is every player. */
 export type Cannot<G extends Game = Campaign> = Quote &
   (
     | { declare(g: G, seat: number, a: Ambition): boolean; /** Its holder may still declare the tile that joins `a`'s box, in its place. */ tile?: true }
@@ -80,6 +80,10 @@ export type Cannot<G extends Game = Campaign> = Quote &
     | { tax(g: G, seat: number, s: number): boolean; any?: true }
     | { /** Whether a pip of `turn`'s card cannot pay for `c`. */ pip(g: G, turn: Turn, c: Choice): boolean }
     | { /** Whether its holder cannot change Imperial Policy to `policy`, or enforce it. */ policy(g: G, seat: number, policy: Govern): boolean }
+    | { /** Whether its holder cannot secure the card in the Court's slot `i`, where they have the most agents. */ secure(g: G, seat: number, i: number): boolean }
+    | { /** Whether its holder cannot harm `owner`'s pieces. */ harm(g: G, seat: number, owner: number): boolean }
+    | { /** Whether its holder cannot Command the Imperial Fleet: they control no Empire-controlled system, and its control ends their Catapult move. */ command(g: G, seat: number): boolean }
+    | { /** Whether the card its holder plays this turn, `faithful` or not, cannot declare an ambition whose box has an `ideal` or none. */ played(g: G, faithful: boolean, ideal: boolean): boolean }
   );
 /** A Prelude action of a Guild card, a lore card, a Fate's ability card, or a Law. */
 export type Prelude<G extends Game = Campaign, K extends Choice["kind"] = "prelude"> = Quote & {

@@ -4,7 +4,7 @@ import type { CampaignChoice, CampaignTask } from "./campaign.ts";
 import { ACTIONS, type Action, AMBITIONS, type Ambition, type Card, declarable, deck, label, MANDATE, type Suit, SUITS } from "./cards.ts";
 import { COURT, type Court } from "./court.ts";
 import type { Goes, Rule, Sitting } from "./cards/rule.ts";
-import { held, inOrder, NOBODY, saying, type Sources } from "./cards/held.ts";
+import { forbidden, held, inOrder, NOBODY, saying, type Sources } from "./cards/held.ts";
 import { ordered } from "./cards/order.ts";
 import { ADDED, BASE, owned, type Printing, SHARED } from "./cards/rules.ts";
 import { FEATURES } from "./features.ts";
@@ -1537,7 +1537,7 @@ export class Game {
   }
   /** What `seat`'s cards say they cannot do. */
   cannot(seat: number) {
-    return this.says(seat, "cannot").flat();
+    return forbidden(this.inPlay(seat));
   }
   /** Whether a card of `seat`'s keeps them from taxing a city in `s`: a Loyal one, or with `own` false a Rival's that they tax like a Loyal one. */
   ire(seat: number, s: number, own = true) {
@@ -2195,10 +2195,10 @@ export class Game {
   }
   /** Whether `seat` has the most agents on Court card `i`. */
   securable(seat: number, i: number) {
-    const { card, agents } = this.court[i];
-    // Paranoid
-    if (agents[seat] === 1 && card.kind === "guild" && this.is(seat, "LEAD08")) return false;
-    return agents[seat] > 0 && agents.every((k, o) => o === seat || k < agents[seat]);
+    const { agents } = this.court[i];
+    if (!(agents[seat] > 0) || !agents.every((k, o) => o === seat || k < agents[seat])) return false;
+    for (const x of this.cannot(seat)) if ("secure" in x && x.secure(this, seat, i)) return false;
+    return true;
   }
 
   /** Whether `turn`'s pips are a Construction card's. A Mandate that Pivots isn't one. */

@@ -1,11 +1,11 @@
 import type { Game } from "../game.ts";
 import { ordered } from "./order.ts";
-import type { Rule } from "./rule.ts";
+import type { Cannot, Rule } from "./rule.ts";
 import type { Printing } from "./rules.ts";
 
 type Entry<G extends Game> = [string, Rule<G>];
 /** The records in play for a player, and what rules have picked out of them. */
-type Held<G extends Game> = { ids: string[]; records: Entry<G>[]; ordered?: Entry<G>[]; says: Partial<Record<keyof Rule<G>, unknown[]>> };
+type Held<G extends Game> = { ids: string[]; records: Entry<G>[]; ordered?: Entry<G>[]; cannot?: Cannot<G>[]; says: Partial<Record<keyof Rule<G>, unknown[]>> };
 /** Everything a player's records come from, in the order the engine asks them. */
 export type Sources = { leader?: string | null; lore: string[]; guild: { id: string }[]; laws?: string[]; abilities?: readonly string[] };
 
@@ -38,3 +38,5 @@ export function held<G extends Game>(printing: Printing, seat: number, from: Sou
 export const inOrder = <G extends Game>(h: Held<G>) => (h.ordered ??= ordered(h.records));
 /** What the records say about `key`. */
 export const saying = <G extends Game, K extends keyof Rule<G>>(h: Held<G>, key: K) => (h.says[key] ??= h.records.flatMap(([, rule]) => (rule[key] === undefined ? [] : [rule[key]]))) as NonNullable<Rule<G>[K]>[];
+/** Everything the records say their holder cannot do. */
+export const forbidden = <G extends Game>(h: Held<G>) => (h.cannot ??= saying(h, "cannot").flat());
