@@ -198,6 +198,25 @@ test("KC09: on passing the initiative, may discard to move ships to starports, r
   assert.deepEqual([g.fresh[a][0], g.damaged[a][0], g.fresh[b][0], g.damaged[b][0], g.initiative], [3, 0, 0, 1, 1]);
 });
 
+for (const [id, r, suit] of [
+  ["KC01", "material", "mobilization"],
+  ["KC06", "fuel", "mobilization"],
+  ["KC11", "weapon", "aggression"],
+] as const)
+  test(`${id}: its gain finds the last ${r}, which the Prelude spent`, () => {
+    const g = start(1, id);
+    g.players[1].slots[0] = r;
+    g.supply[r] = 0;
+    prelude(g, 1, suit, 1);
+    g.lead = card(suit, 3);
+    pick(g, { kind: "spend", slot: 0 });
+    while (options(g).some((c) => c.kind === "stop")) g.apply({ kind: "stop" });
+    // 8.1.1: "Your Prelude begins once you play an action card and ends once you spend an action pip from your played card."
+    // 8.1.2: "Resources spent in Prelude return to the supply at the end of your Prelude, so you cannot regain them until then."
+    pick(g, { kind: "use", card: id, system: undefined, target: undefined });
+    assert.deepEqual([held(g.players[1], r), g.supply[r]], [1, 0]);
+  });
+
 test("KC09 Logistics Chief: places ships from any system at each step, and never the ones it placed", () => {
   const g = start(0, "KC09");
   const [a, b, x, y] = [s("2.1"), s("3.1"), s("1.1"), s("4.1")];

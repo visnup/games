@@ -46,7 +46,7 @@ const SLIPS = { says: "When this card is stolen, shuffle it into the Court deck.
 const smuggler = (id: string, r: Resource, gain: string, recruit: string): Rule<Game> => ({
   stolen: SLIPS,
   actions: [
-    play({ says: gain, as: "move", kind: "use", gains: r, offers: (g, seat, out) => g.supply[r] && out.push({ kind: "use", card: id }) }),
+    play({ says: gain, as: "move", kind: "use", gains: r, offers: (g, seat, out) => g.stocked(r) && out.push({ kind: "use", card: id }) }),
     play({
       says: recruit,
       as: "influence",
@@ -297,7 +297,7 @@ export const VAULTS_RULES: Record<string, Rule<Game>> = {
         as: "battle",
         kind: "use",
         offers(g, seat, out) {
-          if (g.supply.weapon) out.push({ kind: "use", card: "KC11" });
+          if (g.stocked("weapon")) out.push({ kind: "use", card: "KC11" });
           for (const c of g.options({ t: "rob", seat, what: "weapon", n: 1, optional: false }) ?? []) if (c.kind === "steal") out.push({ kind: "use", card: "KC11", target: c.from, slot: c.slot });
         },
       }),
