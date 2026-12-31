@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { parse } from "yaml";
 import { COURT } from "../court.ts";
+import { CAMPAIGN_CARDS } from "../fates.ts";
 import { LEADERS, LORE } from "../leaders.ts";
 import { ACTS, type Step } from "./acts.ts";
 import { RULES } from "./rules.ts";
@@ -94,9 +95,9 @@ test("every step of a Fate's card is in the card's text", () => {
   assert.deepEqual(missing, []);
 });
 
-test("each leader, lore, and base Court card shows the words the errata give it", () => {
+test("each leader, lore, and Court card shows the words the errata give it", () => {
   const errata = parse(readFileSync(new URL("../../rules/errata.yml", import.meta.url), "utf8")) as { ids: string[]; kind: string; source: string; text?: string }[];
-  const shown = new Map([...COURT, ...LEADERS, ...LORE].map((c) => [c.id, c.text]));
+  const shown = new Map([...[...COURT, ...LEADERS, ...LORE].map((c) => [c.id, c.text] as const), ...[...CAMPAIGN_CARDS.values()].map((c) => [c.print ?? c.id, c.text] as const)]);
   const stale = errata.flatMap((e) => (e.kind === "rewrite" && e.source.includes("errata") ? e.ids.filter((id) => shown.has(id) && plain(shown.get(id)!) !== plain(e.text!)) : []));
   assert.deepEqual(stale, []);
 });

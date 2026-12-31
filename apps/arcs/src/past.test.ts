@@ -58,9 +58,10 @@ for (const [name, setup, id] of setups.flatMap(([name, setup]) => [...new Set([F
 
     // and any earlier board still shows
     for (const n of [0, 1, 60, 119]) {
-      const now = JSON.parse(save(rerun(setup, more.slice(0, n), later).game));
-      // Populist Demands shows its errata since 2026-12-31
-      const then = JSON.parse(play(setup, more.slice(0, n)).leave().board.replace("*(An ambition marker must be Available.)* Discard", "*(An ambition marker must be Available.)* Don't place the zero marker. Discard"));
+      // a card shows its errata's words from the engine that adds them
+      const read = (board: string) => JSON.parse(board, (k, v) => (k === "text" ? undefined : v));
+      const now = read(save(rerun(setup, more.slice(0, n), later).game));
+      const then = read(play(setup, more.slice(0, n)).leave().board);
       for (const added of [
         "kit",
         "laughs",

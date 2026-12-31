@@ -1,9 +1,15 @@
+import { WEAPON_CARTEL } from "./artifacts.ts";
 import { COURT, type Court } from "./court.ts";
 import { HALLS_CARDS, NEW_FATES } from "./halls.ts";
 import { LORE } from "./leaders.ts";
 import type { Resource } from "./map.ts";
 
 const base = (name: string, print: string): Court => ({ ...COURT.find((c) => c.name === name)!, print });
+/** A Union with the words its errata gives the campaign's printings. */
+const UNION = (name: string, print: string): Court => {
+  const card = base(name, print);
+  return { ...card, text: card.text.replace(" card. When", " card without a Union placed by it. When") };
+};
 const UPRISING = (print: string): Court => ({
   ...base("Mass Uprising", print),
   text: "**Crisis:** Destroy every damaged ship. Bury this card.\n\n**When Secured:** Choose a cluster on the map. You place 1 ship in each system of that cluster. Discard this card.",
@@ -32,11 +38,11 @@ export const COUNCIL: Court = {
  */
 export const CAMPAIGN_COURT: readonly Court[] = [
   base("Mining Interest", "CC01"),
-  base("Construction Union", "CC02"),
+  UNION("Construction Union", "CC02"),
   base("Gatekeepers", "CC03"),
   base("Shipping Interest", "CC04"),
   base("Skirmishers", "CC05"),
-  base("Arms Union", "CC06"),
+  UNION("Arms Union", "CC06"),
   base("Lattice Spies", "CC07"),
   base("Silver-Tongues", "CC08"),
   base("Sworn Guardians", "CC09"),
@@ -45,7 +51,7 @@ export const CAMPAIGN_COURT: readonly Court[] = [
     id: "CC11",
     name: "Populist Demands",
     kind: "vox",
-    text: "**Crisis:** Return the declared ambition marker of highest Power to Available Ambitions.\n \n**When Secured:** You may declare any ambition. *(An ambition marker must be Available.)* Bury this card.",
+    text: "**Crisis:** Return the declared ambition marker of highest Power to Available Ambitions.\n \n**When Secured:** You may declare any ambition. *(An ambition marker must be Available.)* Don't place the zero marker. Bury this card.",
   },
   {
     id: "CC12",
@@ -139,7 +145,7 @@ export const GRAND: readonly (readonly [number, number])[] = [
 /** Guild cards with an "X" for a raid cost are protected (`keys: 0`). */
 const guild = (id: string, name: string, suit: Court["suit"], text: string, keys = 0): Court => ({ id, name, kind: "guild", suit, keys, text });
 const vox = (id: string, name: string, text: string): Court => ({ id, name, kind: "vox", text });
-const LESSER = "**Prelude:** You may discard this to declare any ambition.";
+const LESSER = "**Prelude:** You may discard this to declare any ambition. Don't place the zero marker.";
 const CARTEL = (id: string, name: string, ambition: string) =>
   guild(
     id,
@@ -153,7 +159,7 @@ const liaisons = (id: string, name: string, action: string, ambition: string) =>
     id,
     `${name} Liaisons`,
     (name === "Weapons" ? "weapon" : name.toLowerCase()) as Resource,
-    `When you Copy to **${action},** you may gain 1 ${name === "Weapons" ? "Weapon" : name}.\n \n**Prelude:** You may attach this to a Court card with no agents to declare the ${ambition} ambition.`,
+    `When you Copy to **${action},** you may gain 1 ${name === "Weapons" ? "Weapon" : name}.\n \n**Prelude:** You may attach this to a Court card with no agents to declare the ${ambition} ambition. Don't place the zero marker.`,
     2,
   );
 /** The Advocate's Liaison cards. */
@@ -191,7 +197,7 @@ const DEFECTORS = (id: string) =>
   );
 /** The Steward's failed Resolution prints Imperial Defectors with its own When Secured. */
 const STEWARD_DEFECTORS =
-  "**Crisis:** In the rolled cluster, replace all Imperial ships with ships of the Outlaw earliest in turn order. Bury this card.\n \n**When Secured:** You may resolve the Crisis in any cluster. Bury or discard this card.";
+  "**Crisis:** In the rolled cluster, replace all Imperial ships with ships of the Outlaw earliest in turn order. Bury this card.\n \n**When Secured:** You may resolve the Crisis in a cluster of your choice. Bury or discard this card.";
 const INTRIGUE = (id: string) =>
   vox(
     id,
@@ -269,7 +275,7 @@ export const RESOLUTION: Record<string, { done: readonly Court[]; failed: readon
   },
   F3: {
     done: [base("Elder Broker", "F304"), base("Relic Fence", "F305"), base("Prison Wardens", "F306")],
-    failed: [base("Material Cartel", "F307"), base("Fuel Cartel", "F308"), CARTEL("F309", "Weapon", "Warlord"), CARTEL("F310", "Psionic", "Empath"), CARTEL("F311", "Relic", "Keeper")],
+    failed: [base("Material Cartel", "F307"), base("Fuel Cartel", "F308"), { ...CARTEL("F309", "Weapon", "Warlord"), text: WEAPON_CARTEL.text }, CARTEL("F310", "Psionic", "Empath"), CARTEL("F311", "Relic", "Keeper")],
   },
   // Guild Overseers goes to the Court deck either way. A failed objective adds only the Liaisons of the suits the Advocate leads.
   F4: {
@@ -289,7 +295,7 @@ export const RESOLUTION: Record<string, { done: readonly Court[]; failed: readon
   // a completed objective gains Book of Liberation
   F2: {
     done: [INTRIGUE("F205"), INTRIGUE("F206"), INTRIGUE("F207")],
-    failed: [base("Construction Union", "F208"), base("Construction Union", "F209"), base("Admin Union", "F210"), base("Admin Union", "F211")],
+    failed: [UNION("Construction Union", "F208"), UNION("Construction Union", "F209"), UNION("Admin Union", "F210"), UNION("Admin Union", "F211")],
   },
   // a completed objective gains The Young Light
   F8: {
@@ -305,7 +311,7 @@ export const RESOLUTION: Record<string, { done: readonly Court[]; failed: readon
   // a completed objective gains Galactic Bards, the first of `failed`
   F6: {
     done: [base("Loyal Engineers", "F605"), base("Loyal Pilots", "F606"), base("Loyal Marines", "F607"), base("Loyal Empaths", "F608"), base("Loyal Keepers", "F609")],
-    failed: [base("Galactic Bards", "F610"), base("Spacing Union", "F611"), base("Arms Union", "F612"), SPREADS("F613"), SPREADS("F614")],
+    failed: [base("Galactic Bards", "F610"), UNION("Spacing Union", "F611"), UNION("Arms Union", "F612"), SPREADS("F613"), SPREADS("F614")],
   },
 };
 const EMPATHS = (id: string) =>
@@ -337,7 +343,7 @@ export const RESOLUTION2: Record<string, { done: readonly Court[]; failed: reado
     ],
   },
   F2: { done: [], failed: RESOLUTION.F2.failed },
-  F6: { done: [], failed: [base("Spacing Union", "F622"), base("Arms Union", "F623")] },
+  F6: { done: [], failed: [UNION("Spacing Union", "F622"), UNION("Arms Union", "F623")] },
   F7: {
     done: [UPRISING("F717"), UPRISING("F718")],
     failed: [
@@ -508,7 +514,7 @@ export const FATE_CARDS: Record<string, Court> = Object.fromEntries(
       "F2403",
       "The Arbiter",
       "relic",
-      "At the start of **scoring**, you may give any number of your Trophies, Captives, and resources to Rivals, up to their number of empty resource slots. Pieces Loyal to that Rival return to their supply.",
+      "At the start of **scoring**, you may give resources to Rivals up to their number of empty resource slots, and give them any of your Trophies and Captives. Pieces Loyal to that Rival return to their supply.",
     ),
     ...["F1613", "F1614"].map((id) =>
       vox(
@@ -531,7 +537,7 @@ export const FATE_CARDS: Record<string, Court> = Object.fromEntries(
       "F1306",
       "Blight Reapers",
       "material",
-      "**Harvest (Tax):** Destroy 1 damaged Blight from a system you control. *(Do not take it as a Trophy.)* Gain 1 resource of the planet in that system, or gain any 1 resource if it is a gate.",
+      "**Harvest (Tax):** Destroy 1 damaged Blight from a system you control. Do not take it as a Trophy. Gain 1 resource of the planet in that system, or gain any 1 resource if it is a gate.",
       2,
     ),
     ...["F1307", "F1308", "F1309"].map((id) =>

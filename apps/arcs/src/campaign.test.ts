@@ -917,7 +917,7 @@ test("Advocate's Demand: a protected Guild card's holder gives a Favor (card FAQ
 test("The Steward's Imperial Defectors resolves in any cluster, then is buried or discarded", () => {
   const g = start();
   const card = CAMPAIGN_CARDS.get("F118")!;
-  assert.ok(card.text.endsWith("You may resolve the Crisis in any cluster. Bury or discard this card."));
+  assert.ok(card.text.endsWith("You may resolve the Crisis in a cluster of your choice. Bury or discard this card."));
   g.stack = [{ t: "defectors", seat: 0, card }];
   g.apply({ kind: "cluster", cluster: 2 });
   assert.deepEqual(g.options(g.stack.at(-1)!), [
