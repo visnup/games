@@ -4043,7 +4043,7 @@ export class Game {
         turn?.taxed.push(`${c.system}.${c.slot}`);
         this.log?.(`${seat} taxes ${name(c.system)}`);
         const r = c.as ?? this.planet(c.system);
-        if (r) this.gain(seat, r);
+        if (r) this.proceeds(seat, c, r);
         if (b && b.owner !== seat && !c.loyal) this.capture(seat, b.owner);
         this.attuned(seat, pip);
         if (b && p.leader) this.taxed(seat, c);
@@ -4255,6 +4255,11 @@ export class Game {
       this.log?.(`${def} uses L12`);
       this.stack.push({ t: "hits", on: "attacker", n: 1 });
     }
+  }
+  /** A tax's resource arrives. */
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  proceeds(seat: number, c: Of<"tax">, r: Resource) {
+    this.gain(seat, r);
   }
   /** After a tax or Nurture: Mythic, once the player has arranged what they gained (rule 9.2.1), and Ruthless's offer. */
   taxed(seat: number, c: Of<"tax"> | Of<"nurture">) {

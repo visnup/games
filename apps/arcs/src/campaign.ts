@@ -1835,6 +1835,10 @@ export class Campaign extends Game {
     for (const p of members) p.power += Math.floor(total / members.length);
     this.advance(this.fated("F2"), 2 * members.length, 2);
   }
+  proceeds(seat: number, c: Of<"tax">, r: Resource) {
+    for (const [, rule] of this.records(seat)) if (rule.taxed?.gain?.(this, seat, c, r)) return;
+    super.proceeds(seat, c, r);
+  }
   capture(by: number, owner: number) {
     if (owner >= this.n || this.quiet) return;
     super.capture(by, owner);
@@ -2964,15 +2968,10 @@ export class Campaign extends Game {
           return !(reg && o !== seat && o < this.n && this.regent[o] && this.truced(c.system) && !this.ignores(seat, "truce"));
         };
         keep(out, start, lawful);
-        // Imperial Authority
-        if (this.knows(seat, "F102")) for (let s = 0; s < this.fresh.length; s++) if (this.fresh[s][this.E]) this.buildings[s].forEach((_, slot) => this.taxing(seat, s, slot, out, start));
+        offer(a, "F102");
         // Commonwealth Membership
         if (this.members[seat]) for (let s = 0; s < SYSTEMS; s++) if (TYPE[s] && !this.fresh[s][this.E]) this.buildings[s].forEach((b, slot) => b?.owner === this.F && this.taxing(seat, s, slot, out, start));
-        offer(a, "F1612", "F1306");
-        // Pirate Smugglers
-        if (this.has(p.seat, "F1205"))
-          for (let s = 0; s < this.fresh.length; s++) if (this.ships(s, seat)) this.buildings[s].forEach((b, slot) => b && b.owner !== seat && b.owner < this.n && this.taxing(seat, s, slot, out, start));
-        offer(a, "F1004");
+        offer(a, "F1612", "F1306", "F1205", "F1004");
         // Control Array
         const every = (gate: number) => {
           for (let s = gate; s < gate + 4; s++) this.buildings[s].forEach((_, slot) => this.taxing(seat, s, slot, out, start));
@@ -3117,7 +3116,7 @@ export class Campaign extends Game {
   }
 
   /** Adds taxing the city in `s`'s `slot`, once for each type a gate's city gives. Adds nothing if `out` lists it from `start` on, or if `seat` taxed it this turn. */
-  taxing(seat: number, s: number, slot: number, out: Choice[], start: number) {
+  taxing(seat: number, s: number, slot: number, out: Choice[], start = 0) {
     if (this.buildings[s][slot]?.kind !== "city" || this.tapped(seat, s, slot)) return;
     if (out.some((c, i) => i >= start && c.kind === "tax" && c.system === s && c.slot === slot)) return;
     if (TYPE[s] || !this.gateTypes(s).length) out.push({ kind: "tax", system: s, slot });
@@ -7013,26 +7012,12 @@ export class Campaign extends Game {
     }
     const p = this.players[seat];
     const f = this.flagship[seat];
-    // Pirate Smugglers: no Captive from a city in a system they don't control
-    this.quiet = c.kind === "tax" && this.has(p.seat, "F1205") && !this.controls(c.system, seat);
+    this.quiet = false;
     if (c.kind === "tax") {
-      // Imperial Authority and Control Array: like a Loyal city, without a Captive
-      const b = this.buildings[c.system][c.slot]!;
-      const authority = this.knows(seat, "F102") && this.fresh[c.system][this.E];
-      const arrayed = (f: Flagship | null | undefined) => f?.upgrades[CONTROL] && isGate(f.system) && cluster(c.system) === cluster(f.system);
-      const array = arrayed(f) || (this.judge(seat) >= 0 && arrayed(this.flagship[this.judge(seat)]));
-      const r = c.as ?? TYPE[c.system];
-      // Tax Collectors
-      const collect = r && b.owner < this.n && b.owner !== seat && !this.regent[b.owner] && this.has(p.seat, "F106") && this.players[b.owner].slots.includes(r);
-      const free = b.owner !== seat && (authority || array);
-      if (free || collect) {
-        this.turn!.taxed.push(`${c.system}.${c.slot}`);
-        this.log?.(`${seat} taxes ${name(c.system)}`);
-        if (collect) this.stack.push({ t: "collect", seat, from: b.owner, resource: r });
-        else if (r) this.gain(seat, r);
-        if (!free && !c.loyal) this.capture(seat, b.owner);
-        return this.attuned(seat, pip);
-      }
+      // Control Array: like a Loyal city, without a Captive
+      const arrayed = (f: Flagship | null | undefined) => !!f?.upgrades[CONTROL] && isGate(f.system) && cluster(c.system) === cluster(f.system);
+      this.quiet = arrayed(f) || (this.judge(seat) >= 0 && arrayed(this.flagship[this.judge(seat)]));
+      for (const [, rule] of this.records(seat)) if (rule.taxed?.captive?.(this, seat, c) === false) this.quiet = true;
     }
     if (c.kind === "move") this.rode = false;
     if (c.kind === "upgrade") {

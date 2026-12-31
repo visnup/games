@@ -95,6 +95,46 @@ const refugees = (id: string, r: Resource, gains: string): Rule => ({
 
 /** The Fate cards' rules, by id. */
 export const FATE_RULES: Record<string, Rule> = {
+  // Imperial Authority
+  F102: {
+    actions: [
+      act({
+        says: "You may tax any cities controlled by the Empire like they are Loyal, ignoring the Empire's Presence and Truce Laws.",
+        as: "tax",
+        kind: "tax",
+        offers(g, seat, out) {
+          for (let s = 0; s < g.fresh.length; s++) if (g.fresh[s][g.E]) g.buildings[s].forEach((_, slot) => g.taxing(seat, s, slot, out));
+        },
+      }),
+    ],
+    taxed: { says: "(Don't take Captives.)", captive: (g, seat, c) => !g.fresh[c.system][g.E] },
+  },
+  // Tax Collectors
+  F106: {
+    taxed: {
+      says: "When you tax an Outlaw's city, you may take the resource from their player board.",
+      gain(g, seat, c, r) {
+        const from = g.buildings[c.system][c.slot]?.owner ?? seat;
+        if (from === seat || from >= g.n || g.regent[from] || !g.players[from].slots.includes(r)) return false;
+        g.stack.push({ t: "collect", seat, from, resource: r });
+        return true;
+      },
+    },
+  },
+  // Pirate Smugglers
+  F1205: {
+    actions: [
+      act({
+        says: "You may tax Rival cities with any Loyal ships, ignoring control,",
+        as: "tax",
+        kind: "tax",
+        offers(g, seat, out) {
+          for (let s = 0; s < g.fresh.length; s++) if (g.ships(s, seat)) g.buildings[s].forEach((b, slot) => b && b.owner !== seat && b.owner < g.n && g.taxing(seat, s, slot, out));
+        },
+      }),
+    ],
+    taxed: { says: "but you do not capture an agent if you do not control it.", captive: (g, seat, c) => g.controls(c.system, seat) },
+  },
   // Book of Liberation
   F204: {
     actions: [

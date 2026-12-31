@@ -125,6 +125,13 @@ type Print<G extends Game> = {
   court?: Sitting<G>;
   /** When its holder Copies to take the standard action `taken`. */
   copied?: Quote & { does(g: G, seat: number, taken: Action): unknown };
+  /** When its holder taxes a city. */
+  taxed?: Quote & {
+    /** Whether tax `c` captures an agent. It captures none if a card says no. */
+    captive?(g: G, seat: number, c: Of<"tax">): boolean;
+    /** Takes the tax's resource `r` its own way, and says whether it did. */
+    gain?(g: G, seat: number, c: Of<"tax">, r: Resource): boolean;
+  };
   /** The actions it adds for its holder. A Law adds them for every player. */
   actions?: Act<G>[];
 };
