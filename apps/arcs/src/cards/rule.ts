@@ -72,7 +72,7 @@ export type Crisis<G extends Game = Campaign> = Quote & ({ does(g: G, card: Cour
 /** Something a card's holder cannot do: declare `a`, declare any ambition (`declares`), use the actions on Guild cards (`guild`), spend a pip on an action (`pip`), change Imperial Policy (`policy`), or tax their Loyal cities in `s`. With `any`, its words are "cities": it bars a Rival's city that they tax like a Loyal one too. */
 export type Cannot<G extends Game = Campaign> = Quote &
   (
-    | { declare(g: G, seat: number, a: Ambition): boolean }
+    | { declare(g: G, seat: number, a: Ambition): boolean; /** Its holder may still declare the tile that joins `a`'s box, in its place. */ tile?: true }
     | { declares(g: G, seat: number): boolean }
     | { guild(g: G, seat: number): boolean }
     | { tax(g: G, seat: number, s: number): boolean; any?: true }
@@ -200,6 +200,8 @@ type Print<G extends Game> = {
     /** Rule 22.1.2: offers it to its holder again, ahead of the task that a card asked later put over its own. */
     early?(g: G, seat: number): unknown;
   };
+  /** The ambitions its holder declares without placing the zero marker. */
+  zero?: Quote & { spares: readonly Ambition[] };
   /** After ambition `a` scores, for its holder: `place` is each seat's place, and `before` each seat's Power before it scored. */
   scored?: Quote & { does(g: G, seat: number, a: Ambition, place: number[], before: number[]): unknown };
   /** What it changes as an ambition scores. An artifact's holder is the player who has it. */
@@ -238,6 +240,8 @@ type Print<G extends Game> = {
   keeps?: Quote & { marker: "highest" };
   /** An artifact's: the ambitions a Rival of its holder declares with the lowest Available marker. */
   humbles?: Quote & { ambitions: readonly Ambition[] };
+  /** In Blight Crises: the task that asks its holder before they resolve. */
+  crises?: Quote & { asks(g: G, seat: number): Task | undefined };
   /** When Revealed, for the card with `id`: a card on top of the Court deck can be revealed there. */
   revealed?: Quote & { does(g: G, id: string): unknown };
   /** When Drawn, for the Court's slot `i`. */

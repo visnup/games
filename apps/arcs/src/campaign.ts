@@ -1092,7 +1092,7 @@ export class Campaign extends Game {
   }
   /** Whether a card of `seat`'s, or Doctrinal Faith after a Faithful card this round, keeps them from declaring `a`. */
   barred(seat: number, a: Ambition, leads?: boolean) {
-    for (const x of this.cannot(seat)) if ("declare" in x && x.declare(this, seat, a)) return true;
+    for (const x of this.cannot(seat)) if ("declare" in x && x.declare(this, seat, a) && !(x.tile && this.undecided(a))) return true;
     return this.faithless(seat, a, leads) && !(this.undecided(a) && !this.faithless(seat, TILES[a]!, leads));
   }
   /** The Ideal in box `a`. */
@@ -3690,8 +3690,6 @@ export class Campaign extends Game {
         const open = out && out.filter((c) => !(c.kind === "declare" && this.barred(t.seat, c.ambition)));
         return open?.length ? open : null;
       }
-      case "society":
-        return [{ kind: "stop" }, ...this.coins(t.seat, "psionic").map((slot): Choice => ({ kind: "society", slot }))];
       case "ransack": {
         // Feudal Courts: a ransack secures a card with a Court token only for a city destroyed in its Fief, by its Lord or a Vassal
         const s = this.battle?.system;
@@ -4187,10 +4185,10 @@ export class Campaign extends Game {
         return (t.trust ? this.trust.includes(t.r) : p.extra.includes(t.r) || p.slots.includes(t.r)) ? [{ kind: "stop" }, { kind: "freeze" }] : null;
       }
       case "alt": {
-        // Ire of the Tycoons: the Guardian declares Tycoon only as Edenguard (card FAQ)
         const a = t.plot ?? (this.markers[t.marker].box as Ambition);
         const leads = t.lead && this.played.some((x) => x.seat === t.seat && !!x.card.faithful);
-        const keeps = !(this.knows(t.seat, "F2003") && a === "tycoon") && !this.faithless(t.seat, a, leads);
+        // a player who cannot declare the ambition declares only its tile, like the Guardian with Tycoon (Ire of the Tycoons' FAQ)
+        const keeps = !this.cannot(t.seat).some((x) => "declare" in x && x.declare(this, t.seat, a)) && !this.faithless(t.seat, a, leads);
         return [...(keeps ? [{ kind: "stop" } as const] : []), ...(!keeps || !this.faithless(t.seat, TILES[a]!, leads) ? [{ kind: "alt" } as const] : [])];
       }
       case "spores":
@@ -4501,13 +4499,15 @@ export class Campaign extends Game {
         return;
       case "fury":
       case "crises": {
-        // Blight Society: a Psionic spares the systems with the Naturalist's Loyal ships
-        const society = t.asked ? -1 : this.players.findIndex((_, seat) => this.knows(seat, "F2102") && this.coins(seat, "psionic").length > 0);
-        if (society >= 0) {
-          t.asked = true;
-          this.stack.push({ t: "society", seat: society });
-          return;
-        }
+        if (!t.asked)
+          for (const p of this.players)
+            for (const x of this.says(p.seat, "crises")) {
+              const asks = x.asks(this, p.seat);
+              if (!asks) continue;
+              t.asked = true;
+              this.stack.push(asks);
+              return;
+            }
         if (t.t === "fury") {
           this.stack.pop();
           this.blights(t.cluster);
@@ -5018,13 +5018,6 @@ export class Campaign extends Game {
         if (c.what !== "resource") return this.hand(c.from, thief, c.what, c.owner, c.k);
         return this.jail(thief, this.vacate(c.from, c.k));
       }
-      case "society": {
-        const { seat } = t as Extract<Task, { t: "society" }>;
-        this.stack.pop();
-        this.expend(this.vacate(seat, c.slot));
-        this.spared = seat;
-        return;
-      }
       case "drift":
         if (t.t !== "herd") break;
         this.stack.pop();
@@ -5246,8 +5239,8 @@ export class Campaign extends Game {
         const { seat, marker, lead, plot } = t as Extract<Task, { t: "alt" }>;
         this.stack.pop();
         const a = plot ?? (this.markers[marker].box as Ambition);
-        // Galactic Bards spares the zero marker only for Keeper and Empath
-        if (a === "empath" && lead && this.has(seat, "BC18")) this.leadNumber = 0;
+        // the tile's ambition isn't the one a card spared the zero marker for
+        if (lead && this.zeroless(seat, a as Ambition)) this.leadNumber = 0;
         if (!plot) this.markers[marker].box = TILES[a]!;
         return this.follow(seat, TILES[a]!, !!plot);
       }

@@ -1633,10 +1633,29 @@ export const FATE_RULES: Record<string, Rule> = {
   F2003: {
     cannot: [
       // with Edenguard, they may declare it in Tycoon's place
-      { says: "You cannot declare Tycoon or gain Power from scoring it.", declare: (g, seat, a) => a === "tycoon" && !g.laws.includes("F2004") },
+      { says: "You cannot declare Tycoon or gain Power from scoring it.", declare: (g, seat, a) => a === "tycoon", tile: true },
       { says: "You cannot tax Loyal cities on Material and Fuel planets that you do not control.", tax: (g, seat, s) => (TYPE[s] === "material" || TYPE[s] === "fuel") && !g.controls(s, seat) },
     ],
     scored: { says: "You cannot declare Tycoon or gain Power from scoring it.", does: (g, seat, a, place, before) => a === "tycoon" && (g.players[seat].power = before[seat]) },
+  },
+  // Blight Society
+  F2102: {
+    crises: {
+      says: "In Blight Crises, you may spend 1 Psionic to prevent them in all systems with Loyal ships.",
+      asks: (g, seat) => (g.coins(seat, "psionic").length ? { t: "society", seat } : undefined),
+    },
+    tasks: {
+      society: {
+        options: (g, t) => [{ kind: "stop" }, ...g.coins(t.seat, "psionic").map((slot): Choice => ({ kind: "society", slot }))],
+        apply: {
+          society(g, t, c) {
+            g.stack.pop();
+            g.expend(g.vacate(t.seat, c.slot));
+            g.spared = t.seat;
+          },
+        },
+      },
+    },
   },
   // Guild Struggle
   F411: {

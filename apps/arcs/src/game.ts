@@ -1579,6 +1579,10 @@ export class Game {
     this.log?.(`${seat} seizes the initiative`);
     this.when(seat, "seize");
   }
+  /** Whether a card of `seat`'s keeps the zero marker off when they declare `a`. */
+  zeroless(seat: number, a: Ambition) {
+    return this.says(seat, "zero").some((x) => x.spares.includes(a));
+  }
   /** The cards in play that are every player's. */
   commons() {
     return SHARED.filter((id) => this.print(id)!.everyone!.if(this));
@@ -3052,7 +3056,7 @@ export class Game {
         const others = this.order().slice(1);
         this.stack.push({ t: "endRound" }, ...others.reverse().map((seat): Task => ({ t: "follow", seat })), { t: "turn", seat, card: c.card, suit: c.card.suit, pips: c.card.pips, mode: "lead" });
         if (c.declare) {
-          const spared = (c.declare === "keeper" || c.declare === "empath") && this.has(p.seat, "BC18");
+          const spared = this.zeroless(p.seat, c.declare);
           if (!spared) this.leadNumber = 0;
           this.declare(seat, c.declare);
           const give = spared && this.stack.findLast((x) => x.t === "give");
@@ -3177,7 +3181,7 @@ export class Game {
         this.stack.pop();
         const [card] = this.players[seat].guild.splice(c.card, 1);
         this.players[c.to].guild.push(card);
-        if (t.t === "give" && t.spared && !this.has(seat, "BC18")) this.leadNumber = 0;
+        if (t.t === "give" && t.spared && !this.says(seat, "zero").length) this.leadNumber = 0;
         this.log?.(`${seat} gives ${card.id} to ${c.to}`);
         return;
       }

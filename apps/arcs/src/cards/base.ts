@@ -214,6 +214,8 @@ export const BASE_RULES: Record<string, Rule<Game>> = {
       },
     },
   },
+  // Secret Order
+  BC18: { zero: { says: "When you declare Keeper or Empath, do not place the zero marker.", spares: ["keeper", "empath"] } },
   // Farseers
   BC17: {
     declared: {
