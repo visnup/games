@@ -248,6 +248,7 @@ const STOPS: { [K in Task["t"]]?: Ask<K> } = {
   uprising: ["Mass Uprising: choose a cluster", ""],
   landing: (t, g) => [`Place a ship in which systems? ${g.players[t.seat].ships} left`, ""],
   recasts: ["Which card rerolls dice first?", ""],
+  resilient: (t, _, who) => [`Resilient: ${who(t.of)} repairs first?`, "Repair after my move or card"],
   farseers: (t, g, who) => [
     t.of !== undefined && !g.players[t.seat].hand.length ? `Farseers: ${who(t.of)} has ${g.players[t.of].hand.map(cardName).join(", ")}` : "Farseers",
     t.early ? `Use ${{ LEAD04: "Ambitious", LEAD08: "Bold" }[g.players[t.seat].leader!] ?? "Connected"} first` : "Swap nothing",
@@ -904,6 +905,8 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
         }
         case "KC24":
           return `Discard ${card} to gain resources and declare`;
+        case "LEAD16":
+          return "Repair first";
         case "KC28":
           return "Tax all my cities";
         default:

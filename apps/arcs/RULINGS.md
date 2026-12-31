@@ -963,6 +963,13 @@ The audit read every card record against the card's printed words. Judges ruled 
 - Each Act shuffles its new Fates in with its old ones (the user's ruling, 2026-12-30). Nobody's seat is favored.
 - The Psionic on Council Sympathizer (RA12) returns to the supply once the card is gone, and Growing Discontent doesn't take it (9.3.2: "the resources on it return to the supply").
 
+## Readings from the audit of leaders, lore, and Kit Three, 2026-12-31
+
+The audit read the base game's, the leaders', the lore's, and Lost Vaults & Fated Leaders' records against the cards' words. Judges ruled on questions 211 to 223.
+
+- The Quartermaster's Resilient and what the attacker may still do after a battle happen at the same time, so the attacker orders them (22.1.2, judge 211: "Both are after-battle effects, so either order is legal."). The engine asks the attacker when Resilient has a ship to repair and the attacker has Tactical's move, [Elite Pilots](https://buriedgiant.visnup.com/arcs/c/ARCS-KC10)' move, or [Repair Crews](https://buriedgiant.visnup.com/arcs/c/ARCS-KC04) left. Resilient counts starports when it resolves. Repair Drones always goes before Resilient and before the attacker's move: the repair first never costs the attacker. Beloved's influence changes no ship, so its place doesn't matter.
+- Just, Violent, and Academic leave third place's Power alone with 5 players (judge 212: "Each ability names only second place (nothing) and first place (second-place Power), so third place falls under neither.").
+
 ## Not in the engine yet
 
 `TODO.md` has the work each needs.

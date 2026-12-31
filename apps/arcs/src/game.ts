@@ -293,7 +293,8 @@ export type Task = { /** The card or leader whose words opened this. */ cause?: 
   /** Ruthless' action again, once the hit's Outrage and ransack are done. `of` is the destroyed Rival city's owner, whom a tax captures from. */
   | { t: "retake"; seat: number; c: Of<"tax"> | Of<"nurture"> | Of<"build">; of?: number }
   | { t: "mythic"; seat: number; system: number }
-  | { t: "resilient"; seat: number }
+  /** `seat` takes the turn, so they order it (22.1.2). `of` repairs. `late`: after everything else of `seat`'s. */
+  | { t: "resilient"; seat: number; of: number; system: number; late?: true }
   | { t: "sensors"; seat: number; system: number; done: number[] }
   | { t: "volley" }
   | { t: "guide"; seat: number; from: number; to: number; owner: number; loyal?: number }
@@ -2891,15 +2892,7 @@ export class Game {
         this.battle = null;
         // Fire Rifles isn't an attack in battle, and never sets `rolled`
         if (b.rolled && b.struck) this.stack.push({ t: "gain", seat: b.attacker, of: ["material", "fuel"] });
-        if (b.rolled && !b.cadre) this.when(b.attacker, "battle", { system: b.system, done: b.stolen?.filter((id) => id === "KC10") ?? [] });
-        return;
-      }
-      case "resilient": {
-        const s = this.battle!.system;
-        const k = Math.min(this.docks(t.seat), this.damaged[s][t.seat]);
-        this.damaged[s][t.seat] -= k;
-        this.fresh[s][t.seat] += k;
-        if (k) this.log?.(`${t.seat} repairs ${k > 1 ? `${k} ships` : "ship"} at ${name(s)}`);
+        if (b.rolled && !b.cadre) this.when(b.attacker, "battle", this.fray(b));
         return;
       }
       case "recasts":
@@ -3733,6 +3726,24 @@ export class Game {
       const t = rule.fought?.after(this, q, c, seat);
       if (t) this.stack.push(t);
     }
+  }
+  /** What a "when" task says about battle `b`, for the attacker's powers after it. */
+  fray(b: Battle) {
+    return { system: b.system, done: b.stolen?.filter((id) => id === "KC10") ?? [] };
+  }
+  /** Whether the attacker may still do something of their own once the battle under way ends: Tactical's move, or a Guild card's power. */
+  lingers() {
+    const b = this.battle!;
+    const next = this.stack[this.stack.findLastIndex((t) => t.t === "fought") - 1] as Task | undefined;
+    if (next?.t === "extra" && next.cause === this.pair(b.attacker)?.id && this.options(next)) return true;
+    return !!b.rolled && !b.cadre && !!this.powers({ t: "when", seat: b.attacker, on: "battle", ...this.fray(b) });
+  }
+  /** Puts `t` after everything the attacker may do once the battle under way ends. */
+  defer(t: Task) {
+    let i = this.stack.findLastIndex((x) => x.t === "fought");
+    const next = this.stack[i - 1] as Task | undefined;
+    if (next?.t === "extra" && next.cause === this.pair(this.battle!.attacker)?.id) i--;
+    this.stack.splice(i, 0, t);
   }
   /** A tax's resource arrives. */
   proceeds(seat: number, c: Of<"tax">, r: Resource) {

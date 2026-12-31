@@ -3,7 +3,7 @@ import { shuffle } from "kit/rng.ts";
 import { WEAPON_CARTEL } from "../artifacts.ts";
 import { AMBITIONS, type Ambition, deck } from "../cards.ts";
 import type { Game } from "../game.ts";
-import { type Resource, RESOURCES, SLOTS, TYPE } from "../map.ts";
+import { name, type Resource, RESOURCES, SLOTS, TYPE } from "../map.ts";
 import { play, type Rule } from "./rule.ts";
 
 /** Just, Violent, and Academic, for the ambition `a`. */
@@ -13,6 +13,13 @@ const just = (a: Ambition, name: string): Rule<Game>["scoring"] => ({ says: `Whe
 const along = (name: string, r: Resource): Rule<Game>["taxed"] => ({ says: `When you Copy or Pivot in order to tax, you gain 1 ${name} along with the taxed resource.`, along: r });
 /** Pretentious, Rigid, and Pompous. */
 const tithe = (mode: "surpass" | "copy" | "pivot", name: string): Rule<Game>["played"] => ({ says: `When you ${name}, you must discard a resource.`, mode, does: (g, seat) => g.stack.push({ t: "tithe", seat }) });
+/** Resilient's repairs, for the starports its player controls now. */
+const resilient = (g: Game, t: { of: number; system: number }) => {
+  const k = Math.min(g.docks(t.of), g.damaged[t.system][t.of]);
+  g.damaged[t.system][t.of] -= k;
+  g.fresh[t.system][t.of] += k;
+  if (k) g.log?.(`${t.of} repairs ${k > 1 ? `${k} ships` : "ship"} at ${name(t.system)}`);
+};
 const GENEROUS = "To declare an ambition, you must give 1 Guild card to your Rival with the least Power.";
 
 export const LEADER_RULES: Record<string, Rule<Game>> = {
@@ -211,8 +218,24 @@ export const LEADER_RULES: Record<string, Rule<Game>> = {
   LEAD16: {
     fought: {
       says: "After any battle with you, repair 1 Loyal ship in the battle system per starport on the map you control.",
-      after: (g, seat) => ({ t: "resilient", seat }),
+      after: (g, seat, c, attacker) => ({ t: "resilient", seat: attacker, of: seat, system: c.system }),
       drills: (g, seat, s) => g.damaged[s][seat] > 0 && g.docks(seat) > 0,
+    },
+    tasks: {
+      resilient: {
+        options: (g, t) => (!t.late && g.damaged[t.system][t.of] > 0 && g.lingers() ? [{ kind: "use", card: "LEAD16" }, { kind: "stop" }] : null),
+        apply: {
+          use(g, t) {
+            g.stack.pop();
+            resilient(g, t);
+          },
+          stop(g, t) {
+            g.stack.pop();
+            g.defer({ ...t, late: true });
+          },
+        },
+        auto: resilient,
+      },
     },
   },
   // Anarchist
