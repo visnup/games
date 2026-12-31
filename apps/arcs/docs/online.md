@@ -55,6 +55,7 @@ The site is a Next.js (pages router) and Convex app like `../hilt`'s, at arcs.pl
 - Passkeys work only on arcs.place, for good: another domain would lock everyone out. In development they work on localhost:3050, and not at another machine's name. Playing never needs one, and no function but those of `accounts` and `passkeys` reads an account.
 - The ✕ on "Your tables" archives a table for you: it moves to the Archived list until you bring it back or open it. Nothing is deleted, and the dashboard still shows its games. A reply in a chat there puts a dot on "Archived".
 - Until a person picks, a started game's decision box has a "Change game settings" button. It takes everyone back to the lobby with the settings kept (`games:drop`). The game stays in the database, marked `dropped`, so feedback sent from it keeps its chat.
+- A campaign or a Leaders & Lore game has a "Redeal" button there too. It drops the game and starts another at the table with the same settings and shuffled seats (`games:redeal`).
 - A picked setup card belongs to one player count. When the count changes, the lobby shows Random, and the pick comes back with the count.
 - People come before bots: a bot gives up its seat when a person needs it. A sixth person waits, and sits down once someone leaves.
 - Closing a tab leaves the table at once (`players:leave`). Otherwise a person is gone 30 seconds after their last ping.

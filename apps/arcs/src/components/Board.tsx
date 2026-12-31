@@ -542,6 +542,7 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier, onRefuse
   const last = viewing !== null ? picks[viewing] : (latest[0] ?? null);
   const decide = useMutation(api.games.decide);
   const drop = useMutation(api.games.drop);
+  const redeal = useMutation(api.games.redeal);
   const nudge = useMutation(api.games.nudge);
   const replace = useMutation(api.games.replace);
   const take = useMutation(api.games.take);
@@ -901,14 +902,22 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier, onRefuse
           </button>
         )}
         {open && saved.idle && seat >= 0 && viewing === null && (
-          <button
-            className="quiet mx-auto mt-3 flex items-center gap-1.5 px-2 py-0.5 text-sm"
-            onClick={() => drop({ game: saved._id, player: me! })}
-            title="Go back to the lobby. Nobody has picked yet, so this game is dropped."
-          >
-            <Undo className="size-3.5" />
-            Change game settings
-          </button>
+          <div className="mt-3 flex flex-wrap justify-center gap-2">
+            {(saved.campaign || saved.leaders) && (
+              <button
+                className="quiet flex items-center gap-1.5 px-2 py-0.5 text-sm"
+                onClick={() => redeal({ game: saved._id, player: me! })}
+                title={`Start over with the same settings and new ${saved.campaign ? "Fates" : "leaders"}. Nobody has picked yet, so this game is dropped.`}
+              >
+                <Undo className="size-3.5 -scale-x-100" />
+                Redeal
+              </button>
+            )}
+            <button className="quiet flex items-center gap-1.5 px-2 py-0.5 text-sm" onClick={() => drop({ game: saved._id, player: me! })} title="Go back to the lobby. Nobody has picked yet, so this game is dropped.">
+              <Undo className="size-3.5" />
+              Change game settings
+            </button>
+          </div>
         )}
       </section>
       {(rolling || landed || lying) && (

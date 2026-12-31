@@ -216,6 +216,21 @@ export const drop = mutation({
   },
 });
 
+/** Drops `game` like `drop`, and starts another at its table with the same people, bots and settings. */
+export const redeal = mutation({
+  args: { game: v.id("games"), player: v.id("players") },
+  handler: async (ctx, { game: id, player }) => {
+    const { db } = ctx;
+    const game = (await db.get("games", id))!;
+    if (!game.idle || game.dropped || seatOf(game, player) < 0) return;
+    await db.patch("games", id, { dropped: true });
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { _id, _creationTime, last, turn, step, held, progress, power, winner, ...settings } = game;
+    const next = await db.insert("games", { ...settings, seed: Math.floor(Math.random() * 2 ** 32), seats: shuffle(game.seats, Math.random) });
+    await play(ctx, (await db.get("games", next))!, { picks: [], bots: [], engines: [] }, []);
+  },
+});
+
 /** Ends `player`'s held turn. */
 export const confirm = mutation({
   args: { game: v.id("games"), player: v.id("players") },

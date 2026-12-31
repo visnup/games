@@ -750,6 +750,10 @@ test("a table can change its settings until someone picks", async ({ browser }) 
     await expect(a.getByRole("button", { name: "Remove bot" })).toHaveCount(left);
   }
   await b.getByRole("button", { name: "Start 2-player game" }).click();
+  await b.getByRole("button", { name: "Redeal" }).click();
+  const third = await browser.newPage();
+  await third.goto(`${url}/3`);
+  await expect(third.getByRole("img", { name: "The map", exact: true })).toBeVisible();
   const change = (page: Page) => page.getByRole("button", { name: "Change game settings" });
   await expect(change(a)).toBeVisible();
   await expect(change(b)).toBeVisible();
