@@ -454,6 +454,8 @@ test("an Interest's counts stop at what the supply and unguarded Rivals have", (
     [1, 2].map((k) => surplus(g, 0, uses(k))),
     [true, true],
   );
+  g.supply.weapon = 1;
+  assert.deepEqual(interest(g, 0, "F1506"), { r: "weapon", got: 1, stolen: 0, scarce: true }, "Arms Interest");
 });
 
 test("L21 Keeper's Trust: a Cartel and Silver-Tongues with nothing left to steal aren't offered", () => {

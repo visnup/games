@@ -36,7 +36,7 @@ type Result = { games: number; steps: number; checks: number; failures: Record<s
 
 const medium = fated();
 const WHO = ["Red", "Teal", "Gold", "White", "Purple", "the Blight", "the Free States"];
-const who = (s: number) => WHO[s];
+const who = (s: number) => WHO[s < 0 ? ~s : s];
 const CODE = /undefined|NaN|\[object|\b(BC|CC|AID|FAITH)\d|\bF\d{3}|^\d |\b\d's/;
 
 /** A board as text, its keys in order and nothing shared, so that two equal boards read the same. */

@@ -586,7 +586,7 @@ const ROWS: { [K in Choice["kind"]]?: Split } = {
   worship: /^(Give up my city at) (.*)$/,
 };
 
-const INTERESTS: Record<string, Resource> = { BC02: "material", BC09: "fuel" };
+const INTERESTS: Record<string, Resource> = { BC02: "material", BC09: "fuel", F1505: "weapon", F1506: "weapon" };
 
 /** What an Interest can bring `seat`: `got` from the supply, then `stolen` once that runs out. */
 export function interest(g: Game, seat: number, card: string) {
