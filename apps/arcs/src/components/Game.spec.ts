@@ -447,12 +447,14 @@ test("the lobby keeps someone who leaves, until you remove them or they give up 
   await expect(sam).toBeVisible();
   await b.getByRole("link", { name: "Home" }).click();
   await expect(sam.getByText("away")).toBeVisible();
+  await expect(b.getByRole("button", { name: "Start a table" })).toBeVisible();
   await b.goBack();
   await expect(sam.getByText("away")).toHaveCount(0);
   await expect(a.locator(".joined", { hasText: "Sam" })).toBeVisible();
   await b.getByRole("link", { name: "Home" }).click();
   await a.getByRole("button", { name: "Remove Sam" }).click();
   await expect(sam).toHaveCount(0);
+  await expect(b.getByRole("button", { name: "Start a table" })).toBeVisible();
   await b.goBack();
   await expect(sam).toBeVisible();
   await b.getByRole("button", { name: "Leave the table" }).click();
