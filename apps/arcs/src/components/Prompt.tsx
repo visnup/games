@@ -200,6 +200,8 @@ export function Prompt({
       (o) => o.shares![0],
     );
     const rowed = ([label, shared]: [string, typeof split]) => {
+      const bunkers = of(shared, "bunker");
+      if (new Set(bunkers.map((o) => o.c.system)).size > 1 && new Set(bunkers.map((o) => o.c.rival)).size > 1) return <Bunkers key={label} game={game} who={who} options={bunkers} choose={choose} />;
       const at = (c: Choice) => ("system" in c && c.system) || 0;
       const buttons = shared
         .toSorted((a, b) => at(a.c) - at(b.c))
@@ -610,6 +612,42 @@ const Row = ({ label, children }: { label: ReactNode; children: ReactNode }) => 
     {children}
   </li>
 );
+
+/** A planet for a Bunker and a Rival's agent to capture. The second of the two you pick builds it. */
+function Bunkers({ game, who, options, choose }: { game: Game; who: (s: number) => string; options: { c: Of<"bunker">; i: number }[]; choose: (i: number) => void }) {
+  const [picked, setPicked] = useState<{ system?: number; rival?: number | null }>({});
+  const pick = (next: typeof picked) => {
+    const match = options.find(({ c }) => c.system === next.system && c.rival === next.rival);
+    if (match) choose(match.i);
+    else setPicked(next);
+  };
+  const style = (on: boolean) => `py-1 text-sm text-white ${on ? "bg-white/30" : "bg-white/8 hover:bg-white/20"}`;
+  return (
+    <>
+      <Row label="Build a Bunker at">
+        {[...new Set(options.map((o) => o.c.system))].map((system) => (
+          <button key={system} className={`px-2 ${style(picked.system === system)}`} aria-pressed={picked.system === system} onClick={() => pick({ ...picked, system })}>
+            <WithIcons text={place(system, game)} />
+          </button>
+        ))}
+      </Row>
+      <Row label={<span className="pl-4">…capturing</span>}>
+        {[...new Set(options.map((o) => o.c.rival!))].map((rival) => (
+          <button
+            key={rival}
+            className={`px-2 ${style(picked.rival === rival)}`}
+            aria-pressed={picked.rival === rival}
+            aria-label={`An agent of ${who(rival)}`}
+            data-tip={`An agent of ${who(rival)}`}
+            onClick={() => pick({ ...picked, rival })}
+          >
+            <Icon name="agent" color={tint(game, rival)} className="inline size-[1.1em] align-[-0.2em]" />
+          </button>
+        ))}
+      </Row>
+    </>
+  );
+}
 
 /** An action card's top edge: its textured stripe, number, and pips, as tall as `className` says. */
 function Chip({ card, seat, className }: { card: Card; seat: number; className: string }) {
