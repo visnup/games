@@ -482,9 +482,9 @@ function Lobby({ table, me, settings, onStand }: { table: string; me: Id<"player
                 void keep({ key: key(), speed: e.target.value as Speed });
               }}
             >
-              <option value="off">Immediate</option>
-              <option value="fast">Fast</option>
-              <option value="slow">Slow</option>
+              <option value="off">Immediately</option>
+              <option value="fast">Quickly</option>
+              <option value="slow">Slowly</option>
             </select>
           </label>
         </div>
