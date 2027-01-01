@@ -3,7 +3,7 @@ import Image from "next/image";
 import { useRouter } from "next/router";
 import { randomTable } from "kit/words.ts";
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { Fragment, useRef, useState } from "react";
 import { useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { api } from "../../convex/_generated/api";
@@ -12,12 +12,13 @@ import { useAccount } from "../components/account";
 import { Kind, length } from "../components/Kind";
 import { Passkey } from "../components/Passkey";
 import { Share } from "../components/Share";
-import { tick } from "../components/active";
+import { tick, useAround } from "../components/active";
 import { useOpen } from "../components/opening";
 import { type Level, LEVELS } from "../components/seats";
 import { colorsOf } from "../colors.ts";
 import { actName } from "../describe.ts";
 import { key } from "../browser.ts";
+import { setups } from "../map.ts";
 import { Bubbles, Chat, type Place, Unread, useChats } from "../components/Feedback";
 import { useSky } from "../components/Sky";
 
@@ -64,20 +65,39 @@ const Icon = ({ path }: { path: string }) => (
   </svg>
 );
 
-/** A lobby you're in and what its game will be, outlined like an open seat there, with an ✕ to leave it. */
-function Lobby({ table, leave }: { table: string; leave: (table: string) => void }) {
+/** A lobby you're in, by your ids there, with who else is there and what its game will be, outlined like an open seat there, with an ✕ to leave it. */
+function Lobby({ table, me, leave }: { table: string; me: Set<string>; leave: (table: string) => void }) {
+  const people = useAround(table) ?? [];
+  const others = people.filter((p) => !me.has(p._id));
   const settings = useQuery(api.lobbies.get, { table });
   const { campaign, leaders, lores, kit, halls, vaults, artifacts, politics, feature } = settings ?? {};
-  // `games.start` leaves out what the other kind of game would play with. A setup card counts only at its player count, so it's not here
-  const game = campaign ? { campaign, leaders: false, kit, halls: kit && halls } : { campaign: false, leaders: !!leaders, lores, artifacts: leaders && artifacts, vaults, politics, feature };
-  const levels = Object.entries(Object.groupBy(settings?.bots ?? [], (b) => b)).map(([level, bots]) => `${bots.length} ${LEVELS[level as Level].name}`);
+  const bots = settings?.bots.slice(0, Math.max(0, (campaign ? 4 : 5) - people.length)) ?? [];
+  const card = setups(people.length + bots.length).find((s) => s.name === settings?.card)?.name;
+  // `games.start` leaves out what the other kind of game would play with.
+  const game = campaign ? { campaign, leaders: false, kit, halls: kit && halls } : { campaign: false, leaders: !!leaders, lores, artifacts: leaders && artifacts, vaults, politics, feature, card };
+  const levels = Object.entries(Object.groupBy(bots, (b) => b)).map(([level, bots]) => `${bots.length} ${LEVELS[level as Level].name}`);
   return (
     <li className="-mx-3 flex rounded-lg border-2 border-dashed border-white/30 px-[calc(0.75rem-2px)] hover:bg-white/10">
       <Link href={`/${table}`} className="grid min-w-0 flex-1 grid-cols-[1fr_auto] items-baseline gap-x-3 gap-y-1 py-2">
-        <span className="truncate text-sm font-semibold">{table}</span>
+        <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
+          <span className="max-w-full truncate text-sm font-semibold">{table}</span>
+          {others.length > 0 && (
+            <span className="opacity-75">
+              with{" "}
+              {others.map((p, i) => (
+                <Fragment key={p._id}>
+                  {i > 0 && ", "}
+                  <span className={p.away ? "opacity-50" : ""} title={p.away ? "Away" : undefined}>
+                    {p.name ?? `Player ${p.seat + 1}`}
+                  </span>
+                </Fragment>
+              ))}
+            </span>
+          )}
+        </span>
         <span className="text-right opacity-75">Not started</span>
         {settings ? <Kind game={game} /> : <span>&nbsp;</span>}
-        <span className="text-right opacity-50">{levels.length > 0 && `${levels.join(", ")} bot${settings!.bots.length > 1 ? "s" : ""}`}</span>
+        <span className="text-right opacity-50">{levels.length > 0 && `${levels.join(", ")} bot${bots.length > 1 ? "s" : ""}`}</span>
       </Link>
       <button className="-mr-2 ml-1 self-stretch bg-transparent px-2 text-white opacity-50 hover:opacity-100" onClick={() => leave(table)} aria-label={`Leave ${table}`} title="Leave">
         <Icon path={LEAVE} />
@@ -244,7 +264,7 @@ export default function Home() {
             {!archive && open.length > 0 && (
               <ul className="m-0 mb-2 flex animate-[fade_0.2s] list-none flex-col gap-1.5 p-0 text-left text-xs">
                 {open.map((table) => (
-                  <Lobby key={table} table={table} leave={(table) => mine(table).forEach((id) => waits.has(id as Id<"players">) && void leave({ id: id as Id<"players"> }))} />
+                  <Lobby key={table} table={table} me={mine(table)} leave={(table) => mine(table).forEach((id) => waits.has(id as Id<"players">) && void leave({ id: id as Id<"players"> }))} />
                 ))}
               </ul>
             )}
