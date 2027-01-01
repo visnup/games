@@ -21,7 +21,7 @@ Online, Easy is `easy` (`easy.ts`), and campaigns don't offer it. Medium is `def
 - It's Medium without the 11 steps that act in the Prelude. It battles a fleet at most half the size of its own, or buildings no ship defends. It never raids past a ship.
 - It moves only to a planet with more Rival cities to tax or room to build, or from an idle planet to a gate. So its ships never move out and straight back in a turn. Medium's do in 13% to 14% of its turns with moves.
 - Medium picks at random when no step answers. Easy leaves battles, moves, Prelude actions and spending out of that.
-- At 4, 3 and 2 players, one Easy at a table of Medium wins 15.5%, 19.1% and 32.5%. One Medium at a table of Easy wins 40.1%, 52.5% and 67.4% (80,000 games each on engine c078c6c87b6e, ±0.4).
+- At 4, 3 and 2 players, one Easy at a table of Medium wins 15.2%, 18.7% and 32.0%. One Medium at a table of Easy wins 40.6%, 52.7% and 67.8% (80,000 games each on 043bce46, ±0.4).
 
 ## The league: `scripts/sim.ts` and `scripts/variants.ts`
 
@@ -66,6 +66,6 @@ Online, Easy is `easy` (`easy.ts`), and campaigns don't offer it. Medium is `def
 - `expert`, the online Hard, is `search(8, 64, 4, 12)`. It races options 8 redeals at a time. It drops an option once it's 2 standard errors behind the leader. The models' or the default's own pick wins if it's still racing at the end.
 - `chance` is a seat's chance of winning from the board as a chapter starts. `node scripts/basevalues.ts --n 200000` writes its rows, and `uv run scripts/basevalue.py` fits it. Then `node ../../packages/kit/pack.ts dataset/basevalue.json src/packed/chance.ts` packs it.
 - A 4-player game of `expert` takes about 15 s on one core. Playouts are most of it.
-- Against a Hard field, `expert` wins 66.4%, 75.7% and 85.6% at 4, 3 and 2 players. With Leaders & Lore it wins 75.7%, 78.5% and 86.1%.
+- Against a Hard field, `expert` wins 65.6%, 78.7% and 86.6% at 4, 3 and 2 players. With Leaders & Lore it wins 72.4%, 79.0% and 87.9% (1,000 games each, ±3.0 at most).
 - Sims and the datasets still seat `hard`, which doesn't search.
 - Bots pick in `convex/games.ts`'s `bots` action. An action has 10 minutes. A mutation has only 1 second.

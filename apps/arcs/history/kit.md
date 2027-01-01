@@ -109,3 +109,7 @@
   - The Conspirator completes Act III 60%, against 64%, and wins 1.86× a fair share, against 2.00×.
   - The Advocate's Act I no longer differs: 35% against 37%.
   - The tested seat won 0.979× a fair share off and 0.951× on (±0.04). Every seat plays the same bot, so that's chance: ten such runs together give 0.992× (±0.012).
+- 2027-01-01, the baselines with the kit on, at 043bce46. Medium won 0.995× a fair share (±0.040, 5,000 campaigns, `dataset/runs/20270101-115817-fated-fated-kit`). Hard won 1.008× (±0.091, 1,000, `20270101-175735-search16-search16-kit`). It's Hard's first with the kit.
+  - Hard, kit off to on: only the Warden moved past 3 standard errors. It completes Act II 54.9%, up from 44.0%.
+  - Medium, kit off to on, past 3 standard errors. Up: the Founder 12.4% to 18.5%, the Magnate 58.0% to 68.1%, the Believer 2.8% to 5.0%, the Warden 43.3% to 49.5%, and the Judge 3.2% to 5.3%. Down: the Conspirator 66.9% to 59.0%, the Pathfinder in Act II 38.1% to 30.0%, the Hegemon 82.2% to 78.4%, and the Admiral 1.9% to 0. The Conspirator still wins 60.8% of its campaigns, the most of any Fate held over 20 times.
+  - Medium against its kit run of 2026-12-29: the Founder rose from 6.2% to 18.5%, and the Warden from 45.2% to 49.5%. The Pacifist fell from 22.5% to 17.8%, and the Peacekeeper from 12.8% to 9.2%.

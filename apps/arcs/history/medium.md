@@ -134,3 +134,26 @@ I remeasured `WORTH` after the lore fixes with `scripts/lore.ts`: Hard in every 
   | raid dice up to what there is to steal, the rest skirmish      |      24.5 |      33.3 |      49.4 |              24.8 |
   | the same, with assault dice to cover the raid                  |      24.8 |      33.2 |      49.5 |              24.6 |
   | skirmish dice instead of a raid when another battle can follow |      24.9 |      33.7 |      49.8 |              25.2 |
+
+- 2027-01-01, every bot's baselines after the engine redesign, at 043bce46 (`dataset/baselines-20270101/log.txt`). Nothing in the base game moved past the noise, except that the online Hard's old league games most likely met only the league's oldest versions. A fix to `sim.ts` that day ended that.
+
+  | one seat                           | 4 players | 3 players | 2 players | before, on c078c6c87b6e or earlier |
+  | ---------------------------------- | --------: | --------: | --------: | ---------------------------------- |
+  | Medium against the league          |     44.7% |     56.9% |     71.8% | 44.4%, 57.2%, 71.0%                |
+  | Easy against the league            |     27.8% |     38.2% |     56.1% |                                    |
+  | Easy at a table of Medium          |     15.2% |     18.7% |     32.0% | 15.5%, 19.1%, 32.5%                |
+  | Medium at a table of Easy          |     40.6% |     52.7% |     67.8% | 40.1%, 52.5%, 67.4%                |
+  | the online Hard against the league |     95.7% |     98.7% |     99.9% | 97.3%, 99.1%, 99.9%                |
+  | the online Hard at a table of Hard |     65.6% |     78.7% |     86.6% | 66.4%, 75.7%, 85.6%                |
+
+  With Leaders & Lore:
+
+  | one seat                           | 4 players | 3 players | 2 players | before              |
+  | ---------------------------------- | --------: | --------: | --------: | ------------------- |
+  | Medium against the league          |     43.2% |     55.9% |     70.0% |                     |
+  | Easy against the league            |     28.3% |     38.6% |     56.6% |                     |
+  | Easy at a table of Medium          |     15.5% |     19.8% |     34.3% |                     |
+  | Medium at a table of Easy          |     39.1% |     51.2% |     65.8% |                     |
+  | the online Hard at a table of Hard |     72.4% |     79.0% |     87.9% | 75.7%, 78.5%, 86.1% |
+
+  The online Hard played 1,000 games each (±3.0 at most). The others played 80,000 (±0.4).

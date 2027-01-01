@@ -22,7 +22,7 @@ The user set this order on 2026-12-28, and put the first item on top since.
 2. **The bots.** Each batch of rules fixes makes the baselines stale. The order, reviewed on 2026-12-28:
    - The base game and Leaders & Lore need nothing now. Online, Medium and Hard are both a fair match for people (`history/online.md`). Medium's largest loss at 3 and 4 players is never seizing, and every simple rule for seizing has lost (2026-12-29, `history/medium.md`).
    - The Act I Fates. The Founder's `evict` paid. The Advocate and the Partisan are stopped: their next steps moved completion little or cost wins (2026-12-29, `history/ceiling.md`). The Steward completes as often as people. Stop a Fate after two steps that move completion under 3 points, or any that costs wins. The Magnate, the Believer and the Caretaker wait. Skip the Admiral.
-   - Campaign Kit One's bots need nothing of their own. With the kit on, no Fate completes over 4 points less for Medium (2026-12-29, `history/kit.md`). Look again once Hard's kit baseline exists.
+   - Campaign Kit One's bots need nothing of their own. With the kit on, no Fate completes less for Hard past 3 standard errors. For Medium, the Conspirator completes 8 points less and still wins 61% of its campaigns (2027-01-01, `history/kit.md`).
    - Acts II and III come later.
 
 Flagship totals and the map's auto-zoom are low priority.
@@ -31,8 +31,7 @@ Flagship totals and the map's auto-zoom are low priority.
 
 It landed on 2026-12-31. What's left:
 
-1. Queue the full bot baselines overnight. The rule fixes in the same freeze change play a little. The guide's row for the online Hard against the league needs the new number. Its 1,000 games most likely met only the league's oldest versions, which a fix to `sim.ts` on 2027-01-01 ends.
-3. Win back the base game's speed. The redesign cost Medium about 15% and the online Hard about 12%, and the speed pass of 2027-01-01 won back only the campaign's (`history/speed.md`). Next: a campaign's `actions` ignores `any`, which costs its playouts about 2%.
+1. Win back the base game's speed. The redesign cost Medium about 15% and the online Hard about 12%, and the speed pass of 2027-01-01 won back only the campaign's (`history/speed.md`). Next: a campaign's `actions` ignores `any`, which costs its playouts about 2%.
 
 ## Online play
 

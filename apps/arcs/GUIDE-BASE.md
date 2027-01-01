@@ -275,7 +275,7 @@ Medium builds Cloud Cities, gate cities and gate starports when its other rules 
 
 ### What Hard knows that the rules don't
 
-Hard's card model beats Medium's card play by 11.5 to 12 points. That's more than every rule Medium gained from playouts put together. Its action model adds 11.8 to 15.8 more. Searching its best options online adds more again: at a table of Hard bots without the search, it wins 66.4%, 75.7% and 85.6% at 4, 3 and 2 players. That's 2.7 times its fair share at 4.
+Hard's card model beats Medium's card play by 11.5 to 12 points. That's more than every rule Medium gained from playouts put together. Its action model adds 11.8 to 15.8 more. Searching its best options online adds more again: at a table of Hard bots without the search, it wins 65.6%, 78.7% and 86.6% at 4, 3 and 2 players. That's 2.6 times its fair share at 4.
 
 Rules drawn from Hard's choices mostly lost for Medium. Hard battles more, copies more, seizes now and then and influences less, but only in some situations. Each blanket rule made the swap in all of them. Two rules came through. Leading the highest card at 2 and 3 players and pivoting by the lead's suit gained 1.7 to 2.9 points. Copying Mobilization cards first, and copying on an Administration lead, gained 0.6 to 1.2.
 
@@ -283,13 +283,13 @@ Rules drawn from Hard's choices mostly lost for Medium. Hard battles more, copie
 
 The bots online at arcs.place are meant to be good company: challenging, interesting and fun to play against. Hard also plays the campaigns behind the [campaign guide](GUIDE-CAMPAIGN.md).
 
-One player against the league (80,000 games each, ±0.3 points). The online Hard searches its options as it plays. That makes it slow, and I measured it on only 1,000 games (±1.0 points at most):
+One player against the league (80,000 games each, ±0.3 points). The online Hard searches its options as it plays. That makes it slow, and I measured it on only 1,000 games (±1.3 points at most):
 
 | player                    | 4 players (fair 25%) | 3 players (fair 33.3%) | 2 players (fair 50%) |
 | ------------------------- | -------------------: | ---------------------: | -------------------: |
-| Hard, online, with search |                97.3% |                  99.1% |                99.9% |
+| Hard, online, with search |                95.7% |                  98.7% |                99.9% |
 | Hard, without search      |                66.8% |                  80.0% |                91.7% |
-| Medium                    |                44.4% |                  57.3% |                71.3% |
+| Medium                    |                44.7% |                  56.9% |                71.8% |
 | Medium's first version    |                 9.6% |                  12.6% |                25.8% |
 
 Medium wins 99.9% of 4-player games against random players, and all of them at 2 and 3 players (10,000 games each). At a table of Hard bots with card play only, Hard with action round 1 wins 35.1%, 48.8% and 68.5% at 4, 3 and 2 players. At a table of those, Hard with action round 2 wins 33.7%, 44.2% and 64.3%. At a table of those, today's Hard wins 27.1%, 35.4% and 53.5% (20,000 games).
@@ -563,7 +563,7 @@ A Guild card's worth comes from `scripts/gift.ts`: it gives a card to a random s
 | top 5, racing up to 64         |     40.3% |     49.9% |     68.9% |
 | that, keeping the model's pick |     42.9% |     54.8% |     68.1% |
 | that with the top 8            |     47.9% |     55.5% |     72.0% |
-| the online Hard                |     66.4% |     75.7% |     85.6% |
+| the online Hard                |     65.6% |     78.7% |     86.6% |
 
 The race plays options 8 redeals at a time and drops one once it's 2 standard errors behind the leader. The model's pick wins if it's still in the race at the end.
 
