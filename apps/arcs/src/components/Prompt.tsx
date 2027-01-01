@@ -671,7 +671,7 @@ function steps(game: Game, seat: number, who: (s: number) => string, options: Op
       ]);
     if (c.kind === "spy")
       all.set(i, [
-        { label: "Give", key: cardName(c.card), face: <Chip card={c.card} seat={seat} className="-my-1 h-6 align-middle" />, tip: capitalize(cardName(c.card).replace(/ ✦+/, "")) },
+        { label: "Give", key: cardName(c.card), face: <Chip card={c.card} seat={seat} className={INLINE} />, tip: capitalize(cardName(c.card).replace(/ ✦+/, "")) },
         { label: "to", key: `${c.to}`, face: whose(c.to) },
       ]);
     if (c.kind === "salve")
@@ -757,6 +757,9 @@ function Steps({ steps, options, choose }: { steps: globalThis.Map<number, Step[
   );
 }
 
+/** A `Chip` among words, centered on their capitals, or in its button. */
+const INLINE = "relative -top-[0.11rem] in-[button]:top-0 -my-1 h-6 align-middle";
+
 /** An action card's top edge: its textured stripe, number, and pips, as tall as `className` says. */
 function Chip({ card, seat, className }: { card: Card; seat: number; className: string }) {
   const suit = card.event ? "event" : card.suit;
@@ -813,7 +816,7 @@ function WithCards({ game, who, text, seat, damaged }: { game: Game; who: (s: nu
   return text.split(CARDS).map((run, i) =>
     i % 2 ? (
       <span key={i} data-tip={capitalize(run.replace(/ ✦+/, ""))}>
-        <Chip card={named(run)} seat={seat} className="-my-1 h-6 align-middle" />
+        <Chip card={named(run)} seat={seat} className={INLINE} />
       </span>
     ) : (
       run.split(owned).map((words, k) => {
