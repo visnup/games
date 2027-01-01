@@ -12,7 +12,7 @@ The site is a Next.js (pages router) and Convex app like `../hilt`'s, at arcs.pl
 - `convex/games.ts`: `decide` checks that the pick is for the decision the game waits on, and saves it.
 - When a bot is up, `decide` schedules `bots`. That action picks for the bots up to the next person. `record` saves those picks unless the game has moved on.
 - When a person's last action ends their turn, the game is `held` until they call `confirm`. They can still undo until then, unless the action showed them something hidden. No bot or other person moves while it's held. Choosing "End my turn" needs no confirm.
-- As your turn begins, the decision box lists what changed for you since your last one (`src/recap.ts`). The same list grows while you wait. At "End my turn", the box lists what your own turn didn't do, and the control and ambition places it changed. A line names who did something, with the rules' verb, only when the log does.
+- As your turn begins, the decision box lists what changed for you since your last one (`src/recap.ts`). That covers your pieces, control, and agents in the Court, ambitions, the initiative, Power, and a campaign's Fates, Laws, and Regents. A Rival who lost 3 fresh ships to hits near you is in it too. The same list grows while you wait. At "End my turn", the box lists what your own turn didn't do, and the control and ambition places it changed. A line names who did something, with the rules' verb, only when the log does.
 - A game saved with `undo` at "any" lets its only person take back any of their picks (`undoTo` in `src/replay.ts`). A second person makes it play as "turn". Nobody can undo a finished game.
 
 ## Engines

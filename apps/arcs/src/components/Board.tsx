@@ -1243,7 +1243,7 @@ export function Recap({ lines, game, who, title }: { lines: Line[]; game: Game; 
     <div className="mb-2 w-full text-sm" data-recap>
       {title && <div className="mb-1 text-xs opacity-60">{title}</div>}
       {lines.map((l, i) => (
-        <div key={i} className="border-l-2 pl-2" style={{ borderColor: SEATS[l.by] }}>
+        <div key={i} className="border-l-2 pl-2" style={{ borderColor: l.by === undefined ? "rgb(255 255 255 / 0.3)" : SEATS[l.by] }}>
           {l.ambition && (
             <>
               <AmbitionIcon a={l.ambition} className="size-4" />{" "}
@@ -1258,6 +1258,11 @@ export function Recap({ lines, game, who, title }: { lines: Line[]; game: Game; 
           {l.counts?.map(({ seat, k, place }) => (
             <span key={seat} className={`ml-2 font-semibold ${UNDERLINES[place]}`} style={{ color: SEATS[seat] }}>
               {k}
+            </span>
+          ))}
+          {l.gains?.map(({ seat, k }) => (
+            <span key={seat} className="ml-2 font-semibold" style={{ color: SEATS[seat] }}>
+              {k > 0 ? `+${k}` : `−${-k}`}
             </span>
           ))}
           {!!l.ships?.length && (

@@ -1,7 +1,7 @@
 import { Campaign } from "./campaign.ts";
 import { type Ambition, AMBITIONS } from "./cards.ts";
 import { capitalize, list, place, say } from "./describe.ts";
-import type { Game } from "./game.ts";
+import { AGENT, type Game } from "./game.ts";
 import { name, RESOURCES } from "./map.ts";
 
 /** What `recap` compares, for `you`. Everything here is public. */
@@ -17,6 +17,11 @@ export function look(g: Game, you: number) {
     ships: fresh.map((x, s) => x[you] + hurt[s][you]),
     buildings: g.buildings.map((bs) => bs.flatMap((b) => (b?.owner === you ? [{ kind: b.kind, damaged: b.damaged }] : []))),
     captives: g.players.map((p) => p.captives[you]),
+    trophies: g.players.map((p) => p.trophies[you][AGENT]),
+    court: g.court.flatMap(({ card, agents }) => (agents[you] ? [{ id: card.id, k: agents[you] }] : [])),
+    power: g.players.map((p) => p.power),
+    adj: g.adj,
+    empire: g instanceof Campaign ? { laws: [...g.laws], regent: [...g.regent], first: g.first } : null,
     race: AMBITIONS.map((a) => (g.live(a) ? { places: g.places(a), markers: g.markers.filter((m) => m.box === a).map((m) => ({ ...m })), counts: g.players.map((p) => g.count(a, p.seat)) } : null)),
   };
 }
@@ -25,10 +30,11 @@ export type Look = ReturnType<typeof look>;
 export const begins = (g: Game, seat: number, last?: number) => ["lead", "follow"].includes(g.stack.at(-1)?.t ?? "") || (g.turn?.seat === seat && seat !== last);
 /** A player's turn: how it began, how it ended, and the engine's log lines of it. */
 export type Took = { seat: number; from: Look; to: Look; lines: string[] };
-/** `by` is whose turn did it. `ships` has everyone's ships in a system that changed control. `counts` has what everyone has for an ambition, and `markers` what's on it. `more` comes last. */
+/** `by` is whose turn did it, unless a chapter's end did. `gains` is the Power everyone gained or lost. `ships` has everyone's ships in a system that changed control. `counts` has what everyone has for an ambition, and `markers` what's on it. `more` comes last. */
 export type Line = {
-  by: number;
+  by?: number;
   text: string;
+  gains?: { seat: number; k: number }[];
   ambition?: Ambition;
   ships?: { seat: number; fresh: number; damaged: number }[];
   counts?: { seat: number; k: number; place: number }[];
@@ -38,12 +44,15 @@ export type Line = {
 
 const ORDINAL = ["none", "1st", "2nd", "3rd"];
 const MISSED = /^note |^\d (gains no|places no|repairs nothing)\b/;
+/** How many fresh ships a Rival loses in a system before it's worth telling you. */
+const WEAKER = 3;
 const total = (xs: number[]) => xs.reduce((n, x) => n + x, 0);
 const some = (n: number, one: string) => (n === 1 ? `your ${one}` : `${n} of your ${one}s`);
 
 /** What `turns` changed for `you` that's easy to miss, as things stand after the last one: a line for each system that changed hands, however often it did. */
 export function recap(turns: Took[], you: number, who: (s: number) => string, kit = false): Line[] {
   const now = turns.at(-1)?.to;
+  const title = (id: string) => say(`0 secures ${id}`, () => "", kit)!.replace(/^ ?secures /i, "");
   if (!now) return [];
   const out: (Line & { turn: number })[] = [];
   // what each player did to you in each system
@@ -93,12 +102,45 @@ export function recap(turns: Took[], you: number, who: (s: number) => string, ki
       ];
       add(`${who(thief)} stole your ${list(what)}`);
     }
-    b.captives.forEach((k, by) => k > a.captives[by] && add(`${who(by)} captured ${some(k - a.captives[by], "agent")}`));
+    // agents that left the Court: a card secured with them on it, or an ability
+    const [captured, trophies] = [b.captives.map((k, s) => k - a.captives[s]), b.trophies.map((k, s) => k - a.trophies[s])];
+    const reset = lines.some((l) => /^Act \d ends/.test(l));
+    for (const id of new Set(reset ? [] : a.court.map((c) => c.id))) {
+      const [was, is] = [a, b].map((x) => total(x.court.filter((c) => c.id === id).map((c) => c.k)));
+      if (is >= was) continue;
+      const k = was - is;
+      const line = lines.find((l) => new RegExp(`^\\d (secures|takes .* from) ${id}$`).test(l));
+      const took = (xs: number[]) => (line ? (xs[+line[0]] >= k ? +line[0] : -1) : xs.findIndex((x) => x >= k));
+      const [captor, victor] = [took(captured), took(trophies)];
+      if (captor >= 0) captured[captor] -= k;
+      const agents = some(k, "agent");
+      if (captor >= 0) add(`${who(captor)} captured ${agents} on ${title(id)}`);
+      else if (victor >= 0) add(`${who(victor)} took ${agents} on ${title(id)} as Trophies`);
+      // the chapter ended, and Captives or Trophies went home
+      else if (line?.includes("secures")) add(`${who(+line[0])} secured ${title(id)} with ${agents} on it`);
+      else add(`${agents} left ${title(id)}`);
+    }
+    captured.forEach((k, by) => k > 0 && add(`${who(by)} captured ${some(k, "agent")}`));
+    const seized = lines.findLast((l) => /^\d seizes the initiative$/.test(l));
+    if (seized) add(`${who(+seized[0])} seized the initiative`);
+    for (const l of lines) if (/^\d switches Fate to /.test(l)) add(say(l, who, kit)!.replace(" switches ", " switched "));
+    if (a.empire && b.empire) {
+      const [was, is] = [a.empire, b.empire];
+      is.regent.forEach((x, s) => x !== was.regent[s] && add(`${who(s)} became ${x ? "a Regent" : "an Outlaw"}`));
+      if (is.first !== null && is.first !== was.first) add(`${who(is.first)} became First Regent`);
+      for (const id of is.laws) if (!was.laws.includes(id)) add(`New Law: ${title(id)}`);
+      for (const id of was.laws) if (!is.laws.includes(id)) add(`${title(id)} left the Laws`);
+    }
   });
   const did = (h: { destroyed: string[]; damaged: string[] }) => (["destroyed", "damaged"] as const).flatMap((verb) => (h[verb].length ? [`${verb} ${list(h[verb])}`] : []));
 
   const { from } = turns[0];
   const own = turns[0].seat === you;
+  const shown = (s: number) =>
+    now.fresh[s]
+      .map((fresh, seat) => ({ seat, fresh, damaged: now.hurt[s][seat] }))
+      .filter((x) => x.fresh + x.damaged)
+      .sort((x, y) => y.fresh - x.fresh);
   from.control.forEach((was, s) => {
     const is = now.control[s];
     const here = (x: Look) => x.ships[s] + x.buildings[s].length > 0;
@@ -111,19 +153,38 @@ export function recap(turns: Took[], you: number, who: (s: number) => string, ki
     const hit = is === by || is === null ? hits.get(key) : undefined;
     if (hit) hits.delete(key);
     const change = is === you ? `You ${own ? "took" : "gained"}` : own ? "You lost" : is === null ? `${who(by)} broke your` : `${who(is)} ${is === by ? "took" : "gained"}`;
-    const ships = now.fresh[s].map((fresh, seat) => ({ seat, fresh, damaged: now.hurt[s][seat] })).filter((x) => x.fresh + x.damaged);
     out.push({
       turn,
       by,
       text: capitalize(`${change} control of ${place(s)}`),
       ...(hit && { more: did(hit).join(", ") }),
-      ships: ships.sort((x, y) => y.fresh - x.fresh),
+      ships: shown(s),
     });
   });
   for (const h of hits.values()) {
     const lost = [h.destroyed.length && `you lost ${list(h.destroyed)}`, h.damaged.length && `${list(h.damaged)} damaged`].filter(Boolean).join(", ");
     const text = h.foe === undefined ? lost : `${who(h.foe)} ${list(did(h))}`;
     out.push({ turn: h.turn, by: h.by, text: capitalize(`${text} at ${place(h.s)}`) });
+  }
+
+  // Rivals badly hit within your reach, in their own attacks too
+  const near = (s: number) => [s, ...now.adj[s]].some((x) => now.ships[x] + now.buildings[x].length);
+  if (!own)
+    now.fresh.forEach((fresh, s) =>
+      now.power.forEach((_, foe) => {
+        const struck = new RegExp(`^\\d (damages|destroys|hits) ${foe}'s (ship|fresh|damaged) at ${name(s)}$`);
+        const turn = turns.findLastIndex((t) => t.lines.some((l) => struck.test(l)));
+        const text = `${who(foe)} weakened at ${place(s)}`;
+        if (foe === you || turn < 0 || from.fresh[s][foe] - fresh[foe] < WEAKER || !near(s)) return;
+        if (total(turns.map((t) => t.lines.filter((l) => struck.test(l)).length)) < WEAKER || out.some((l) => l.ships && l.text.endsWith(place(s)))) return;
+        out.push({ turn, by: turns[turn].seat, text, ships: shown(s) });
+      }),
+    );
+
+  const gains = now.power.map((k, seat) => ({ seat, k: k - from.power[seat] })).filter((x) => x.k);
+  if (gains.length) {
+    const turn = turns.findLastIndex((t) => t.from.power.some((k, s) => k !== t.to.power[s]));
+    out.push({ turn, by: turns[turn].from.chapter === turns[turn].to.chapter ? turns[turn].seat : undefined, text: "Power", gains: gains.sort((x, y) => y.k - x.k) });
   }
 
   // a chapter's end clears the ambitions

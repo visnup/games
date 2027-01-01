@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { Game } from "./game.ts";
+import { AGENT, type Game } from "./game.ts";
 import { begins, type Line, look, recap } from "./recap.ts";
-import { blank, fleet, s, turn } from "./test.ts";
+import { blank, court, fleet, s, turn } from "./test.ts";
 
 const who = (k: number) => ["Red", "Teal", "Gold", "White", "the Blight"][k];
 const text = (lines: Line[]) => lines.map((l) => [l.text, l.more].filter(Boolean).join(", "));
@@ -102,4 +102,36 @@ test("recap: a piece gone without a word is lost, since nothing says who destroy
 test("recap: ships you move on another's turn aren't lost", () => {
   const sensors = (g: Game) => (set(g, [0, 1, 0]), (g.fresh[s("2.2")] = [3, 0, 0]));
   assert.deepEqual(text(told((g) => set(g, [4, 1, 0]), [1, sensors, "1 destroys 0's ship at 2.2"])), ["Teal took control of 2 psionic", "You gained control of 2 weapon", "Teal destroyed your ship at 2 weapon"]);
+});
+
+test("recap: agents of yours on a card someone secures are captured, or Trophies after a ransack", () => {
+  const start = (g: Game) => (g.court = [{ card: court("BC01"), agents: [2, 3, 0] }]);
+  const gone = (g: Game) => (g.court = []);
+  const title = text(told(start, [1, gone, "1 secures BC01"]))[0].match(/^Teal secured (.+) with 2 of your agents on it$/)![1];
+  assert.deepEqual(text(told(start, [1, (g) => (gone(g), (g.players[1].captives[0] += 2)), "1 secures BC01"])), [`Teal captured 2 of your agents on ${title}`]);
+  assert.deepEqual(text(told(start, [1, (g) => (gone(g), (g.players[1].trophies[0][AGENT] += 2)), "1 secures BC01"])), [`Teal took 2 of your agents on ${title} as Trophies`]);
+});
+
+test("recap: a seized initiative, and Power with nobody's turn to it when a chapter scored it", () => {
+  const score = (g: Game) => (g.chapter++, (g.players[2].power += 5), (g.players[0].power += 3));
+  const lines = told(() => {}, [1, () => {}, "1 seizes the initiative"], [2, score]);
+  assert.deepEqual(text(lines), ["Teal seized the initiative", "Power"]);
+  assert.deepEqual(
+    [lines[1].by, lines[1].gains],
+    [
+      undefined,
+      [
+        { seat: 2, k: 5 },
+        { seat: 0, k: 3 },
+      ],
+    ],
+  );
+});
+
+test("recap: a Rival who loses 3 fresh ships to hits near you is weakened", () => {
+  const near = (g: Game) => (set(g, [0, 5, 0]), (g.fresh[s("2.0")] = [1, 0, 0]));
+  const hits = Array<string>(3).fill("2 damages 1's ship at 2.1");
+  assert.deepEqual(text(told(near, [2, (g) => set(g, [0, 2, 0], [0, 3, 0]), ...hits])), ["Teal weakened at 2 psionic"]);
+  assert.deepEqual(text(told(near, [1, (g) => set(g, [0, 2, 0])])), [], "moving away isn't");
+  assert.deepEqual(text(told((g) => (near(g), (g.fresh[s("2.0")] = [0, 0, 0])), [2, (g) => set(g, [0, 2, 0], [0, 3, 0]), ...hits])), [], "nor is a fight out of your reach");
 });

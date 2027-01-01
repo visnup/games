@@ -38,6 +38,8 @@ It landed on 2026-12-31. What's left:
 
 People play live since the Reddit post on 2026-12-18.
 
+- **The wide home page jumps** as your tables load: the box gets wider (the user, 2027-01-01). `wide` in `src/pages/index.tsx` guesses before they load.
+
 ### Coming back to a game
 
 The user asked on 2026-12-23 for what makes a game over days easier or nicer. Seats change hands about 80 times in a 3-player Leaders & Lore game and 260 in a campaign. Almost all of those are card plays, so shorten each wait and each return.
