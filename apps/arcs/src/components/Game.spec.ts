@@ -820,6 +820,17 @@ test("the decision box says what happened since your turn, until you pick", asyn
   await expect(recap).toHaveCount(0);
 });
 
+test("a swap takes a card from each side", async ({ page }) => {
+  await page.goto("/-/test/game?players=3&seed=3085&seat=1&at=22");
+  const box = page.locator("[data-decision]");
+  const swap = box.getByRole("button", { name: "Pick a card from each side" });
+  await expect(swap).toBeDisabled();
+  await box.getByRole("group", { name: "Give" }).getByRole("button", { name: "3 construction" }).click();
+  await expect(swap).toBeDisabled();
+  await box.getByRole("group", { name: "Take" }).getByRole("button", { name: "6 aggression" }).click();
+  await expect(box.getByRole("button", { name: /^Swap 3 construction .* for 6 aggression/ })).toBeEnabled();
+});
+
 test("a Flagship's lit slot offers its builds", async ({ page }) => {
   await page.goto("/-/test/game?campaign&seed=72&at=410&seat=0");
   await page.getByRole("button", { name: "Build Control Array", exact: true }).click();

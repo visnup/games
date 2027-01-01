@@ -201,11 +201,7 @@ export function Prompt({
     );
     const rowed = ([label, shared]: [string, typeof split]) => {
       const at = (c: Choice) => ("system" in c && c.system) || 0;
-      // a hand can hold two Event cards, which nothing tells apart
-      const seen = new Set<string>();
-      const alike = (text: string) => /Event card/i.test(label + text) && seen.size === seen.add(text).size;
       const buttons = shared
-        .filter((o) => !alike(o.shares![1]))
         .toSorted((a, b) => at(a.c) - at(b.c))
         .map(({ c, i, shares }) => {
           return {
@@ -317,6 +313,15 @@ export function Prompt({
     const kind = c.kind === "reroll" ? "skirmish" : c.kind === "torpedo" && c.raid ? "raid" : "assault";
     return <Reroll header={header(`Reroll ${kind} dice?`)} kind={kind} options={rerolls} choose={choose} />;
   }
+  const swaps = options.flatMap((o) => swapped(game, seat, o));
+  if (swaps.length > 1)
+    return (
+      <>
+        {header(asks(game, who) ?? "Swap a card")}
+        <Swap swaps={swaps} seat={seat} who={who} choose={choose} />
+        <ul className="-mx-2 my-0 mt-1 flex list-none flex-col gap-1 p-0">{options.filter((o) => !swaps.some((x) => x.i === o.i)).map(button)}</ul>
+      </>
+    );
   const layouts = of(options, "arrange");
   if (layouts.length === options.length)
     return (
@@ -625,13 +630,17 @@ function Chip({ card, seat, className }: { card: Card; seat: number; className: 
   );
 }
 
+const Suit = ({ card }: { card: Card }) => (
+  <span className="text-xs" aria-hidden>
+    {card.mandate ? "Mandate" : card.event ? "event" : card.suit}
+  </span>
+);
+
 /** A card's chip, then its suit. */
 const Suited = ({ card, seat }: { card: Card; seat: number }) => (
   <span className="-my-1 -ml-2 flex items-center gap-1.5">
     <Chip card={card} seat={seat} className="h-7" />
-    <span className="text-xs" aria-hidden>
-      {card.mandate ? "Mandate" : card.event ? "event" : card.suit}
-    </span>
+    <Suit card={card} />
   </span>
 );
 
@@ -650,6 +659,53 @@ const WithCards = ({ text, seat, damaged }: { text: string; seat: number; damage
       </span>
     );
   });
+
+type Trade = { i: number; give: Card; take: Card; from?: number };
+
+/** The two cards an option swaps, if it does. */
+function swapped(game: Game, seat: number, { c, i }: Option): Trade[] {
+  if (c.kind === "waltz") return [{ i, give: c.give, take: c.take }];
+  if (c.kind === "swap") return [{ i, give: c.give, take: c.take, from: c.seat }];
+  if (c.kind !== "manipulate" || c.take === undefined || c.give === undefined) return [];
+  const [give, take] = [game.players[seat].hand[c.give] as Card | undefined, game.players[c.rival].hand[c.take]];
+  return give ? [{ i, give, take, from: c.rival }] : [];
+}
+
+/** A swap's two sides, to pick a card from each. */
+function Swap({ swaps, seat, who, choose }: { swaps: Trade[]; seat: number; who: (s: number) => string; choose: (i: number) => void }) {
+  const sides = (["give", "take"] as const).map((side) => ({ side, cards: [...new Map(swaps.map((s) => [cardName(s[side]), s[side]])).values()].sort((a, b) => +!!a.event - +!!b.event || byHand(a, b)) }));
+  const [picked, setPicked] = useState(() => sides.map(({ cards }) => (cards.length === 1 ? cardName(cards[0]) : null)));
+  const match = swaps.find((s) => cardName(s.give) === picked[0] && cardName(s.take) === picked[1]);
+  const { from } = swaps[0];
+  return (
+    <div className="-mx-2 grid grid-cols-2 gap-x-2 gap-y-1">
+      {sides.map(({ side, cards }, k) => (
+        <div key={side} role="group" aria-label={k ? "Take" : "Give"} className="flex flex-col gap-1">
+          <span className="px-2 text-xs opacity-60">{k ? (from === undefined ? "For" : `For ${who(from)}’s`) : "Swap my"}</span>
+          {cards.map((card) => {
+            const name = cardName(card);
+            const on = picked[k] === name;
+            return (
+              <button key={name} className={`flex items-center gap-1.5 p-1 text-white ${on ? "bg-white/30" : "bg-white/8 hover:bg-white/20"}`} aria-pressed={on} onClick={() => setPicked(picked.with(k, name))}>
+                <Chip card={card} seat={seat} className="h-6" />
+                <Suit card={card} />
+              </button>
+            );
+          })}
+        </div>
+      ))}
+      <button className="primary col-span-2" disabled={!match} onClick={() => match && choose(match.i)}>
+        {match ? (
+          <>
+            Swap <Chip card={match.give} seat={seat} className="-my-1 h-6 align-middle" /> for <Chip card={match.take} seat={seat} className="-my-1 h-6 align-middle" />
+          </>
+        ) : (
+          "Pick a card from each side"
+        )}
+      </button>
+    </div>
+  );
+}
 
 /** A card's leads: on its own, then declaring each of the hand's `ambitions`, which keeps its column from card to card. */
 const Leads = ({ plays, ambitions, choose }: { plays: Option[]; ambitions: Ambition[]; choose: (i: number) => void }) => (
