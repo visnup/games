@@ -324,7 +324,7 @@ function Lobby({ table, me, settings: { starts, ...settings }, onStand }: { tabl
                   <span className="opacity-50">
                     <Person color="white" />
                   </span>
-                  + Invite a friend: share a link
+                  + Add a friend: share a link
                 </button>
               </li>
             )}
@@ -515,7 +515,7 @@ function Lobby({ table, me, settings: { starts, ...settings }, onStand }: { tabl
             disabled={saved > 0 || total < 2 || total > seats}
             onClick={() => start({ table, players: players.map((p) => p._id), ...game, versions: JSON.parse(process.env.VERSIONS!) })}
           >
-            {saved ? `Waiting for your ${friends}` : total < 2 ? "Invite a friend or add a bot to start" : `Start with ${new Intl.ListFormat("en").format(company)}`}
+            {saved ? `Waiting for your ${friends}` : total < 2 ? "Add a friend or a bot to start" : `Start with ${new Intl.ListFormat("en").format(company)}`}
             {starts && !saved && <Countdown to={starts} />}
           </button>
           {saved > 0 && <p className="-mx-2 mt-3 mb-0 text-center text-sm">Feel free to leave. Game starts when they join.</p>}

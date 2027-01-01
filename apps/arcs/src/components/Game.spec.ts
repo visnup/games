@@ -408,7 +408,7 @@ test("the lobby lists people apart from bots, and whoever joins waves once you'r
   const table = testTable();
   await a.goto(`/${table}`);
   await expect(a.getByRole("button", { name: "Start with 2 bots" })).toBeVisible();
-  await a.getByRole("button", { name: "Invite a friend" }).click();
+  await a.getByRole("button", { name: "+ Add a friend" }).click();
   await expect(a.getByRole("button", { name: "Copied!" })).toBeVisible();
   const show = (state: string) =>
     a.evaluate((state) => {
@@ -419,7 +419,7 @@ test("the lobby lists people apart from bots, and whoever joins waves once you'r
   await b.goto(await a.evaluate(() => navigator.clipboard.readText()));
   await b.getByLabel("Your name").fill("Sam");
   await expect(a.getByRole("button", { name: "Start with Sam and 2 bots" })).toBeVisible();
-  await expect(a.getByRole("button", { name: "Invite a friend" })).toBeVisible();
+  await expect(a.getByRole("button", { name: "+ Add a friend" })).toBeVisible();
   await expect(a.locator(".joined")).toHaveCount(0);
   await show("visible");
   await expect(a.locator(".joined", { hasText: "Sam" })).toBeVisible();
@@ -432,7 +432,7 @@ test("a lobby counts down once the last friend it waits for arrives with nobody 
   const table = testTable();
   await a.goto(`/${table}`);
   await a.getByLabel("Your name").fill("Ann");
-  const invite = a.getByRole("button", { name: "Invite a friend" });
+  const invite = a.getByRole("button", { name: "+ Add a friend" });
   const waiting = (page: Page) => page.getByRole("button", { name: "Stop waiting for a friend" });
   await invite.click();
   await invite.click();
@@ -456,7 +456,7 @@ test("a lobby counts down once the last friend it waits for arrives with nobody 
 
 test("taking back an invite lets you start without them", async ({ page }) => {
   await page.goto(`/${testTable()}`);
-  await page.getByRole("button", { name: "Invite a friend" }).click();
+  await page.getByRole("button", { name: "+ Add a friend" }).click();
   await expect(page.getByRole("button", { name: "Waiting for your friend" })).toBeDisabled();
   await page.getByRole("button", { name: "Stop waiting for a friend" }).click();
   await page.getByRole("button", { name: "Start with 2 bots" }).click();
@@ -467,7 +467,7 @@ test("with someone else there, a lobby waits for one of them to start it", async
   const [a, b] = await Promise.all([0, 1].map(async () => (await browser.newContext()).newPage()));
   const table = testTable();
   await a.goto(`/${table}`);
-  await a.getByRole("button", { name: "Invite a friend" }).click();
+  await a.getByRole("button", { name: "+ Add a friend" }).click();
   await expect(a.getByRole("button", { name: "Waiting for your friend" })).toBeDisabled();
   await b.goto(`/${table}`);
   await expect(b.getByRole("button", { name: "Start with Player 1 and 2 bots" })).toHaveText(/bots$/);
