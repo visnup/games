@@ -428,7 +428,7 @@ const ROWS: { [K in Choice["kind"]]?: Split } = {
   bribe: [/^Give (.*) (to stay .*)$/, "Give $2", "$1"],
   break: /^(Break) (.*)$/,
   build: /^(Build|Summon) (a .*)$/,
-  bunker: /^(Build a Bunker at) (.*)$/,
+  bunker: /^(Build a Bunker at(?: .*, capturing)?) (.*)$/,
   calm: /^(Calm) (.*)$/,
   captive: [/^(Return a Captive of .*?)(?: for (.*))?$/, "$1 for", "$2"],
   charm: /^(Discard .* to gain) (.*)$/,
