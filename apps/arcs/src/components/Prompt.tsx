@@ -660,8 +660,7 @@ function named(name: string): Card {
 
 /** `text` with each action card `cardName` names as a chip, a player's agent as its icon, and the rest as `WithIcons` has it. */
 function WithCards({ game, who, text, seat, damaged }: { game: Game; who: (s: number) => string; text: string; seat: number; damaged?: boolean }) {
-  const agent = new RegExp(`[Aa]n agent of (${game.players.map((_, s) => literal(who(s))).join("|")})(?!\\w)`);
-  const alone = text.replace(agent, "") === "";
+  const agent = new RegExp(`an agent of (${game.players.map((_, s) => literal(who(s))).join("|")})(?!\\w)`);
   return text.split(CARDS).map((run, i) =>
     i % 2 ? (
       <span key={i} data-tip={capitalize(run.replace(/ ✦+/, ""))}>
@@ -677,8 +676,7 @@ function WithCards({ game, who, text, seat, damaged }: { game: Game; who: (s: nu
               )
             : undefined;
         return color ? (
-          <span key={`${i} ${k}`} data-tip={`An agent of ${words}`} role={alone ? "img" : undefined} aria-label={alone ? `An agent of ${words}` : undefined} style={{ color }}>
-            {!alone && `${words}’s `}
+          <span key={`${i} ${k}`} role="img" aria-label={`an agent of ${words}`} data-tip={`An agent of ${words}`}>
             <Icon name="agent" color={color} className="inline size-[1.1em] align-[-0.2em]" />
           </span>
         ) : (
