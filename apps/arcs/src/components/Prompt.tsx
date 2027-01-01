@@ -12,7 +12,7 @@ import { SEATS, shape, SUIT_COLORS, tint } from "./seats";
 import { useStored } from "./stored.ts";
 import { type Chip as Held, held } from "./slots.ts";
 import { Swap } from "./Swap";
-import { AmbitionIcon, Building, CourtName, fateImage, Icon, objectiveImage, Pip, WithIcons, WithPips } from "./Resource";
+import { AmbitionIcon, Building, CourtName, fateImage, Icon, objectiveImage, Piece, Pip, WithIcons, WithPips } from "./Resource";
 
 type Option = { c: Choice; i: number };
 const of = <K extends Choice["kind"]>(options: Option[], kind: K) => options.filter((o) => o.c.kind === kind) as { c: Of<K>; i: number }[];
@@ -605,7 +605,11 @@ const Whose = ({ game, s, name, icon }: { game: Game; s: number; name?: string; 
   <span style={{ color: tint(game, s) }}>
     {name}
     {name && icon && " "}
-    {icon && <Icon name={icon} color={tint(game, s)} field={icon === "agent" ? undefined : tint(game, s)} className="inline size-[1.1em] align-[-0.2em]" />}
+    {icon && (
+      <span className="inline-flex align-[-0.2em]">
+        <Piece kind={icon} color={tint(game, s)} field={icon === "agent" ? undefined : tint(game, s)} className="size-[1.1em]" />
+      </span>
+    )}
   </span>
 );
 
@@ -805,15 +809,15 @@ function named(name: string): Card {
 
 /** Names seat `s` in words for `WithCards`, which puts the name in its color. */
 const token = (s: number) => `{${s}}`;
-/** An agent, another piece, or just the name of a `token`'s seat, and a ship of the Empire's or the Judge's to repair. */
-const OWNED = /(an agent of \{-?\d\}|\{-?\d\}(?:'s(?: (?:ship|Flagship|city|starport)\b)?)?|an Imperial ship\b|a Judge's ship\b)/i;
+/** An agent, another piece, or just the name of a `token`'s seat, and a piece of the Empire's, the Judge's, the Free States' or the Blight's. */
+const OWNED = /(an agent of \{-?\d\}|\{-?\d\}(?:'s(?: (?:ship|Flagship|city|starport)\b)?)?|an Imperial ship\b|a Judge's ship\b|a free (?:city|starport)\b|^Blight(?= at\b))/i;
 
 /** `text` with each action card `cardName` names as a chip, each `token` as its seat's name, that seat's piece as its icon, and the rest as `WithIcons` has it. */
 function WithCards({ game, who, text, seat, damaged }: { game: Game; who: (s: number) => string; text: string; seat: number; damaged?: boolean }) {
   const owned = (words: string, first: boolean) => {
     const at = /\{(-?\d)\}/.exec(words)?.[1];
-    const s = at ? +at : /imperial/i.test(words) ? game.n : (game as Campaign).judge(seat);
-    const piece = /(agent|ship|Flagship|city|starport)(?= of|$)/.exec(words)?.[1].toLowerCase();
+    const s = at ? +at : /imperial/i.test(words) ? game.n : /blight/i.test(words) ? game.n + 1 : /free/i.test(words) ? game.n + 2 : (game as Campaign).judge(seat);
+    const piece = /^blight$/i.test(words) ? "ship" : /(agent|ship|Flagship|city|starport)(?= of|$)/.exec(words)?.[1].toLowerCase();
     const plain = words.replace(/\{.*\}/, who(s));
     if (!piece) return <Whose game={game} s={s} name={first ? capitalize(plain) : plain} />;
     const name = at && piece !== "agent" ? `${who(s)}’s` : undefined;
