@@ -1145,6 +1145,24 @@ test("people take the bots' seats, and a sixth waits until someone is away", asy
   await expect(sixth.getByRole("button", { name: "Start with 4 friends" })).toBeVisible();
 });
 
+test("the home page lists a lobby until you leave it, and its game once that starts", async ({ browser }) => {
+  const [a, b] = await Promise.all([0, 1].map(async () => (await browser.newContext()).newPage()));
+  const [table, other] = [testTable(), testTable()];
+  await b.goto(`/${other}`);
+  await expect(b.getByRole("button", { name: "Start with 2 bots" })).toBeVisible();
+  await a.goto(`/${table}`);
+  await b.goto(`/${table}`);
+  await expect(a.getByRole("button", { name: "Start with Player 2 and 2 bots" })).toBeVisible();
+  await b.getByRole("link", { name: "Home" }).click();
+  const row = (name: string) => b.getByRole("listitem").filter({ hasText: name });
+  await expect(row(table)).toContainText("Not started");
+  await b.getByRole("button", { name: `Leave ${other}` }).click();
+  await expect(row(other)).toHaveCount(0);
+  await a.getByRole("button", { name: "Start with Player 2 and 2 bots" }).click();
+  await expect(row(table)).toContainText("4p with a friend, bots");
+  await expect(b.getByRole("button", { name: `Archive ${table}` })).toBeVisible();
+});
+
 test("closing a tab marks you away at once", async ({ browser }) => {
   const url = `/${testTable()}`;
   // browser.newPage()'s close would end its whole context before the page unloads

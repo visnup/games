@@ -98,7 +98,7 @@ export const tables = query({
         if (!games.length) return null;
         const latest = games.findLast((g) => !g.dropped) ?? games.at(-1)!;
         const finished = games.flatMap((g, i) => (g !== latest && g.winner !== undefined && !g.campaign ? [{ ...summary(g), n: i + 1, last: g.last ?? g._creationTime }] : []));
-        return { table, ...summary(latest), finished, games: games.map((g) => ({ id: g._id, seats: summary(g).seats })) };
+        return { table, ...summary(latest), finished, games: games.map((g) => ({ id: g._id, dropped: !!g.dropped, seats: summary(g).seats })) };
       }),
     ),
 });

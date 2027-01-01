@@ -134,11 +134,13 @@ export function Game({ table }: { table: string }) {
     };
   }, [url, player, router, ping]);
 
-  // the home page lists only the tables where you hold a seat
+  // the home page lists the tables where you hold a seat, in a game or its lobby
   const seat = game?.seats.some((s) => "player" in s && s.player === player?.id) ? player?.id : undefined;
+  const waiting = game === null ? player?.id : undefined;
   useEffect(() => {
     if (seat) outlive(url, api.accounts.visit, { key: key(), table, player: seat });
-  }, [seat, table, url]);
+    else if (waiting) outlive(url, api.accounts.visit, { key: key(), table, player: waiting, lobby: true });
+  }, [seat, waiting, table, url]);
 
   const stand = () => {
     standing.current = true;

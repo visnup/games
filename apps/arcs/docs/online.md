@@ -60,6 +60,7 @@ The site is a Next.js (pages router) and Convex app like `../hilt`'s, at arcs.pl
 - People come before bots: a bot gives up its seat when a person needs it. A sixth person waits, and sits down once someone leaves.
 - Closing a tab or going to another page marks you away at once (`players:leave`). Otherwise a person is away 30 seconds after their last ping. The lobby keeps them for 12 hours and says how long they've been away: friends open a table's link at different times. Starting the game includes them. Anyone can remove them, and the ✕ on your own row takes you off (`players:remove`). At a full table, someone new gets the seat of whoever has been away longest.
 - Once the game waits on a gone person, anyone else seated can replace them with Medium.
+- "Your tables" also lists a lobby while it keeps you, with an ✕ to leave it (`players:held`). `accounts.tables` marks it `lobby`, and a later visit drops it once the lobby no longer keeps you.
 - `turn` on a game is the seat it waits on. "Your tables" on the home page lists the games between people that wait on you first.
 - Someone who opens a running game watches it. They can take a bot's seat, or a gone person's once the game waits on it.
 

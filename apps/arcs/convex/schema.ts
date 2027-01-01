@@ -61,6 +61,8 @@ export default defineSchema({
         player: v.id("players"),
         /** When they last opened it. */
         at: v.number(),
+        /** They sat in its lobby, and no game has dealt them in since, as far as their own visits say. */
+        lobby: v.optional(v.boolean()),
         /** Once they've archived it, with the chats they're in there, so a reply still reaches them. */
         archived: v.optional(v.object({ chats: v.array(v.object({ game: v.id("games"), seat: v.number() })) })),
       }),

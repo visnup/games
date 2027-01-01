@@ -6,7 +6,7 @@ import { mutation, query } from "./_generated/server.js";
 import { color } from "./schema.js";
 
 /** How long the lobby keeps someone after their last ping: friends open a table's link at different times. */
-const keep = 12 * 3600e3;
+export const keep = 12 * 3600e3;
 const kit = players(5, keep);
 export const { join, ping } = kit;
 export const active = kit.active as RegisteredQuery<"public", { table: string; now: number }, Promise<Doc<"players">[]>>; // the kit's players have no color
@@ -20,6 +20,15 @@ export const around = query({
       .withIndex("byLastSeen", (q) => q.eq("table", table).gt("lastSeen", now - keep))
       .collect();
     return people.sort((a, b) => a.seat - b.seat).map(({ _id, seat, name, color, lastSeen }) => ({ _id, seat, name, color, away: lastSeen <= now - window, minutes: Math.floor((now - lastSeen) / 60e3) }));
+  },
+});
+
+/** Which of `players` the lobby still keeps, for the home page to list. */
+export const held = query({
+  args: { players: v.array(v.id("players")), now: v.number() },
+  handler: async ({ db }, { players, now }) => {
+    const docs = await Promise.all(players.slice(0, 200).map((id) => db.get("players", id)));
+    return docs.flatMap((p) => (p && p.lastSeen > now - keep ? [p._id] : []));
   },
 });
 

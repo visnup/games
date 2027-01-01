@@ -2,6 +2,7 @@ import { v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel.js";
 import { mutation, type MutationCtx, query, type QueryCtx } from "./_generated/server.js";
 import { owns } from "./owner.js";
+import { keep } from "./players.js";
 import { color, speed } from "./schema.js";
 import { seatOf } from "./tables.js";
 
@@ -69,12 +70,27 @@ export const set = mutation({
     update(ctx, key, () => ({ ...rest, ...(color !== undefined && { color: color ?? undefined }), ...(name !== undefined && { name: name.trim().slice(0, 24) || undefined }) })),
 });
 
-/** Records that `player` sits in a game at `table`, which brings it back from the archive. */
+/** `tables`, less the lobbies that no longer keep this person. A lobby whose game started without a visit is a game's table. */
+async function settled(ctx: QueryCtx, tables: Sat[]) {
+  const all = await Promise.all(
+    tables.map(async (t) => {
+      if (!t.lobby || ((await ctx.db.get("players", t.player))?.lastSeen ?? 0) > Date.now() - keep) return [t];
+      return (await gamesAt(ctx, t.table)).some((g) => !g.dropped && seatOf(g, t.player) >= 0) ? [{ ...t, lobby: undefined }] : [];
+    }),
+  );
+  return all.flat();
+}
+
+/** Records that `player` sits in a game at `table`, or in its `lobby`, which brings it back from the archive. */
 export const visit = mutation({
-  args: { key: v.string(), table: v.string(), player: v.id("players") },
-  handler: async (ctx, { key, table, player }) => {
+  args: { key: v.string(), table: v.string(), player: v.id("players"), lobby: v.optional(v.boolean()) },
+  handler: async (ctx, { key, table, player, lobby }) => {
     if ((await ctx.db.get("players", player))?.table !== table) return;
-    await update(ctx, key, ({ tables }) => ({ tables: [...tables.filter((t) => t.player !== player), { table, player, at: Date.now() }].map((t) => (t.table === table ? { ...t, archived: undefined } : t)) }));
+    const others = await settled(
+      ctx,
+      ((await accountOf(ctx, key))?.tables ?? []).filter((t) => t.player !== player),
+    );
+    await update(ctx, key, () => ({ tables: [...others, { table, player, at: Date.now(), lobby }].map((t) => (t.table === table ? { ...t, archived: undefined } : t)) }));
   },
 });
 

@@ -12,6 +12,7 @@ import { useAccount } from "../components/account";
 import { Kind, length } from "../components/Kind";
 import { Passkey } from "../components/Passkey";
 import { Share } from "../components/Share";
+import { tick } from "../components/active";
 import { useOpen } from "../components/opening";
 import { LEVELS } from "../components/seats";
 import { colorsOf } from "../colors.ts";
@@ -48,11 +49,39 @@ function summary(table: Table, me: Set<string>) {
   };
 }
 
-// Phosphor's archive and box-arrow-up (MIT, github.com/phosphor-icons/core)
+// Phosphor's archive, box-arrow-up, and x (MIT, github.com/phosphor-icons/core)
 const ARCHIVE =
   "M224,44H32A20,20,0,0,0,12,64V88a20,20,0,0,0,16,19.6V192a20,20,0,0,0,20,20H208a20,20,0,0,0,20-20V107.6A20,20,0,0,0,244,88V64A20,20,0,0,0,224,44ZM36,68H220V84H36ZM52,188V108H204v80Zm112-52a12,12,0,0,1-12,12H104a12,12,0,0,1,0-24h48A12,12,0,0,1,164,136Z";
 const RESTORE =
   "M226.73,66.63l-16-32A12,12,0,0,0,200,28H56a12,12,0,0,0-10.73,6.63l-16,32A12,12,0,0,0,28,72V208a20,20,0,0,0,20,20H208a20,20,0,0,0,20-20V72A12,12,0,0,0,226.73,66.63ZM192.58,52l6,12H57.42l6-12ZM52,204V88H204V204Zm116.49-68.49a12,12,0,0,1-17,17L140,141v39a12,12,0,0,1-24,0V141l-11.51,11.52a12,12,0,0,1-17-17l32-32a12,12,0,0,1,17,0Z";
+
+const LEAVE = "M208.49,191.51a12,12,0,0,1-17,17L128,145,64.49,208.49a12,12,0,0,1-17-17L111,128,47.51,64.49a12,12,0,0,1,17-17L128,111l63.51-63.52a12,12,0,0,1,17,17L145,128Z";
+
+/** An action's icon. */
+const Icon = ({ path }: { path: string }) => (
+  <svg viewBox="0 0 256 256" className="block size-4" fill="currentColor" aria-hidden>
+    <path d={path} />
+  </svg>
+);
+
+/** The lobbies you're in, outlined like an open seat there, each with an ✕ to leave it. */
+function Lobbies({ tables, leave }: { tables: string[]; leave: (table: string) => void }) {
+  return (
+    <ul className="m-0 mb-2 flex animate-[fade_0.2s] list-none flex-col gap-1.5 p-0 text-left text-xs">
+      {tables.map((table) => (
+        <li key={table} className="-mx-3 flex rounded-lg border-2 border-dashed border-white/30 px-[calc(0.75rem-2px)] hover:bg-white/10">
+          <Link href={`/${table}`} className="flex min-w-0 flex-1 items-baseline justify-between gap-x-3 py-2">
+            <span className="truncate text-sm font-semibold">{table}</span>
+            <span className="whitespace-nowrap opacity-75">Not started</span>
+          </Link>
+          <button className="-mr-2 ml-1 self-stretch bg-transparent px-2 text-white opacity-50 hover:opacity-100" onClick={() => leave(table)} aria-label={`Leave ${table}`} title="Leave">
+            <Icon path={LEAVE} />
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 /** Tables or games, one a row, each a link to `/<table>`, with the chats of your games at it. */
 function Tables({ rows, action }: { rows: ({ table: string; at: number; places?: Place[] } & Partial<ReturnType<typeof summary>>)[]; action?: { label: string; icon: string; run: (table: string) => void } }) {
@@ -75,9 +104,7 @@ function Tables({ rows, action }: { rows: ({ table: string; at: number; places?:
             </Link>
             {action && (
               <button className="-mx-2 self-stretch bg-transparent px-2 text-white opacity-50 hover:opacity-100" onClick={() => action.run(table)} aria-label={`${action.label} ${table}`} title={action.label}>
-                <svg viewBox="0 0 256 256" className="block size-4" fill="currentColor" aria-hidden>
-                  <path d={action.icon} />
-                </svg>
+                <Icon path={action.icon} />
               </button>
             )}
             {last && (
@@ -108,18 +135,35 @@ export default function Home() {
   const account = useAccount();
   const [archive, setArchive] = useState(false);
   const [most, setMost] = useState(20);
-  const all = account?.tables ?? [];
-  const archived = all.filter((t) => t.archived);
-  const active = all.filter((t) => !t.archived);
+  const [now] = useState(tick);
+  const lobbies = account?.tables.filter((t) => t.lobby) ?? [];
+  const held = useQuery(api.players.held, lobbies.length ? { players: lobbies.map((t) => t.player), now } : "skip");
+  const begun = useQuery(api.usage.tables, lobbies.length ? { tables: lobbies.map((t) => t.table) } : "skip");
+  // a lobby is yours while it keeps you, or once its game starts with you
+  const dealt = new Set(lobbies.filter((t, i) => begun?.[i]?.games.some((g) => !g.dropped && g.seats.some((s) => s.id === t.player))).map((t) => t.player));
+  const waits = new Set(held?.filter((id) => !dealt.has(id)));
+  const all = account?.tables.filter((t) => !t.lobby || dealt.has(t.player) || waits.has(t.player)) ?? [];
+  const archived = all.filter((t) => t.archived && !waits.has(t.player));
+  const active = all.filter((t) => !t.archived && !waits.has(t.player));
+  const open = [...new Set(all.filter((t) => waits.has(t.player)).map((t) => t.table))];
   // two seats at one table, from two browsers, are one row
   const listed = [...new Map((archive ? archived : active).toReversed().map((t) => [t.table, t])).values()].reverse();
   const tables = listed.slice(0, most);
   const mine = (table: string) => new Set<string>(all.filter((t) => t.table === table).map((t) => t.player));
-  const open = useOpen();
+  const sit = useOpen();
   const opened = useRef(false);
   const move = useMutation(api.accounts.archive).withOptimisticUpdate((store, { key, table, archived }) => {
     const now = store.getQuery(api.accounts.get, { key });
     if (now) store.setQuery(api.accounts.get, { key }, { ...now, tables: now.tables.map((t) => (t.table === table ? { ...t, archived: archived ? { chats: [] } : undefined } : t)) });
+  });
+  const leave = useMutation(api.players.remove).withOptimisticUpdate((store, { id }) => {
+    for (const { args, value } of store.getAllQueries(api.players.held))
+      if (value)
+        store.setQuery(
+          api.players.held,
+          args,
+          value.filter((p) => p !== id),
+        );
   });
   const put = (archived: boolean) => (table: string) => void move({ key: key(), table, archived });
   const about = useQuery(api.usage.tables, tables.length ? { tables: tables.map((t) => t.table) } : "skip");
@@ -148,7 +192,7 @@ export default function Home() {
     opened.current = true;
     const table = randomTable();
     void router.prefetch(`/${table}`);
-    await open(table, (active[0] ?? all[0])?.table);
+    await sit(table, (all.find((t) => !t.archived) ?? all[0])?.table);
     void router.push(`/${table}`);
   };
   return (
@@ -194,8 +238,9 @@ export default function Home() {
                 ) : null,
               )}
             </h2>
+            {!archive && open.length > 0 && <Lobbies tables={open} leave={(table) => mine(table).forEach((id) => waits.has(id as Id<"players">) && void leave({ id: id as Id<"players"> }))} />}
             <Tables rows={rows} action={archive ? { label: "Bring back", icon: RESTORE, run: put(false) } : { label: "Archive", icon: ARCHIVE, run: put(true) }} />
-            {!rows.length && <p className="m-0 text-xs opacity-50">{archive ? "Nothing archived." : "All your tables are archived."}</p>}
+            {!rows.length && (archive || !open.length) && <p className="m-0 text-xs opacity-50">{archive ? "Nothing archived." : "All your tables are archived."}</p>}
             {listed.length > most && (
               <button className="quiet mt-3 text-xs" onClick={() => setMost(most + 20)}>
                 Older tables
@@ -209,7 +254,7 @@ export default function Home() {
             )}
           </>
         )}
-        {account !== undefined && <Passkey account={account} />}
+        {account !== undefined && <Passkey account={account && { ...account, tables: all }} />}
         <p className="mt-8 mb-0 text-2xs leading-snug text-balance opacity-40">
           A{" "}
           <a className="underline" href="https://github.com/visnup/games/tree/main/apps/arcs">
