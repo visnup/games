@@ -37,7 +37,15 @@ export const options = {
 };
 
 /** What a table's next game will be, which anyone at the table can change. */
-export const settings = { ...options, bots: v.array(bot), leaders: v.boolean(), campaign: v.boolean(), split: v.boolean() };
+export const settings = {
+  ...options,
+  bots: v.array(bot),
+  leaders: v.boolean(),
+  campaign: v.boolean(),
+  split: v.boolean(),
+  /** How many people the table waits for. The game starts once that many have a seat (`games:fill`). 0 or unset doesn't wait. */
+  people: v.optional(v.number()),
+};
 
 /** One thing said in a chat. With no `seat`, the site's owner said it. `pick` is the decision its sender had on screen. */
 export const message = { at: v.number(), text: v.string(), seat: v.optional(v.number()), pick: v.optional(v.number()), rating: v.optional(v.union(v.literal("up"), v.literal("down"))) };
@@ -73,7 +81,8 @@ export default defineSchema({
   }).index("byBrowser", ["browser"]),
   /** What a passkey is being asked to sign. Its answer deletes it, or 5 minutes do. */
   challenges: defineTable({ value: v.string() }),
-  lobbies: defineTable({ table: v.string(), ...settings }).index("byTable", ["table"]),
+  /** `since` is when the table began waiting for `people`. */
+  lobbies: defineTable({ table: v.string(), since: v.optional(v.number()), ...settings }).index("byTable", ["table"]),
   games: defineTable({
     table: v.string(),
     seed: v.number(),

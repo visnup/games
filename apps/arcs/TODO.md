@@ -42,12 +42,6 @@ People play live since the Reddit post on 2026-12-18.
 
 The user asked on 2026-12-23 for what makes a game over days easier or nicer. Seats change hands about 80 times in a 3-player Leaders & Lore game and 260 in a campaign. Almost all of those are card plays, so shorten each wait and each return.
 
-- **A lobby that starts itself.** The user asked for it on 2026-12-31, to build together with web push. Two friends opened a table at different times that day and never saw each other (`kind-rain-jypt`).
-  - In the lobby, you set how many friends you're waiting for. Each shows as an open seat.
-  - Each friend who opens the link takes one. The last to arrive starts the game (`players:join`), so nobody has to be there at the same time.
-  - Start still works early, with bots or without the missing seats.
-  - The lobby keeps people for 12 hours (`keep` in `convex/players.ts`). Raise that to a few days while it waits for friends.
-  - Open seats in a started game don't help: the base game gives you one turn at most before it waits on someone, and a draft one pick.
 - **Web push: "Your turn" and "Your game started".** The user called notifications important on 2026-12-23. They reach a closed page on desktop and Android. An iPhone or iPad needs the site on its Home Screen first. It takes a service worker, a signing key (VAPID), and each browser's subscription in Convex. Keep the subscriptions off `games` and out of `games:get`. [open-arcs](https://github.com/willhaywood/open-arcs) has it since 2026-12-28 (its `docs/17-multiplayer.md`, 7c). Borrow these:
   - A bell by your seat turns it on, and asks for permission then. In a tab on an iPhone, the bell shows the Home Screen steps.
   - It tells you whenever the game waits on you, including in someone else's battle.

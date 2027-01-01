@@ -1,6 +1,7 @@
-import { ConvexError, v } from "convex/values";
+import { ConvexError, type ObjectType, v } from "convex/values";
 import { allot } from "../src/colors.ts";
 import { type Game, shuffle } from "../src/game.ts";
+import { gameOf, most } from "../src/lobby.ts";
 import { setups } from "../src/map.ts";
 import { FEATURES } from "../src/features.ts";
 import { POLITICS } from "../src/politics.ts";
@@ -11,6 +12,8 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { internalMutation, internalQuery, mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server.js";
 import { window } from "kit/players.ts";
 import { leaveBy } from "./handoff.js";
+import { lobbyOf, settingsOf } from "./lobbies.js";
+import { kept } from "./players.js";
 import { bot, options } from "./schema.js";
 import { seatOf } from "./tables.js";
 
@@ -105,6 +108,14 @@ async function load(ctx: QueryCtx, game: Doc<"games">): Promise<Log> {
   return { ...log, start: await startOf({ ...setup(game), bots: [] }, log.picks, log.engines, leaveBy(ctx)) };
 }
 
+/** `table`'s newest game. */
+const latest = (db: QueryCtx["db"], table: string) =>
+  db
+    .query("games")
+    .withIndex("byTable", (q) => q.eq("table", table))
+    .order("desc")
+    .first();
+
 const picksOf = async (db: QueryCtx["db"], game: Id<"games">) => {
   const { picks, engines } = await read(db, game);
   return { log: picks, engines };
@@ -120,44 +131,57 @@ async function save(db: MutationCtx["db"], game: Id<"games">, { _id }: Log, log:
   else await db.insert("logs", { game, ...log });
 }
 
-export const start = mutation({
-  args: {
-    table: v.string(),
-    players: v.array(v.id("players")),
-    bots: v.array(bot),
-    ...options,
-    versions: v.optional(v.record(v.string(), v.string())),
-  },
-  handler: async (ctx, { table, players, bots, leaders, lores, campaign, kit, halls, vaults, artifacts, politics, feature, split, card, hints, undo, versions }) => {
+const starting = { table: v.string(), players: v.array(v.id("players")), bots: v.array(bot), ...options, versions: v.optional(v.record(v.string(), v.string())) };
+
+/** Starts a game at a table, which then waits for nobody. */
+async function deal(ctx: MutationCtx, { table, players, bots, leaders, lores, campaign, kit, halls, vaults, artifacts, politics, feature, split, card, hints, undo, versions }: ObjectType<typeof starting>) {
+  const { db } = ctx;
+  const docs = await Promise.all(players.map((player) => db.get("players", player)));
+  const colors = allot(
+    docs.map((p) => p?.color),
+    campaign,
+  );
+  const people = players.map((player, i) => ({ player, name: docs[i]?.name, color: colors[i] }));
+  const seats = shuffle([...people, ...bots.map((bot) => ({ bot }))], Math.random);
+  if (seats.length < 2 || seats.length > (campaign ? 4 : 5)) throw new ConvexError(campaign ? "2 to 4 players" : "2 to 5 players");
+  if (card && !setups(seats.length).some((s) => s.name === card)) throw new ConvexError("that setup card is for another player count");
+  if (lores !== undefined && ![1, 2, 3, 4, 5].includes(lores)) throw new ConvexError("1 to 5 lore cards each");
+  if (politics && politics !== "random" && !POLITICS.some((x) => x.id === politics)) throw new ConvexError("no such Politics card");
+  if (feature && feature !== "random" && !FEATURES.some((x) => x.id === feature)) throw new ConvexError("no such Reach Feature");
+  const seed = Math.floor(Math.random() * 2 ** 32);
+  const id = await db.insert("games", {
+    table,
+    seed,
+    seats,
+    split,
+    hints,
+    undo,
+    versions,
+    idle: true,
+    ...(campaign
+      ? { campaign, ...(kit && { kit, ...(halls && { halls }) }) }
+      : { leaders, ...(leaders && { lores, ...(artifacts && { artifacts }) }), ...(vaults && { vaults }), ...(politics && { politics }), ...(feature && { feature }), fixed: true, card }),
+  });
+  await play(ctx, (await db.get("games", id))!, { picks: [], bots: [], engines: [] }, []);
+  const lobby = await lobbyOf(db, table);
+  if (lobby?.people) await db.patch("lobbies", lobby._id, { people: undefined });
+  return id;
+}
+
+export const start = mutation({ args: starting, handler: deal });
+
+/** Starts `table`'s game with its lobby's settings once everyone it waits for has a seat, whether or not they're still there. */
+export const fill = mutation({
+  args: { table: v.string(), versions: v.optional(v.record(v.string(), v.string())) },
+  handler: async (ctx, { table, versions }) => {
     const { db } = ctx;
-    const docs = await Promise.all(players.map((player) => db.get("players", player)));
-    const colors = allot(
-      docs.map((p) => p?.color),
-      campaign,
-    );
-    const people = players.map((player, i) => ({ player, name: docs[i]?.name, color: colors[i] }));
-    const seats = shuffle([...people, ...bots.map((bot) => ({ bot }))], Math.random);
-    if (seats.length < 2 || seats.length > (campaign ? 4 : 5)) throw new ConvexError(campaign ? "2 to 4 players" : "2 to 5 players");
-    if (card && !setups(seats.length).some((s) => s.name === card)) throw new ConvexError("that setup card is for another player count");
-    if (lores !== undefined && ![1, 2, 3, 4, 5].includes(lores)) throw new ConvexError("1 to 5 lore cards each");
-    if (politics && politics !== "random" && !POLITICS.some((x) => x.id === politics)) throw new ConvexError("no such Politics card");
-    if (feature && feature !== "random" && !FEATURES.some((x) => x.id === feature)) throw new ConvexError("no such Reach Feature");
-    const seed = Math.floor(Math.random() * 2 ** 32);
-    const id = await db.insert("games", {
-      table,
-      seed,
-      seats,
-      split,
-      hints,
-      undo,
-      versions,
-      idle: true,
-      ...(campaign
-        ? { campaign, ...(kit && { kit, ...(halls && { halls }) }) }
-        : { leaders, ...(leaders && { lores, ...(artifacts && { artifacts }) }), ...(vaults && { vaults }), ...(politics && { politics }), ...(feature && { feature }), fixed: true, card }),
-    });
-    await play(ctx, (await db.get("games", id))!, { picks: [], bots: [], engines: [] }, []);
-    return id;
+    const lobby = await lobbyOf(db, table);
+    if (!lobby?.people) return;
+    const last = await latest(db, table);
+    if (last && !last.dropped && last.winner === undefined) return;
+    const people = await kept(db, table, Date.now());
+    if (people.length < Math.max(2, lobby.people) || people.length > (lobby.campaign ? 4 : most)) return;
+    await deal(ctx, { ...gameOf(settingsOf(lobby), people.length), table, players: people.map((p) => p._id), versions });
   },
 });
 
@@ -346,11 +370,7 @@ export const take = mutation({
 export const get = query({
   args: { table: v.string() },
   handler: async ({ db }, { table }) => {
-    const game = await db
-      .query("games")
-      .withIndex("byTable", (q) => q.eq("table", table))
-      .order("desc")
-      .first();
+    const game = await latest(db, table);
     if (!game || game.dropped) return null;
     return { ...game, ...(await picksOf(db, game._id)) };
   },

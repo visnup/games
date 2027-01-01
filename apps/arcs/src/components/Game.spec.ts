@@ -410,6 +410,8 @@ test("the lobby lists people apart from bots, and whoever joins waves once you'r
   await expect(a.getByRole("button", { name: "Start with 2 bots" })).toBeVisible();
   await a.getByRole("button", { name: "Invite a friend" }).click();
   await expect(a.getByRole("button", { name: "Copied!" })).toBeVisible();
+  // or the game would start once they join
+  await a.getByRole("button", { name: "Stop waiting for a friend" }).click();
   const show = (state: string) =>
     a.evaluate((state) => {
       Object.defineProperty(document, "visibilityState", { value: state, configurable: true });
@@ -424,6 +426,46 @@ test("the lobby lists people apart from bots, and whoever joins waves once you'r
   await show("visible");
   await expect(a.locator(".joined", { hasText: "Sam" })).toBeVisible();
   await expect(b.locator(".joined")).toHaveCount(0);
+});
+
+test("a lobby starts itself once the last friend it waits for arrives, with nobody else there", async ({ browser }) => {
+  test.setTimeout(10e3);
+  const [a, b, c] = await Promise.all([0, 1, 2].map(async () => (await browser.newContext()).newPage()));
+  const table = testTable();
+  await a.goto(`/${table}`);
+  await a.getByLabel("Your name").fill("Ann");
+  const invite = a.getByRole("button", { name: "Invite a friend" });
+  await invite.click();
+  await invite.click();
+  await expect(a.getByRole("button", { name: "Stop waiting for a friend" })).toHaveCount(2);
+  await a.getByLabel("Leaders & Lore").selectOption("Original");
+  await b.goto(`/${table}`);
+  await expect(a.getByRole("button", { name: "Stop waiting for a friend" })).toHaveCount(1);
+  await expect(b.getByRole("button", { name: "Stop waiting for a friend" })).toHaveCount(1);
+  await expect(a.getByRole("button", { name: "Start now with Player 2 and 2 bots" })).toBeVisible();
+  await a.getByRole("link", { name: "Home" }).click();
+  await expect(a.getByRole("listitem").filter({ hasText: table })).toContainText("Waiting for 1 more");
+  await b.close({ runBeforeUnload: true });
+  await c.goto(`/${table}`);
+  await expect(yourBoard(c)).toBeVisible();
+  await expect(c.locator("section.seat")).toHaveCount(5);
+  await expect(c.locator("section.seat").filter({ hasText: "Ann" })).toBeVisible();
+  await expect(a.getByRole("listitem").filter({ hasText: table })).toContainText("5p with friends");
+});
+
+test("a lobby stops waiting once you take back its invites or start early", async ({ browser }) => {
+  const [a, b] = await Promise.all([0, 1].map(async () => (await browser.newContext()).newPage()));
+  const table = testTable();
+  await a.goto(`/${table}`);
+  await a.getByRole("button", { name: "Invite a friend" }).click();
+  await a.getByRole("button", { name: "Stop waiting for a friend" }).click();
+  await expect(a.getByRole("button", { name: "Stop waiting for a friend" })).toHaveCount(0);
+  await b.goto(`/${table}`);
+  await expect(b.getByRole("button", { name: "Start with Player 1 and 2 bots" })).toBeVisible();
+  await a.getByRole("button", { name: "Invite a friend" }).click();
+  await a.getByRole("button", { name: "Start now with" }).click();
+  await expect(yourBoard(a)).toBeVisible();
+  await expect(yourBoard(b)).toBeVisible();
 });
 
 test("the lobby says how long someone has been away", async ({ browser }) => {

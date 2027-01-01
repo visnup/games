@@ -14,6 +14,7 @@ import { opening } from "./opening";
 import type { Id } from "../../convex/_generated/dataModel";
 import { Board } from "./Board";
 import { allot, type Color, COLORS, palette } from "../colors.ts";
+import { gameOf, most } from "../lobby.ts";
 import { setups } from "../map.ts";
 import { FEATURES } from "../features.ts";
 import { POLITICS } from "../politics.ts";
@@ -54,6 +55,8 @@ const Person = ({ color }: { color?: Color }) => (
 /** The color you last picked, if any. */
 const savedColor = () => COLORS.find((c) => typeof localStorage !== "undefined" && c === localStorage.getItem("color"));
 
+const away = (minutes: number) => (minutes < 60 ? `${minutes} min` : minutes < 48 * 60 ? `${Math.floor(minutes / 60)} hr` : `${Math.floor(minutes / 1440)} days`);
+
 /** An open seat's button, in line with the taken ones. */
 const OPEN = "flex min-h-10 w-full items-center gap-2 border-2 border-dashed border-white/30 bg-transparent px-[calc(0.75rem-2px)] py-0 text-left text-sm leading-tight text-white/80";
 
@@ -64,9 +67,6 @@ const FIELD = "grid gap-1 indent-3 text-xs text-white/75";
 
 /** A card's face in a menu's option. Browsers without `base-select` show only the option's words. */
 const Face = ({ src }: { src?: string }) => <img src={src} alt="" loading="lazy" />;
-
-/** The most people at a table, as in `convex/players.ts`. */
-const most = 5;
 
 /** Runs `mutation` even if the page closes at once, which drops what it sent over Convex's WebSocket. */
 const outlive = <M extends FunctionReference<"mutation">>(url: string, mutation: M, args: M["_args"]) =>
@@ -87,6 +87,9 @@ export function Game({ table }: { table: string }) {
   const rename = useMutation(api.players.rename);
   const [player, setPlayer] = useState(() => opening.get(table)?.player);
   const joining = useRef(false);
+  const fill = useMutation(api.games.fill);
+  // a new table waits for nobody
+  const [filling, setFilling] = useState(() => !opening.has(table));
   const game = useQuery(api.games.get, { table });
   // the finished game whose player asked for a new one
   const [fresh, setFresh] = useState<string>();
@@ -108,8 +111,10 @@ export function Game({ table }: { table: string }) {
       if (p && name) rename({ id: p.id, name });
       if (p) paint({ id: p.id, color: savedColor() });
       setPlayer(p);
+      // you may be the last one the table waited for, and then the lobby never shows
+      void fill({ table, versions: JSON.parse(process.env.VERSIONS!) }).finally(() => setFilling(false));
     });
-  }, [join, rename, paint, table]);
+  }, [join, rename, paint, fill, table]);
   // the account may know your seat here, taken in another browser
   const known = account !== undefined;
   useEffect(() => {
@@ -155,7 +160,7 @@ export function Game({ table }: { table: string }) {
         {game ? <Board key={game._id} game={game} /> : <p className={notice}>Every seat is taken.</p>}
       </Full>
     );
-  if (lobbying) return settings ? <Lobby table={table} me={player.id} settings={settings} onStand={stand} /> : <p className={`${notice} animate-pulse`}>Joining…</p>;
+  if (lobbying) return settings && !filling ? <Lobby table={table} me={player.id} settings={settings} onStand={stand} /> : <p className={`${notice} animate-pulse`}>Joining…</p>;
   return <Board key={game._id} game={game} me={player.id} onNewGame={() => setFresh(game._id)} />;
 }
 
@@ -173,7 +178,7 @@ type Settings = FunctionReturnType<typeof api.lobbies.get>;
 
 /** Who's at the table and the game to start, which everyone at the table sees and can change. */
 function Lobby({ table, me, settings, onStand }: { table: string; me: Id<"players">; settings: Settings; onStand: () => void }) {
-  const { leaders, lores = 1, campaign, kit, halls, vaults, artifacts, politics, feature, split } = settings;
+  const { leaders, lores = 1, campaign, kit, halls, vaults, artifacts, politics, feature, split, people = 0 } = settings;
   const save = useMutation(api.lobbies.set).withOptimisticUpdate((store, { table, changes }) => {
     const now = store.getQuery(api.lobbies.get, { table });
     if (now) store.setQuery(api.lobbies.get, { table }, { ...now, ...changes });
@@ -222,17 +227,19 @@ function Lobby({ table, me, settings, onStand }: { table: string; me: Id<"player
     void paint({ id: me, color });
     void keep({ key: key(), color: color ?? null });
   };
-  const hints = settings.hints ?? players.length < 2;
-  const undo = settings.undo === "any" && players.length > 1 ? "turn" : settings.undo;
   const seats = campaign ? 4 : most;
-  // people come before bots, and a bot is back once they leave
-  const bots = settings.bots.slice(0, Math.max(0, seats - players.length));
+  const saved = Math.max(0, Math.min(people, seats) - players.length);
+  const expected = players.length + saved;
+  const { bots, hints, undo, card } = gameOf(settings, expected);
   const total = players.length + bots.length;
+  // what came of sharing the link, in the seat it was for
+  const [told, setTold] = useState<{ seat: number; text: string }>();
+  const tell = (seat: number, text?: string | null) => setTold(text ? { seat, text } : undefined);
+  /** Waits for `n` more people, or for nobody. */
+  const wait = (n: number) => set({ people: n > 0 ? players.length + n : 0 });
   const others = players.filter((p) => p._id !== me);
   const company = [...(others.length > 2 ? [`${others.length} friends`] : others.map((p) => p.name ?? `Player ${p.seat + 1}`)), ...(bots.length ? [`${bots.length} bot${bots.length > 1 ? "s" : ""}`] : [])];
-  const cards = campaign ? [] : setups(total);
-  // the pick waits while the table has another number of players
-  const card = cards.find((s) => s.name === settings.card)?.name;
+  const cards = campaign ? [] : setups(total + saved);
   const row = "flex min-h-10 items-center gap-2 rounded-lg bg-white/10 px-3 py-1";
   if (!active) return <p className={`${notice} animate-pulse`}>Joining…</p>;
   return (
@@ -291,8 +298,8 @@ function Lobby({ table, me, settings, onStand }: { table: string; me: Id<"player
                   </span>
                   {p.away && (
                     <>
-                      <span className="text-sm whitespace-nowrap opacity-75" title="They keep their seat for 12 hours, and can play once they're back.">
-                        away{p.minutes > 0 && ` ${p.minutes < 60 ? `${p.minutes} min` : `${Math.floor(p.minutes / 60)} hr`}`}
+                      <span className="text-sm whitespace-nowrap opacity-75" title={`They keep their seat for ${people ? "a week" : "12 hours"}, and can play once they're back.`}>
+                        away{p.minutes > 0 && ` ${away(p.minutes)}`}
                       </span>
                       <button className="quiet size-7 rounded-full p-0 text-sm" aria-label={`Remove ${p.name ?? `Player ${p.seat + 1}`}`} title="Remove" onClick={() => void remove({ id: p._id })}>
                         ✕
@@ -302,12 +309,29 @@ function Lobby({ table, me, settings, onStand }: { table: string; me: Id<"player
                 </li>
               ),
             )}
-            {players.length < seats && (
+            {Array.from({ length: saved }, (_, i) => (
+              <Saved key={players.length + i} told={told?.seat === players.length + i ? told.text : undefined} share={async () => tell(players.length + i, await share())} remove={() => wait(saved - 1)} />
+            ))}
+            {expected < seats && (
               <li>
-                <Invite key={players.length} />
+                <button
+                  className={OPEN}
+                  onClick={async () => {
+                    const text = await share();
+                    if (text === null) return;
+                    wait(saved + 1);
+                    tell(expected, text);
+                  }}
+                >
+                  <span className="opacity-50">
+                    <Person color="white" />
+                  </span>
+                  + Invite a friend: share a link
+                </button>
               </li>
             )}
           </ul>
+          {saved > 0 && <p className="mt-2 mb-0 pl-3 text-sm opacity-75">The game starts by itself once everyone has a seat. You can close this page.</p>}
           <h2 className="label mt-5 mb-2 pl-3">Bots</h2>
           <ul aria-label="Bots" className="flex flex-col gap-1.5">
             {bots.map((kind, i) => (
@@ -334,7 +358,7 @@ function Lobby({ table, me, settings, onStand }: { table: string; me: Id<"player
                 </button>
               </li>
             ))}
-            {total < seats && (
+            {total + saved < seats && (
               <li>
                 <button className={OPEN} onClick={() => set({ bots: [...bots, bots.at(-1) ?? "default"] })}>
                   <span className="opacity-50">
@@ -359,7 +383,7 @@ function Lobby({ table, me, settings, onStand }: { table: string; me: Id<"player
                   name="campaign"
                   className="absolute inset-0 m-0 size-full cursor-pointer opacity-0"
                   checked={campaign === k}
-                  disabled={k && !campaign && players.length > 4}
+                  disabled={k && !campaign && expected > 4}
                   onChange={() => set({ campaign: k, ...(k && { bots: settings.bots.map((b) => (b === "easy" ? "default" : b)) }) })}
                 />
                 {k ? "The Blighted Reach" : "Base"}
@@ -408,7 +432,7 @@ function Lobby({ table, me, settings, onStand }: { table: string; me: Id<"player
                   <option value="">Random</option>
                   {cards.map(({ name }, i) => (
                     <option key={name} value={name}>
-                      <Face src={cardImage({ id: `${total}SETUP0${i + 1}` })} />
+                      <Face src={cardImage({ id: `${total + saved}SETUP0${i + 1}` })} />
                       {name.replace(/^\d Player /, "")}
                     </option>
                   ))}
@@ -466,7 +490,7 @@ function Lobby({ table, me, settings, onStand }: { table: string; me: Id<"player
             <select className={SELECT} value={undo ?? "turn"} onChange={(e) => set({ undo: e.target.value as Settings["undo"] })}>
               <option value="off">Off</option>
               <option value="turn">Until new information</option>
-              <option value="any" disabled={players.length > 1}>
+              <option value="any" disabled={expected > 1}>
                 Any of your turns
               </option>
             </select>
@@ -492,29 +516,9 @@ function Lobby({ table, me, settings, onStand }: { table: string; me: Id<"player
           <button
             className="primary mt-5 w-full py-2 text-lg"
             disabled={total < 2 || total > seats}
-            onClick={() =>
-              start({
-                table,
-                players: players.map((p) => p._id),
-                bots,
-                leaders,
-                lores: leaders && lores > 1 ? lores : undefined,
-                campaign,
-                kit: campaign && kit,
-                halls: campaign && kit && halls,
-                vaults: !campaign && vaults,
-                artifacts: !campaign && leaders && artifacts,
-                politics: campaign ? undefined : politics,
-                feature: campaign ? undefined : feature,
-                split,
-                card,
-                hints,
-                undo,
-                versions: JSON.parse(process.env.VERSIONS!),
-              })
-            }
+            onClick={() => start({ table, players: players.map((p) => p._id), ...gameOf(settings, players.length), bots, versions: JSON.parse(process.env.VERSIONS!) })}
           >
-            {total < 2 ? "Invite a friend or add a bot to start" : `Start with ${new Intl.ListFormat("en").format(company)}`}
+            {total < 2 ? (saved ? "Waiting for your friends" : "Invite a friend or add a bot to start") : `Start ${saved ? "now " : ""}with ${new Intl.ListFormat("en").format(company)}`}
           </button>
           <p className="mt-3 mb-0 text-center text-sm opacity-75">
             New to Arcs? Read the{" "}
@@ -529,41 +533,49 @@ function Lobby({ table, me, settings, onStand }: { table: string; me: Id<"player
   );
 }
 
-/** An open seat for a friend. It opens the share sheet on a phone, and copies the link elsewhere. */
-function Invite() {
-  const hydrated = useHydrated();
-  const [done, setDone] = useState<string>();
-  // neither works over plain http, like a LAN address
-  if (hydrated && !navigator.clipboard)
-    return (
-      <label className={`${OPEN} rounded-lg`}>
-        <span className="opacity-50">
-          <Person color="white" />
-        </span>
-        <span className="shrink-0">+ Invite a friend with this link:</span>
-        <input readOnly value={location.href} className="-mr-1.5 min-w-0 flex-1 rounded-lg bg-white/10 px-2 py-1 text-white" onFocus={(e) => e.target.select()} />
-      </label>
-    );
-  const invite = async () => {
-    const url = location.href;
-    try {
-      if ("share" in navigator && matchMedia("(pointer: coarse)").matches) {
-        await navigator.share({ url });
-        setDone("Your friend will show up here.");
-      } else {
-        await navigator.clipboard.writeText(url);
-        setDone("Copied! Share it and they’ll show up here.");
-      }
-    } catch {
-      // they closed the share sheet
+/** Opens the share sheet on a phone, and copies the link elsewhere. Returns what to say, or null if they closed the sheet. Neither works over plain http, like a LAN address. */
+async function share() {
+  const url = location.href;
+  try {
+    if ("share" in navigator && matchMedia("(pointer: coarse)").matches) {
+      await navigator.share({ url });
+      return "Your friend will show up here.";
     }
-  };
+    await navigator.clipboard.writeText(url);
+    return "Copied! Share it and they’ll show up here.";
+  } catch (e) {
+    return e instanceof DOMException && e.name === "AbortError" ? null : undefined;
+  }
+}
+
+/** A seat the table waits for a friend to take. Clicking it shares the link again. */
+function Saved({ told, share, remove }: { told?: string; share: () => void; remove: () => void }) {
+  const hydrated = useHydrated();
   return (
-    <button className={OPEN} onClick={invite}>
-      <span className="opacity-50">
-        <Person color="white" />
-      </span>
-      <span aria-live="polite">{done ?? "+ Invite a friend: share a link"}</span>
-    </button>
+    <li className="flex min-h-10 items-center gap-2 rounded-lg bg-white/10 pr-3">
+      {hydrated && !navigator.clipboard ? (
+        <label className="flex min-w-0 flex-1 items-center gap-2 pl-3 text-sm">
+          <span className="opacity-50">
+            <Person color="white" />
+          </span>
+          <span className="shrink-0 opacity-75">Share this link:</span>
+          <input readOnly value={location.href} className="min-w-0 flex-1 rounded-lg bg-white/10 px-2 py-1 text-white" onFocus={(e) => e.target.select()} />
+        </label>
+      ) : (
+        <button
+          className="flex min-h-10 min-w-0 flex-1 items-center gap-2 bg-transparent py-0 pr-0 pl-3 text-left text-sm leading-tight font-normal text-white/80 hover:text-white"
+          title="Share the link again"
+          onClick={share}
+        >
+          <span className="opacity-50">
+            <Person color="white" />
+          </span>
+          <span aria-live="polite">{told ?? "Waiting for a friend"}</span>
+        </button>
+      )}
+      <button className="quiet size-7 rounded-full p-0 text-sm" aria-label="Stop waiting for a friend" title="Stop waiting for them" onClick={remove}>
+        ✕
+      </button>
+    </li>
   );
 }

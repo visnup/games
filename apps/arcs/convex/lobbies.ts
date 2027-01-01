@@ -4,7 +4,7 @@ import { settings } from "./schema.js";
 
 const defaults: ObjectType<typeof settings> = { bots: ["default", "default"], leaders: false, campaign: false, split: true };
 
-const settingsOf = ({ bots, leaders, lores, campaign, kit, halls, vaults, artifacts, politics, feature, split, card, hints, undo }: ObjectType<typeof settings>) => ({
+export const settingsOf = ({ bots, leaders, lores, campaign, kit, halls, vaults, artifacts, politics, feature, split, card, hints, undo, people }: ObjectType<typeof settings>) => ({
   bots,
   leaders,
   lores,
@@ -19,9 +19,10 @@ const settingsOf = ({ bots, leaders, lores, campaign, kit, halls, vaults, artifa
   card,
   hints,
   undo,
+  people,
 });
 
-const lobbyOf = (db: QueryCtx["db"], table: string) =>
+export const lobbyOf = (db: QueryCtx["db"], table: string) =>
   db
     .query("lobbies")
     .withIndex("byTable", (q) => q.eq("table", table))
@@ -37,8 +38,9 @@ export const set = mutation({
   args: { table: v.string(), changes: v.object(settings).partial() },
   handler: async ({ db }, { table, changes }) => {
     const lobby = await lobbyOf(db, table);
-    if (lobby) await db.patch("lobbies", lobby._id, changes);
-    else await db.insert("lobbies", { table, ...defaults, ...changes });
+    const since = changes.people && !lobby?.people ? { since: Date.now() } : {};
+    if (lobby) await db.patch("lobbies", lobby._id, { ...changes, ...since });
+    else await db.insert("lobbies", { table, ...defaults, ...changes, ...since });
   },
 });
 
@@ -47,6 +49,6 @@ export const copy = mutation({
   args: { from: v.string(), to: v.string() },
   handler: async ({ db }, { from, to }) => {
     const lobby = await lobbyOf(db, from);
-    if (lobby && !(await lobbyOf(db, to))) await db.insert("lobbies", { table: to, ...settingsOf(lobby) });
+    if (lobby && !(await lobbyOf(db, to))) await db.insert("lobbies", { table: to, ...settingsOf(lobby), people: undefined });
   },
 });
