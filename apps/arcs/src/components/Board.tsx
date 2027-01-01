@@ -289,7 +289,7 @@ const same = (a: Pick, b: Pick) =>
 
 /** The width and place across the map that the decision and feedback boxes share. */
 const MIDDLE =
-  "left-1/2 w-[calc(24rem-10px)] max-w-[calc(100vw-1rem)] -translate-x-1/2 min-[640px]:max-[900px]:left-[calc(50%+10.25rem)] min-[640px]:max-[900px]:max-w-[calc(100vw-21.5rem)] min-[900px]:left-[calc(50%+10rem*var(--left)-8.75rem*var(--right))]";
+  "left-1/2 w-[calc(24rem-10px)] max-w-[calc(100vw-1rem)] -translate-x-1/2 min-[640px]:max-[900px]:left-[calc(50%+10.25rem)] min-[640px]:max-[900px]:max-w-[calc(100vw-21.5rem)] min-[900px]:left-[calc(50%+9rem*var(--left)-9rem*var(--right))]";
 
 type Props = { game: Saved; me?: Id<"players">; onNewGame?: () => void; at?: number; pace?: Speed };
 
