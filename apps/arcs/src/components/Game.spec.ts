@@ -1249,9 +1249,10 @@ test("a table shares one feedback chat, and a reply badges it", async ({ browser
   for (const words of [text, "Fixed!"]) await expect(a.getByText(words, { exact: true })).toBeVisible();
   await a.getByRole("button", { name: "Resolve" }).click();
   await expect(a.getByRole("button", { name: "Reopen" })).toBeVisible();
-  await box(b).fill("One more thing");
+  await box(b).fill("One more thing (see https://arcs.place/test?at=3).");
   await box(b).press("Enter");
   await expect(a.getByRole("button", { name: "Resolve" })).toBeVisible();
+  for (const p of [a, b]) await expect(p.getByRole("link", { name: "https://arcs.place/test?at=3", exact: true })).toHaveAttribute("href", "https://arcs.place/test?at=3");
 });
 
 test("a table's link has a preview image", async ({ request }) => {
