@@ -204,7 +204,7 @@ export function arrange({
     const root = Math.sqrt(fleets[k].length);
     const last = staying && before[k];
     if (last) t += 0.6 * Math.hypot(f.x - last.x, f.y - last.y) + 20 * Number(Math.cos(rad(f.angle)) * Math.cos(rad(last.angle)) < 0);
-    return t + root * ((gate ? 0.35 : 0.6) * Math.max(0, Math.hypot(f.x - near[0], f.y - near[1]) - (gate ? 0 : ORBIT)) + 12 * Math.abs(f.wide - usual[k]) + 150 * (1 - f.tight));
+    return t + root * ((gate ? 0.35 : 2.5) * Math.max(0, Math.hypot(f.x - near[0], f.y - near[1]) - (gate ? 0 : ORBIT)) + 12 * Math.abs(f.wide - usual[k]) + 150 * (1 - f.tight));
   };
   const pair = (a: Piece, k: number, b: Piece, o: number) => {
     const rivals = isFleet(k) && isFleet(o);

@@ -426,22 +426,39 @@ test("the lobby lists people apart from bots, and whoever joins waves once you'r
   await expect(b.locator(".joined")).toHaveCount(0);
 });
 
-test("the lobby keeps someone who's away, until they leave or you remove them", async ({ browser }) => {
+test("the lobby says how long someone has been away", async ({ browser }) => {
   const [a, b] = await Promise.all([0, 1].map(async () => (await browser.newContext()).newPage()));
   const table = testTable();
-  // a minute ahead, as if everyone else's pings had stopped
-  await a.clock.setSystemTime(Date.now() + 60e3);
+  // as if everyone else's pings had stopped half an hour ago
+  await a.clock.setSystemTime(Date.now() + 30.5 * 60e3);
+  await a.goto(`/${table}`);
+  await b.goto(`/${table}`);
+  await expect(a.getByText("away 30 min")).toBeVisible();
+  await expect(a.getByRole("button", { name: "Start with Player 2 and 2 bots" })).toBeVisible();
+});
+
+test("the lobby keeps someone who leaves, until you remove them or they give up their seat", async ({ browser }) => {
+  const [a, b] = await Promise.all([0, 1].map(async () => (await browser.newContext()).newPage()));
+  const table = testTable();
   await a.goto(`/${table}`);
   await b.goto(`/${table}`);
   await b.getByLabel("Your name").fill("Sam");
   const sam = a.getByRole("list", { name: "People" }).getByRole("listitem").filter({ hasText: "Sam" });
-  await expect(sam.getByText("away")).toBeVisible();
-  await expect(a.getByRole("button", { name: "Start with Sam and 2 bots" })).toBeVisible();
+  await expect(sam).toBeVisible();
   await b.getByRole("link", { name: "Home" }).click();
+  await expect(sam.getByText("away")).toBeVisible();
+  await expect(b.getByRole("button", { name: "Start a table" })).toBeVisible();
+  await b.goBack();
+  await expect(sam.getByText("away")).toHaveCount(0);
+  await expect(a.locator(".joined", { hasText: "Sam" })).toBeVisible();
+  await b.getByRole("link", { name: "Home" }).click();
+  await a.getByRole("button", { name: "Remove Sam" }).click();
   await expect(sam).toHaveCount(0);
   await expect(b.getByRole("button", { name: "Start a table" })).toBeVisible();
   await b.goBack();
-  await a.getByRole("button", { name: "Remove Sam" }).click();
+  await expect(sam).toBeVisible();
+  await b.getByRole("button", { name: "Leave the table" }).click();
+  await expect(b.getByRole("button", { name: "Start a table" })).toBeVisible();
   await expect(sam).toHaveCount(0);
 });
 
@@ -1135,7 +1152,7 @@ test("the new Leaders & Lore deals an artifact and 2 leaders", async ({ page }) 
   await expect(page.getByText(/takes/)).not.toHaveCount(0);
 });
 
-test("people take the bots' seats, and a sixth waits for one", async ({ browser }) => {
+test("people take the bots' seats, and a sixth waits until someone is away", async ({ browser }) => {
   test.setTimeout(10e3);
   const url = `/${testTable()}`;
   const [first, ...rest] = await Promise.all(Array.from({ length: 6 }, async () => (await browser.newContext()).newPage()));
@@ -1152,7 +1169,57 @@ test("people take the bots' seats, and a sixth waits for one", async ({ browser 
   await expect(sixth.getByRole("button", { name: "Start with 4 friends" })).toBeVisible();
 });
 
-test("closing a tab leaves the table at once", async ({ browser }) => {
+const crisis = "/-/test/game?players=3&seed=24&campaign&at=104&then=105";
+
+test("a Crisis steps through the map one place at a time", async ({ page }) => {
+  await page.addInitScript(() => {
+    const seen: string[] = ((window as unknown as { seen: string[] }).seen = []);
+    setInterval(() => {
+      const marks = [...document.querySelectorAll<HTMLElement>("[data-mark]")].map((e) => e.style.left + e.style.top).join();
+      if (marks && !seen.includes(marks)) seen.push(marks);
+    }, 20);
+  });
+  await page.goto(`${crisis}&speed=fast`);
+  await expect(page.getByText("Resolving…")).toBeVisible({ timeout: 4e3 });
+  await expect(page.getByText(/^Waiting for/)).toBeVisible();
+  await expect.poll(() => page.evaluate(() => (window as unknown as { seen: string[] }).seen.length)).toBeGreaterThan(1);
+});
+
+test("a Crisis's steps can be skipped", async ({ page }) => {
+  await page.goto(`${crisis}&speed=slow`);
+  await expect(page.getByText("Resolving…")).toBeVisible({ timeout: 4e3 });
+  await page.getByRole("button", { name: "Skip ahead" }).click();
+  await expect(page.getByText(/^Waiting for/)).toBeVisible({ timeout: 500 });
+});
+
+test("the home page lists a lobby until you leave it, and its game once that starts", async ({ browser }) => {
+  const [a, b] = await Promise.all([0, 1].map(async () => (await browser.newContext()).newPage()));
+  const [table, other] = [testTable(), testTable()];
+  await b.goto(`/${other}`);
+  await expect(b.getByRole("button", { name: "Start with 2 bots" })).toBeVisible();
+  await a.goto(`/${table}`);
+  await expect(a.getByRole("button", { name: "Start with 2 bots" })).toBeVisible();
+  await b.goto(`/${table}`);
+  await expect(a.getByRole("button", { name: "Start with Player 2 and 2 bots" })).toBeVisible();
+  await b.getByRole("link", { name: "Home" }).click();
+  const row = (name: string) => b.getByRole("listitem").filter({ hasText: name });
+  await expect(row(table)).toContainText("Not started");
+  await expect(row(table)).toContainText("Base2 Medium bots");
+  await a.getByLabel("Your name").fill("Ann");
+  await expect(row(table)).toContainText("with Ann");
+  await a.getByLabel("Setup card").selectOption({ index: 1 });
+  await expect(row(table)).toContainText("BaseMix Up 1");
+  await a.getByLabel("Leaders & Lore").selectOption("Fated Leaders");
+  await a.getByRole("button", { name: "Hard" }).first().click();
+  await expect(row(table)).toContainText("Leaders & LoreMix Up 1Fated Leaders1 Hard, 1 Medium bots");
+  await b.getByRole("button", { name: `Leave ${other}` }).click();
+  await expect(row(other)).toHaveCount(0);
+  await a.getByRole("button", { name: "Start with Player 2 and 2 bots" }).click();
+  await expect(row(table)).toContainText("4p with Ann, bots");
+  await expect(b.getByRole("button", { name: `Archive ${table}` })).toBeVisible();
+});
+
+test("closing a tab marks you away at once", async ({ browser }) => {
   const url = `/${testTable()}`;
   // browser.newPage()'s close would end its whole context before the page unloads
   const [a, b] = await Promise.all([0, 1].map(async () => (await browser.newContext()).newPage()));
@@ -1161,7 +1228,7 @@ test("closing a tab leaves the table at once", async ({ browser }) => {
   await b.goto(url);
   await expect(a.getByRole("button", { name: "Start with Player 2 and 2 bots" })).toBeVisible();
   await b.close({ runBeforeUnload: true });
-  await expect(a.getByRole("button", { name: "Start with 2 bots" })).toBeVisible();
+  await expect(a.getByText("away")).toBeVisible();
 });
 
 test("a table shares one feedback chat, and a reply badges it", async ({ browser }) => {
@@ -1206,9 +1273,10 @@ test("a table shares one feedback chat, and a reply badges it", async ({ browser
   for (const words of [text, "Fixed!"]) await expect(a.getByText(words, { exact: true })).toBeVisible();
   await a.getByRole("button", { name: "Resolve" }).click();
   await expect(a.getByRole("button", { name: "Reopen" })).toBeVisible();
-  await box(b).fill("One more thing");
+  await box(b).fill("One more thing (see https://arcs.place/test?at=3).");
   await box(b).press("Enter");
   await expect(a.getByRole("button", { name: "Resolve" })).toBeVisible();
+  for (const p of [a, b]) await expect(p.getByRole("link", { name: "https://arcs.place/test?at=3", exact: true })).toHaveAttribute("href", "https://arcs.place/test?at=3");
 });
 
 test("a table's link has a preview image", async ({ request }) => {

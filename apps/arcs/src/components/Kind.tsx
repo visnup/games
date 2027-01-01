@@ -3,7 +3,7 @@ import type { api } from "../../convex/_generated/api";
 import { FEATURES } from "../features.ts";
 import { POLITICS } from "../politics.ts";
 
-type Game = Pick<NonNullable<FunctionReturnType<typeof api.usage.tables>[number]>, "campaign" | "leaders" | "lores" | "kit" | "halls" | "vaults" | "artifacts" | "politics" | "feature" | "card">;
+type Game = Partial<Pick<NonNullable<FunctionReturnType<typeof api.usage.tables>[number]>, "campaign" | "leaders" | "lores" | "kit" | "halls" | "vaults" | "artifacts" | "politics" | "feature" | "card">>;
 
 /** A length of `ms` in its two largest units: "42m", "1h 5m" or "2d 3h". */
 export function length(ms: number) {

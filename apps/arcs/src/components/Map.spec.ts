@@ -4,25 +4,20 @@ test.use({ launchOptions: {} });
 
 // after a change to how the map draws, look over what `pnpm exec playwright test Map.spec --update-snapshots` changes
 
-test("fleets that fit keep their blocks", async ({ page }) => {
-  await page.setViewportSize({ width: 1000, height: 1000 });
-  await page.goto("/-/test/ships?out=2,5&gates=2");
-  await expect(page.locator("[data-system]")).toHaveCount(16);
-  await expect(page).toHaveScreenshot({ clip: { x: 210, y: 210, width: 580, height: 580 } });
-});
-
-for (const [i, name] of [
-  [8, "a lone fleet of 11 in a gate"],
-  [12, "4 fleets in a gate"],
-  [15, "4 fleets, a Flagship and tokens at a planet"],
-  [20, "3 fleets and Blight in a gate"],
-  [22, "5 fleets at a planet"],
-  [25, "5 fleets in a gate"],
+for (const [name, query, systems] of [
+  ["ships and tokens pack into every system", "", 24],
+  ["ships and tokens pack with two clusters out of play", "?out=2,5", 16],
+  ["counted ships pack into every system", "?counts", 24],
 ] as const)
   test(name, async ({ page }) => {
-    await page.goto(`/-/test/crowds?i=${i}`);
-    await expect(page.locator("[data-system]").first()).toBeAttached();
-    await expect(page).toHaveScreenshot({ clip: { x: 0, y: 0, width: 340, height: 340 } });
+    await page.setViewportSize({ width: 1400, height: 1400 });
+    await page.goto(`/-/test/ships${query}`);
+    await expect(page.locator("[data-system]")).toHaveCount(systems);
+    // fleets run on past the map's rim
+    await page.getByTitle("Zoom out").click();
+    // the map sharpens once the zoom settles
+    await expect(page.locator("[style*=will-change]")).toHaveCount(0);
+    await expect(page).toHaveScreenshot();
   });
 
 test("panning stops with the map's edge in the middle", async ({ page }) => {

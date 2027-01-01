@@ -45,6 +45,18 @@ export function Rate({ place: { game, player, shared }, pick }: { place: Place; 
 const SHARED = "The other players can see this chat too.";
 export const THUMBS = { up: "👍", down: "👎" };
 
+/** `text` with its web addresses as links, without the punctuation after them. */
+const Linked = ({ text }: { text: string }) =>
+  text.split(/(https?:\/\/[^\s<>"]*[^\s<>"'.,:;!?)\]}])/).map((s, i) =>
+    i % 2 ? (
+      <a key={i} href={s} target="_blank" rel="noreferrer" className="break-all underline">
+        {s}
+      </a>
+    ) : (
+      s
+    ),
+  );
+
 /** A chat's messages as bubbles, those from seat `you`, or the site's without one, on the right. `names` are the people's by seat, to label the others'. `above` goes over a message, given the one before it. With `time`, each one's time sits past the right edge, for a scroller to reveal. */
 export function Bubbles({
   messages,
@@ -76,7 +88,11 @@ export function Bubbles({
             )}
             <div className="relative">
               {m.rating && <p className={`m-0 w-fit text-3xl ${own ? "ml-auto" : ""}`}>{THUMBS[m.rating]}</p>}
-              {m.text && <p className={`m-0 w-fit max-w-[85%] rounded-2xl px-3 py-1.5 break-words whitespace-pre-wrap ${own ? "ml-auto rounded-br-sm bg-white/20" : "rounded-bl-sm bg-black/30"}`}>{m.text}</p>}
+              {m.text && (
+                <p className={`m-0 w-fit max-w-[85%] rounded-2xl px-3 py-1.5 break-words whitespace-pre-wrap ${own ? "ml-auto rounded-br-sm bg-white/20" : "rounded-bl-sm bg-black/30"}`}>
+                  <Linked text={m.text} />
+                </p>
+              )}
               {time && <span className="absolute top-1/2 left-full -translate-y-1/2 px-4 text-xs whitespace-nowrap tabular-nums opacity-60">{time(m.at)}</span>}
             </div>
           </Fragment>

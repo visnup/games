@@ -5,13 +5,13 @@ import type { Doc } from "./_generated/dataModel.js";
 import { mutation, query } from "./_generated/server.js";
 import { color } from "./schema.js";
 
-/** How long the lobby keeps someone after their last ping: a phone stops a page once you switch apps. */
-const keep = 10 * 60e3;
+/** How long the lobby keeps someone after their last ping: friends open a table's link at different times. */
+export const keep = 12 * 3600e3;
 const kit = players(5, keep);
 export const { join, ping } = kit;
 export const active = kit.active as RegisteredQuery<"public", { table: string; now: number }, Promise<Doc<"players">[]>>; // the kit's players have no color
 
-/** The people at `table` and those who stopped pinging lately, who are `away`. */
+/** The people at `table` and those who stopped pinging lately, who are `away`, and for how many minutes. */
 export const around = query({
   args: { table: v.string(), now: v.number() },
   handler: async ({ db }, { table, now }) => {
@@ -19,14 +19,29 @@ export const around = query({
       .query("players")
       .withIndex("byLastSeen", (q) => q.eq("table", table).gt("lastSeen", now - keep))
       .collect();
-    return people.sort((a, b) => a.seat - b.seat).map(({ _id, seat, name, color, lastSeen }) => ({ _id, seat, name, color, away: lastSeen <= now - window }));
+    return people.sort((a, b) => a.seat - b.seat).map(({ _id, seat, name, color, lastSeen }) => ({ _id, seat, name, color, away: lastSeen <= now - window, minutes: Math.floor((now - lastSeen) / 60e3) }));
   },
 });
 
-/** Marks `id` gone now, as if their pings had stopped long enough ago. */
+/** Which of `players` the lobby still keeps, for the home page to list. */
+export const held = query({
+  args: { players: v.array(v.id("players")), now: v.number() },
+  handler: async ({ db }, { players, now }) => {
+    const docs = await Promise.all(players.slice(0, 200).map((id) => db.get("players", id)));
+    return docs.flatMap((p) => (p && p.lastSeen > now - keep ? [p._id] : []));
+  },
+});
+
+/** Marks `id` away now, as if their pings had stopped. */
 export const leave = mutation({
   args: { id: v.id("players") },
-  handler: ({ db }, { id }) => db.patch("players", id, { lastSeen: Date.now() - keep - window }), // the queries ask as of up to 10 seconds ago
+  handler: ({ db }, { id }) => db.patch("players", id, { lastSeen: Date.now() - window - 10e3 }), // the queries ask as of up to 10 seconds ago
+});
+
+/** Takes `id` off the table. */
+export const remove = mutation({
+  args: { id: v.id("players") },
+  handler: ({ db }, { id }) => db.patch("players", id, { lastSeen: 0 }),
 });
 
 /** Sets the color `id` wants in their table's next game, or none. */

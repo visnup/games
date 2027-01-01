@@ -118,29 +118,34 @@ export function Game({ table }: { table: string }) {
     sit();
   }, [known, sit, table]);
 
-  useEffect(() => {
-    const interval = setInterval(() => {
-      if (player) ping({ id: player.id });
-    }, 5e3);
-    return () => clearInterval(interval);
-  }, [ping, player]);
-
+  const standing = useRef(false);
   useEffect(() => {
     if (!player) return;
-    const left = () => outlive(url, api.players.leave, { id: player.id });
+    const interval = setInterval(() => void ping({ id: player.id }), 5e3);
+    const left = () => outlive(url, standing.current ? api.players.remove : api.players.leave, { id: player.id });
+    // a ping while the next page loads would sit you back down
+    const moved = () => (clearInterval(interval), left());
     addEventListener("pagehide", left);
-    router.events.on("routeChangeStart", left);
+    router.events.on("routeChangeStart", moved);
     return () => {
+      clearInterval(interval);
       removeEventListener("pagehide", left);
-      router.events.off("routeChangeStart", left);
+      router.events.off("routeChangeStart", moved);
     };
-  }, [url, player, router]);
+  }, [url, player, router, ping]);
 
-  // the home page lists only the tables where you hold a seat
+  // the home page lists the tables where you hold a seat, in a game or its lobby
   const seat = game?.seats.some((s) => "player" in s && s.player === player?.id) ? player?.id : undefined;
+  const waiting = game === null ? player?.id : undefined;
   useEffect(() => {
     if (seat) outlive(url, api.accounts.visit, { key: key(), table, player: seat });
-  }, [seat, table, url]);
+    else if (waiting) outlive(url, api.accounts.visit, { key: key(), table, player: waiting, lobby: true });
+  }, [seat, waiting, table, url]);
+
+  const stand = () => {
+    standing.current = true;
+    void router.push("/");
+  };
 
   useSky(player === undefined || game === undefined || (player !== null && lobbying));
   if (player === undefined || game === undefined) return <p className={`${notice} animate-pulse`}>Joining…</p>;
@@ -150,14 +155,14 @@ export function Game({ table }: { table: string }) {
         {game ? <Board key={game._id} game={game} /> : <p className={notice}>Every seat is taken.</p>}
       </Full>
     );
-  if (lobbying) return settings ? <Lobby table={table} me={player.id} settings={settings} /> : <p className={`${notice} animate-pulse`}>Joining…</p>;
+  if (lobbying) return settings ? <Lobby table={table} me={player.id} settings={settings} onStand={stand} /> : <p className={`${notice} animate-pulse`}>Joining…</p>;
   return <Board key={game._id} game={game} me={player.id} onNewGame={() => setFresh(game._id)} />;
 }
 
-/** What a full table shows. It sits you down once someone leaves. */
+/** What a full table shows. It sits you down once someone leaves or is away. */
 function Full({ table, sit, children }: { table: string; sit: () => void; children: ReactNode }) {
   const active = useAround(table);
-  const free = !!active && active.length < most;
+  const free = !!active && active.filter((p) => !p.away).length < most;
   useEffect(() => {
     if (free) sit();
   }, [free, sit]);
@@ -167,7 +172,7 @@ function Full({ table, sit, children }: { table: string; sit: () => void; childr
 type Settings = FunctionReturnType<typeof api.lobbies.get>;
 
 /** Who's at the table and the game to start, which everyone at the table sees and can change. */
-function Lobby({ table, me, settings }: { table: string; me: Id<"players">; settings: Settings }) {
+function Lobby({ table, me, settings, onStand }: { table: string; me: Id<"players">; settings: Settings; onStand: () => void }) {
   const { leaders, lores = 1, campaign, kit, halls, vaults, artifacts, politics, feature, split } = settings;
   const save = useMutation(api.lobbies.set).withOptimisticUpdate((store, { table, changes }) => {
     const now = store.getQuery(api.lobbies.get, { table });
@@ -197,13 +202,14 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
   const [step, setStep] = useState(stepSpeed);
   const active = useAround(table);
   const players = active ?? [];
-  // who was here when you came, less whoever left since: anyone else just joined
+  // who was here when you came, less whoever left since: anyone else just joined or came back
   const [here, setHere] = useState<string[]>();
   const visible = useVisible(); // whoever joins while you're in another tab waves once you're back
-  const still = active && (here ? here.filter((id) => active.some((p) => p._id === id)) : active.map((p) => p._id));
+  const present = active?.filter((p) => !p.away).map((p) => p._id);
+  const still = present && (here ? here.filter((id) => present.some((p) => p === id)) : present);
   if (still && still.length !== here?.length) setHere(still);
   const paint = useMutation(api.players.paint);
-  const leave = useMutation(api.players.leave);
+  const remove = useMutation(api.players.remove);
   // shown before the server answers
   const [mine, setMine] = useState(savedColor);
   const colors = allot(
@@ -272,20 +278,23 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
                     maxLength={24}
                     onChange={(e) => setName(e.target.value)}
                   />
-                  <span className="w-7 text-center text-sm opacity-75">you</span>
+                  <span className="text-sm opacity-75">you</span>
+                  <button className="quiet size-7 rounded-full p-0 text-sm" aria-label="Leave the table" title="Leave the table" onClick={onStand}>
+                    ✕
+                  </button>
                 </li>
               ) : (
-                <li key={p._id} className={`${row} ${visible && here && !here.includes(p._id) ? "joined" : ""}`} onAnimationEnd={(e) => e.target === e.currentTarget && setHere([...(here ?? []), p._id])}>
+                <li key={p._id} className={`${row} ${visible && here && !p.away && !here.includes(p._id) ? "joined" : ""}`} onAnimationEnd={(e) => e.target === e.currentTarget && setHere([...(here ?? []), p._id])}>
                   <span className={`flex min-w-0 flex-1 items-center gap-2 ${p.away ? "opacity-50" : ""}`}>
                     <Person color={colors[i]} />
                     <span className="truncate">{p.name ?? `Player ${p.seat + 1}`}</span>
                   </span>
                   {p.away && (
                     <>
-                      <span className="text-sm opacity-75" title="Their page is in the background. They keep their seat for 10 minutes.">
-                        away
+                      <span className="text-sm whitespace-nowrap opacity-75" title="They keep their seat for 12 hours, and can play once they're back.">
+                        away{p.minutes > 0 && ` ${p.minutes < 60 ? `${p.minutes} min` : `${Math.floor(p.minutes / 60)} hr`}`}
                       </span>
-                      <button className="quiet size-7 rounded-full p-0 text-sm" aria-label={`Remove ${p.name ?? `Player ${p.seat + 1}`}`} title="Remove" onClick={() => void leave({ id: p._id })}>
+                      <button className="quiet size-7 rounded-full p-0 text-sm" aria-label={`Remove ${p.name ?? `Player ${p.seat + 1}`}`} title="Remove" onClick={() => void remove({ id: p._id })}>
                         ✕
                       </button>
                     </>

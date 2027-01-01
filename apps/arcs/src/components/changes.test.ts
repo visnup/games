@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { mulberry32 } from "kit/rng.ts";
 import { type Choice, Game } from "../game.ts";
 import type { Resource } from "../map.ts";
-import { changes, crossing } from "./changes.ts";
+import { changes, crossing, steps } from "./changes.ts";
 import { moving } from "./moving.ts";
 
 const board = ({ fresh, damaged, buildings }: Game) => structuredClone({ fresh, damaged, buildings }) as Game;
@@ -167,4 +167,18 @@ test("a take and the rearrange after it cross as one", () => {
     }
   }
   assert.ok(taken > 50 && slid > 10, `${taken} ${slid}`);
+});
+
+test("what follows a pick steps through the map one place at a time", () => {
+  const g = new Game({ players: 3, rng: mulberry32(1), first: 0 });
+  const boards = [board(g)];
+  const then = (f: () => void) => (f(), boards.push(board(g)));
+  then(() => g.fresh[3][0]++);
+  then(() => g.fresh[3][1]++); // the same system
+  then(() => {});
+  then(() => g.fresh[7][0]++);
+  then(() => (g.fresh[3][0]--, g.fresh[7][0]--)); // both at once
+  assert.deepEqual(steps(boards), [boards[3], boards[4]]);
+  assert.deepEqual(steps(boards.slice(0, 4)), []);
+  assert.deepEqual(steps([]), []);
 });
