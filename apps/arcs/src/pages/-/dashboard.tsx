@@ -83,7 +83,7 @@ function Toggle({ name, label }: { name: string; label: string }) {
   );
 }
 
-const TABS = { games: "Games", errors: "Errors", feedback: "Feedback", progress: "Progress", bots: "Bots", devices: "Devices" };
+const TABS = { games: "Games", live: "Live", errors: "Errors", feedback: "Feedback", progress: "Progress", bots: "Bots", devices: "Devices" };
 type Tab = keyof typeof TABS;
 const NONE: Failure[] = [];
 /** How often an open dashboard gets new games, in ms. */
@@ -350,6 +350,97 @@ function useErrors(who: string): Failure[] | undefined {
   return useMemo(() => errors?.map((e) => ({ ...e, link: links.find((l) => l.game === e.game)?.link })), [errors, links]);
 }
 
+/** `shown`, a row each, under their days. Without `all`, whether every game is loaded, the days have no change from the week before. */
+function Games({ games: shown, errors, now, all }: { games: Row[]; errors?: Failure[]; now: number; all?: boolean }) {
+  const days = useMemo(() => Map.groupBy(shown, (g) => day(g.created)), [shown]);
+  // the busiest day's bars run the full width, and the others in proportion
+  const most = Math.max(...[...days.values()].map((d) => d.length));
+  return (
+    <>
+      <p className="m-0 mb-2 flex flex-wrap gap-x-3 text-sm">
+        <Legend color={LEVEL} />
+        <span className="opacity-60">Filled or solid: won. Faint: lost. Hollow or fainter: unfinished. A ring: the winner. Red: an error near the last pick.</span>
+      </p>
+      <table className={LIST}>
+        <thead>
+          <tr>
+            <th className="w-px text-right!">Started</th>
+            <th>Table</th>
+            <th>Game</th>
+            <th>Reached</th>
+            <th>Seats</th>
+            <th className="text-right!">Lasted</th>
+            <th>Result</th>
+            <th className="w-px whitespace-nowrap">Power ahead</th>
+          </tr>
+        </thead>
+        {[...days].map(([d, games]) => (
+          <tbody key={d}>
+            <Summary className={STICKY} day={d} games={games} most={most} change={all !== undefined ? weekly(shown, games[0].created, now, all) : undefined} />
+            {games.map((g) => {
+              const gone = isGone(g, now);
+              return (
+                <tr key={g.id} className={g.idle ? "opacity-50" : undefined}>
+                  <td className="text-right whitespace-nowrap tabular-nums">{time(g.created)}</td>
+                  <td className="whitespace-nowrap">
+                    <Link href={`/${g.table}/${g.n}`}>{g.table}</Link>
+                    {g.n > 1 && <span className="opacity-60"> #{g.n}</span>}
+                  </td>
+                  <td>
+                    <span className="flex items-baseline gap-3">
+                      <Mark game={g} />
+                      <Kind game={g} />
+                    </span>
+                  </td>
+                  <td className="whitespace-nowrap">
+                    <Reach game={g} failed={!!errors?.some((e) => e.game === g.id && Math.abs(e.last - (g.last ?? g.created)) < 30 * 60e3)} /> {reached(g)}
+                  </td>
+                  <td>
+                    <Seats game={g} /> {g.seats.flatMap((s) => (!s.bot && s.name ? [s.name] : [])).join(", ")}
+                  </td>
+                  <td className="text-right whitespace-nowrap tabular-nums">
+                    <Lasted game={g} />
+                  </td>
+                  <td className="whitespace-nowrap">
+                    {result(g, gone)}
+                    {gone && g.step && <span className="opacity-60"> at {STEPS[g.step] ?? g.step}</span>}
+                  </td>
+                  <td>
+                    <Margin game={g} />
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        ))}
+      </table>
+    </>
+  );
+}
+
+/** The games being played now, asked for every 10 seconds while the page shows. Games has only its newest 50 up to date, and someone may be back in an older one. */
+function Live({ who, errors }: { who: string; errors?: Failure[] }) {
+  const convex = useConvex();
+  const [live, setLive] = useState<{ games: Row[]; now: number }>();
+  useEffect(() => {
+    const load = async () => {
+      if (document.hidden) return;
+      const now = Date.now();
+      const games = await convex.query(api.usage.live, { key: who, now });
+      setLive({ games, now });
+    };
+    void load();
+    const timer = setInterval(load, 10e3);
+    document.addEventListener("visibilitychange", load);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", load);
+    };
+  }, [convex, who]);
+  if (!live) return <p className="animate-pulse">Loading…</p>;
+  return live.games.length ? <Games {...live} errors={errors} /> : <p className="m-0 opacity-75">Nobody is playing.</p>;
+}
+
 /** The newest games online, a row each, from Convex, with summaries and errors in tabs. */
 function Dashboard({ who }: { who: string }) {
   // fetched, not subscribed: a live query reran over every game's decisions on each pick or ping anywhere
@@ -404,9 +495,6 @@ function Dashboard({ who }: { who: string }) {
   const counts: Partial<Record<string, number>> = { errors: errors?.filter((e) => e.resolved === undefined).length, feedback: chats?.filter(unanswered).length };
   const shown = games ?? [];
   const alarm = useMemo(() => games && unsettled(games, now), [games, now]);
-  const days = useMemo(() => Map.groupBy(games ?? [], (g) => day(g.created)), [games]);
-  // the busiest day's bars run the full width, and the others in proportion
-  const most = Math.max(...[...days.values()].map((d) => d.length));
   return (
     <main className="flex h-dvh flex-col p-6 max-sm:p-3">
       <Head>
@@ -433,6 +521,8 @@ function Dashboard({ who }: { who: string }) {
       <section className={`panel min-h-0 flex-1 ${tab === "feedback" ? "overflow-hidden" : "overflow-auto p-4"}`}>
         {tab === "errors" ? (
           <Errors errors={errors} />
+        ) : tab === "live" ? (
+          <Live who={who} errors={errors} />
         ) : tab === "feedback" ? (
           chats ? (
             <Feedback chats={chats} now={now} />
@@ -444,75 +534,15 @@ function Dashboard({ who }: { who: string }) {
         ) : (
           <>
             {tab !== "games" && <Overview games={shown} errors={errors ?? NONE} now={now} tab={tab} />}
-            {tab === "games" && (
-              <>
-                <p className="m-0 mb-2 flex flex-wrap gap-x-3 text-sm">
-                  <Legend color={LEVEL} />
-                  <span className="opacity-60">Filled or solid: won. Faint: lost. Hollow or fainter: unfinished. A ring: the winner. Red: an error near the last pick.</span>
-                </p>
-                <table className={LIST}>
-                  <thead>
-                    <tr>
-                      <th className="w-px text-right!">Started</th>
-                      <th>Table</th>
-                      <th>Game</th>
-                      <th>Reached</th>
-                      <th>Seats</th>
-                      <th className="text-right!">Lasted</th>
-                      <th>Result</th>
-                      <th className="w-px whitespace-nowrap">Power ahead</th>
-                    </tr>
-                  </thead>
-                  {[...days].map(([d, games]) => (
-                    <tbody key={d}>
-                      <Summary className={STICKY} day={d} games={games} most={most} change={weekly(shown, games[0].created, now, status === "Exhausted")} />
-                      {games.map((g) => {
-                        const gone = isGone(g, now);
-                        return (
-                          <tr key={g.id} className={g.idle ? "opacity-50" : undefined}>
-                            <td className="text-right whitespace-nowrap tabular-nums">{time(g.created)}</td>
-                            <td className="whitespace-nowrap">
-                              <Link href={`/${g.table}/${g.n}`}>{g.table}</Link>
-                              {g.n > 1 && <span className="opacity-60"> #{g.n}</span>}
-                            </td>
-                            <td>
-                              <span className="flex items-baseline gap-3">
-                                <Mark game={g} />
-                                <Kind game={g} />
-                              </span>
-                            </td>
-                            <td className="whitespace-nowrap">
-                              <Reach game={g} failed={!!errors?.some((e) => e.game === g.id && Math.abs(e.last - (g.last ?? g.created)) < 30 * 60e3)} /> {reached(g)}
-                            </td>
-                            <td>
-                              <Seats game={g} /> {g.seats.flatMap((s) => (!s.bot && s.name ? [s.name] : [])).join(", ")}
-                            </td>
-                            <td className="text-right whitespace-nowrap tabular-nums">
-                              <Lasted game={g} />
-                            </td>
-                            <td className="whitespace-nowrap">
-                              {result(g, gone)}
-                              {gone && g.step && <span className="opacity-60"> at {STEPS[g.step] ?? g.step}</span>}
-                            </td>
-                            <td>
-                              <Margin game={g} />
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  ))}
-                </table>
-              </>
-            )}
+            {tab === "games" && <Games games={shown} errors={errors} now={now} all={status === "Exhausted"} />}
           </>
         )}
-        {status === "CanLoadMore" && tab !== "errors" && tab !== "feedback" && (
+        {status === "CanLoadMore" && !["live", "errors", "feedback"].includes(tab) && (
           <button className="mx-auto mt-4 block" onClick={() => (setStatus("LoadingMore"), loadMore(cursor))}>
             Older games
           </button>
         )}
-        {status === "LoadingMore" && games && <p className="mt-4 animate-pulse text-center">Loading…</p>}
+        {status === "LoadingMore" && games && tab !== "live" && <p className="mt-4 animate-pulse text-center">Loading…</p>}
       </section>
     </main>
   );
