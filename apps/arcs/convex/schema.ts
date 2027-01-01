@@ -43,7 +43,7 @@ export const settings = {
   leaders: v.boolean(),
   campaign: v.boolean(),
   split: v.boolean(),
-  /** How many people the table waits for. The game starts once that many have a seat (`games:fill`). 0 or unset doesn't wait. */
+  /** How many people the table waits for. Once that many have a seat, the game can start itself (`games:fill`). 0 or unset doesn't wait. */
   people: v.optional(v.number()),
 };
 
@@ -81,7 +81,8 @@ export default defineSchema({
   }).index("byBrowser", ["browser"]),
   /** What a passkey is being asked to sign. Its answer deletes it, or 5 minutes do. */
   challenges: defineTable({ value: v.string() }),
-  lobbies: defineTable({ table: v.string(), ...settings }).index("byTable", ["table"]),
+  /** `starts` is when its game starts itself. */
+  lobbies: defineTable({ table: v.string(), starts: v.optional(v.number()), ...settings }).index("byTable", ["table"]),
   games: defineTable({
     table: v.string(),
     seed: v.number(),

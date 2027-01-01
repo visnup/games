@@ -12,7 +12,7 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { internalMutation, internalQuery, mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server.js";
 import { window } from "kit/players.ts";
 import { leaveBy } from "./handoff.js";
-import { lobbyOf, settingsOf } from "./lobbies.js";
+import { countdown, lobbyOf, settingsOf } from "./lobbies.js";
 import { kept } from "./players.js";
 import { bot, options } from "./schema.js";
 import { seatOf } from "./tables.js";
@@ -164,24 +164,49 @@ async function deal(ctx: MutationCtx, { table, players, bots, leaders, lores, ca
   });
   await play(ctx, (await db.get("games", id))!, { picks: [], bots: [], engines: [] }, []);
   const lobby = await lobbyOf(db, table);
-  if (lobby?.people) await db.patch("lobbies", lobby._id, { people: undefined });
+  if (lobby?.people) await db.patch("lobbies", lobby._id, { people: undefined, starts: undefined });
   return id;
 }
 
 export const start = mutation({ args: starting, handler: deal });
 
-/** Starts `table`'s game with its lobby's settings once everyone it waits for has a seat, whether or not they're still there. */
+/** The lobby of a table that waited for people who all have a seat now, and those people, if no game is on there. */
+async function full(db: QueryCtx["db"], table: string) {
+  const lobby = await lobbyOf(db, table);
+  if (!lobby?.people) return null;
+  const last = await latest(db, table);
+  if (last && !last.dropped && last.winner === undefined) return null;
+  const people = await kept(db, table, Date.now());
+  return people.length >= Math.max(2, lobby.people) && people.length <= (lobby.campaign ? 4 : most) ? { lobby, people } : null;
+}
+
+/** As someone sits down at `table`: once everyone it waits for has a seat, counts down to its game if nobody else is there. With someone else there, they press Start. */
 export const fill = mutation({
   args: { table: v.string(), versions: v.optional(v.record(v.string(), v.string())) },
   handler: async (ctx, { table, versions }) => {
-    const { db } = ctx;
-    const lobby = await lobbyOf(db, table);
-    if (!lobby?.people) return;
-    const last = await latest(db, table);
-    if (last && !last.dropped && last.winner === undefined) return;
-    const people = await kept(db, table, Date.now());
-    if (people.length < Math.max(2, lobby.people) || people.length > (lobby.campaign ? 4 : most)) return;
-    await deal(ctx, { ...gameOf(settingsOf(lobby), people.length), table, players: people.map((p) => p._id), versions });
+    const ready = await full(ctx.db, table);
+    if (!ready) return;
+    const { lobby, people } = ready;
+    const now = Date.now();
+    const company = people.filter((p) => p.lastSeen > now - window).length > 1;
+    if (company) await ctx.db.patch("lobbies", lobby._id, { starts: undefined });
+    else if (!lobby.starts) {
+      await ctx.db.patch("lobbies", lobby._id, { starts: now + countdown });
+      await ctx.scheduler.runAfter(countdown, internal.games.launch, { table, versions });
+    }
+  },
+});
+
+/** Starts `table`'s game with its lobby's settings once its countdown ends, whether or not anyone is still there. */
+export const launch = internalMutation({
+  args: { table: v.string(), versions: v.optional(v.record(v.string(), v.string())) },
+  handler: async (ctx, { table, versions }) => {
+    const lobby = await lobbyOf(ctx.db, table);
+    if (!lobby?.starts) return;
+    if (lobby.starts > Date.now()) return void (await ctx.scheduler.runAt(lobby.starts, internal.games.launch, { table, versions }));
+    const ready = await full(ctx.db, table);
+    if (ready) await deal(ctx, { ...gameOf(settingsOf(lobby), ready.people.length), table, players: ready.people.map((p) => p._id), versions });
+    else await ctx.db.patch("lobbies", lobby._id, { starts: undefined });
   },
 });
 

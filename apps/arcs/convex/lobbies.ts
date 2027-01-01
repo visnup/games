@@ -28,17 +28,24 @@ export const lobbyOf = (db: QueryCtx["db"], table: string) =>
     .withIndex("byTable", (q) => q.eq("table", table))
     .unique();
 
-/** What `table`'s next game will be. A table nobody changed has no document. */
+/** How long someone alone has to look over the settings before the game starts itself. */
+export const countdown = 60e3;
+
+/** What `table`'s next game will be, and when it `starts` itself. A table nobody changed has no document. */
 export const get = query({
   args: { table: v.string() },
-  handler: async ({ db }, { table }) => settingsOf((await lobbyOf(db, table)) ?? defaults),
+  handler: async ({ db }, { table }) => {
+    const lobby = await lobbyOf(db, table);
+    return { ...settingsOf(lobby ?? defaults), starts: lobby?.starts };
+  },
 });
 
 export const set = mutation({
   args: { table: v.string(), changes: v.object(settings).partial() },
   handler: async ({ db }, { table, changes }) => {
     const lobby = await lobbyOf(db, table);
-    if (lobby) await db.patch("lobbies", lobby._id, changes);
+    // a change restarts the countdown, and waiting for someone else ends it
+    if (lobby) await db.patch("lobbies", lobby._id, { ...changes, ...(lobby.starts && { starts: "people" in changes ? undefined : Date.now() + countdown }) });
     else await db.insert("lobbies", { table, ...defaults, ...changes });
   },
 });

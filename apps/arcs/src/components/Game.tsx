@@ -86,8 +86,6 @@ export function Game({ table }: { table: string }) {
   const [player, setPlayer] = useState(() => opening.get(table)?.player);
   const joining = useRef(false);
   const fill = useMutation(api.games.fill);
-  // a new table waits for nobody
-  const [filling, setFilling] = useState(() => !opening.has(table));
   const game = useQuery(api.games.get, { table });
   // the finished game whose player asked for a new one
   const [fresh, setFresh] = useState<string>();
@@ -109,8 +107,8 @@ export function Game({ table }: { table: string }) {
       if (p && name) rename({ id: p.id, name });
       if (p) paint({ id: p.id, color: savedColor() });
       setPlayer(p);
-      // you may be the last one the table waited for, and then the lobby never shows
-      void fill({ table, versions: JSON.parse(process.env.VERSIONS!) }).finally(() => setFilling(false));
+      // you may be the last one the table waited for
+      if (p) void fill({ table, versions: JSON.parse(process.env.VERSIONS!) });
     });
   }, [join, rename, paint, fill, table]);
   // the account may know your seat here, taken in another browser
@@ -158,7 +156,7 @@ export function Game({ table }: { table: string }) {
         {game ? <Board key={game._id} game={game} /> : <p className={notice}>Every seat is taken.</p>}
       </Full>
     );
-  if (lobbying) return settings && !filling ? <Lobby table={table} me={player.id} settings={settings} onStand={stand} /> : <p className={`${notice} animate-pulse`}>Joining…</p>;
+  if (lobbying) return settings ? <Lobby table={table} me={player.id} settings={settings} onStand={stand} /> : <p className={`${notice} animate-pulse`}>Joining…</p>;
   return <Board key={game._id} game={game} me={player.id} onNewGame={() => setFresh(game._id)} />;
 }
 
@@ -175,7 +173,7 @@ function Full({ table, sit, children }: { table: string; sit: () => void; childr
 type Settings = FunctionReturnType<typeof api.lobbies.get>;
 
 /** Who's at the table and the game to start, which everyone at the table sees and can change. */
-function Lobby({ table, me, settings, onStand }: { table: string; me: Id<"players">; settings: Settings; onStand: () => void }) {
+function Lobby({ table, me, settings: { starts, ...settings }, onStand }: { table: string; me: Id<"players">; settings: Settings; onStand: () => void }) {
   const { leaders, lores = 1, campaign, kit, halls, vaults, artifacts, politics, feature, split, people = 0 } = settings;
   const save = useMutation(api.lobbies.set).withOptimisticUpdate((store, { table, changes }) => {
     const now = store.getQuery(api.lobbies.get, { table });
@@ -513,16 +511,16 @@ function Lobby({ table, me, settings, onStand }: { table: string; me: Id<"player
         <div className="md:self-end">
           {saved > 0 && (
             <p className="mt-5 mb-0 text-center text-sm text-balance">
-              The game starts by itself once your {friends} {saved > 1 ? "join" : "joins"}. You can close this page.
+              If you close this page, the game starts once your {friends} {saved > 1 ? "join" : "joins"}.
             </p>
           )}
           <button
-            className={saved ? "quiet mt-3 w-full py-2" : "primary mt-5 w-full py-2 text-lg"}
-            hidden={saved > 0 && total < 2}
+            className={`${saved ? "quiet mt-3 font-semibold" : "primary mt-5"} w-full py-2 text-lg`}
             disabled={total < 2 || total > seats}
             onClick={() => start({ table, players: players.map((p) => p._id), ...gameOf(settings, players.length), bots, versions: JSON.parse(process.env.VERSIONS!) })}
           >
-            {saved ? `Start without your ${friends}` : total < 2 ? "Invite a friend or add a bot to start" : `Start with ${new Intl.ListFormat("en").format(company)}`}
+            {total < 2 ? (saved ? `Waiting for your ${friends}` : "Invite a friend or add a bot to start") : saved ? `Start without your ${friends}` : `Start with ${new Intl.ListFormat("en").format(company)}`}
+            {starts && !saved && <Countdown to={starts} />}
           </button>
           <p className="mt-3 mb-0 text-center text-sm opacity-75">
             New to Arcs? Read the{" "}
@@ -534,6 +532,20 @@ function Lobby({ table, me, settings, onStand }: { table: string; me: Id<"player
         </div>
       </section>
     </div>
+  );
+}
+
+/** The seconds left until `to`. */
+function Countdown({ to }: { to: number }) {
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const interval = setInterval(() => setNow(Date.now()), 250);
+    return () => clearInterval(interval);
+  }, []);
+  return (
+    <span className="ml-2 tabular-nums opacity-60" aria-hidden>
+      {Math.max(0, Math.min(60, Math.ceil((to - now) / 1e3)))}
+    </span>
   );
 }
 
