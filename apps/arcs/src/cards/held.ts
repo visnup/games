@@ -17,7 +17,8 @@ export const LAWS = 9;
 /** A seat with no player, like the Empire's. */
 export const NOBODY: Sources = { lore: [], guild: [] };
 
-function same(ids: string[], { leader, lore, guild, laws, abilities }: Sources) {
+/** Whether `ids` are the cards of `from`. */
+export function same(ids: string[], { leader, lore, guild, laws, abilities }: Sources) {
   let i = 0;
   if (leader && ids[i++] !== leader) return false;
   for (let k = 0; k < lore.length; k++) if (ids[i++] !== lore[k]) return false;
