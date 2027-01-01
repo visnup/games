@@ -4468,6 +4468,48 @@ test("Warden's Act III: the Levy takes a Vassal's ship and soaks an attacking Wa
   census(g);
 });
 
+test("F1702 Sycophants: the Overlord gains it in Act III's setup, whose own Outrage it doesn't answer, and it answers the next", () => {
+  for (const r of RESOURCES)
+    for (const outraged of [false, true]) {
+      const g = start("F2", "F3", "F6");
+      g.era = 2;
+      g.fate[0] = "F17";
+      g.players[0].outrage = outraged ? [r] : [];
+      g.stack = [];
+      g.next();
+      let asked = 0;
+      for (let d = g.decision()!; g.stack.at(-1)!.t !== "lead"; d = g.decision()!) {
+        const t = g.stack.at(-1)!.t as string;
+        assert.notEqual(t, "sycophants", "Do not also trigger Sycophants.");
+        if (t !== "dread") {
+          g.apply(d.options[0]);
+          continue;
+        }
+        asked++;
+        const [ships, out] = [g.players[0].ships, d.options.filter((c) => c.kind === "dread")];
+        assert.deepEqual(
+          out.map((c) => c.system),
+          TYPE.flatMap((x, s) => (x && !g.blocked[s] ? [s] : [])),
+        );
+        const c = out.find((c) => c.resource === r)!;
+        const there = g.fresh[c.system][0];
+        g.apply(c);
+        assert.deepEqual([g.players[0].outrage, g.players[0].ships, g.fresh[c.system][0], g.fawned], [[r], ships - 2, there + 2, []]);
+      }
+      // "If you have no Outrage"
+      assert.equal(asked, outraged ? 0 : 1);
+      assert.deepEqual(
+        g.players[0].guild.filter((c) => c.id === "F1102").map((c) => c.print),
+        ["F1702"],
+      );
+      g.stack = [{ t: "act", seat: 0 }];
+      turn(g, 0);
+      g.outrage(0, r, null);
+      assert.equal(g.stack.at(-1)!.t, "sycophants");
+      census(g);
+    }
+});
+
 test("Overlord and Redeemer: Reach Rejects Overlord takes Power for Outrage; the Redeemer can't declare Keeper, advances 3 when it isn't declared and 2 a Relic scrapped after a win, and loses Power to Rebuke of the Keepers", () => {
   const third = (fate: string) => {
     const g = start();
