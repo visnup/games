@@ -610,7 +610,6 @@ export function interest(g: Game, seat: number, card: string) {
 }
 /** The decisions that pick one thing from each of two lists: how an option's words name its two picks, and each list's heading. */
 const PAIRS: { [K in Choice["kind"]]?: [RegExp, first: string, second: string] } = {
-  agenda: [/^Declare (?<first>.*) for (?<second>.*)$/, "Declare", "For"],
   captive: [/^Return (?:a Captive of )?(?<first>.*?)(?: for (?<second>.*))?$/, "Return a Captive of", "For"],
   charm: [/^Discard (?<first>.*) to gain (?<second>.*)$/, "Discard", "To gain"],
   dread: [/^Provoke (?<first>.*) Outrage for 2 ships at (?<second>.*)$/, "Provoke Outrage of", "Place 2 ships at"],

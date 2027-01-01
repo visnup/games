@@ -635,6 +635,13 @@ function steps(game: Game, seat: number, who: (s: number) => string, options: Op
           tip: `An agent of ${who(c.rival)}`,
         },
       ]);
+    if (c.kind === "agenda") {
+      const { first, second } = (game as Campaign).markers[c.marker];
+      all.set(i, [
+        { label: "Declare", key: c.ambition, face: <AmbitionIcon a={c.ambition} className="block size-4" />, tip: capitalize(c.ambition) },
+        { label: "for", key: `${c.marker}`, face: `${first}/${second}` },
+      ]);
+    }
     if (c.kind === "fief" && c.system !== undefined)
       all.set(i, [
         { label: "Claim a Fief over", key: `${c.card}`, face: <WithIcons text={courtTitle(game, game.court[c.card].card)} /> },
