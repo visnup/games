@@ -1,4 +1,4 @@
-import { AMBITIONS, byHand, type Card } from "../cards.ts";
+import { type Ambition, AMBITIONS, byHand, type Card } from "../cards.ts";
 import { Fragment, type ReactNode, useEffect, useEffectEvent, useMemo, useState } from "react";
 import { asks, capitalize, cardName, cardTitle, cause, describe, FATE_NAMES, place, row, starts, wasted } from "../describe.ts";
 import { blocked, noRaid, type Note, surplus, why } from "../blocks.ts";
@@ -404,6 +404,7 @@ export function Prompt({
       options.filter((o) => played(o.c)),
       (o) => cardName(played(o.c)!),
     );
+    const ambitions = AMBITIONS.filter((a) => of(options, "lead").some((o) => o.c.declare === a));
     const lead = options.some((o) => o.c.kind === "play") ? game.played[0] : undefined;
     const top = game.stack.at(-1);
     const artifact = top?.t === "heir" && game.trove!.offers[top.seat].artifact;
@@ -424,12 +425,18 @@ export function Prompt({
           </div>
         )}
         <ul className="-mx-4 my-0 flex max-h-[28rem] list-none flex-col gap-1 overflow-y-auto px-2 py-0">
+          {/* as wide as the ambitions' columns in `Leads` */}
+          {ambitions.length > 0 && (
+            <li className="-mb-0.5 min-w-max self-end text-xs opacity-60" style={{ width: `${ambitions.length * 1.75 - 0.125}rem` }}>
+              …and declare
+            </li>
+          )}
           {[...cards]
             .sort(([, a], [, b]) => byHand(played(a[0].c)!, played(b[0].c)!))
             .map(([name, plays]) => (
               <Row key={name} label={<Chip card={played(plays[0].c)!} seat={seat} />}>
                 {plays[0].c.kind === "lead" ? (
-                  <Leads plays={plays} choose={choose} />
+                  <Leads plays={plays} ambitions={ambitions} choose={choose} />
                 ) : (
                   plays.map(({ c, i }) => (
                     <button key={i} className="option px-2 py-1 text-sm" onClick={() => choose(i)}>
@@ -597,9 +604,9 @@ function Chip({ card, seat }: { card: Card; seat: number }) {
   return (
     <span className="-my-1 -ml-2 flex h-7 items-center gap-1.5" role="img" aria-label={cardName(card)}>
       <span
-        className="flex h-full w-[4.5rem] items-center gap-0.5 rounded-sm pl-[1.3rem]"
+        className="flex h-full w-[4.5rem] items-center gap-0.5 rounded-sm pl-[1.4rem]"
         style={{
-          background: `linear-gradient(to right, transparent 1.1rem, white 1.1rem), url(/suits/${suit}.svg) 0 35% / 3.9rem auto no-repeat, ${color}`,
+          background: `linear-gradient(to right, transparent 1.32rem, white 1.32rem ${2.4 + card.pips * 0.4}rem, transparent ${2.9 + card.pips * 0.4}rem), url(/suits/${suit}.svg) 0 38% / 100% auto no-repeat, ${color}`,
           color: `oklch(from ${color} min(l, 0.55) c h)`,
         }}
       >
@@ -615,14 +622,21 @@ function Chip({ card, seat }: { card: Card; seat: number }) {
   );
 }
 
-/** A card's leads: on its own, then declaring each ambition, which keeps its column from card to card. */
-const Leads = ({ plays, choose }: { plays: Option[]; choose: (i: number) => void }) => (
-  <span className="grid grid-cols-[auto_repeat(5,1.625rem)] gap-x-0.5 gap-y-1">
+/** A card's leads: on its own, then declaring each of the hand's `ambitions`, which keeps its column from card to card. */
+const Leads = ({ plays, ambitions, choose }: { plays: Option[]; ambitions: Ambition[]; choose: (i: number) => void }) => (
+  <span className="grid gap-x-0.5" style={{ gridTemplateColumns: `auto ${ambitions.map(() => "1.625rem").join(" ")}` }}>
     {plays.map(({ c, i }) => {
       const a = c.kind === "lead" ? c.declare : undefined;
       const says = a ? `Lead and declare ${capitalize(a)}` : undefined;
       return (
-        <button key={i} className={`option py-1 text-sm ${a ? "px-0" : "px-2"}`} style={{ gridColumn: a ? AMBITIONS.indexOf(a) + 2 : 1 }} onClick={() => choose(i)} aria-label={says} data-tip={says}>
+        <button
+          key={i}
+          className={`option py-1 text-sm ${a ? "px-0" : ambitions.length ? "mr-1 px-2" : "px-2"}`}
+          style={{ gridColumn: a ? ambitions.indexOf(a) + 2 : 1 }}
+          onClick={() => choose(i)}
+          aria-label={says}
+          data-tip={says}
+        >
           {a ? <AmbitionIcon a={a} className="size-4" /> : "Lead"}
         </button>
       );
