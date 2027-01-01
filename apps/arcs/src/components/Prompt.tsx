@@ -8,7 +8,7 @@ import { Campaign } from "../campaign.ts";
 import { fated } from "../fated.ts";
 import { defaultPolicy } from "../players.ts";
 import { DieFace, faceName } from "./Dice";
-import { SEATS, SUIT_COLORS, tint } from "./seats";
+import { SEATS, shape, SUIT_COLORS, tint } from "./seats";
 import { Slots } from "./Slots";
 import { useStored } from "./stored.ts";
 import { AmbitionIcon, CourtName, fateImage, Icon, literal, objectiveImage, Resource, Token, Pip, WithIcons } from "./Resource";
@@ -114,7 +114,7 @@ export function Prompt({
   const groups = useMemo(() => (chooseAll ? batches(game, decision) : null), [chooseAll, game, decision]);
   const turn = game.turn?.seat === seat ? game.turn : null;
   /** Whether what `c` builds arrives damaged. */
-  const hurt = (c: Choice) => c.kind === "repair" || (c.kind === "build" && why(game, seat, c).length > 0);
+  const hurt = (c: Choice) => c.kind === "repair" || c.kind === "salve" || (c.kind === "build" && why(game, seat, c).length > 0);
   const button = ({ c, i }: Option) => {
     // an Intermission is its Act's 4th chapter, and its Fates are for the next Act
     const act = game instanceof Campaign ? game.era + +(game.chapter > 3) : 0;
@@ -614,18 +614,21 @@ const Row = ({ label, children }: { label: ReactNode; children: ReactNode }) => 
   </li>
 );
 
+/** Seat `s`'s `name` in its color, then its `icon`. */
+const Whose = ({ game, s, name, icon }: { game: Game; s: number; name?: string; icon?: string }) => (
+  <span style={{ color: tint(game, s) }}>
+    {name}
+    {name && icon && " "}
+    {icon && <Icon name={icon} color={tint(game, s)} field={icon === "agent" ? undefined : tint(game, s)} className="inline size-[1.1em] align-[-0.2em]" />}
+  </span>
+);
+
 type Step = { label: string; key: string; face: ReactNode; tip?: string };
 
 /** An action's picks, one after another: what each option picks at each step. Null for other actions. */
 function steps(game: Game, seat: number, who: (s: number) => string, options: Option[]) {
   const at = (s: number) => <WithIcons text={place(s, game)} />;
-  /** A seat's name, or whose `icon` it is, in its color. */
-  const whose = (s: number, icon?: string) => (
-    <span style={{ color: tint(game, s) }}>
-      {icon ? `${capitalize(who(s))}’s ` : capitalize(who(s))}
-      {icon && <Icon name={icon} color={tint(game, s)} field={icon === "agent" ? undefined : tint(game, s)} className="inline size-[1.1em] align-[-0.2em]" />}
-    </span>
-  );
+  const whose = (s: number, icon?: string) => <Whose game={game} s={s} name={`${capitalize(who(s))}${icon ? "’s" : ""}`} icon={icon} />;
   const ambition = (a: Box) => ({ key: a, face: <AmbitionIcon a={a} className="block size-4" />, tip: capitalize(a) });
   const pays = options.some((o) => o.c.kind === "captive" && o.c.resource);
   const all = new globalThis.Map<number, Step[]>();
@@ -816,9 +819,15 @@ function named(name: string): Card {
 
 /** `text` with each action card `cardName` names as a chip, a player's agent as its icon, and the rest as `WithIcons` has it. */
 function WithCards({ game, who, text, seat, damaged }: { game: Game; who: (s: number) => string; text: string; seat: number; damaged?: boolean }) {
-  // whose agent or damaged ship some words name
-  const owners = new globalThis.Map(game.players.map((_, s) => [`an agent of ${who(s)}`, s]));
-  if (damaged && game instanceof Campaign) owners.set("an Imperial ship", game.n).set("a Judge's ship", game.judge(seat));
+  // whose piece some words name, and how much of the name to keep beside its icon
+  const ship = damaged ? "broken" : "ship";
+  const owners = new globalThis.Map<string, { s: number; icon: string; name?: string }>();
+  for (let s = 0; s <= game.n; s++) {
+    if (s === game.n && !(game instanceof Campaign)) break;
+    owners.set(`an agent of ${who(s)}`, { s, icon: "agent" });
+    owners.set(`${who(s)}'s ship`, { s, icon: shape(game, s, ship), name: `${who(s)}’s` }).set(`${who(s)}'s Flagship`, { s, icon: "flagship", name: `${who(s)}’s` });
+  }
+  if (damaged && game instanceof Campaign) owners.set("an Imperial ship", { s: game.n, icon: ship }).set("a Judge's ship", { s: game.judge(seat), icon: ship });
   const owned = new RegExp(`(${[...owners.keys()].map(literal).join("|")})(?!\\w)`, "i");
   return text.split(CARDS).map((run, i) =>
     i % 2 ? (
@@ -827,11 +836,11 @@ function WithCards({ game, who, text, seat, damaged }: { game: Game; who: (s: nu
       </span>
     ) : (
       run.split(owned).map((words, k) => {
-        const name = words.replace(/^A/, "a");
+        const name = words.replace(/^A(?=n? )/, "a");
         const owner = k % 2 ? owners.get(name) : undefined;
-        return owner !== undefined ? (
+        return owner ? (
           <span key={`${i} ${k}`} role="img" aria-label={name} data-tip={capitalize(name)}>
-            <Icon name={name.endsWith("ship") ? "broken" : "agent"} color={tint(game, owner)} field={name.endsWith("ship") ? tint(game, owner) : undefined} className="inline size-[1.1em] align-[-0.2em]" />
+            <Whose game={game} {...owner} />
           </span>
         ) : (
           <WithIcons key={`${i} ${k}`} text={words} color={SEATS[seat]} damaged={damaged} />
