@@ -11,7 +11,7 @@ import { DieFace, faceName } from "./Dice";
 import { SEATS, shape, SUIT_COLORS, tint } from "./seats";
 import { Slots } from "./Slots";
 import { useStored } from "./stored.ts";
-import { AmbitionIcon, CourtName, fateImage, Icon, literal, objectiveImage, Resource, Token, Pip, WithIcons } from "./Resource";
+import { AmbitionIcon, Building, CourtName, fateImage, Icon, objectiveImage, Resource, Token, Pip, WithIcons } from "./Resource";
 
 type Option = { c: Choice; i: number };
 const of = <K extends Choice["kind"]>(options: Option[], kind: K) => options.filter((o) => o.c.kind === kind) as { c: Of<K>; i: number }[];
@@ -139,7 +139,7 @@ export function Prompt({
               )}
             </>
           ) : (
-            <WithCards game={game} who={who} text={describe(game, seat, c, who)} seat={seat} damaged={hurt(c)} />
+            <WithCards game={game} who={who} text={describe(game, seat, c, token)} seat={seat} damaged={hurt(c)} />
           )}
         </button>
       </li>
@@ -190,7 +190,7 @@ export function Prompt({
   // each action a row: its words, then a button for each thing to do it to. Lines with nothing to pick come after, and those that end or decline last.
   const list = (from: Option[], more?: ReactNode, notes: Note[] = []) => {
     const stepped = new globalThis.Map([...Map.groupBy(from, (o) => o.c.kind)].map(([kind, o]) => [kind, steps(game, seat, who, o)]));
-    const said = from.map((o) => ({ ...o, shares: stepped.get(o.c.kind) ? ([o.c.kind, ""] as [string, string]) : row(o.c, describe(game, seat, o.c, who)) }));
+    const said = from.map((o) => ({ ...o, shares: stepped.get(o.c.kind) ? ([o.c.kind, ""] as [string, string]) : row(o.c, describe(game, seat, o.c, token)) }));
     // doing one thing or not, like "Resettle my Flagship" or "Keep my Flagship", reads better as two lines
     const either = options.length === 2 && !options.some((o) => o.c.kind === "done") && said.some((o) => !o.shares);
     const split = either ? said.map((o) => ({ ...o, shares: null })) : said;
@@ -365,7 +365,7 @@ export function Prompt({
           {aboard(decision, picking.aboard).map(({ c, i }) => (
             <li key={i}>
               <button className="option w-full px-2 text-left" onClick={() => choose(i)}>
-                <WithCards game={game} who={who} text={describe(game, seat, c, who)} seat={seat} />
+                <WithCards game={game} who={who} text={describe(game, seat, c, token)} seat={seat} />
                 {(c.kind === "upgrade" || c.kind === "outfit") && <span className="block text-xs opacity-75">{ABOARD[c.piece]}</span>}
               </button>
             </li>
@@ -817,35 +817,39 @@ function named(name: string): Card {
   return suit ? { suit: suit as Card["suit"], number: +number, pips } : pips ? MANDATE : { suit: "administration", number: 0, pips, event: true };
 }
 
-/** `text` with each action card `cardName` names as a chip, a player's agent as its icon, and the rest as `WithIcons` has it. */
+/** Names seat `s` in words for `WithCards`, which puts the name in its color. */
+const token = (s: number) => `{${s}}`;
+/** An agent, another piece, or just the name of a `token`'s seat, and a ship of the Empire's or the Judge's to repair. */
+const OWNED = /(an agent of \{-?\d\}|\{-?\d\}(?:'s(?: (?:ship|Flagship|city|starport)\b)?)?|an Imperial ship\b|a Judge's ship\b)/i;
+
+/** `text` with each action card `cardName` names as a chip, each `token` as its seat's name, that seat's piece as its icon, and the rest as `WithIcons` has it. */
 function WithCards({ game, who, text, seat, damaged }: { game: Game; who: (s: number) => string; text: string; seat: number; damaged?: boolean }) {
-  // whose piece some words name, and how much of the name to keep beside its icon
-  const ship = damaged ? "broken" : "ship";
-  const owners = new globalThis.Map<string, { s: number; icon: string; name?: string }>();
-  for (let s = 0; s <= game.n; s++) {
-    if (s === game.n && !(game instanceof Campaign)) break;
-    owners.set(`an agent of ${who(s)}`, { s, icon: "agent" });
-    owners.set(`${who(s)}'s ship`, { s, icon: shape(game, s, ship), name: `${who(s)}’s` }).set(`${who(s)}'s Flagship`, { s, icon: "flagship", name: `${who(s)}’s` });
-  }
-  if (damaged && game instanceof Campaign) owners.set("an Imperial ship", { s: game.n, icon: ship }).set("a Judge's ship", { s: game.judge(seat), icon: ship });
-  const owned = new RegExp(`(${[...owners.keys()].map(literal).join("|")})(?!\\w)`, "i");
+  const owned = (words: string, first: boolean) => {
+    const at = /\{(-?\d)\}/.exec(words)?.[1];
+    const s = at ? +at : /imperial/i.test(words) ? game.n : (game as Campaign).judge(seat);
+    const piece = /(agent|ship|Flagship|city|starport)(?= of|$)/.exec(words)?.[1].toLowerCase();
+    const plain = words.replace(/\{.*\}/, who(s));
+    if (!piece) return <Whose game={game} s={s} name={first ? capitalize(plain) : plain} />;
+    const name = at && piece !== "agent" ? `${who(s)}’s` : undefined;
+    return (
+      <span role="img" aria-label={plain} data-tip={capitalize(plain)}>
+        {piece === "city" || piece === "starport" ? (
+          <>
+            <Whose game={game} s={s} name={name} /> <Building kind={piece} color={tint(game, s)} damaged={damaged} className="inline size-[1.1em] align-[-0.2em]" />
+          </>
+        ) : (
+          <Whose game={game} s={s} name={name} icon={piece === "ship" ? shape(game, s, damaged ? "broken" : "ship") : piece} />
+        )}
+      </span>
+    );
+  };
   return text.split(CARDS).map((run, i) =>
     i % 2 ? (
       <span key={i} data-tip={capitalize(run.replace(/ ✦+/, ""))}>
         <Chip card={named(run)} seat={seat} className={INLINE} />
       </span>
     ) : (
-      run.split(owned).map((words, k) => {
-        const name = words.replace(/^A(?=n? )/, "a");
-        const owner = k % 2 ? owners.get(name) : undefined;
-        return owner ? (
-          <span key={`${i} ${k}`} role="img" aria-label={name} data-tip={capitalize(name)}>
-            <Whose game={game} {...owner} />
-          </span>
-        ) : (
-          <WithIcons key={`${i} ${k}`} text={words} color={SEATS[seat]} damaged={damaged} />
-        );
-      })
+      run.split(OWNED).map((words, k, all) => <Fragment key={`${i} ${k}`}>{k % 2 ? owned(words, !i && k === 1 && !all[0]) : <WithIcons text={words} color={SEATS[seat]} damaged={damaged} />}</Fragment>)
     ),
   );
 }
