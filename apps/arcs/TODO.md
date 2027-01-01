@@ -25,16 +25,15 @@ The user set this order on 2026-12-28, and put the first item on top since.
    - Campaign Kit One's bots need nothing of their own. With the kit on, no Fate completes over 4 points less for Medium (2026-12-29, `history/kit.md`). Look again once Hard's kit baseline exists.
    - Acts II and III come later.
 
-Turn notifications are a good idea and not urgent. Flagship totals and the map's auto-zoom are low priority.
+Flagship totals and the map's auto-zoom are low priority.
 
 ## The engine redesign
 
 It landed on 2026-12-31. What's left:
 
-1. Queue the full bot baselines overnight. The rule fixes in the same freeze change play a little.
+1. Queue the full bot baselines overnight. The rule fixes in the same freeze change play a little. The guide's row for the online Hard against the league needs the new number. Its 1,000 games most likely met only the league's oldest versions, which a fix to `sim.ts` on 2027-01-01 ends.
 2. Rebuild `rules/corpus.md` from this checkout, and check that `docs/engine.md` says how to add a card.
 3. Win back the base game's speed. The redesign cost Medium about 15% and the online Hard about 12%, and the speed pass of 2027-01-01 won back only the campaign's (`history/speed.md`). Next: a campaign's `actions` ignores `any`, which costs its playouts about 2%.
-4. Tell hprabowo076 on [visnup/games issue 1](https://github.com/visnup/games/issues/1) once all their fixes are live, then close it and [their pull request](https://github.com/visnup/games/pull/2). Passage Storms and Lords Gain Power after a seize are left. The user replied on 2026-12-30.
 
 ## Online play
 
@@ -44,7 +43,11 @@ People play live since the Reddit post on 2026-12-18.
 
 The user asked on 2026-12-23 for what makes a game over days easier or nicer. Seats change hands about 80 times in a 3-player Leaders & Lore game and 260 in a campaign. Almost all of those are card plays, so shorten each wait and each return.
 
-- **Your turn: a notification.** The user called notifications important on 2026-12-23. A browser notification shows when the turn comes back to you while the tab is in the background. Ask for permission when the player turns notifications on. Safari on an iPhone shows none.
+- **Web push: "Your turn" and "Your game started".** The user called notifications important on 2026-12-23. They reach a closed page on desktop and Android. An iPhone or iPad needs the site on its Home Screen first. It takes a service worker, a signing key (VAPID), and each browser's subscription in Convex. Keep the subscriptions off `games` and out of `games:get`. [open-arcs](https://github.com/willhaywood/open-arcs) has it since 2026-12-28 (its `docs/17-multiplayer.md`, 7c). Borrow these:
+  - A bell by your seat turns it on, and asks for permission then. In a tab on an iPhone, the bell shows the Home Screen steps.
+  - It tells you whenever the game waits on you, including in someone else's battle.
+  - It waits 20 seconds first, and sends nothing if you've acted or moved the mouse in the game by then.
+  - The server posts only to the push services of Google, Mozilla, Apple, and Microsoft.
 - **A Discord webhook for each table.** It posts when the turn moves to someone who's gone. Accept only `https://discord.com/api/webhooks/` URLs, turn mentions off, and never return the URL from a query. It needs no install on iOS. Browser push needs a home-screen install there.
 - **After a game.** When one person starts the table's next game, everyone else's end screen and review go at once. And nothing links to a finished campaign once its table starts another game.
 - **More for accounts.** Passkeys sign browsers in since 2026-12-29. Someone who loses their only passkey loses the account. Next: a second passkey, then deleting an account.
@@ -155,7 +158,7 @@ The steps below come after those passes. The review found that steps 2, 4 and 5 
 2. **Every ability has a test.** About 400 to 450 abilities across the engine's 246 card ids. A test named `<id> <ability name>` quotes the ability's paragraph. A meta-test splits each card's text into abilities and fails for any without a named test, with an allow-list that only shrinks. It also fails when a quote no longer matches the card data. The base game and Leaders & Lore are done (`history/rulings.md`). The campaign is next. One judge writes specs per ability from the corpus, each FAQ answer on it included. `tests.sh` needs a campaign setup helper in `src/test.ts` and campaign examples first. Then each ability without a test, written from a ruling before the test runs against the engine.
 3. **A guard on `stop`.** `src/stop.test.ts` lists 17 option kinds `fated` always stops on, beside `stop`, among them the Believer's Doctrine flip and Rivals declaring Edenguard and Blightkin. Feudal Courts' `court` was tried and didn't help. Shrink that list.
 4. **Invariants under fuzz.** Random play leaves about 6% of `campaign.ts` unreached, most of it in Act II and Act III Fates. Give each of those abilities a forced setup. The count skips vaults, artifacts, Reach Politics and Reach Features.
-5. **A second implementation.** Haunt Roll Fail's Arcs (`../../../haunt-roll-fail/haunt-roll-fail/arcs`, about 21,600 lines of Scala, a file per Fate) is evidence. It's not an authority: its Guardian start contradicts the printed card. Compare readings ability by ability, and send each difference through the `ruling` skill.
+5. **A second implementation.** Haunt Roll Fail's Arcs (`../../../haunt-roll-fail/haunt-roll-fail/arcs`, about 21,600 lines of Scala, a file per Fate) is evidence. It's not an authority: its Guardian start contradicts the printed card. HRF is retired (the user, 2026-12-31). Its code won't change after `d157b02` (2025-12-13), so don't check it for updates. Compare readings ability by ability, and send each difference through the `ruling` skill.
 6. **How many remain: a pilot.** Capture–recapture on one card set at one commit, by different methods so they don't share blind spots: one reads text to code, one code to text, and the ability tests count as a third. Their overlap estimates the set's total (10 found by each, 5 by both, means about 20). The past audits can't serve: each ran after the last one's fixes.
 7. **A knockout.** Turn each card off in `has()`, and require a test naming it to fail. That's 246 suite runs.
 

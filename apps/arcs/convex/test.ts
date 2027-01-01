@@ -2,6 +2,7 @@ import { v } from "convex/values";
 import { ENGINE } from "../src/stretches.ts";
 import { internal } from "./_generated/api.js";
 import { internalMutation } from "./_generated/server.js";
+import { lobbyOf } from "./lobbies.js";
 import { bot, options } from "./schema.js";
 
 /** Starts a game at `table` already played through `picks`, with the table's last arrivals in the first seats, one unless `people` says. The game waits on seat `held` to end its turn. `engine` made the picks, or else today's. For `Game.spec.ts`. */
@@ -29,6 +30,15 @@ export const start = internalMutation({
     const game = await db.insert("games", { table, seed, campaign, held, undo, seats: [...players.map((p) => ({ player: p._id })), ...bots.map((bot) => ({ bot }))] });
     await db.insert("logs", { game, picks, bots: picks.map(() => false), engines: [{ engine, from: 0 }] });
     await scheduler.runAfter(0, internal.bots.play, { game, n: picks.length });
+  },
+});
+
+/** Ends `table`'s countdown now. For `Game.spec.ts`. */
+export const hurry = internalMutation({
+  args: { table: v.string() },
+  handler: async ({ db, scheduler }, { table }) => {
+    await db.patch("lobbies", (await lobbyOf(db, table))!._id, { starts: Date.now() });
+    await scheduler.runAfter(0, internal.games.launch, { table });
   },
 });
 

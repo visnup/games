@@ -1,26 +1,31 @@
 import type { RegisteredQuery } from "convex/server";
 import { v } from "convex/values";
 import { players, window } from "kit/players.ts";
+import { most } from "../src/lobby.ts";
 import type { Doc } from "./_generated/dataModel.js";
-import { mutation, query } from "./_generated/server.js";
+import { mutation, query, type QueryCtx } from "./_generated/server.js";
 import { color } from "./schema.js";
 
 /** How long the lobby keeps someone after their last ping: friends open a table's link at different times. */
 export const keep = 12 * 3600e3;
-const kit = players(5, keep);
+const kit = players(most, keep);
 export const { join, ping } = kit;
 export const active = kit.active as RegisteredQuery<"public", { table: string; now: number }, Promise<Doc<"players">[]>>; // the kit's players have no color
+
+/** The people `table`'s lobby keeps, by seat. */
+export async function kept(db: QueryCtx["db"], table: string, now: number) {
+  const people = await db
+    .query("players")
+    .withIndex("byLastSeen", (q) => q.eq("table", table).gt("lastSeen", now - keep))
+    .collect();
+  return people.sort((a, b) => a.seat - b.seat);
+}
 
 /** The people at `table` and those who stopped pinging lately, who are `away`, and for how many minutes. */
 export const around = query({
   args: { table: v.string(), now: v.number() },
-  handler: async ({ db }, { table, now }) => {
-    const people = await db
-      .query("players")
-      .withIndex("byLastSeen", (q) => q.eq("table", table).gt("lastSeen", now - keep))
-      .collect();
-    return people.sort((a, b) => a.seat - b.seat).map(({ _id, seat, name, color, lastSeen }) => ({ _id, seat, name, color, away: lastSeen <= now - window, minutes: Math.floor((now - lastSeen) / 60e3) }));
-  },
+  handler: async ({ db }, { table, now }) =>
+    (await kept(db, table, now)).map(({ _id, seat, name, color, lastSeen }) => ({ _id, seat, name, color, away: lastSeen <= now - window, minutes: Math.floor((now - lastSeen) / 60e3) })),
 });
 
 /** Which of `players` the lobby still keeps, for the home page to list. */

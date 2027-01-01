@@ -1,51 +1,77 @@
 import { paginationOptsValidator } from "convex/server";
 import { v } from "convex/values";
 import type { Doc } from "./_generated/dataModel.js";
-import { query } from "./_generated/server.js";
+import { query, type QueryCtx } from "./_generated/server.js";
+import { window } from "kit/players.ts";
 import { numberOf } from "./tables.js";
 import { owner } from "./owner.js";
 
-/** The games that weren't dropped, newest first, a page at a time, one row each: who sat where, its first and last, how far it got and its people's devices. For the site's owner. */
+/** A game's row: who sat where, its first and last, how far it got and its people's devices. */
+async function row({ db }: QueryCtx, g: Doc<"games">) {
+  const seats = await Promise.all(
+    g.seats.map(async (s) => {
+      if (!("player" in s)) return { bot: s.bot };
+      const p = await db.get("players", s.player);
+      return { id: s.player, name: p?.name ?? null, seen: p?.lastSeen ?? 0 };
+    }),
+  );
+  const devices = await db
+    .query("devices")
+    .withIndex("byGame", (q) => q.eq("game", g._id))
+    .collect();
+  return {
+    ...summary(g),
+    id: g._id,
+    table: g.table,
+    n: await numberOf(db, g),
+    created: g._creationTime,
+    last: g.last ?? null,
+    seats,
+    idle: !!g.idle,
+    step: g.step,
+    build: g.versions?.git,
+    power: g.power,
+    devices: devices.map(({ seat, width, height, ratio, coarse, hover, input, browser, paces, reviewed }) => ({ seat, width, height, ratio, coarse, hover, input, browser, paces, reviewed })),
+  };
+}
+
+/** The games that weren't dropped, newest first, a page at a time, one row each. For the site's owner. */
 export const games = query({
   args: { paginationOpts: paginationOptsValidator, key: v.string() },
   handler: async (ctx, { paginationOpts, key }) => {
     await owner(ctx, key);
-    const { db } = ctx;
-    const page = await db
+    const page = await ctx.db
       .query("games")
       .order("desc")
       .filter((q) => q.and(q.neq(q.field("dropped"), true), q.or(q.lt(q.field("table"), "test-"), q.gte(q.field("table"), "test.")))) // the browser tests' tables, "test-…"
       .paginate(paginationOpts);
-    const rows = await Promise.all(
-      page.page.map(async (g) => {
-        const seats = await Promise.all(
-          g.seats.map(async (s) => {
-            if (!("player" in s)) return { bot: s.bot };
-            const p = await db.get("players", s.player);
-            return { id: s.player, name: p?.name ?? null, seen: p?.lastSeen ?? 0 };
-          }),
-        );
-        const devices = await db
-          .query("devices")
-          .withIndex("byGame", (q) => q.eq("game", g._id))
-          .collect();
-        return {
-          ...summary(g),
-          id: g._id,
-          table: g.table,
-          n: await numberOf(db, g),
-          created: g._creationTime,
-          last: g.last ?? null,
-          seats,
-          idle: !!g.idle,
-          step: g.step,
-          build: g.versions?.git,
-          power: g.power,
-          devices: devices.map(({ seat, width, height, ratio, coarse, hover, input, browser, paces, reviewed }) => ({ seat, width, height, ratio, coarse, hover, input, browser, paces, reviewed })),
-        };
-      }),
+    return { ...page, page: await Promise.all(page.page.map((g) => row(ctx, g))) };
+  },
+});
+
+/** The unfinished games with someone there now and a pick in the last hour, or that began in it, newest first. For the site's owner. */
+export const live = query({
+  args: { key: v.string(), now: v.number() },
+  handler: async (ctx, { key, now }) => {
+    await owner(ctx, key);
+    const { db } = ctx;
+    const since = now - 3600e3;
+    const picked = await db
+      .query("games")
+      .withIndex("byLast", (q) => q.gt("last", since))
+      .collect();
+    const begun = await db
+      .query("games")
+      .withIndex("by_creation_time", (q) => q.gt("_creationTime", since))
+      .collect();
+    const on = [...begun.filter((g) => g.last === undefined), ...picked].filter((g) => g.winner === undefined && !g.dropped && !g.table.startsWith("test-"));
+    const here = await Promise.all(on.map(async (g) => (await Promise.all(g.seats.map(async (s) => "player" in s && ((await db.get("players", s.player))?.lastSeen ?? 0) > now - window))).some(Boolean)));
+    return Promise.all(
+      on
+        .filter((_, i) => here[i])
+        .sort((a, b) => b._creationTime - a._creationTime)
+        .map((g) => row(ctx, g)),
     );
-    return { ...page, page: rows };
   },
 });
 

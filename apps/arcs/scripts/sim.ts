@@ -26,7 +26,7 @@ export function policy(name: string): Policy {
   throw new Error(`no player ${name}`);
 }
 
-/** Plays `n` games of `players`, `test` in one seat, turning with each game, and `field` in the rest. A `league` field seats a default from every version, in turn. */
+/** Plays `n` games of `players`, `test` in one seat, turning with each game, and `field` in the rest. A `league` field seats a default from every version, in turn, starting at `seed`: a chunk of a short run has fewer games than the league has versions. */
 export function simulate(players: number, test: string, field: string, leaders: boolean, lores: number, seed: number, n: number) {
   const rng = mulberry32(seed);
   const a = policy(test);
@@ -37,7 +37,7 @@ export function simulate(players: number, test: string, field: string, leaders: 
   let stalled = 0;
   for (let i = 0; i < n; i++) {
     const seat = i % players;
-    const g = new Game({ players, rng, leaders, lores, policies: Array.from({ length: players }, (_, s) => (s === seat ? a : (b ?? LEAGUE[(i + s) % LEAGUE.length]))) });
+    const g = new Game({ players, rng, leaders, lores, policies: Array.from({ length: players }, (_, s) => (s === seat ? a : (b ?? LEAGUE[(seed + i + s) % LEAGUE.length]))) });
     try {
       g.run();
     } catch {

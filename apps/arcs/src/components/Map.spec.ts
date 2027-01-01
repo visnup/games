@@ -22,7 +22,7 @@ for (const [name, query, systems] of [
 
 test("panning stops with the map's edge in the middle", async ({ page }) => {
   await page.setViewportSize({ width: 1000, height: 1000 });
-  await page.goto("/-/test/ships");
+  await page.goto("/-/test/ships?out=1,2,3,4,5");
   const map = page.getByRole("img", { name: "The map", exact: true });
   await expect(map).toBeVisible();
   await page.mouse.move(500, 500);

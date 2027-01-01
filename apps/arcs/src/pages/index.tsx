@@ -19,7 +19,7 @@ import { type Level, LEVELS } from "../components/seats";
 import { colorsOf } from "../colors.ts";
 import { actName } from "../describe.ts";
 import { key } from "../browser.ts";
-import { setups } from "../map.ts";
+import { gameOf } from "../lobby.ts";
 import { Bubbles, Chat, type Place, Unread, useChats } from "../components/Feedback";
 import { useSky } from "../components/Sky";
 
@@ -71,11 +71,10 @@ function Lobby({ table, me, leave }: { table: string; me: Set<string>; leave: (t
   const people = useAround(table) ?? [];
   const others = people.filter((p) => !me.has(p._id));
   const settings = useQuery(api.lobbies.get, { table });
-  const { campaign, leaders, lores, kit, halls, vaults, artifacts, politics, feature } = settings ?? {};
-  const bots = settings?.bots.slice(0, Math.max(0, (campaign ? 4 : 5) - people.length)) ?? [];
-  const card = setups(people.length + bots.length).find((s) => s.name === settings?.card)?.name;
-  // `games.start` leaves out what the other kind of game would play with.
-  const game = campaign ? { campaign, leaders: false, kit, halls: kit && halls } : { campaign: false, leaders: !!leaders, lores, artifacts: leaders && artifacts, vaults, politics, feature, card };
+  const expected = Math.max(people.length, settings?.people ?? 0);
+  const game = settings && gameOf(settings, expected);
+  const bots = game?.bots ?? [];
+  const waiting = expected - people.length;
   const levels = Object.entries(Object.groupBy(bots, (b) => b)).map(([level, bots]) => `${bots.length} ${LEVELS[level as Level].name}`);
   return (
     <li className="-mx-3 flex rounded-lg border-2 border-dashed border-white/30 px-[calc(0.75rem-2px)] hover:bg-white/10">
@@ -96,8 +95,8 @@ function Lobby({ table, me, leave }: { table: string; me: Set<string>; leave: (t
             </span>
           )}
         </span>
-        <span className="text-right opacity-75">Not started</span>
-        {settings ? <Kind game={game} /> : <span>&nbsp;</span>}
+        <span className="text-right opacity-75">{waiting ? `Waiting for ${waiting} more` : "Not started"}</span>
+        {game ? <Kind game={game} /> : <span>&nbsp;</span>}
         <span className="text-right opacity-50">{levels.length > 0 && `${levels.join(", ")} bot${bots.length > 1 ? "s" : ""}`}</span>
       </Link>
       <button className="-mr-2 ml-1 self-stretch bg-transparent px-2 text-white opacity-50 hover:opacity-100" onClick={() => leave(table)} aria-label={`Leave ${table}`} title="Leave">
