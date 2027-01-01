@@ -3,7 +3,7 @@ import { Fragment, type ReactNode, useEffect, useEffectEvent, useMemo, useState 
 import { asks, capitalize, cardName, cardTitle, cause, courtTitle, describe, FATE_NAMES, pair, place, row, starts, wasted } from "../describe.ts";
 import { blocked, noRaid, type Note, surplus, why } from "../blocks.ts";
 import { objective, title } from "./goals.ts";
-import { type Choice, type Decision, type Game, mulberry32, type Of } from "../game.ts";
+import { type Box, type Choice, type Decision, type Game, mulberry32, type Of } from "../game.ts";
 import { Campaign } from "../campaign.ts";
 import { fated } from "../fated.ts";
 import { defaultPolicy } from "../players.ts";
@@ -619,29 +619,66 @@ type Step = { label: string; key: string; face: ReactNode; tip?: string };
 /** An action's picks, one after another: what each option picks at each step. Null for other actions. */
 function steps(game: Game, seat: number, who: (s: number) => string, options: Option[]) {
   const at = (s: number) => <WithIcons text={place(s, game)} />;
+  /** A seat's name, or whose `icon` it is, in its color. */
+  const whose = (s: number, icon?: string) => (
+    <span style={{ color: tint(game, s) }}>
+      {icon ? `${capitalize(who(s))}’s ` : capitalize(who(s))}
+      {icon && <Icon name={icon} color={tint(game, s)} field={icon === "agent" ? undefined : tint(game, s)} className="inline size-[1.1em] align-[-0.2em]" />}
+    </span>
+  );
+  const ambition = (a: Box) => ({ key: a, face: <AmbitionIcon a={a} className="block size-4" />, tip: capitalize(a) });
+  const pays = options.some((o) => o.c.kind === "captive" && o.c.resource);
   const all = new globalThis.Map<number, Step[]>();
   for (const { c, i } of options) {
     if (c.kind === "bunker" && c.rival !== null)
       all.set(i, [
         { label: "Build a Bunker at", key: `${c.system}`, face: at(c.system) },
-        {
-          label: "capturing",
-          key: `${c.rival}`,
-          face: (
-            <span style={{ color: tint(game, c.rival) }}>
-              {who(c.rival)}’s <Icon name="agent" color={tint(game, c.rival)} className="inline size-[1.1em] align-[-0.2em]" />
-            </span>
-          ),
-          tip: `An agent of ${who(c.rival)}`,
-        },
+        { label: "capturing", key: `${c.rival}`, face: whose(c.rival, "agent"), tip: `An agent of ${who(c.rival)}` },
       ]);
     if (c.kind === "agenda") {
       const { first, second } = (game as Campaign).markers[c.marker];
       all.set(i, [
-        { label: "Declare", key: c.ambition, face: <AmbitionIcon a={c.ambition} className="block size-4" />, tip: capitalize(c.ambition) },
+        { label: "Declare", ...ambition(c.ambition) },
         { label: "for", key: `${c.marker}`, face: `${first}/${second}` },
       ]);
     }
+    if (c.kind === "captive")
+      all.set(i, [
+        {
+          label: "Return",
+          key: `${c.owner} ${c.crate} ${c.ship}`,
+          face: c.crate ? <WithIcons text={`Captive ${c.crate}`} /> : whose(c.owner, c.ship ? "ship" : "agent"),
+          tip: c.crate ? undefined : `A Captive${c.ship ? " ship" : ""} of ${who(c.owner)}`,
+        },
+        ...(pays ? [{ label: "for", key: `${c.resource}`, face: c.resource ? <WithIcons text={c.resource} /> : "Nothing" }] : []),
+      ]);
+    if (c.kind === "charm") {
+      const give = /^Discard (.*) to gain/.exec(describe(game, seat, c, who))![1];
+      all.set(i, [
+        { label: "Discard", key: give, face: <WithIcons text={give} /> },
+        { label: "to gain", key: c.gain, face: <WithIcons text={c.gain} /> },
+      ]);
+    }
+    if (c.kind === "scheme")
+      all.set(i, [
+        { label: "Refill the Court with", key: `${c.card}`, face: <WithIcons text={courtTitle(game, game.players[seat].guild[c.card])} /> },
+        { label: "placing a Conspiracy on", ...ambition(c.box) },
+      ]);
+    if (c.kind === "foil")
+      all.set(i, [
+        { label: "Guess Conspiracy", key: `${c.plot}`, face: `${c.plot + 1}` },
+        { label: "is", key: `${c.of}`, face: <span style={{ color: SEATS[c.of] }}>{capitalize(who(c.of))}’s</span> },
+      ]);
+    if (c.kind === "spy")
+      all.set(i, [
+        { label: "Give", key: cardName(c.card), face: <Chip card={c.card} seat={seat} className="-my-1 h-6 align-middle" />, tip: capitalize(cardName(c.card).replace(/ ✦+/, "")) },
+        { label: "to", key: `${c.to}`, face: whose(c.to) },
+      ]);
+    if (c.kind === "salve")
+      all.set(i, [
+        { label: "Repair", key: `${c.owner}`, face: whose(c.owner, "broken"), tip: `A ship of ${who(c.owner)}` },
+        { label: "at", key: `${c.system}`, face: at(c.system) },
+      ]);
     if (c.kind === "fief" && c.system !== undefined)
       all.set(i, [
         { label: "Claim a Fief over", key: `${c.card}`, face: <WithIcons text={courtTitle(game, game.court[c.card].card)} /> },
@@ -656,7 +693,7 @@ function steps(game: Game, seat: number, who: (s: number) => string, options: Op
           key: `${c.defender} ${c.target}`,
           face: (
             <>
-              <span style={{ color: tint(game, c.defender) }}>{capitalize(who(c.defender))}</span> in {at(c.target)}
+              {whose(c.defender)} in {at(c.target)}
             </>
           ),
         },

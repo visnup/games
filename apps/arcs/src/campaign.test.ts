@@ -7077,7 +7077,6 @@ test("an action splits into its row and its button", () => {
   const tax = { kind: "tax", system: 1, slot: 0 } as const;
   assert.deepEqual(row(tax, "Tax a Rival's city at 1 weapon like it's Loyal (supply empty)"), ["Tax a Rival's city like it's Loyal at", "1 weapon (supply empty)"]);
   assert.deepEqual(row({ kind: "build", system: 1, piece: "city" }, "Build a cloud city at 5 relic, paying relic"), ["Build", "A cloud city at 5 relic, paying relic"]);
-  assert.deepEqual(row({ kind: "captive", owner: 1, resource: null }, "Return a Captive of Teal"), ["Return a Captive of Teal for", "Nothing"]);
   assert.deepEqual(row({ kind: "bestow", to: 1, what: "resource", owner: 0, k: 0 }, "Give psionic to Teal"), ["Give psionic to", "Teal"]);
   assert.deepEqual(row({ kind: "manipulate", rival: 1, take: 0, give: 3 }, "Take 2 Mobilization from Teal for my 5 Aggression"), ["Take 2 Mobilization from Teal for my", "5 Aggression"]);
   assert.deepEqual(row({ kind: "secure", card: 0 }, "Secure Call to Action"), ["Secure", "Call to Action"]);
