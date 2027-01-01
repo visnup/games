@@ -679,6 +679,13 @@ function steps(game: Game, seat: number, who: (s: number) => string, options: Op
         { label: "Repair", key: `${c.owner}`, face: whose(c.owner, "broken"), tip: `A ship of ${who(c.owner)}` },
         { label: "at", key: `${c.system}`, face: at(c.system) },
       ]);
+    if (c.kind === "refit" && c.owner !== undefined) {
+      const piece = /^Repair (.*) on /.exec(describe(game, seat, c, who))![1];
+      all.set(i, [
+        { label: "Repair", key: piece, face: <WithIcons text={piece} /> },
+        { label: "on", key: `${c.owner}`, face: whose(c.owner, "flagship"), tip: `${capitalize(who(c.owner))}’s Flagship` },
+      ]);
+    }
     if (c.kind === "fief" && c.system !== undefined)
       all.set(i, [
         { label: "Claim a Fief over", key: `${c.card}`, face: <WithIcons text={courtTitle(game, game.court[c.card].card)} /> },
