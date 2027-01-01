@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { say } from "../describe.ts";
 import { blank, fleet, leads, s, turn } from "../test.ts";
 import { dice } from "../test.ts";
 
@@ -49,6 +50,32 @@ test("LEAD16 Resilient: also repairs after a battle where the Quartermaster defe
   g.decision();
   // "After any battle with you"
   assert.deepEqual([g.damaged[x][0], g.fresh[x][0]], [0, 3]);
+});
+
+test("LEAD16 Resilient: the log says when no starport lets it repair", () => {
+  for (const [rivals, ships, said] of [
+    [2, 1, ["Teal repairs nothing: controls no starport"]], // tied at 2 fresh
+    [1, 1, ["Teal repairs a ship at 1 weapon"]],
+    [2, 0, []], // nothing to repair
+  ] as const) {
+    const g = blank(3);
+    leads(g, 1, "LEAD16");
+    const x = s("1.1");
+    g.fresh[x] = [rivals, 2, 0];
+    g.damaged[x] = [0, ships, 0];
+    g.buildings[x][0] = { owner: 1, kind: "starport", damaged: false };
+    turn(g, 1);
+    g.stack = [{ t: "act", seat: 1 }];
+    g.rng = dice(3);
+    const lines: string[] = [];
+    g.log = (line) => lines.push(line);
+    g.apply({ kind: "battle", system: x, defender: 0, assault: 0, skirmish: 1, raid: 0 });
+    g.decision();
+    assert.deepEqual(
+      lines.map((l) => say(l, (k) => ["Red", "Teal", "Gold"][k])).filter((l) => l?.includes("repairs")),
+      said,
+    );
+  }
 });
 
 // 22.1.2: "If multiple things happen at the same time but must be resolved in order, the player taking their turn chooses their order."

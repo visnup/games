@@ -16,7 +16,9 @@ const along = (name: string, r: Resource): Rule<Game>["taxed"] => ({ says: `When
 const tithe = (mode: "surpass" | "copy" | "pivot", name: string): Rule<Game>["played"] => ({ says: `When you ${name}, you must discard a resource.`, mode, does: (g, seat) => g.stack.push({ t: "tithe", seat }) });
 /** Resilient's repairs, for the starports its player controls now. */
 const resilient = (g: Game, t: { of: number; system: number }) => {
-  const k = Math.min(g.docks(t.of), g.damaged[t.system][t.of]);
+  const [docks, hurt] = [g.docks(t.of), g.damaged[t.system][t.of]];
+  if (hurt && !docks) return g.log?.(`${t.of} repairs nothing: controls no starport`);
+  const k = Math.min(docks, hurt);
   g.damaged[t.system][t.of] -= k;
   g.fresh[t.system][t.of] += k;
   if (k) g.log?.(`${t.of} repairs ${k > 1 ? `${k} ships` : "ship"} at ${name(t.system)}`);
