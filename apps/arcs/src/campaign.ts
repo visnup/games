@@ -61,7 +61,7 @@ import { cluster, isGate, name, RESOURCES, type Resource, SLOTS, SYSTEMS, TYPE }
 import { ARSENAL, box, BOXES, CAPTIVE, captive, CELLS, type Goes, HOARD, LEAGUE, type Rule, type Store, SYMPATHY, TRUST, TWISTED, VAULT, WELL } from "./cards/rule.ts";
 import { ACTS } from "./cards/acts.ts";
 import { ordered } from "./cards/order.ts";
-import { held, LAWS, NOBODY, saying } from "./cards/held.ts";
+import { type Held, held, LAWS, NOBODY, same as unchanged, saying } from "./cards/held.ts";
 import { ADDED, BASE, KINDS, PRELUDES, RULES } from "./cards/rules.ts";
 
 type Piece = { kind: "city" | "starport"; damaged: boolean };
@@ -90,6 +90,9 @@ const HRF = !!ENV?.HRF;
 const KIT = !!ENV?.KIT;
 /** Whether those deal Beyond the Reach's new Fates too (`KIT=1 HALLS=1`). */
 const HALLS = !!ENV?.HALLS;
+/** The campaign that `choices` is listing options for, and the records it has looked up for each seat. */
+let listing: Campaign | null = null;
+let listed: Held<Campaign>[] = [];
 /** Campaign Kit One's objective starts at 2, 3 and 4 players, by Fate and Act, where they changed. */
 const KIT_START: Record<string, [number, number, number]> = { "F7|1": [20, 20, 20], "F3|2": [11, 11, 11], "F10|2": [18, 16, 14] };
 
@@ -1094,6 +1097,25 @@ export class Campaign extends Game {
   sources(seat: number) {
     const { lore, guild } = super.sources(seat);
     return seat in this.players ? { lore, guild, laws: this.laws, abilities: this.abilities(seat) } : { lore, guild };
+  }
+  inPlay(seat: number): Held<this> {
+    return listing === this ? ((listed[seat] ??= super.inPlay(seat)) as Held<this>) : super.inPlay(seat);
+  }
+  /** Looks each seat's records up once. Listing options changes nobody's cards, and this throws if it did. The base game's lookups are too cheap to gain from it. */
+  choices(t: Task): Choice[] | null {
+    const seats: typeof listed = (listed = []);
+    // eslint-disable-next-line @typescript-eslint/no-this-alias
+    listing = this;
+    let options;
+    try {
+      options = this.options(t);
+    } finally {
+      listing = null;
+    }
+    seats.forEach((h, seat) => {
+      if (!unchanged(h.ids, this.sources(seat))) throw new Error(`listing ${t.t} changed the cards of seat ${seat}`);
+    });
+    return options;
   }
   /** What the Laws say about `key`, where the question names no player. */
   decrees<K extends keyof Rule<this>>(key: K): NonNullable<Rule<this>[K]>[] {

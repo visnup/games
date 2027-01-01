@@ -6,7 +6,14 @@ import type { Printing } from "./rules.ts";
 
 type Entry<G extends Game> = [string, Rule<G>];
 /** The records in play for a player, and what rules have picked out of them. */
-type Held<G extends Game> = { ids: string[]; records: Entry<G>[]; ordered?: Entry<G>[]; cannot?: Cannot<G>[]; adds: Partial<Record<Action, NonNullable<Rule<G>["actions"]>[number][]>>; says: (unknown[] | undefined)[] };
+export type Held<G extends Game> = {
+  ids: string[];
+  records: Entry<G>[];
+  ordered?: Entry<G>[];
+  cannot?: Cannot<G>[];
+  adds: Partial<Record<Action, NonNullable<Rule<G>["actions"]>[number][]>>;
+  says: (unknown[] | undefined)[];
+};
 /** Everything a player's records come from, in the order the engine asks them. */
 export type Sources = { leader?: string | null; lore: string[]; guild: { id: string }[]; laws?: string[]; abilities?: readonly string[] };
 

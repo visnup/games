@@ -4,7 +4,7 @@ import type { CampaignChoice, CampaignTask } from "./campaign.ts";
 import { ACTIONS, type Action, AMBITIONS, type Ambition, type Card, declarable, deck, label, MANDATE, type Suit, SUITS } from "./cards.ts";
 import { COURT, type Court } from "./court.ts";
 import { box, type Goes, type Rule, type Sitting } from "./cards/rule.ts";
-import { adding, forbidden, held, inOrder, NOBODY, same as unchanged, saying, type Sources } from "./cards/held.ts";
+import { adding, forbidden, held, inOrder, NOBODY, saying, type Sources } from "./cards/held.ts";
 import { ordered } from "./cards/order.ts";
 import { ADDED, BASE, owned, type Printing, SHARED } from "./cards/rules.ts";
 import { FEATURES } from "./features.ts";
@@ -553,9 +553,6 @@ function changes(a: Holdings, b: Holdings, free: number): string[] {
 
 /** Whether a constructor runs for `clone`, which needs only the class fields. */
 export let copying = false;
-/** The game that `choices` is listing options for, and the records it has looked up for each seat. */
-let listing: Game | null = null;
-let listed: ReturnType<typeof held<Game>>[] = [];
 
 export class Game {
   n!: number;
@@ -1573,8 +1570,7 @@ export class Game {
     return this.inPlay(seat).records;
   }
   inPlay(seat: number) {
-    if (listing !== this) return held<this>(this.printing, seat, this.sources(seat), this);
-    return (listed[seat] ??= held<this>(this.printing, seat, this.sources(seat), this)) as ReturnType<typeof held<this>>;
+    return held<this>(this.printing, seat, this.sources(seat), this);
   }
   /** What `seat`'s records come from. */
   sources(seat: number): Sources {
@@ -2798,21 +2794,9 @@ export class Game {
     return null;
   }
 
-  /** `options(t)`, looking each seat's records up once. Listing options changes nobody's cards, and this throws if it did. */
+  /** `options(t)`, as `decision` asks for them. */
   choices(t: Task) {
-    const seats: typeof listed = (listed = []);
-    // eslint-disable-next-line @typescript-eslint/no-this-alias
-    listing = this;
-    let options;
-    try {
-      options = this.options(t);
-    } finally {
-      listing = null;
-    }
-    seats.forEach((h, seat) => {
-      if (!unchanged(h.ids, this.sources(seat))) throw new Error(`listing ${t.t} changed the cards of seat ${seat}`);
-    });
-    return options;
+    return this.options(t);
   }
 
   /** Runs a step nobody picked. If it changes what someone has without a word, the log says how. */
