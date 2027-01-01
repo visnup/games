@@ -581,19 +581,23 @@ export const CARTELS: Record<string, Resource> = { F309: "weapon", F310: "psioni
 export { ARSENAL, CELLS, HOARD, LEAGUE, SYMPATHY, TRUST, TWISTED, VAULT, WELL };
 /** A store, and the card it's on. The Trust and the Captives box are on none. */
 type Shelf = Store & { id?: string };
-const CARDED = Object.entries(RULES).flatMap(([id, { store }]): Shelf[] => (store ? [{ id, ...store }] : []));
+/** `xs`, each with every field any of them has, in one order. V8 reads a field far faster off objects of one shape than off eight. */
+const uniform = <T extends object>(xs: T[]) => {
+  const keys = [...new Set(xs.flatMap((x) => Object.keys(x)))];
+  return xs.map((x) => Object.fromEntries(keys.map((k) => [k, x[k as keyof T]])) as T);
+};
+const [CAPTIVES, ENTRUSTED, ...CARDED] = uniform<Shelf>([
+  { at: CELLS, in: "cells", counts: CAPTIVE },
+  // "Resources in the Imperial Trust are frozen except for Imperial Actions" (19.2.1.1)
+  { at: TRUST, in: "trust", held: (g, seat) => g.first === seat, frozen: () => true },
+  ...Object.entries(RULES).flatMap(([id, { store }]): Shelf[] => (store ? [{ id, ...store }] : [])),
+]);
 /** The stores a raid lists first, in this order, ahead of Vow of Fairness's Trophies and Captives. */
 const RAIDED = [ARSENAL, WELL];
 /** The stores whose slots a choice lists first, in this order. */
 const FIRST = [WELL, SYMPATHY];
 /** Every store, in the order a choice lists their slots. */
-const STORES: readonly Shelf[] = [
-  ...FIRST.map((at) => CARDED.find((s) => s.at === at)!),
-  ...CARDED.filter((s) => !FIRST.includes(s.at)),
-  { at: CELLS, in: "cells", counts: CAPTIVE },
-  // "Resources in the Imperial Trust are frozen except for Imperial Actions" (19.2.1.1)
-  { at: TRUST, in: "trust", held: (g, seat) => g.first === seat, frozen: () => true },
-];
+const STORES: readonly Shelf[] = [...FIRST.map((at) => CARDED.find((s) => s.at === at)!), ...CARDED.filter((s) => !FIRST.includes(s.at)), CAPTIVES, ENTRUSTED];
 /** The store with `slot`. */
 const shelf = (slot: number) => STORES.reduce((best, s) => (s.at <= slot && s.at > best.at ? s : best));
 /** The Young Light and The Prodigal One. */
