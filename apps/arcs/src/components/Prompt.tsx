@@ -1,18 +1,18 @@
-import { byHand } from "../cards.ts";
+import { type Ambition, AMBITIONS, byHand, type Card, MANDATE } from "../cards.ts";
 import { Fragment, type ReactNode, useEffect, useEffectEvent, useMemo, useState } from "react";
-import { asks, capitalize, cardName, cardTitle, cause, describe, FATE_NAMES, place, row, starts, wasted } from "../describe.ts";
+import { asks, capitalize, cardName, cardTitle, cause, courtTitle, describe, FATE_NAMES, pair, place, plotter, row, starts, wasted } from "../describe.ts";
 import { blocked, noRaid, type Note, surplus, why } from "../blocks.ts";
 import { objective, title } from "./goals.ts";
-import { type Choice, type Decision, type Game, mulberry32, type Of } from "../game.ts";
+import { type Box, type Choice, type Decision, type Game, mulberry32, type Of } from "../game.ts";
 import { Campaign } from "../campaign.ts";
 import { fated } from "../fated.ts";
 import { defaultPolicy } from "../players.ts";
 import { DieFace, faceName } from "./Dice";
-import { SEATS, tint } from "./seats";
+import { SEATS, shape, SUIT_COLORS, tint } from "./seats";
 import { useStored } from "./stored.ts";
-import { type Chip, held } from "./slots.ts";
+import { type Chip as Held, held } from "./slots.ts";
 import { Swap } from "./Swap";
-import { AmbitionIcon, CourtName, fateImage, objectiveImage, WithIcons, WithPips } from "./Resource";
+import { AmbitionIcon, Building, CourtName, fateImage, Icon, objectiveImage, Pip, WithIcons, WithPips } from "./Resource";
 
 type Option = { c: Choice; i: number };
 const of = <K extends Choice["kind"]>(options: Option[], kind: K) => options.filter((o) => o.c.kind === kind) as { c: Of<K>; i: number }[];
@@ -44,7 +44,7 @@ export function how(c: Choice) {
 export type Slot = { slot: number; armor: boolean };
 
 /** Where the map stands while picking: a system, and a move's destination from it. A Slipstream has only the destination. `aboard` is a slot picked on the Flagship board instead. `layouts` are the resources after each time they moved, the newest last. */
-export type Picking = { at: number | null; to: number | null; aboard?: Slot; layouts?: Chip[][] };
+export type Picking = { at: number | null; to: number | null; aboard?: Slot; layouts?: Held[][] };
 
 /** `picking` a step earlier, or null when nothing's picked. */
 export const unpick = ({ at, to, aboard, layouts }: Picking): Picking | null =>
@@ -116,7 +116,7 @@ export function Prompt({
   const groups = useMemo(() => (chooseAll ? batches(game, decision) : null), [chooseAll, game, decision]);
   const turn = game.turn?.seat === seat ? game.turn : null;
   /** Whether what `c` builds arrives damaged. */
-  const hurt = (c: Choice) => c.kind === "build" && why(game, seat, c).length > 0;
+  const hurt = (c: Choice) => c.kind === "repair" || c.kind === "salve" || (c.kind === "build" && why(game, seat, c).length > 0);
   const button = ({ c, i }: Option) => {
     // an Intermission is its Act's 4th chapter, and its Fates are for the next Act
     const act = game instanceof Campaign ? game.era + +(game.chapter > 3) : 0;
@@ -141,7 +141,7 @@ export function Prompt({
               )}
             </>
           ) : (
-            <WithIcons text={describe(game, seat, c, who)} color={SEATS[seat]} damaged={hurt(c)} />
+            <WithCards game={game} who={who} text={describe(game, seat, c, token)} seat={seat} damaged={hurt(c)} />
           )}
         </button>
       </li>
@@ -191,17 +191,20 @@ export function Prompt({
   const gone = useMemo(() => blocked(game, seat, game.stack.at(-1)!), [game, seat]);
   // each action a row: its words, then a button for each thing to do it to. Lines with nothing to pick come after, and those that end or decline last.
   const list = (from: Option[], more?: ReactNode, notes: Note[] = []) => {
-    const said = from.map((o) => ({ ...o, shares: row(o.c, describe(game, seat, o.c, who)) }));
+    const stepped = new globalThis.Map([...Map.groupBy(from, (o) => o.c.kind)].map(([kind, o]) => [kind, steps(game, seat, who, o)]));
+    const said = from.map((o) => ({ ...o, shares: stepped.get(o.c.kind) ? ([o.c.kind, ""] as [string, string]) : row(o.c, describe(game, seat, o.c, token)) }));
     // doing one thing or not, like "Resettle my Flagship" or "Keep my Flagship", reads better as two lines
     const either = options.length === 2 && !options.some((o) => o.c.kind === "done") && said.some((o) => !o.shares);
     const split = either ? said.map((o) => ({ ...o, shares: null })) : said;
     const lines = split.filter((o) => !o.shares);
-    const ends = (o: Option) => ["stop", "done", "pass", "hush"].includes(o.c.kind);
+    const ends = (o: Option) => ["stop", "done", "pass", "hush"].includes(o.c.kind) || (o.c.kind === "seize" && !o.c.card);
     const rows = Map.groupBy(
       split.filter((o) => o.shares),
       (o) => o.shares![0],
     );
     const rowed = ([label, shared]: [string, typeof split]) => {
+      const each = stepped.get(shared[0].c.kind);
+      if (each) return <Steps key={label} steps={each} options={shared} choose={choose} />;
       const at = (c: Choice) => ("system" in c && c.system) || 0;
       const buttons = shared
         .toSorted((a, b) => at(a.c) - at(b.c))
@@ -209,14 +212,19 @@ export function Prompt({
           return {
             text: shares![1],
             button: (
-              <button key={i} className="option px-2 py-1 text-sm" onClick={() => choose(i)} data-tip={c.kind === "upgrade" || c.kind === "outfit" ? ABOARD[c.piece] : undefined}>
-                <WithIcons text={shares![1]} color={SEATS[seat]} damaged={hurt(c)} />
+              <button
+                key={i}
+                className={`option py-1 text-sm ${CARDS.test(shares![1]) ? "px-1" : /^(material|fuel|weapon|relic|psionic)$/.test(shares![1]) ? "px-1.5" : "px-2"}`}
+                onClick={() => choose(i)}
+                data-tip={c.kind === "upgrade" || c.kind === "outfit" ? ABOARD[c.piece] : undefined}
+              >
+                <WithCards game={game} who={who} text={shares![1]} seat={seat} damaged={hurt(c)} />
               </button>
             ),
           };
         });
       return (
-        <Row key={label} label={<WithIcons text={label} color={SEATS[seat]} />}>
+        <Row key={label} label={<WithCards game={game} who={who} text={label} seat={seat} />}>
           {clustered(buttons)}
           <Notes game={game} who={who} notes={shared.flatMap((o) => why(game, seat, o.c))} />
         </Row>
@@ -315,6 +323,15 @@ export function Prompt({
     const kind = c.kind === "reroll" ? "skirmish" : c.kind === "torpedo" && c.raid ? "raid" : "assault";
     return <Reroll header={header(`Reroll ${kind} dice?`)} kind={kind} options={rerolls} choose={choose} />;
   }
+  const paired = pairs(game, seat, who, options);
+  if (paired.length)
+    return (
+      <>
+        {header(asks(game, who) ?? "Swap a card")}
+        <Pairs game={game} seat={seat} who={who} options={paired} choose={choose} />
+        <ul className="-mx-2 my-0 mt-1 flex list-none flex-col gap-1 p-0">{options.filter((o) => !paired.some((x) => x.i === o.i)).map(button)}</ul>
+      </>
+    );
   if (options.every((o) => o.c.kind === "arrange")) {
     const { layouts = [] } = picking;
     return (
@@ -334,7 +351,7 @@ export function Prompt({
           {aboard(decision, picking.aboard).map(({ c, i }) => (
             <li key={i}>
               <button className="option w-full px-2 text-left" onClick={() => choose(i)}>
-                <WithIcons text={describe(game, seat, c, who)} color={SEATS[seat]} />
+                <WithCards game={game} who={who} text={describe(game, seat, c, token)} seat={seat} />
                 {(c.kind === "upgrade" || c.kind === "outfit") && <span className="block text-xs opacity-75">{ABOARD[c.piece]}</span>}
               </button>
             </li>
@@ -384,12 +401,13 @@ export function Prompt({
   if (at === null) {
     const moves = of(options, "move");
     const battles = of(options, "battle");
-    const event = options.find((o) => o.c.kind === "event");
-    const rest = options.filter((o) => !["move", "battle", "slipstream"].includes(o.c.kind) && !played(o.c) && (o.c.kind !== "event" || o === event));
+    const event = of(options, "event")[0];
+    const rest = options.filter((o) => !["move", "battle", "slipstream"].includes(o.c.kind) && !played(o.c) && o.c.kind !== "event");
     const cards = Map.groupBy(
       options.filter((o) => played(o.c)),
       (o) => cardName(played(o.c)!),
     );
+    const ambitions = AMBITIONS.filter((a) => of(options, "lead").some((o) => o.c.declare === a));
     const lead = options.some((o) => o.c.kind === "play") ? game.played[0] : undefined;
     const top = game.stack.at(-1);
     const artifact = top?.t === "heir" && game.trove!.offers[top.seat].artifact;
@@ -410,17 +428,34 @@ export function Prompt({
           </div>
         )}
         <ul className="-mx-4 my-0 flex max-h-[28rem] list-none flex-col gap-1 overflow-y-auto px-2 py-0">
+          {/* as wide as the ambitions' columns in `Leads` */}
+          {ambitions.length > 0 && (
+            <li className="-mb-0.5 min-w-max self-end text-xs opacity-60" style={{ width: `${ambitions.length * 1.75 - 0.125}rem` }}>
+              …and declare
+            </li>
+          )}
           {[...cards]
             .sort(([, a], [, b]) => byHand(played(a[0].c)!, played(b[0].c)!))
             .map(([name, plays]) => (
-              <Row key={name} label={<WithPips text={name} />}>
-                {plays.map(({ c, i }) => (
-                  <button key={i} className="option px-2 py-1 text-sm" onClick={() => choose(i)}>
-                    {how(c)}
-                  </button>
-                ))}
+              <Row key={name} label={<Suited card={played(plays[0].c)!} seat={seat} />}>
+                {plays[0].c.kind === "lead" ? (
+                  <Leads plays={plays} ambitions={ambitions} choose={choose} />
+                ) : (
+                  plays.map(({ c, i }) => (
+                    <button key={i} className="option px-2 py-1 text-sm" onClick={() => choose(i)}>
+                      {how(c)}
+                    </button>
+                  ))
+                )}
               </Row>
             ))}
+          {event && (
+            <Row label={<Suited card={event.c.card} seat={seat} />}>
+              <button className="option px-2 py-1 text-sm" onClick={() => choose(event.i)}>
+                {describe(game, seat, event.c, who).replace(" an event card", "")}
+              </button>
+            </Row>
+          )}
           {list(
             rest,
             slips.size > 0 || seize ? (
@@ -563,6 +598,337 @@ const Row = ({ label, children }: { label: ReactNode; children: ReactNode }) => 
     <span className="mr-auto py-1 pl-2 text-sm">{label}</span>
     {children}
   </li>
+);
+
+/** Seat `s`'s `name` in its color, then its `icon`. */
+const Whose = ({ game, s, name, icon }: { game: Game; s: number; name?: string; icon?: string }) => (
+  <span style={{ color: tint(game, s) }}>
+    {name}
+    {name && icon && " "}
+    {icon && <Icon name={icon} color={tint(game, s)} field={icon === "agent" ? undefined : tint(game, s)} className="inline size-[1.1em] align-[-0.2em]" />}
+  </span>
+);
+
+type Step = { label: string; key: string; face: ReactNode; tip?: string };
+
+/** An action's picks, one after another: what each option picks at each step. Null for other actions. */
+function steps(game: Game, seat: number, who: (s: number) => string, options: Option[]) {
+  const at = (s: number) => <WithIcons text={place(s, game)} />;
+  const whose = (s: number, icon?: string) => <Whose game={game} s={s} name={`${capitalize(who(s))}${icon ? "’s" : ""}`} icon={icon} />;
+  const ambition = (a: Box) => ({ key: a, face: <AmbitionIcon a={a} className="block size-4" />, tip: capitalize(a) });
+  const pays = options.some((o) => o.c.kind === "captive" && o.c.resource);
+  const all = new globalThis.Map<number, Step[]>();
+  for (const { c, i } of options) {
+    if (c.kind === "bunker" && c.rival !== null)
+      all.set(i, [
+        { label: "Build a Bunker at", key: `${c.system}`, face: at(c.system) },
+        { label: "capturing", key: `${c.rival}`, face: whose(c.rival, "agent"), tip: `An agent of ${who(c.rival)}` },
+      ]);
+    if (c.kind === "agenda") {
+      const { first, second } = (game as Campaign).markers[c.marker];
+      all.set(i, [
+        { label: "Declare", ...ambition(c.ambition) },
+        { label: "for", key: `${c.marker}`, face: `${first}/${second}` },
+      ]);
+    }
+    if (c.kind === "captive")
+      all.set(i, [
+        {
+          label: "Return",
+          key: `${c.owner} ${c.crate} ${c.ship}`,
+          face: c.crate ? <WithIcons text={`Captive ${c.crate}`} /> : whose(c.owner, c.ship ? "ship" : "agent"),
+          tip: c.crate ? undefined : `A Captive${c.ship ? " ship" : ""} of ${who(c.owner)}`,
+        },
+        ...(pays ? [{ label: "for", key: `${c.resource}`, face: c.resource ? <WithIcons text={c.resource} /> : "Nothing" }] : []),
+      ]);
+    if (c.kind === "charm") {
+      const give = /^Discard (.*) to gain/.exec(describe(game, seat, c, who))![1];
+      all.set(i, [
+        { label: "Discard", key: give, face: <WithIcons text={give} /> },
+        { label: "to gain", key: c.gain, face: <WithIcons text={c.gain} /> },
+      ]);
+    }
+    if (c.kind === "scheme")
+      all.set(i, [
+        { label: "Refill the Court with", key: `${c.card}`, face: <WithIcons text={courtTitle(game, game.players[seat].guild[c.card])} /> },
+        { label: "placing a Conspiracy on", ...ambition(c.box) },
+      ]);
+    if (c.kind === "foil")
+      all.set(i, [
+        { label: "Guess Conspiracy", key: `${c.plot}`, face: `${c.plot + 1}` },
+        { label: "is", key: `${c.of}`, face: <span style={{ color: SEATS[c.of] }}>{capitalize(plotter(game, c.of, who))}’s</span> },
+      ]);
+    if (c.kind === "spy")
+      all.set(i, [
+        { label: "Give", key: cardName(c.card), face: <Chip card={c.card} seat={seat} className={INLINE} />, tip: capitalize(cardName(c.card).replace(/ ✦+/, "")) },
+        { label: "to", key: `${c.to}`, face: whose(c.to) },
+      ]);
+    if (c.kind === "salve")
+      all.set(i, [
+        { label: "Repair", key: `${c.owner}`, face: whose(c.owner, "broken"), tip: `A ship of ${who(c.owner)}` },
+        { label: "at", key: `${c.system}`, face: at(c.system) },
+      ]);
+    if (c.kind === "refit" && c.owner !== undefined) {
+      const piece = /^Repair (.*) on /.exec(describe(game, seat, c, who))![1];
+      all.set(i, [
+        { label: "Repair", key: piece, face: <WithIcons text={piece} /> },
+        { label: "on", key: `${c.owner}`, face: whose(c.owner, "flagship"), tip: `${capitalize(who(c.owner))}’s Flagship` },
+      ]);
+    }
+    if (c.kind === "fief" && c.system !== undefined)
+      all.set(i, [
+        { label: "Claim a Fief over", key: `${c.card}`, face: <WithIcons text={courtTitle(game, game.court[c.card].card)} /> },
+        { label: "with a Seat at", key: `${c.system} ${c.slot}`, face: at(c.system) },
+      ]);
+    if (c.kind === "rifles") {
+      const dice = c.dice ?? Math.min(6, game.shots(seat, c.system));
+      all.set(i, [
+        { label: "Fire rifles from", key: `${c.system}`, face: at(c.system) },
+        {
+          label: "at",
+          key: `${c.defender} ${c.target}`,
+          face: (
+            <>
+              {whose(c.defender)} in {at(c.target)}
+            </>
+          ),
+        },
+        { label: "with", key: `${dice}`.padStart(2), face: `${dice} ${dice === 1 ? "die" : "dice"}` },
+      ]);
+    }
+  }
+  return all.size === options.length ? all : null;
+}
+
+/** A row for each of an action's steps, which waits for the ones before it. The last pick takes the action. A step with one choice is words, since it just happens. */
+function Steps({ steps, options, choose }: { steps: globalThis.Map<number, Step[]>; options: Option[]; choose: (i: number) => void }) {
+  const every = options.map((o) => ({ i: o.i, steps: steps.get(o.i)! }));
+  const among = (k: number, picked: string[]) =>
+    [...new Map(every.filter((o) => picked.every((key, j) => o.steps[j].key === key)).map((o) => [o.steps[k].key, o.steps[k]])).values()].sort((a, b) => (k > 1 ? a.key.localeCompare(b.key) : 0));
+  const fixed = every[0].steps.map((_, k) => among(k, []).length === 1 && (k > 0 || every.length > 1));
+  const fill = (picks: string[]): string[] => (fixed[picks.length] ? fill([...picks, every[0].steps[picks.length].key]) : picks);
+  const [picked, setPicked] = useState(() => fill([]));
+  const pick = (k: number, key: string) => {
+    const next = fill([...picked.slice(0, k), key]);
+    const done = next.length === every[0].steps.length && every.find((o) => o.steps.every((x, j) => x.key === next[j]));
+    if (done) choose(done.i);
+    else setPicked(next);
+  };
+  return (
+    <>
+      {every[0].steps.map(({ label }, k) => {
+        const waits = picked.length < k && !fixed[k];
+        // what a later step offers can depend on the picks before it
+        const shown = among(k, waits ? [] : picked.slice(0, k));
+        const same = !waits || among(0, []).every((x) => among(k, [x.key]).length === shown.length);
+        return (
+          <Row
+            key={label}
+            label={
+              <span className={`${k ? "pl-4" : ""} ${waits ? "opacity-40" : ""}`}>
+                {k ? `…${label}` : label}
+                {fixed[k] && <span data-tip={shown[0].tip}> {shown[0].face}</span>}
+              </span>
+            }
+          >
+            {same &&
+              !fixed[k] &&
+              shown.map(({ key, face, tip }) => (
+                <button
+                  key={key}
+                  className={`px-2 py-1 text-sm text-white disabled:opacity-40 ${picked[k] === key ? "bg-white/30" : "bg-white/8 enabled:hover:bg-white/20"}`}
+                  disabled={waits}
+                  aria-pressed={picked[k] === key}
+                  aria-label={tip}
+                  data-tip={tip}
+                  onClick={() => pick(k, key)}
+                >
+                  {face}
+                </button>
+              ))}
+          </Row>
+        );
+      })}
+    </>
+  );
+}
+
+/** A `Chip` among words, centered on their capitals, or in its button. */
+const INLINE = "relative -top-[0.11rem] in-[button]:top-0 -my-1 h-6 align-middle";
+
+/** An action card's top edge: its textured stripe, number, and pips, as tall as `className` says. */
+function Chip({ card, seat, className }: { card: Card; seat: number; className: string }) {
+  const suit = card.event ? "event" : card.suit;
+  const color = card.mandate ? SEATS[seat] : SUIT_COLORS[suit];
+  return (
+    <span
+      role="img"
+      aria-label={cardName(card)}
+      className={`inline-flex w-[4.5rem] items-center gap-0.5 rounded-sm pl-[1.4rem] ${className}`}
+      style={{
+        background: `linear-gradient(to right, transparent 1.32rem, white 1.32rem ${2.4 + card.pips * 0.4}rem, transparent ${2.9 + card.pips * 0.4}rem), url(/suits/${suit}.svg) 0 38% / 100% auto no-repeat, ${color}`,
+        color: `oklch(from ${color} min(l, 0.55) c h)`,
+      }}
+    >
+      <span className="w-4 text-center font-display text-xl leading-none font-bold">{card.mandate || card.event ? <span className="text-base">{card.event ? "E" : "M"}</span> : card.number}</span>
+      <span className="flex -space-x-[0.1rem]">
+        {Array.from({ length: card.pips }, (_, i) => (
+          <Pip key={i} className={`size-[0.5rem] ${card.pips === 1 ? "" : i % 2 ? "translate-y-[0.2rem]" : "-translate-y-[0.2rem]"}`} />
+        ))}
+      </span>
+    </span>
+  );
+}
+
+const Suit = ({ card }: { card: Card }) => (
+  <span className="text-xs" aria-hidden>
+    {card.mandate ? "Mandate" : card.event ? "event" : card.suit}
+  </span>
+);
+
+/** A card's chip, then its suit. */
+const Suited = ({ card, seat }: { card: Card; seat: number }) => (
+  <span className="-my-1 -ml-2 flex items-center gap-1.5">
+    <Chip card={card} seat={seat} className="h-7" />
+    <Suit card={card} />
+  </span>
+);
+
+const CARDS = /((?:\d [a-z]+|(?:the )?Mandate) ✦+|(?:(?:an|the Machine's) )?Event card)/i;
+
+/** The card `cardName` calls `name`. */
+function named(name: string): Card {
+  const pips = name.split("✦").length - 1;
+  const [, number, suit] = /(\d) ([a-z]+)/.exec(name) ?? [];
+  return suit ? { suit: suit as Card["suit"], number: +number, pips } : pips ? MANDATE : { suit: "administration", number: 0, pips, event: true };
+}
+
+/** Names seat `s` in words for `WithCards`, which puts the name in its color. */
+const token = (s: number) => `{${s}}`;
+/** An agent, another piece, or just the name of a `token`'s seat, and a ship of the Empire's or the Judge's to repair. */
+const OWNED = /(an agent of \{-?\d\}|\{-?\d\}(?:'s(?: (?:ship|Flagship|city|starport)\b)?)?|an Imperial ship\b|a Judge's ship\b)/i;
+
+/** `text` with each action card `cardName` names as a chip, each `token` as its seat's name, that seat's piece as its icon, and the rest as `WithIcons` has it. */
+function WithCards({ game, who, text, seat, damaged }: { game: Game; who: (s: number) => string; text: string; seat: number; damaged?: boolean }) {
+  const owned = (words: string, first: boolean) => {
+    const at = /\{(-?\d)\}/.exec(words)?.[1];
+    const s = at ? +at : /imperial/i.test(words) ? game.n : (game as Campaign).judge(seat);
+    const piece = /(agent|ship|Flagship|city|starport)(?= of|$)/.exec(words)?.[1].toLowerCase();
+    const plain = words.replace(/\{.*\}/, who(s));
+    if (!piece) return <Whose game={game} s={s} name={first ? capitalize(plain) : plain} />;
+    const name = at && piece !== "agent" ? `${who(s)}’s` : undefined;
+    return (
+      <span role="img" aria-label={plain} data-tip={capitalize(plain)}>
+        {piece === "city" || piece === "starport" ? (
+          <>
+            <Whose game={game} s={s} name={name} /> <Building kind={piece} color={tint(game, s)} damaged={damaged} className="inline size-[1.1em] align-[-0.2em]" />
+          </>
+        ) : (
+          <Whose game={game} s={s} name={name} icon={piece === "ship" ? shape(game, s, damaged ? "broken" : "ship") : piece} />
+        )}
+      </span>
+    );
+  };
+  return text.split(CARDS).map((run, i) =>
+    i % 2 ? (
+      <span key={i} data-tip={capitalize(run.replace(/ ✦+/, ""))}>
+        <Chip card={named(run)} seat={seat} className={INLINE} />
+      </span>
+    ) : (
+      run.split(OWNED).map((words, k, all) => <Fragment key={`${i} ${k}`}>{k % 2 ? owned(words, !i && k === 1 && !all[0]) : <WithIcons text={words} color={SEATS[seat]} damaged={damaged} />}</Fragment>)
+    ),
+  );
+}
+
+/** Hand order, with the Event cards last. */
+const last = (a: Card, b: Card) => +!!a.event - +!!b.event || byHand(a, b);
+
+type Paired = { i: number; text: string; picks: string[]; heads: string[] };
+
+/** The options that pick one thing from each of two lists, unless a list of one leaves a row of buttons. */
+function pairs(game: Game, seat: number, who: (s: number) => string, options: Option[]): Paired[] {
+  const out = options.flatMap(({ c, i }) => {
+    const text = describe(game, seat, c, who);
+    const found = pair(c, text);
+    return found ? [{ i, text, ...found }] : [];
+  });
+  const lone = [0, 1].some((k) => new Set(out.map((x) => x.picks[k])).size < 2);
+  return out.length < 2 || (lone && !CARDS.test(out[0].picks[0])) ? [] : out;
+}
+
+/** Two lists side by side, to pick one from each. */
+function Pairs({ game, seat, who, options, choose }: { game: Game; seat: number; who: (s: number) => string; options: Paired[]; choose: (i: number) => void }) {
+  const list = (k: number, from: Paired[]) => {
+    const names = [...new Set(from.map((o) => o.picks[k]))];
+    return CARDS.test(names[0]) ? names.sort((a, b) => last(named(a), named(b))) : names;
+  };
+  const [first, second] = [list(0, options), list(1, options)];
+  const [picked, setPicked] = useState(() => [first, second].map((side) => (side.length === 1 ? side[0] : null)));
+  // a planet takes only its own type's Outrage, so the second list can wait on the first
+  const full = options.length === first.length * second.length;
+  const goes = (name: string | null) => list(1, full ? options : options.filter((o) => o.picks[0] === name));
+  const sides = [first, goes(picked[0])];
+  const match = options.find((o) => o.picks.every((x, k) => x === picked[k]));
+  const pick = (k: number, name: string) => setPicked(k ? [picked[0], name] : [name, goes(name).find((x) => x === picked[1]) ?? null]);
+  const face = (name: string) => {
+    if (CARDS.test(name))
+      return (
+        <>
+          <Chip card={named(name)} seat={seat} className="h-6" />
+          <Suit card={named(name)} />
+        </>
+      );
+    const resource = /^(material|fuel|weapon|relic|psionic)\b/.exec(name)?.[0];
+    const owner = game.players.findIndex((_, s) => name.replace(/'s$/, "") === who(s));
+    return (
+      <span className="px-1 text-sm" style={{ color: owner < 0 ? undefined : tint(game, owner) }}>
+        <WithIcons text={resource ? name : capitalize(name)} />
+        {resource && <span aria-hidden> {resource.replace(/^./, (x) => x.toUpperCase())}</span>}
+      </span>
+    );
+  };
+  return (
+    <div className="-mx-2 grid grid-cols-2 gap-x-2 gap-y-1">
+      {sides.map((side, k) => (
+        <div key={k} role="group" aria-label={options[0].heads[k]} className="flex flex-col gap-1">
+          <span className="px-2 text-xs opacity-60">{options[0].heads[k]}</span>
+          {side.map((name) => {
+            const on = picked[k] === name;
+            return (
+              <button key={name} className={`flex items-center gap-1.5 p-1 text-white ${on ? "bg-white/30" : "bg-white/8 hover:bg-white/20"}`} aria-label={name} aria-pressed={on} onClick={() => pick(k, name)}>
+                {face(name)}
+              </button>
+            );
+          })}
+        </div>
+      ))}
+      <button className="primary col-span-2" disabled={!match} onClick={() => match && choose(match.i)}>
+        {match ? <WithCards game={game} who={who} text={match.text} seat={seat} /> : "Pick one from each side"}
+      </button>
+    </div>
+  );
+}
+
+/** A card's leads: on its own, then declaring each of the hand's `ambitions`, which keeps its column from card to card. */
+const Leads = ({ plays, ambitions, choose }: { plays: Option[]; ambitions: Ambition[]; choose: (i: number) => void }) => (
+  <span className="grid gap-x-0.5" style={{ gridTemplateColumns: `auto ${ambitions.map(() => "1.625rem").join(" ")}` }}>
+    {plays.map(({ c, i }) => {
+      const a = c.kind === "lead" ? c.declare : undefined;
+      const says = a ? `Lead and declare ${capitalize(a)}` : undefined;
+      return (
+        <button
+          key={i}
+          className={`option py-1 text-sm ${a ? "px-0" : ambitions.length ? "mr-1 px-2" : "px-2"}`}
+          style={{ gridColumn: a ? ambitions.indexOf(a) + 2 : 1 }}
+          onClick={() => choose(i)}
+          aria-label={says}
+          data-tip={says}
+        >
+          {a ? <AmbitionIcon a={a} className="size-4" /> : "Lead"}
+        </button>
+      );
+    })}
+  </span>
 );
 
 const campaignBot = fated();

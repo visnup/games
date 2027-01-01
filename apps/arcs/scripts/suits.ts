@@ -60,9 +60,10 @@ const SUITS: Record<string, { wash: string; lines?: (random: () => number) => st
   construction: { wash: "#d2502a", lines: () => "M62 9L90 3M62 9L90 14M69 7.5L74 11L80 5L86 13M77 11V62M77 62L67 74M77 62L87 74M67 74H87V96H67ZM67 74L87 96M87 74L67 96" },
   // a ship and the trail behind it
   mobilization: { wash: "#1d5a70", lines: () => `M77 14L84 32L77 48L70 32ZM77 23L80 32L77 39L74 32ZM74 51Q72 80 90 104M80 51Q80 72 90 86${star(69, 70, 2)}${star(86, 62, 1.5)}${star(74, 104, 2.5)}${star(87, 11, 1.5)}` },
-  zeal: { wash: "#e8772e", lines: () => eyestalk([98, 104], [46, 124], [95, 66], [78, 38], 7.5) },
+  // the printed card runs from Zeal's red to Wisdom's blue, so each is washed with the other's end
+  zeal: { wash: "#5b3c79", lines: () => eyestalk([98, 104], [46, 124], [95, 66], [78, 38], 7.5) },
   // Zeal's, upside down, as on the printed card
-  wisdom: { wash: "#6f58a8", lines: () => eyestalk([98, 22], [46, 2], [95, 60], [78, 88], 7.5) },
+  wisdom: { wash: "#952849", lines: () => eyestalk([98, 22], [46, 2], [95, 60], [78, 88], 7.5) },
   // Construction's crate, in the Machine's gray
   introspection: { wash: "#6e6464", lines: () => "M62 9L90 3M62 9L90 14M69 7.5L74 11L80 5L86 13M77 11V62M77 62L67 74M77 62L87 74M67 74H87V96H67ZM67 74L87 96M87 74L67 96" },
   // its owner's color shows through

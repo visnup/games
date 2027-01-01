@@ -158,6 +158,9 @@ export const named = (g: Game, id: string) =>
 /** A Trophy of kind `k` taken from seat `of`. The Blight's are Blight. */
 const trophy = (g: Game, k: number, of: number, who: (s: number) => string) =>
   of === g.n + 1 && !k ? "a Blight Trophy" : k >= CADRE ? `a ${RESOURCES[k - CADRE]} Cadre Trophy` : `a ${k === BANNER ? "Banner" : k === BUNKER ? "Bunker" : TROPHIES[k]} Trophy of ${who(of)}`;
+/** Whose color a Conspiracy is. One nobody plays is `~of` to `who`, since the Empire's seat comes after the players'. */
+export const plotter = (g: Game, of: number, who: (s: number) => string) => who(of < g.n ? of : ~of);
+
 const captive = (of: number, ship: boolean, who: (s: number) => string) => `a Captive${ship ? " ship" : ""} of ${who(of)}`;
 
 const TARGETS: Partial<Record<Target, string>> = {
@@ -258,6 +261,7 @@ const STOPS: { [K in Task["t"]]?: Ask<K> } = {
   spreads: ["Outrage Spreads", "Choose no Outrage"],
   song: (_, g) => ((g as Partial<Campaign>).kit ? ["Free States Revolt: free a city?", "Free no city"] : ["Return a city?", "Return no city"]),
   initiative: ["Seize the initiative?", "Leave the initiative"],
+  seize: ["Seize the initiative?", ""],
   ruthless: ["Ruthless", "Don't hit the building"],
   mythic: ["Mythic", "Leave the planet as it is"],
   sensors: ["Predictive Sensors", "Move no more ships"],
@@ -412,7 +416,6 @@ type Split = RegExp | [RegExp, row: string, button: string];
  */
 const ROWS: { [K in Choice["kind"]]?: Split } = {
   abduct: /^(Capture agents from) (.*)$/,
-  agenda: /^(Declare .* for) (.*)$/,
   angered: /^(Unleash the Blight on) (.*)$/,
   annex: /^(Annex .* at) (.*)$/,
   anoint: [/^(?:(Take their agent from|Return a Favor of) (.*)|(Name) (.*)( the Judge's Chosen))$/, "$1$3$5", "$2$4"],
@@ -429,8 +432,6 @@ const ROWS: { [K in Choice["kind"]]?: Split } = {
   build: /^(Build|Summon) (a .*)$/,
   bunker: /^(Build a Bunker at) (.*)$/,
   calm: /^(Calm) (.*)$/,
-  captive: [/^(Return a Captive of .*?)(?: for (.*))?$/, "$1 for", "$2"],
-  charm: /^(Discard .* to gain) (.*)$/,
   claim: /^(Claim) (.*)$/,
   clash: /^(Clash at) (.*)$/,
   mug: /^(Take an agent of) (.*)$/,
@@ -480,7 +481,6 @@ const ROWS: { [K in Choice["kind"]]?: Split } = {
   fief: /^(Claim a Fief over) (.*)$/,
   flagship: /^(Place my Flagship at) (.*)$/,
   flip: /^(Flip) (.*)$/,
-  foil: /^(Guess Conspiracy \d+ is) (.*)$/,
   force: /^(Return .* to give) (.*)$/,
   foundry: /^(Trade) (.*)$/,
   fetch: [/^Take (.*) from the Court (.*)$/, "Take from the Court $2", "$1"],
@@ -513,7 +513,7 @@ const ROWS: { [K in Choice["kind"]]?: Split } = {
   nurture: /^(Nurture my city at) (.*)$/,
   offer: /^(Propose to .*, giving) (.*)$/,
   outfit: [/^Place a (.*) as (.*)$/, "Place as $2", "$1"],
-  outrage: [/^(?!Seize)(.*) Outrage$/, "Outrage", "$1"],
+  outrage: [/^(.*?)(\w+) (Outrage.*)$/, "$1$3", "$2"],
   parade: /^(Parade ships to|Place ships at) (.*)$/,
   passage: /^(Open the Twisted Passage at) (.*)$/,
   pilfer: [/^Steal (.*) from (.*?)( ⚷+)$/, "Steal from $2", "$1$3"],
@@ -543,12 +543,9 @@ const ROWS: { [K in Choice["kind"]]?: Split } = {
   resolve: /^(Resolve) (.*)$/,
   recast: /^(Reroll with) (.*)$/,
   revolt: /^(Incite revolt at) (.*)$/,
-  rifles: /^(Fire rifles from .* in) (.*)$/,
   rumor: /^(Investigate the rumor at) (.*)$/,
-  salve: /^(Repair .* ship at) (.*)$/,
   sate: /^(Scrap) (.*)$/,
   scatter: /^(Scatter the agents on) (.*)$/,
-  scheme: /^(Refill the Court with .* to place a Conspiracy on) (.*)$/,
   scrapShip: /^(Scrap a (?:damaged |fresh )?ship (?:at|from)) (.*)$/,
   search: [/^Take (.*) (from the Court .*)$/, "Take $2", "$1"],
   secure: /^(Secure|Instead of .*, secure) (.*)$/,
@@ -568,7 +565,6 @@ const ROWS: { [K in Choice["kind"]]?: Split } = {
   spirits: /^(Call Spirits at) (.*)$/,
   sponsor: /^(Sponsor) (.*)$/,
   spread: /^(Place a (?:False|True) Rumor at) (.*)$/,
-  spy: /^(Give .* to) (.*)$/,
   stash: [/^Take (.*) from the Hoard$/, "Take from the Hoard", "$1"],
   station: /^(Place a ship at) (.*)$/,
   steal: [/^Steal (.*?) from (.*?)( ⚷+)?$/, "Steal from $2", "$1$3"],
@@ -607,6 +603,21 @@ export function interest(g: Game, seat: number, card: string) {
   );
   return { r, got, stolen, scarce: got + stolen < most };
 }
+/** The decisions that pick one thing from each of two lists: how an option's words name its two picks, and each list's heading. */
+const PAIRS: { [K in Choice["kind"]]?: [RegExp, first: string, second: string] } = {
+  dread: [/^Provoke (?<first>.*) Outrage for 2 ships at (?<second>.*)$/, "Provoke Outrage of", "Place 2 ships at"],
+  manipulate: [/^Take (?<second>.*) from (?<of>.*) for my (?<first>.*)$/, "Swap my", "For $<of>’s"],
+  swap: [/^Swap (?<first>.*) for (?<of>.*)'s (?<second>.*)$/, "Swap my", "For $<of>’s"],
+  waltz: [/^Swap (?<first>.*) for (?<second>.*)$/, "Swap my", "For"],
+};
+
+/** The two picks an option described as `text` makes, and their lists' headings. */
+export function pair(c: Choice, text: string) {
+  const [match, ...heads] = PAIRS[c.kind] ?? [];
+  const found = match?.exec(text)?.groups;
+  return found ? { picks: [found.first, found.second], heads: heads.map((h) => text.replace(match!, h!)) } : null;
+}
+
 /** Whether an option spends a resource or discards a card for nothing. */
 export const wasted = (c: Choice) => (c.kind === "spend" || c.kind === "prelude") && !!c.empty;
 
@@ -956,7 +967,7 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
     case "land":
       return `Place a ship at ${at(c.system)}`;
     case "outrage":
-      return `${g.stack.at(-1)?.t === "seize" ? "Seize the initiative for " : ""}${c.resource} Outrage`;
+      return g.stack.at(-1)?.t === "seize" ? `Seize by provoking ${c.resource} Outrage` : `${c.resource} Outrage`;
     case "liberate": {
       const owner = g.buildings[c.system][c.slot]?.owner ?? seat;
       const t = g.stack.at(-1)!;
@@ -1264,9 +1275,9 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
     case "ransom":
       return c.yield ? "Yield to the ransom" : "Refuse the ransom and take Outrage";
     case "plot":
-      return `Plot in ${who(c.of)}'s color`;
+      return `Plot in ${plotter(g, c.of, who)}'s color`;
     case "foil":
-      return `Guess Conspiracy ${c.plot + 1} is ${who(c.of)}'s`;
+      return `Guess Conspiracy ${c.plot + 1} is ${plotter(g, c.of, who)}'s`;
     case "balk":
       return `Balk at peace in ${ordinal(c.cluster)}`;
     case "angered":

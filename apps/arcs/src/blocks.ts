@@ -198,7 +198,7 @@ export function why(g: Game, seat: number, c: Choice): Note[] {
   if (c.kind === "build") {
     const by = g.controller(c.system);
     const damaged = by !== null && g.hostile(c.system, seat) && !(c.piece === "ship" && g.players[seat].lore.includes("L05"));
-    return damaged ? [{ id: "7.2.2", text: `Damaged at ${place(c.system, g)}: {${by}} controls it.` }] : [];
+    return damaged ? [{ id: "7.2.2", text: `Damaged at ${place(c.system, g)}: {${by}} controls.` }] : [];
   }
   if (c.kind === "secure" && g.court[c.card]?.card.id === "BC29") {
     const cities = g.buildings.some((bs, s) => g.controller(s) === seat && bs.some((b) => b?.kind === "city" && !g.ownerless(b.owner)));

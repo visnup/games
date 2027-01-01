@@ -18,3 +18,6 @@ export function colorsOf(seats: { color?: Color }[]) {
     return out[seat];
   });
 }
+
+/** `colorsOf`, then the colors nobody plays, up to the campaign's 4: a Conspiracy can be any of them. */
+export const allColors = (seats: { color?: Color }[]) => colorsOf(Object.assign(Array<{ color?: Color }>(4).fill({}), seats));
