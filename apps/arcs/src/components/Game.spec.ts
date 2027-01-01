@@ -825,9 +825,9 @@ test("a swap takes a card from each side", async ({ page }) => {
   const box = page.locator("[data-decision]");
   const swap = box.getByRole("button", { name: "Pick a card from each side" });
   await expect(swap).toBeDisabled();
-  await box.getByRole("group", { name: "Give" }).getByRole("button", { name: "3 construction" }).click();
+  await box.getByRole("group", { name: "Swap my" }).getByRole("button", { name: "3 construction" }).click();
   await expect(swap).toBeDisabled();
-  await box.getByRole("group", { name: "Take" }).getByRole("button", { name: "6 aggression" }).click();
+  await box.getByRole("group", { name: /^For / }).getByRole("button", { name: "6 aggression" }).click();
   await expect(box.getByRole("button", { name: /^Swap 3 construction .* for 6 aggression/ })).toBeEnabled();
 });
 

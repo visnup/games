@@ -258,6 +258,7 @@ const STOPS: { [K in Task["t"]]?: Ask<K> } = {
   spreads: ["Outrage Spreads", "Choose no Outrage"],
   song: (_, g) => ((g as Partial<Campaign>).kit ? ["Free States Revolt: free a city?", "Free no city"] : ["Return a city?", "Return no city"]),
   initiative: ["Seize the initiative?", "Leave the initiative"],
+  seize: ["Seize the initiative?", ""],
   ruthless: ["Ruthless", "Don't hit the building"],
   mythic: ["Mythic", "Leave the planet as it is"],
   sensors: ["Predictive Sensors", "Move no more ships"],
@@ -513,7 +514,7 @@ const ROWS: { [K in Choice["kind"]]?: Split } = {
   nurture: /^(Nurture my city at) (.*)$/,
   offer: /^(Propose to .*, giving) (.*)$/,
   outfit: [/^Place a (.*) as (.*)$/, "Place as $2", "$1"],
-  outrage: [/^(?!Seize)(.*) Outrage$/, "Outrage", "$1"],
+  outrage: [/^(.*?)(\w+) (Outrage.*)$/, "$1$3", "$2"],
   parade: /^(Parade ships to|Place ships at) (.*)$/,
   passage: /^(Open the Twisted Passage at) (.*)$/,
   pilfer: [/^Steal (.*) from (.*?)( ⚷+)$/, "Steal from $2", "$1$3"],
@@ -956,7 +957,7 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
     case "land":
       return `Place a ship at ${at(c.system)}`;
     case "outrage":
-      return `${g.stack.at(-1)?.t === "seize" ? "Seize the initiative for " : ""}${c.resource} Outrage`;
+      return g.stack.at(-1)?.t === "seize" ? `Seize by provoking ${c.resource} Outrage` : `${c.resource} Outrage`;
     case "liberate": {
       const owner = g.buildings[c.system][c.slot]?.owner ?? seat;
       const t = g.stack.at(-1)!;

@@ -194,7 +194,7 @@ export function Prompt({
     const either = options.length === 2 && !options.some((o) => o.c.kind === "done") && said.some((o) => !o.shares);
     const split = either ? said.map((o) => ({ ...o, shares: null })) : said;
     const lines = split.filter((o) => !o.shares);
-    const ends = (o: Option) => ["stop", "done", "pass", "hush"].includes(o.c.kind);
+    const ends = (o: Option) => ["stop", "done", "pass", "hush"].includes(o.c.kind) || (o.c.kind === "seize" && !o.c.card);
     const rows = Map.groupBy(
       split.filter((o) => o.shares),
       (o) => o.shares![0],
@@ -207,7 +207,12 @@ export function Prompt({
           return {
             text: shares![1],
             button: (
-              <button key={i} className={`option py-1 text-sm ${CARDS.test(shares![1]) ? "px-1" : "px-2"}`} onClick={() => choose(i)} data-tip={c.kind === "upgrade" || c.kind === "outfit" ? ABOARD[c.piece] : undefined}>
+              <button
+                key={i}
+                className={`option py-1 text-sm ${CARDS.test(shares![1]) ? "px-1" : /^(material|fuel|weapon|relic|psionic)$/.test(shares![1]) ? "px-1.5" : "px-2"}`}
+                onClick={() => choose(i)}
+                data-tip={c.kind === "upgrade" || c.kind === "outfit" ? ABOARD[c.piece] : undefined}
+              >
                 <WithCards text={shares![1]} seat={seat} damaged={hurt(c)} />
               </button>
             ),
@@ -313,13 +318,13 @@ export function Prompt({
     const kind = c.kind === "reroll" ? "skirmish" : c.kind === "torpedo" && c.raid ? "raid" : "assault";
     return <Reroll header={header(`Reroll ${kind} dice?`)} kind={kind} options={rerolls} choose={choose} />;
   }
-  const swaps = options.flatMap((o) => swapped(game, seat, o));
-  if (swaps.length > 1)
+  const paired = pairing(game, seat, who, options);
+  if (paired)
     return (
       <>
         {header(asks(game, who) ?? "Swap a card")}
-        <Swap swaps={swaps} seat={seat} who={who} choose={choose} />
-        <ul className="-mx-2 my-0 mt-1 flex list-none flex-col gap-1 p-0">{options.filter((o) => !swaps.some((x) => x.i === o.i)).map(button)}</ul>
+        <Pairs {...paired} choose={choose} />
+        <ul className="-mx-2 my-0 mt-1 flex list-none flex-col gap-1 p-0">{options.filter((o) => !paired.pairs.some((x) => x.i === o.i)).map(button)}</ul>
       </>
     );
   const layouts = of(options, "arrange");
@@ -660,48 +665,88 @@ const WithCards = ({ text, seat, damaged }: { text: string; seat: number; damage
     );
   });
 
-type Trade = { i: number; give: Card; take: Card; from?: number };
+type Pick = { name: string; face: ReactNode; small: ReactNode };
+type Pair = { i: number; picks: [Pick, Pick] };
+type Pairing = { labels: [string, string]; pick: string; says: (a: ReactNode, b: ReactNode) => ReactNode; pairs: Pair[] };
 
-/** The two cards an option swaps, if it does. */
-function swapped(game: Game, seat: number, { c, i }: Option): Trade[] {
-  if (c.kind === "waltz") return [{ i, give: c.give, take: c.take }];
-  if (c.kind === "swap") return [{ i, give: c.give, take: c.take, from: c.seat }];
-  if (c.kind !== "manipulate" || c.take === undefined || c.give === undefined) return [];
-  const [give, take] = [game.players[seat].hand[c.give] as Card | undefined, game.players[c.rival].hand[c.take]];
-  return give ? [{ i, give, take, from: c.rival }] : [];
+/** The options that each pick one thing from each of two lists, when there's more than one. */
+function pairing(game: Game, seat: number, who: (s: number) => string, options: Option[]): Pairing | null {
+  const face = (card: Card): Pick => ({ name: cardName(card), face: <Suited card={card} seat={seat} />, small: <Chip card={card} seat={seat} className="-my-1 h-6 align-middle" /> });
+  const cards = options
+    .flatMap(({ c, i }): { i: number; give: Card; take: Card; from?: number }[] => {
+      if (c.kind === "waltz") return [{ i, give: c.give, take: c.take }];
+      if (c.kind === "swap") return [{ i, give: c.give, take: c.take, from: c.seat }];
+      if (c.kind !== "manipulate" || c.take === undefined || c.give === undefined) return [];
+      const [give, take] = [game.players[seat].hand[c.give] as Card | undefined, game.players[c.rival].hand[c.take]];
+      return give ? [{ i, give, take, from: c.rival }] : [];
+    })
+    .sort((a, b) => last(a.give, b.give) || last(a.take, b.take));
+  if (cards.length > 1)
+    return {
+      labels: ["Swap my", cards[0].from === undefined ? "For" : `For ${who(cards[0].from)}’s`],
+      pick: "Pick a card from each side",
+      says: (a, b) => (
+        <>
+          Swap {a} for {b}
+        </>
+      ),
+      pairs: cards.map(({ i, give, take }) => ({ i, picks: [face(give), face(take)] })),
+    };
+  const text = (name: string, face: ReactNode = name): Pick => ({ name, face: <span className="px-1 text-sm">{face}</span>, small: name });
+  const schemes = of(options, "scheme");
+  if (schemes.length > 1)
+    return {
+      labels: ["Refill the Court with", "Place a Conspiracy on"],
+      pick: "Pick one from each side",
+      says: (a, b) => (
+        <>
+          Refill with {a}, Conspiracy on {b}
+        </>
+      ),
+      pairs: schemes.map(({ c, i }) => ({ i, picks: [text(game.players[seat].guild[c.card].name, <WithIcons text={game.players[seat].guild[c.card].name} />), text(capitalize(c.box))] })),
+    };
+  const foils = of(options, "foil");
+  if (foils.length < 2) return null;
+  return {
+    labels: ["Guess", "Is"],
+    pick: "Pick one from each side",
+    says: (a, b) => (
+      <>
+        Guess {a} is {b}
+      </>
+    ),
+    pairs: foils.map(({ c, i }) => ({
+      i,
+      picks: [text(`Conspiracy ${c.plot + 1}`), text(`${who(c.of)}'s`, <span style={{ color: c.of < game.players.length ? tint(game, c.of) : undefined }}>{capitalize(`${who(c.of)}'s`)}</span>)],
+    })),
+  };
 }
 
-/** A swap's two sides, to pick a card from each. */
-function Swap({ swaps, seat, who, choose }: { swaps: Trade[]; seat: number; who: (s: number) => string; choose: (i: number) => void }) {
-  const sides = (["give", "take"] as const).map((side) => ({ side, cards: [...new Map(swaps.map((s) => [cardName(s[side]), s[side]])).values()].sort((a, b) => +!!a.event - +!!b.event || byHand(a, b)) }));
-  const [picked, setPicked] = useState(() => sides.map(({ cards }) => (cards.length === 1 ? cardName(cards[0]) : null)));
-  const match = swaps.find((s) => cardName(s.give) === picked[0] && cardName(s.take) === picked[1]);
-  const { from } = swaps[0];
+/** Hand order, with the Event cards last. */
+const last = (a: Card, b: Card) => +!!a.event - +!!b.event || byHand(a, b);
+
+/** Two lists side by side, to pick one from each. */
+function Pairs({ labels, pick, says, pairs, choose }: Pairing & { choose: (i: number) => void }) {
+  const sides = [0, 1].map((k) => [...new Map(pairs.map(({ picks }) => [picks[k].name, picks[k]])).values()]);
+  const [picked, setPicked] = useState(() => sides.map((side) => (side.length === 1 ? side[0].name : null)));
+  const match = pairs.find(({ picks }) => picks.every((x, k) => x.name === picked[k]));
   return (
     <div className="-mx-2 grid grid-cols-2 gap-x-2 gap-y-1">
-      {sides.map(({ side, cards }, k) => (
-        <div key={side} role="group" aria-label={k ? "Take" : "Give"} className="flex flex-col gap-1">
-          <span className="px-2 text-xs opacity-60">{k ? (from === undefined ? "For" : `For ${who(from)}’s`) : "Swap my"}</span>
-          {cards.map((card) => {
-            const name = cardName(card);
+      {sides.map((side, k) => (
+        <div key={k} role="group" aria-label={labels[k]} className="flex flex-col gap-1">
+          <span className="px-2 text-xs opacity-60">{labels[k]}</span>
+          {side.map(({ name, face }) => {
             const on = picked[k] === name;
             return (
               <button key={name} className={`flex items-center gap-1.5 p-1 text-white ${on ? "bg-white/30" : "bg-white/8 hover:bg-white/20"}`} aria-pressed={on} onClick={() => setPicked(picked.with(k, name))}>
-                <Chip card={card} seat={seat} className="h-6" />
-                <Suit card={card} />
+                {face}
               </button>
             );
           })}
         </div>
       ))}
       <button className="primary col-span-2" disabled={!match} onClick={() => match && choose(match.i)}>
-        {match ? (
-          <>
-            Swap <Chip card={match.give} seat={seat} className="-my-1 h-6 align-middle" /> for <Chip card={match.take} seat={seat} className="-my-1 h-6 align-middle" />
-          </>
-        ) : (
-          "Pick a card from each side"
-        )}
+        {match ? says(match.picks[0].small, match.picks[1].small) : pick}
       </button>
     </div>
   );
