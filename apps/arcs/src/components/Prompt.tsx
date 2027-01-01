@@ -616,7 +616,7 @@ const Row = ({ label, children }: { label: ReactNode; children: ReactNode }) => 
 
 type Step = { label: string; key: string; face: ReactNode; tip?: string };
 
-/** An action's picks, one after another: what each option picks at each step. Null when the last has one thing to pick and at most one other has more. */
+/** An action's picks, one after another: what each option picks at each step. Null for other actions. */
 function steps(game: Game, seat: number, who: (s: number) => string, options: Option[]) {
   const at = (s: number) => <WithIcons text={place(s, game)} />;
   const all = new globalThis.Map<number, Step[]>();
@@ -657,23 +657,19 @@ function steps(game: Game, seat: number, who: (s: number) => string, options: Op
       ]);
     }
   }
-  const each = [...all.values()];
-  const counts = each[0]?.map((_, k) => new Set(each.map((x) => x[k].key)).size);
-  return counts && all.size === options.length && (counts.at(-1)! > 1 || counts.filter((n) => n > 1).length > 1) ? all : null;
+  return all.size === options.length ? all : null;
 }
 
-/** A row for each of an action's steps, which waits for the ones before it. The last pick takes the action. */
+/** A row for each of an action's steps, which waits for the ones before it. The last pick takes the action. A step with one choice is words, since it just happens. */
 function Steps({ steps, options, choose }: { steps: globalThis.Map<number, Step[]>; options: Option[]; choose: (i: number) => void }) {
   const every = options.map((o) => ({ i: o.i, steps: steps.get(o.i)! }));
   const among = (k: number, picked: string[]) =>
     [...new Map(every.filter((o) => picked.every((key, j) => o.steps[j].key === key)).map((o) => [o.steps[k].key, o.steps[k]])).values()].sort((a, b) => (k > 1 ? a.key.localeCompare(b.key) : 0));
-  const [picked, setPicked] = useState(() => {
-    const only: string[] = [];
-    while (only.length < every[0].steps.length - 1 && among(only.length, only).length === 1) only.push(among(only.length, only)[0].key);
-    return only;
-  });
+  const fixed = every[0].steps.map((_, k) => among(k, []).length === 1 && (k > 0 || every.length > 1));
+  const fill = (picks: string[]): string[] => (fixed[picks.length] ? fill([...picks, every[0].steps[picks.length].key]) : picks);
+  const [picked, setPicked] = useState(() => fill([]));
   const pick = (k: number, key: string) => {
-    const next = [...picked.slice(0, k), key];
+    const next = fill([...picked.slice(0, k), key]);
     const done = next.length === every[0].steps.length && every.find((o) => o.steps.every((x, j) => x.key === next[j]));
     if (done) choose(done.i);
     else setPicked(next);
@@ -681,13 +677,22 @@ function Steps({ steps, options, choose }: { steps: globalThis.Map<number, Step[
   return (
     <>
       {every[0].steps.map(({ label }, k) => {
-        const waits = picked.length < k;
+        const waits = picked.length < k && !fixed[k];
         // what a later step offers can depend on the picks before it
         const shown = among(k, waits ? [] : picked.slice(0, k));
         const same = !waits || among(0, []).every((x) => among(k, [x.key]).length === shown.length);
         return (
-          <Row key={label} label={<span className={`${k ? "pl-4" : ""} ${waits ? "opacity-40" : ""}`}>{k ? `…${label}` : label}</span>}>
+          <Row
+            key={label}
+            label={
+              <span className={`${k ? "pl-4" : ""} ${waits ? "opacity-40" : ""}`}>
+                {k ? `…${label}` : label}
+                {fixed[k] && <span data-tip={shown[0].tip}> {shown[0].face}</span>}
+              </span>
+            }
+          >
             {same &&
+              !fixed[k] &&
               shown.map(({ key, face, tip }) => (
                 <button
                   key={key}
