@@ -114,7 +114,7 @@ export function Prompt({
   const groups = useMemo(() => (chooseAll ? batches(game, decision) : null), [chooseAll, game, decision]);
   const turn = game.turn?.seat === seat ? game.turn : null;
   /** Whether what `c` builds arrives damaged. */
-  const hurt = (c: Choice) => c.kind === "build" && why(game, seat, c).length > 0;
+  const hurt = (c: Choice) => c.kind === "repair" || (c.kind === "build" && why(game, seat, c).length > 0);
   const button = ({ c, i }: Option) => {
     // an Intermission is its Act's 4th chapter, and its Fates are for the next Act
     const act = game instanceof Campaign ? game.era + +(game.chapter > 3) : 0;
@@ -613,33 +613,27 @@ const Row = ({ label, children }: { label: ReactNode; children: ReactNode }) => 
   </li>
 );
 
-/** A planet for a Bunker and a Rival's agent to capture. The second of the two you pick builds it. */
+/** A planet for a Bunker, then a Rival's agent to capture, which builds it. */
 function Bunkers({ game, who, options, choose }: { game: Game; who: (s: number) => string; options: { c: Of<"bunker">; i: number }[]; choose: (i: number) => void }) {
-  const [picked, setPicked] = useState<{ system?: number; rival?: number | null }>({});
-  const pick = (next: typeof picked) => {
-    const match = options.find(({ c }) => c.system === next.system && c.rival === next.rival);
-    if (match) choose(match.i);
-    else setPicked(next);
-  };
-  const style = (on: boolean) => `py-1 text-sm text-white ${on ? "bg-white/30" : "bg-white/8 hover:bg-white/20"}`;
+  const [system, setSystem] = useState<number>();
   return (
     <>
       <Row label="Build a Bunker at">
-        {[...new Set(options.map((o) => o.c.system))].map((system) => (
-          <button key={system} className={`px-2 ${style(picked.system === system)}`} aria-pressed={picked.system === system} onClick={() => pick({ ...picked, system })}>
-            <WithIcons text={place(system, game)} />
+        {[...new Set(options.map((o) => o.c.system))].map((s) => (
+          <button key={s} className={`px-2 py-1 text-sm text-white ${s === system ? "bg-white/30" : "bg-white/8 hover:bg-white/20"}`} aria-pressed={s === system} onClick={() => setSystem(s)}>
+            <WithIcons text={place(s, game)} />
           </button>
         ))}
       </Row>
-      <Row label={<span className="pl-4">…capturing</span>}>
+      <Row label={<span className={`pl-4 ${system === undefined ? "opacity-40" : ""}`}>…capturing</span>}>
         {[...new Set(options.map((o) => o.c.rival!))].map((rival) => (
           <button
             key={rival}
-            className={`px-2 ${style(picked.rival === rival)}`}
-            aria-pressed={picked.rival === rival}
+            className="bg-white/8 px-2 py-1 text-sm enabled:hover:bg-white/20 disabled:opacity-40"
+            disabled={system === undefined}
             aria-label={`An agent of ${who(rival)}`}
             data-tip={`An agent of ${who(rival)}`}
-            onClick={() => pick({ ...picked, rival })}
+            onClick={() => choose(options.find(({ c }) => c.system === system && c.rival === rival)!.i)}
           >
             <Icon name="agent" color={tint(game, rival)} className="inline size-[1.1em] align-[-0.2em]" />
           </button>
@@ -698,24 +692,22 @@ function named(name: string): Card {
 
 /** `text` with each action card `cardName` names as a chip, a player's agent as its icon, and the rest as `WithIcons` has it. */
 function WithCards({ game, who, text, seat, damaged }: { game: Game; who: (s: number) => string; text: string; seat: number; damaged?: boolean }) {
-  const agent = new RegExp(`an agent of (${game.players.map((_, s) => literal(who(s))).join("|")})(?!\\w)`);
+  // whose agent or damaged ship some words name
+  const owners = new globalThis.Map(game.players.map((_, s) => [`an agent of ${who(s)}`, s]));
+  if (damaged && game instanceof Campaign) owners.set("an Imperial ship", game.n).set("a Judge's ship", game.judge(seat));
+  const owned = new RegExp(`(${[...owners.keys()].map(literal).join("|")})(?!\\w)`, "i");
   return text.split(CARDS).map((run, i) =>
     i % 2 ? (
       <span key={i} data-tip={capitalize(run.replace(/ ✦+/, ""))}>
         <Chip card={named(run)} seat={seat} className="-my-1 h-6 align-middle" />
       </span>
     ) : (
-      run.split(agent).map((words, k) => {
-        const color =
-          k % 2
-            ? tint(
-                game,
-                game.players.findIndex((_, s) => who(s) === words),
-              )
-            : undefined;
-        return color ? (
-          <span key={`${i} ${k}`} role="img" aria-label={`an agent of ${words}`} data-tip={`An agent of ${words}`}>
-            <Icon name="agent" color={color} className="inline size-[1.1em] align-[-0.2em]" />
+      run.split(owned).map((words, k) => {
+        const name = words.replace(/^A/, "a");
+        const owner = k % 2 ? owners.get(name) : undefined;
+        return owner !== undefined ? (
+          <span key={`${i} ${k}`} role="img" aria-label={name} data-tip={capitalize(name)}>
+            <Icon name={name.endsWith("ship") ? "broken" : "agent"} color={tint(game, owner)} field={tint(game, owner)} className="inline size-[1.1em] align-[-0.2em]" />
           </span>
         ) : (
           <WithIcons key={`${i} ${k}`} text={words} color={SEATS[seat]} damaged={damaged} />
