@@ -1151,6 +1151,7 @@ test("the home page lists a lobby until you leave it, and its game once that sta
   await b.goto(`/${other}`);
   await expect(b.getByRole("button", { name: "Start with 2 bots" })).toBeVisible();
   await a.goto(`/${table}`);
+  await expect(a.getByRole("button", { name: "Start with 2 bots" })).toBeVisible();
   await b.goto(`/${table}`);
   await expect(a.getByRole("button", { name: "Start with Player 2 and 2 bots" })).toBeVisible();
   await b.getByRole("link", { name: "Home" }).click();

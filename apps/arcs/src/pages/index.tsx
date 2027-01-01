@@ -12,6 +12,7 @@ import { useAccount } from "../components/account";
 import { Kind, length } from "../components/Kind";
 import { Passkey } from "../components/Passkey";
 import { Share } from "../components/Share";
+import { useHydrated } from "../components/hydrated";
 import { tick, useAround } from "../components/active";
 import { useOpen } from "../components/opening";
 import { type Level, LEVELS } from "../components/seats";
@@ -166,6 +167,9 @@ export default function Home() {
   const dealt = new Set(lobbies.filter((t, i) => begun?.[i]?.games.some((g) => !g.dropped && g.seats.some((s) => s.id === t.player))).map((t) => t.player));
   const waits = new Set(held?.filter((id) => !dealt.has(id)));
   const all = account?.tables.filter((t) => !t.lobby || dealt.has(t.player) || waits.has(t.player)) ?? [];
+  // a browser that has sat somewhere likely has tables, so the page opens wide before they load
+  const hydrated = useHydrated();
+  const wide = account === undefined ? hydrated && Object.keys(localStorage).some((k) => k.startsWith("player ")) : all.length > 0;
   const archived = all.filter((t) => t.archived && !waits.has(t.player));
   const active = all.filter((t) => !t.archived && !waits.has(t.player));
   const open = [...new Set(all.filter((t) => waits.has(t.player)).map((t) => t.table))];
@@ -229,62 +233,69 @@ export default function Home() {
         <link rel="canonical" href="https://arcs.place/" />
       </Head>
       <Share title="Arcs Online" description="Raid, tax, and scheme against your friends in space. Play the board game online for free, for 1 to 5 players, with or without bots." image="/share.jpg" />
-      <section className="panel h-fit w-full max-w-md px-6 pt-10 pb-6 text-center">
-        <h1 className="font-display flex items-center justify-center gap-3 text-5xl font-bold tracking-wider [font-variant-caps:small-caps]">
-          <Image src="/favicon.svg" alt="" width={56} height={56} className="size-14" />
-          Arcs
-        </h1>
-        <p className="mt-3 mb-7 leading-relaxed text-balance opacity-75">Raid, tax, and scheme against your friends in space. For 1 to 5 players: send a link to play together, with or without bots.</p>
-        <button className="primary w-full py-2 text-lg" onClick={start}>
-          Start a table
-        </button>
-        <p className="mt-3 mb-0 text-sm opacity-75">
-          New to Arcs? Read the{" "}
-          <a href="https://buriedgiant.visnup.com/arcs" className="underline">
-            rules
-          </a>
-          .
-        </p>
-        {all.length > 0 && (
-          <>
-            <h2 className="label mt-8 mb-3 flex justify-center gap-4">
-              {[false, true].map((a) =>
-                archived.length || !a ? (
-                  <button
-                    key={String(a)}
-                    className={`bg-transparent p-0 text-inherit [font:inherit] [font-variant-caps:inherit] tracking-[inherit] ${a === archive ? "" : "opacity-50 hover:opacity-100"}`}
-                    aria-pressed={a === archive}
-                    onClick={() => setArchive(a)}
-                  >
-                    <Unread on={a && news.some((c) => c.unread)}>{a ? "Archived" : "Your tables"}</Unread>
+      <section className={`panel h-fit w-full max-w-md px-6 pt-10 pb-6 text-center ${wide ? "md:grid md:max-w-3xl md:grid-cols-2 md:grid-rows-[auto_1fr] md:gap-x-10 md:px-8" : ""}`}>
+        <div>
+          <h1 className="font-display flex items-center justify-center gap-3 text-5xl font-bold tracking-wider [font-variant-caps:small-caps]">
+            <Image src="/favicon.svg" alt="" width={56} height={56} className="size-14" />
+            Arcs
+          </h1>
+          <p className="mt-3 mb-7 leading-relaxed text-balance opacity-75">Raid, tax, and scheme against your friends in space. For 1 to 5 players: send a link to play together, with or without bots.</p>
+          <button className="primary w-full py-2 text-lg" onClick={start}>
+            Start a table
+          </button>
+          <p className="mt-3 mb-0 text-sm opacity-75">
+            New to Arcs? Read the{" "}
+            <a href="https://buriedgiant.visnup.com/arcs" className="underline">
+              rules
+            </a>
+            .
+          </p>
+        </div>
+        <div className="md:row-span-2 md:text-left">
+          {all.length > 0 && (
+            <>
+              <h2 className="label mt-8 mb-3 flex justify-center gap-4 md:mt-0 md:justify-start">
+                {[false, true].map((a) =>
+                  archived.length || !a ? (
+                    <button
+                      key={String(a)}
+                      className={`bg-transparent p-0 text-inherit [font:inherit] [font-variant-caps:inherit] tracking-[inherit] ${a === archive ? "" : "opacity-50 hover:opacity-100"}`}
+                      aria-pressed={a === archive}
+                      onClick={() => setArchive(a)}
+                    >
+                      <Unread on={a && news.some((c) => c.unread)}>{a ? "Archived" : "Your tables"}</Unread>
+                    </button>
+                  ) : null,
+                )}
+              </h2>
+              {/* about 4.5 games */}
+              <div className="md:-mx-3 md:max-h-68 md:overflow-y-auto md:px-3">
+                {!archive && open.length > 0 && (
+                  <ul className="m-0 mb-2 flex animate-[fade_0.2s] list-none flex-col gap-1.5 p-0 text-left text-xs">
+                    {open.map((table) => (
+                      <Lobby key={table} table={table} me={mine(table)} leave={(table) => mine(table).forEach((id) => waits.has(id as Id<"players">) && void leave({ id: id as Id<"players"> }))} />
+                    ))}
+                  </ul>
+                )}
+                <Tables rows={rows} action={archive ? { label: "Bring back", icon: RESTORE, run: put(false) } : { label: "Archive", icon: ARCHIVE, run: put(true) }} />
+                {!rows.length && (archive || !open.length) && <p className="m-0 text-xs opacity-50">{archive ? "Nothing archived." : "All your tables are archived."}</p>}
+                {listed.length > most && (
+                  <button className="quiet mt-3 text-xs" onClick={() => setMost(most + 20)}>
+                    Older tables
                   </button>
-                ) : null,
-              )}
-            </h2>
-            {!archive && open.length > 0 && (
-              <ul className="m-0 mb-2 flex animate-[fade_0.2s] list-none flex-col gap-1.5 p-0 text-left text-xs">
-                {open.map((table) => (
-                  <Lobby key={table} table={table} me={mine(table)} leave={(table) => mine(table).forEach((id) => waits.has(id as Id<"players">) && void leave({ id: id as Id<"players"> }))} />
-                ))}
-              </ul>
-            )}
-            <Tables rows={rows} action={archive ? { label: "Bring back", icon: RESTORE, run: put(false) } : { label: "Archive", icon: ARCHIVE, run: put(true) }} />
-            {!rows.length && (archive || !open.length) && <p className="m-0 text-xs opacity-50">{archive ? "Nothing archived." : "All your tables are archived."}</p>}
-            {listed.length > most && (
-              <button className="quiet mt-3 text-xs" onClick={() => setMost(most + 20)}>
-                Older tables
-              </button>
-            )}
-            {!archive && finished.length > 0 && (
-              <>
-                <h2 className="label mt-6 mb-3">Finished games to review</h2>
-                <Tables rows={finished} />
-              </>
-            )}
-          </>
-        )}
-        {account !== undefined && <Passkey account={account && { ...account, tables: all }} />}
-        <p className="mt-8 mb-0 text-2xs leading-snug text-balance opacity-40">
+                )}
+                {!archive && finished.length > 0 && (
+                  <>
+                    <h2 className="label mt-6 mb-3">Finished games to review</h2>
+                    <Tables rows={finished} />
+                  </>
+                )}
+              </div>
+            </>
+          )}
+        </div>
+        <div>{account !== undefined && <Passkey account={account && { ...account, tables: all }} />}</div>
+        <p className="col-span-full mt-8 mb-0 text-2xs leading-snug text-balance opacity-40">
           A{" "}
           <a className="underline" href="https://github.com/visnup/games/tree/main/apps/arcs">
             fan-made game
