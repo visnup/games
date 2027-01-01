@@ -14,7 +14,7 @@ import { Passkey } from "../components/Passkey";
 import { Share } from "../components/Share";
 import { tick } from "../components/active";
 import { useOpen } from "../components/opening";
-import { LEVELS } from "../components/seats";
+import { type Level, LEVELS } from "../components/seats";
 import { colorsOf } from "../colors.ts";
 import { actName } from "../describe.ts";
 import { key } from "../browser.ts";
@@ -64,22 +64,25 @@ const Icon = ({ path }: { path: string }) => (
   </svg>
 );
 
-/** The lobbies you're in, outlined like an open seat there, each with an ✕ to leave it. */
-function Lobbies({ tables, leave }: { tables: string[]; leave: (table: string) => void }) {
+/** A lobby you're in and what its game will be, outlined like an open seat there, with an ✕ to leave it. */
+function Lobby({ table, leave }: { table: string; leave: (table: string) => void }) {
+  const settings = useQuery(api.lobbies.get, { table });
+  const { campaign, leaders, lores, kit, halls, vaults, artifacts, politics, feature } = settings ?? {};
+  // `games.start` leaves out what the other kind of game would play with. A setup card counts only at its player count, so it's not here
+  const game = campaign ? { campaign, leaders: false, kit, halls: kit && halls } : { campaign: false, leaders: !!leaders, lores, artifacts: leaders && artifacts, vaults, politics, feature };
+  const levels = Object.entries(Object.groupBy(settings?.bots ?? [], (b) => b)).map(([level, bots]) => `${bots.length} ${LEVELS[level as Level].name}`);
   return (
-    <ul className="m-0 mb-2 flex animate-[fade_0.2s] list-none flex-col gap-1.5 p-0 text-left text-xs">
-      {tables.map((table) => (
-        <li key={table} className="-mx-3 flex rounded-lg border-2 border-dashed border-white/30 px-[calc(0.75rem-2px)] hover:bg-white/10">
-          <Link href={`/${table}`} className="flex min-w-0 flex-1 items-baseline justify-between gap-x-3 py-2">
-            <span className="truncate text-sm font-semibold">{table}</span>
-            <span className="whitespace-nowrap opacity-75">Not started</span>
-          </Link>
-          <button className="-mr-2 ml-1 self-stretch bg-transparent px-2 text-white opacity-50 hover:opacity-100" onClick={() => leave(table)} aria-label={`Leave ${table}`} title="Leave">
-            <Icon path={LEAVE} />
-          </button>
-        </li>
-      ))}
-    </ul>
+    <li className="-mx-3 flex rounded-lg border-2 border-dashed border-white/30 px-[calc(0.75rem-2px)] hover:bg-white/10">
+      <Link href={`/${table}`} className="grid min-w-0 flex-1 grid-cols-[1fr_auto] items-baseline gap-x-3 gap-y-1 py-2">
+        <span className="truncate text-sm font-semibold">{table}</span>
+        <span className="text-right opacity-75">Not started</span>
+        {settings ? <Kind game={game} /> : <span>&nbsp;</span>}
+        <span className="text-right opacity-50">{levels.length > 0 && `${levels.join(", ")} bot${settings!.bots.length > 1 ? "s" : ""}`}</span>
+      </Link>
+      <button className="-mr-2 ml-1 self-stretch bg-transparent px-2 text-white opacity-50 hover:opacity-100" onClick={() => leave(table)} aria-label={`Leave ${table}`} title="Leave">
+        <Icon path={LEAVE} />
+      </button>
+    </li>
   );
 }
 
@@ -238,7 +241,13 @@ export default function Home() {
                 ) : null,
               )}
             </h2>
-            {!archive && open.length > 0 && <Lobbies tables={open} leave={(table) => mine(table).forEach((id) => waits.has(id as Id<"players">) && void leave({ id: id as Id<"players"> }))} />}
+            {!archive && open.length > 0 && (
+              <ul className="m-0 mb-2 flex animate-[fade_0.2s] list-none flex-col gap-1.5 p-0 text-left text-xs">
+                {open.map((table) => (
+                  <Lobby key={table} table={table} leave={(table) => mine(table).forEach((id) => waits.has(id as Id<"players">) && void leave({ id: id as Id<"players"> }))} />
+                ))}
+              </ul>
+            )}
             <Tables rows={rows} action={archive ? { label: "Bring back", icon: RESTORE, run: put(false) } : { label: "Archive", icon: ARCHIVE, run: put(true) }} />
             {!rows.length && (archive || !open.length) && <p className="m-0 text-xs opacity-50">{archive ? "Nothing archived." : "All your tables are archived."}</p>}
             {listed.length > most && (

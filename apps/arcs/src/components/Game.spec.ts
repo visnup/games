@@ -1156,6 +1156,10 @@ test("the home page lists a lobby until you leave it, and its game once that sta
   await b.getByRole("link", { name: "Home" }).click();
   const row = (name: string) => b.getByRole("listitem").filter({ hasText: name });
   await expect(row(table)).toContainText("Not started");
+  await expect(row(table)).toContainText("Base2 Medium bots");
+  await a.getByLabel("Leaders & Lore").selectOption("Fated Leaders");
+  await a.getByRole("button", { name: "Hard" }).first().click();
+  await expect(row(table)).toContainText("Leaders & LoreFated Leaders1 Hard, 1 Medium bots");
   await b.getByRole("button", { name: `Leave ${other}` }).click();
   await expect(row(other)).toHaveCount(0);
   await a.getByRole("button", { name: "Start with Player 2 and 2 bots" }).click();
