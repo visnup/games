@@ -616,7 +616,7 @@ const Row = ({ label, children }: { label: ReactNode; children: ReactNode }) => 
 
 type Step = { label: string; key: string; face: ReactNode; tip?: string };
 
-/** An action's picks, one after another: what each option picks at each step. Null when only one of them has more than one thing to pick. */
+/** An action's picks, one after another: what each option picks at each step. Null when the last has one thing to pick and at most one other has more. */
 function steps(game: Game, seat: number, who: (s: number) => string, options: Option[]) {
   const at = (s: number) => <WithIcons text={place(s, game)} />;
   const all = new globalThis.Map<number, Step[]>();
@@ -657,11 +657,9 @@ function steps(game: Game, seat: number, who: (s: number) => string, options: Op
       ]);
     }
   }
-  const varied = all
-    .values()
-    .next()
-    .value?.filter((_, k) => new Set([...all.values()].map((x) => x[k].key)).size > 1);
-  return varied && varied.length > 1 ? all : null;
+  const each = [...all.values()];
+  const counts = each[0]?.map((_, k) => new Set(each.map((x) => x[k].key)).size);
+  return counts && all.size === options.length && (counts.at(-1)! > 1 || counts.filter((n) => n > 1).length > 1) ? all : null;
 }
 
 /** A row for each of an action's steps, which waits for the ones before it. The last pick takes the action. */
@@ -669,7 +667,11 @@ function Steps({ steps, options, choose }: { steps: globalThis.Map<number, Step[
   const every = options.map((o) => ({ i: o.i, steps: steps.get(o.i)! }));
   const among = (k: number, picked: string[]) =>
     [...new Map(every.filter((o) => picked.every((key, j) => o.steps[j].key === key)).map((o) => [o.steps[k].key, o.steps[k]])).values()].sort((a, b) => (k > 1 ? a.key.localeCompare(b.key) : 0));
-  const [picked, setPicked] = useState(() => (among(0, []).length === 1 ? [every[0].steps[0].key] : []));
+  const [picked, setPicked] = useState(() => {
+    const only: string[] = [];
+    while (only.length < every[0].steps.length - 1 && among(only.length, only).length === 1) only.push(among(only.length, only)[0].key);
+    return only;
+  });
   const pick = (k: number, key: string) => {
     const next = [...picked.slice(0, k), key];
     const done = next.length === every[0].steps.length && every.find((o) => o.steps.every((x, j) => x.key === next[j]));

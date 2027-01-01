@@ -50,7 +50,7 @@ function Box({ setup, log, kinds, to }: Example & { to: (kind: string) => Compon
           </Link>
         ))}
       </figcaption>
-      <section className="panel border-2 p-4 pt-2.5" style={{ borderColor: SEATS[decision.seat] }}>
+      <section className="panel border-2 p-4 pt-2.5" style={{ borderColor: SEATS[decision.seat], ["--accent" as string]: SEATS[decision.seat] }}>
         <Prompt game={game} seat={decision.seat} who={who} decision={decision} picking={picking} setPicking={setPicking} choose={() => setPicking({ at: null, to: null })} hints={false} />
       </section>
     </figure>
