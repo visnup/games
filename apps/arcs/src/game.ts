@@ -1335,7 +1335,7 @@ export class Game {
     this.renew(s, i);
     this.buildings[s][i] = { owner: seat, kind, damaged };
   }
-  /** Gains `r` from the supply into an empty slot (`fits`). */
+  /** Gains `r` from the supply into the leftmost empty open slot. */
   gain(seat: number, r: Resource) {
     if (!this.supply[r]) return this.log?.(`${seat} gains no ${r}: supply empty`);
     this.supply[r]--;
@@ -1446,17 +1446,12 @@ export class Game {
     fill(0);
     return out;
   }
-  /** The order `open` slots fill in: the costliest to raid first, but setup puts resources in the 2 leftmost. */
-  fits(open: number) {
-    const slots = Array.from({ length: open }, (_, i) => i);
-    return this.turn ? slots.sort((a, b) => RAID[b] - RAID[a]) : slots;
-  }
-  /** Moves resources out of closed slots and in from `extra`; asks for discards if they don't fit. */
+  /** Moves resources out of closed slots and in from `extra`, left to right; asks for discards if they don't fit. */
   fit(seat: number) {
     const p = this.players[seat];
     const open = this.open(p);
     for (let i = open; i < 6; i++) if (p.slots[i]) [p.extra, p.slots[i]] = [[...p.extra, p.slots[i]!], null];
-    for (const i of this.fits(open)) if (p.extra.length && !p.slots[i]) p.slots[i] = p.extra.shift()!;
+    for (let i = 0; i < open && p.extra.length; i++) if (!p.slots[i]) p.slots[i] = p.extra.shift()!;
     if (p.extra.length && !p.slots[6] && this.seventh(p)) p.slots[6] = p.extra.shift()!;
     if (p.extra.length) this.overflow(seat);
   }

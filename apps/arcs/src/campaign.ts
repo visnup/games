@@ -1179,7 +1179,7 @@ export class Campaign extends Game {
     if (stuck && this.lodgings(seat).length && !this.stack.some((t) => t.t === "shed" && t.seat === seat)) this.stack.push({ t: "shed", seat });
     const taken = this.filled(p);
     for (let i = 0; i < 6; i++) if (p.slots[i] && (i >= open || taken.includes(i))) [p.extra, p.slots[i]] = [[...p.extra, p.slots[i]!], null];
-    for (const i of this.fits(open)) if (p.extra.length && !p.slots[i] && !taken.includes(i)) p.slots[i] = p.extra.shift()!;
+    for (let i = 0; i < open && p.extra.length; i++) if (!p.slots[i] && !taken.includes(i)) p.slots[i] = p.extra.shift()!;
     if (p.extra.length && !p.slots[6] && !taken.includes(6) && this.seventh(p)) p.slots[6] = p.extra.shift()!;
     if (p.extra.length) this.overflow(seat);
   }
