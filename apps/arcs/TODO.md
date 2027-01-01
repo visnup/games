@@ -31,7 +31,7 @@ Flagship totals and the map's auto-zoom are low priority.
 
 It landed on 2026-12-31. What's left:
 
-1. Queue the full bot baselines overnight. The rule fixes in the same freeze change play a little.
+1. Queue the full bot baselines overnight. The rule fixes in the same freeze change play a little. The guide's row for the online Hard against the league needs the new number. Its 1,000 games most likely met only the league's oldest versions, which a fix to `sim.ts` on 2027-01-01 ends.
 2. Rebuild `rules/corpus.md` from this checkout, and check that `docs/engine.md` says how to add a card.
 
 ## Online play
