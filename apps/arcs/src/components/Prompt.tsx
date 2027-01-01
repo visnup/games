@@ -323,15 +323,6 @@ export function Prompt({
     const kind = c.kind === "reroll" ? "skirmish" : c.kind === "torpedo" && c.raid ? "raid" : "assault";
     return <Reroll header={header(`Reroll ${kind} dice?`)} kind={kind} options={rerolls} choose={choose} />;
   }
-  const paired = pairs(game, seat, who, options);
-  if (paired.length)
-    return (
-      <>
-        {header(asks(game, who) ?? "Swap a card")}
-        <Pairs game={game} seat={seat} who={who} options={paired} choose={choose} />
-        <ul className="-mx-2 my-0 mt-1 flex list-none flex-col gap-1 p-0">{options.filter((o) => !paired.some((x) => x.i === o.i)).map(button)}</ul>
-      </>
-    );
   if (options.every((o) => o.c.kind === "arrange")) {
     const { layouts = [] } = picking;
     return (
@@ -341,6 +332,15 @@ export function Prompt({
       </>
     );
   }
+  const paired = pairs(game, seat, who, options);
+  if (paired.length)
+    return (
+      <>
+        {header(asks(game, who) ?? "Swap a card")}
+        <Pairs game={game} seat={seat} who={who} options={paired} choose={choose} />
+        <ul className="-mx-2 my-0 mt-1 flex list-none flex-col gap-1 p-0">{options.filter((o) => !paired.some((x) => x.i === o.i)).map(button)}</ul>
+      </>
+    );
   if (picking.aboard)
     return (
       <>
@@ -946,6 +946,7 @@ function Hint({ game, seat, who, decision }: { game: Game; seat: number; who: (s
           if (hint) return setHint(null);
           const copy = game.clone();
           copy.rng = mulberry32(1);
+          copy.exact = false;
           const c = decision.options[(game instanceof Campaign ? campaignBot : defaultPolicy).choose(copy, decision)];
           setHint({ decision, text: describe(game, seat, c, who) });
         }}
