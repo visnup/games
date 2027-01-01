@@ -58,7 +58,7 @@ The site is a Next.js (pages router) and Convex app like `../hilt`'s, at arcs.pl
 - A campaign or a Leaders & Lore game has a "Redeal" button there too. It drops the game and starts another at the table with the same settings and shuffled seats (`games:redeal`).
 - A picked setup card belongs to one player count. When the count changes, the lobby shows Random, and the pick comes back with the count.
 - People come before bots: a bot gives up its seat when a person needs it. A sixth person waits, and sits down once someone leaves.
-- Closing a tab or going to another page leaves the table at once (`players:leave`). Otherwise a person is gone 30 seconds after their last ping. The lobby keeps them, marked "away", for 10 minutes: a phone stops a page once you switch apps. They keep their seat, and starting the game includes them. Anyone can remove them.
+- Closing a tab or going to another page marks you away at once (`players:leave`). Otherwise a person is away 30 seconds after their last ping. The lobby keeps them for 12 hours and says how long they've been away: friends open a table's link at different times. Starting the game includes them. Anyone can remove them, and the ✕ on your own row takes you off (`players:remove`). At a full table, someone new gets the seat of whoever has been away longest.
 - Once the game waits on a gone person, anyone else seated can replace them with Medium.
 - `turn` on a game is the seat it waits on. "Your tables" on the home page lists the games between people that wait on you first.
 - Someone who opens a running game watches it. They can take a bot's seat, or a gone person's once the game waits on it.

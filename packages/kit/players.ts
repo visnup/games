@@ -16,7 +16,7 @@ const query = queryGeneric as QueryBuilder<DataModel, "public">;
 /** How long since a ping a player still counts as at the table. */
 export const window = 30e3;
 
-/** The Convex functions that seat people at a table of up to `seats`, for an app's `convex/players.ts`. Nobody else gets a player's seat until `keep` after their last ping. */
+/** The Convex functions that seat people at a table of up to `seats`, for an app's `convex/players.ts`. A player keeps their seat until `keep` after their last ping, unless the table is full and someone new comes. */
 export function players(seats: number, keep = window) {
   return {
     join: mutation({
@@ -30,8 +30,14 @@ export function players(seats: number, keep = window) {
           .withIndex("byLastSeen", (q) => q.eq("table", table).gt("lastSeen", now - keep))
           .collect();
         const taken = new Set(active.filter((p) => p._id !== returning?._id).map((p) => p.seat));
-        const seat = returning && !taken.has(returning.seat) ? returning.seat : Array.from({ length: seats }, (_, n) => n).find((n) => !taken.has(n));
-        if (seat === undefined) return null;
+        let seat = returning && !taken.has(returning.seat) ? returning.seat : Array.from({ length: seats }, (_, n) => n).find((n) => !taken.has(n));
+        if (seat === undefined) {
+          // whoever has been away longest
+          const [away] = active; // the index sorts by `lastSeen`
+          if (away.lastSeen > now - window) return null;
+          await db.patch("players", away._id, { lastSeen: 0 });
+          seat = away.seat;
+        }
         if (returning) {
           await db.patch("players", returning._id, { seat, lastSeen: now });
           return { id: returning._id, table, seat };
