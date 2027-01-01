@@ -52,7 +52,7 @@ const EXAMPLES: Example[] = [
   { ships: { [TEAL]: [1], [WHITE]: [3] }, cities: [TEAL] },
 ];
 
-/** A campaign map with an example in every system, to check how ships and tokens pack. `?out=2,5` takes those clusters out of play, counting from 1. `?boxes` outlines the fleets. */
+/** A campaign map with an example in every system, to check how ships and tokens pack. `?out=2,5` takes those clusters out of play, counting from 1. `?counts` draws each kind of ship once, with its count. `?boxes` outlines the fleets. */
 export default function Ships() {
   const { query } = useRouter();
   // the server's floats differ from the browser's in their last digits
@@ -69,7 +69,8 @@ export default function Ships() {
     g.damaged[s] = g.damaged[s].map((_, o) => ships[o]?.[1] ?? 0);
     g.buildings[s] = g.buildings[s].map((_, i) => (cities[i] === undefined ? null : { kind: "city", owner: cities[i], damaged: false }));
     if (flagship !== undefined) g.flagship[flagship] = { system: s, upgrades: Array(6).fill(null), armor: Array(6).fill(null) };
-    place?.(g, s);
+    // a Passage would keep its gate in play
+    if (!g.blocked[s]) place?.(g, s);
   }
   return (
     <main className="h-dvh">
@@ -77,7 +78,7 @@ export default function Ships() {
         <title>Ships · Arcs</title>
       </Head>
       <Canvas width={MAP_SIZE} height={MAP_SIZE} className="h-full">
-        {hydrated && <Map game={g} lit={new Set()} picked={[]} onPick={() => {}} all={false} boxes={"boxes" in query} />}
+        {hydrated && <Map game={g} lit={new Set()} picked={[]} onPick={() => {}} all={false} counts={"counts" in query} boxes={"boxes" in query} />}
       </Canvas>
     </main>
   );

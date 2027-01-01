@@ -4,14 +4,21 @@ test.use({ launchOptions: {} });
 
 // after a change to how the map draws, look over what `pnpm exec playwright test Map.spec --update-snapshots` changes
 
-test("ships and tokens pack into every system", async ({ page }) => {
-  await page.setViewportSize({ width: 1400, height: 1400 });
-  await page.goto("/-/test/ships");
-  await expect(page.locator("[data-system]")).toHaveCount(24);
-  // fleets run on past the map's rim
-  await page.getByTitle("Zoom out").click();
-  await expect(page).toHaveScreenshot();
-});
+for (const [name, query, systems] of [
+  ["ships and tokens pack into every system", "", 24],
+  ["ships and tokens pack with two clusters out of play", "?out=2,5", 16],
+  ["counted ships pack into every system", "?counts", 24],
+] as const)
+  test(name, async ({ page }) => {
+    await page.setViewportSize({ width: 1400, height: 1400 });
+    await page.goto(`/-/test/ships${query}`);
+    await expect(page.locator("[data-system]")).toHaveCount(systems);
+    // fleets run on past the map's rim
+    await page.getByTitle("Zoom out").click();
+    // the map sharpens once the zoom settles
+    await expect(page.locator("[style*=will-change]")).toHaveCount(0);
+    await expect(page).toHaveScreenshot();
+  });
 
 test("panning stops with the map's edge in the middle", async ({ page }) => {
   await page.setViewportSize({ width: 1000, height: 1000 });
