@@ -1,6 +1,6 @@
 # The texts of Arcs
 
-Made by `scripts/corpus.ts` from the rules library at df51d735 2027-01-01, 
+Made by `scripts/corpus.ts` from the rules library at 7334e761 2027-01-01, 
 the cards repo at a329821 2026-12-15 and `RULINGS.md`.
 
 # The rules
@@ -10291,7 +10291,7 @@ These settle what the texts above leave open. Where one conflicts with a text, t
 ### The base game: The user confirmed all of these on 2026-12-04.
 
 - Adjacency: systems sharing a thin border are adjacent (rule 4.3.2). In each cluster the planets form a chain, `c.1`–`c.2`–`c.3`, so `c.1` and `c.3` aren't adjacent. Neighboring clusters' planets share a thin border only at 2.3–3.1 and 5.3–6.1, which the FAQ confirms. Thick cracks separate clusters 1|2, 3|4, 4|5 and 6|1.
-- A resource fills the leftmost empty open slot. A city returning to the board moves resources out of the slots it covers, into the leftmost empty ones. After every gain, and any discards it forces, the player arranges their resources (`arrange`), as rule 9.2.1 allows. The options fill the slots that cost a raid the most keys first, since an empty slot can't be raided. Options that only swap resources between slots of equal cost count as one. The user asked for this on 2026-12-05. For a bot, that's the whole list. A person gets every other layout too, since 2026-12-31, whenever there are two that differ in raid cost.
+- A resource fills the leftmost empty open slot. A city returning to the board moves resources out of the slots it covers, into the leftmost empty ones. After every gain, and any discards it forces, the player arranges their resources (`arrange`), as rule 9.2.1 allows. The options fill the slots that cost a raid the most keys first, since an empty slot can't be raided. Options that only swap resources between slots of equal cost count as one. The user asked for this on 2026-12-05. For a bot, that's the whole list. A person gets every other layout too, since 2026-12-31, whenever there are two that differ in raid cost. When none differ, the engine places the resources and doesn't ask: the user ruled on 2027-01-01 not to bother people with the extra decisions.
 - A path marker over an out-of-play cluster joins the gates on either side of it. Over two out-of-play clusters side by side, the path joins the gates on either side of both.
 - Pips by card, and the dice faces, come from arcs-ttpg's textures and dice templates.
 - Surpassing with a 7 always seizes the initiative when nobody has seized it yet.
