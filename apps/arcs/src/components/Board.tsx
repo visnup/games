@@ -22,13 +22,13 @@ import { type Box, CARTELS as BASE_CARTELS, type Choice, type Decision, type Fac
 import { cluster, RESOURCES, type Resource as ResourceType, SYSTEMS, TYPE } from "../map.ts";
 import { FEATURES } from "../features.ts";
 import { POLITICS } from "../politics.ts";
-import { knows, type Past, rerun } from "../past.ts";
+import { knows, type Past, rerun, slowly } from "../past.ts";
 import { replay, setup, undoTo, unseized } from "../replay.ts";
 import { ENGINE, type Stretch, UPDATED } from "../stretches.ts";
 import { Canvas } from "./Canvas";
 import { taken } from "./keys.ts";
 import { type Flight, Map, MAP_SIZE, MapMenu, Marks, spotsNow } from "./Map";
-import { agentsOn, bankOf, courtAt, type Crossing, crossing, guildAt, resourceAt, spentAt, supplyOf } from "./changes.ts";
+import { agentsOn, bankOf, courtAt, type Crossing, crossing, guildAt, resourceAt, spentAt, steps, supplyOf } from "./changes.ts";
 import { type Move, moving } from "./moving.ts";
 import { CAMPAIGN_NAMES, Colors, HUE_NAMES, HUES, type Level, LEVELS, SEATS, shape, SUIT_COLORS, tint, VAULTS_NAME } from "./seats";
 import { aboard, type Dice, hitting, how, lit, onward, pick, type Picking, type Pieces as Snapshot, pieces, played, Prompt, type Slot, unpick } from "./Prompt";
@@ -150,6 +150,8 @@ const STEPS = { ...SPEEDS, slow: 2400 };
 /** On Slow, how long each line that followed from a pick, like a crisis or a round's end, holds the next pick, and the most they hold it, in ms. */
 const LINE = 800;
 const LINES = 8000;
+/** How long each step of what followed from a pick shows, in ms. */
+const SCENE = { ...SPEEDS, slow: 1200 };
 /** How many times as long the motion after others' picks takes on Slow, and the dice. */
 const DRAWN = 2.5;
 
@@ -457,7 +459,6 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier, onRefuse
   const next = seat < 0 ? -1 : picks.findIndex((p, k) => after(k + 1) > started && after(k + 1) !== keyOf(p) && !between(p)) + 1 || -1;
   const end = next > 0 ? next : saved.log.length;
   const at = step ? Math.min(shown, end) : end;
-  const scoring = at === next;
   // the pick whose state the board shows, from a click in the log
   const [viewed, setViewing] = useState<number | null>(opened ?? null);
   // an undo can take back the pick on view
@@ -474,11 +475,21 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier, onRefuse
     pick: Pick;
     ends: Record<string, DOMRect>;
     pace: number;
+    /** How many of `scenes` have shown. */
+    scene: number;
   } | null>(null);
   // back from the log, its motion doesn't play again
   if (viewing !== null && stepped) setStepped(null);
+  const replayed = useMemo(() => {
+    const { boards, ...end } = slowly(people, saved.log.slice(0, at), earlier);
+    return { ...end, scenes: steps(boards) };
+  }, [people, saved.log, at, earlier]);
+  const arrived = stepped?.n === at && viewing === null ? stepped : null;
+  /** The board partway through what followed from the last pick. */
+  const scene = arrived ? replayed.scenes[arrived.scene] : undefined;
+  const scoring = at === next && !scene;
   // the board waits at the pick before a roll until the dice land
-  const thrown = at < end && viewing === null ? dice(picks, at) : [];
+  const thrown = at < end && viewing === null && !scene ? dice(picks, at) : [];
   const rolling = thrown.length > 0;
   useEffect(() => void loadDice().catch(() => {}), []);
   // what shows while the tab is hidden isn't seen, and shows again on return
@@ -498,10 +509,9 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier, onRefuse
     document.addEventListener("visibilitychange", returned);
     return () => document.removeEventListener("visibilitychange", returned);
   }, []);
-  const replayed = useMemo(() => rerun(people, saved.log.slice(0, at), earlier), [people, saved.log, at, earlier]);
   // a pick's ships fly while it waits to show, and the board follows as they land
   const calm = useMedia("(prefers-reduced-motion: reduce)");
-  const pending = at < end ? picks[at] : undefined;
+  const pending = at < end && !scene ? picks[at] : undefined;
   /** Whether pick `k` shows together with the rearrange after it. Yours don't: you rearrange once you've seen what you took. */
   const joined = (k: number) => {
     const [p, q] = [picks[k], picks[k + 1]];
@@ -522,14 +532,21 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier, onRefuse
             pick: p,
             ends: endsNow(),
             pace: speed === "slow" && (p.seat !== seat || saved._id === "test") ? DRAWN : 1,
+            scene: 0,
           },
     );
     setShown(n);
   };
   const stepOn = useEffectEvent(advance);
+  const nextScene = useEffectEvent(() => stepped && setStepped({ ...stepped, scene: stepped.scene + 1, spots: spotsNow(), pace: speed === "slow" ? DRAWN : 1 }));
+  useEffect(() => {
+    if (!scene) return;
+    const timeout = setTimeout(nextScene, SCENE[speed]);
+    return () => clearTimeout(timeout);
+  }, [scene, speed]);
   // a roll already took its time
   const latest = picks.slice(Math.max(0, at - (at > 1 && joined(at - 2) ? 2 : 1)), at);
-  const news = speed === "slow" ? latest.flatMap((p) => (p.roll ? [] : p.lines)).filter((l) => say(l, who)).length : 0;
+  const news = speed === "slow" && !(arrived && replayed.scenes.length) ? latest.flatMap((p) => (p.roll ? [] : p.lines)).filter((l) => say(l, who)).length : 0;
   const hold = Math.min(LINES, news * LINE);
   const own = pending?.seat === seat && saved._id !== "test";
   const flight = useMemo((): Flight | null => {
@@ -547,12 +564,12 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier, onRefuse
   const [feedback, setFeedback] = useState(false);
   const past = useMemo(() => (viewing === null ? null : rerun(people, saved.log.slice(0, viewing + 1), earlier).game), [people, saved.log, viewing, earlier]);
   const { decision, n } = replayed;
-  const caught = at === saved.log.length && viewing === null;
+  const caught = at === saved.log.length && viewing === null && !scene;
   // few seize, so your turn's first options show at once, with seizing one of them
   const [seizing, setSeizing] = useState(-1);
   const unseize = useMemo(() => unseized(replayed.game, replayed.decision), [replayed]);
   const early = caught && decision?.seat === seat && seizing !== n ? unseize : null;
-  const game = past ?? early?.game ?? replayed.game;
+  const game = past ?? early?.game ?? scene ?? replayed.game;
   const cards = useMemo(() => prints(game), [game]);
   const last = viewing !== null ? picks[viewing] : (latest[0] ?? null);
   const decide = useMutation(api.games.decide);
@@ -700,7 +717,6 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier, onRefuse
     const y = (Math.max(0, map.top) + Math.min(map.bottom, box.current!.getBoundingClientRect().top)) / 2;
     return [map.left + map.width / 2, Math.min(innerHeight - 160, Math.max(160, y))];
   };
-  const arrived = stepped?.n === at && viewing === null ? stepped : null;
   const hand = eye >= 0 && <Hand n={n} seat={eye} cards={game.players[eye].hand} decision={mine} choose={choose} were={arrived?.hand ?? null} />;
   const log = (
     <Log
@@ -787,13 +803,15 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier, onRefuse
               picked={mine || !last ? [picking.at ?? onward(mine), picking.to] : systems(last.choice)}
               onPick={(s) => setPicking(pick(mine, picking, s))}
               flight={viewing === null ? flight : null}
-              step={arrived?.move ? null : arrived}
+              step={arrived?.move && !arrived.scene ? null : arrived}
             />
-            {arrived && <Marks key={at} before={arrived.before} game={replayed.game} move={arrived.move} spots={arrived.spots} pace={arrived.pace} />}
+            {arrived && (
+              <Marks key={`${at} ${arrived.scene}`} before={replayed.scenes[arrived.scene - 1] ?? arrived.before} game={game} move={arrived.scene ? null : arrived.move} spots={arrived.spots} pace={arrived.pace} />
+            )}
           </Canvas>
         </div>
       </div>
-      {arrived && <Crossings key={at} before={arrived.before} game={replayed.game} pick={arrived.pick} ends={arrived.ends} pace={arrived.pace} />}
+      {arrived && <Crossings key={at} before={arrived.before} game={game} pick={arrived.pick} ends={arrived.ends} pace={arrived.pace} />}
       {feedback && place && (
         <div className={`panel fixed top-1/2 z-30 ${MIDDLE} -translate-y-1/2 p-4 shadow-2xl`} onKeyDown={(e) => e.key === "Escape" && !e.nativeEvent.isComposing && closeFeedback()}>
           <div className="mb-2 flex items-center justify-between">
@@ -929,9 +947,9 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier, onRefuse
           />
         ) : (
           <div className={`flex flex-wrap items-center gap-2 ${pad}`}>
-            <h2 className="label m-0 flex min-h-[1.9rem] flex-1 animate-pulse items-center">{rolling ? "Rolling…" : `Waiting for ${waiting}`}</h2>
-            {at < saved.log.length && (
-              <button className="quiet px-2 py-0.5 text-sm" onClick={() => setShown(saved.log.length)}>
+            <h2 className="label m-0 flex min-h-[1.9rem] flex-1 animate-pulse items-center">{rolling ? "Rolling…" : scene ? "Resolving…" : `Waiting for ${waiting}`}</h2>
+            {(at < saved.log.length || scene) && (
+              <button className="quiet px-2 py-0.5 text-sm" onClick={() => (setShown(saved.log.length), setStepped(null))}>
                 Skip ahead
               </button>
             )}

@@ -36,6 +36,22 @@ export function changes(before: Game, after: Game, move: Move | null): Change[] 
   return out.length > MOST ? [] : out;
 }
 
+const pieces = (g: Game, s: number) => JSON.stringify([g.fresh[s], g.damaged[s], g.buildings[s]]);
+
+/** Of a pick's `boards` in order, the last one before each new place on the map changes, like a Crisis's hits one system at a time. None when everything changed at once. */
+export function steps(boards: Game[]): Game[] {
+  const out: Game[] = [];
+  let last = "";
+  for (let i = 1; i < boards.length; i++) {
+    const [a, b] = [boards[i - 1], boards[i]];
+    const at = b.fresh.flatMap((_, s) => (pieces(a, s) === pieces(b, s) ? [] : [s])).join();
+    if (!at) continue;
+    if (last && at !== last) out.push(a);
+    last = at;
+  }
+  return out;
+}
+
 /** The places on the page that a piece crosses between, beside the map's building slots. */
 export const supplyOf = (seat: number) => `agents ${seat}`;
 export const courtAt = (id: string) => `court ${id}`;

@@ -1145,6 +1145,29 @@ test("people take the bots' seats, and a sixth waits until someone is away", asy
   await expect(sixth.getByRole("button", { name: "Start with 4 friends" })).toBeVisible();
 });
 
+const crisis = "/-/test/game?players=3&seed=24&campaign&at=104&then=105";
+
+test("a Crisis steps through the map one place at a time", async ({ page }) => {
+  await page.addInitScript(() => {
+    const seen: string[] = ((window as unknown as { seen: string[] }).seen = []);
+    setInterval(() => {
+      const marks = [...document.querySelectorAll<HTMLElement>("[data-mark]")].map((e) => e.style.left + e.style.top).join();
+      if (marks && !seen.includes(marks)) seen.push(marks);
+    }, 20);
+  });
+  await page.goto(`${crisis}&speed=fast`);
+  await expect(page.getByText("Resolving…")).toBeVisible({ timeout: 4e3 });
+  await expect(page.getByText(/^Waiting for/)).toBeVisible();
+  await expect.poll(() => page.evaluate(() => (window as unknown as { seen: string[] }).seen.length)).toBeGreaterThan(1);
+});
+
+test("a Crisis's steps can be skipped", async ({ page }) => {
+  await page.goto(`${crisis}&speed=slow`);
+  await expect(page.getByText("Resolving…")).toBeVisible({ timeout: 4e3 });
+  await page.getByRole("button", { name: "Skip ahead" }).click();
+  await expect(page.getByText(/^Waiting for/)).toBeVisible({ timeout: 500 });
+});
+
 test("the home page lists a lobby until you leave it, and its game once that starts", async ({ browser }) => {
   const [a, b] = await Promise.all([0, 1].map(async () => (await browser.newContext()).newPage()));
   const [table, other] = [testTable(), testTable()];

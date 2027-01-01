@@ -4,7 +4,7 @@ import { ENGINES } from "../engines/index.ts";
 import { save } from "./board.ts";
 import { play } from "./frozen.ts";
 import { mulberry32 } from "./game.ts";
-import { knows, pastOf, rerun } from "./past.ts";
+import { knows, pastOf, rerun, slowly } from "./past.ts";
 import { replay, type Setup, undoTo } from "./replay.ts";
 import { ENGINE, extend, FIRST, type Start, stretchesOf } from "./stretches.ts";
 
@@ -130,4 +130,24 @@ test("a game this engine plays whole has no past", async () => {
 test("a page knows when a game needs an engine it doesn't have", () => {
   assert.ok(knows([{ engine: FIRST, from: 0 }]));
   assert.ok(!knows([{ engine: "later", from: 0 }]));
+});
+
+test("slowly plays the same game, with the boards from before its last pick to the end", () => {
+  const setup: Setup = { players: 3, seed: 7, bots: [], campaign: true };
+  const pick = mulberry32(7);
+  const log: number[] = [];
+  let most = 0;
+  while (log.length < 200) {
+    const was = rerun(setup, log);
+    log.push(Math.floor(pick() * was.decision!.options.length));
+    const { game, decision, boards } = slowly(setup, log);
+    const now = rerun(setup, log);
+    assert.equal(save(boards[0]), save(was.game.clone()));
+    assert.equal(boards.at(-1), game);
+    assert.equal(save(game), save(now.game));
+    assert.deepEqual(decision, now.decision);
+    assert.ok(boards.every((b) => !b.log));
+    most = Math.max(most, boards.length);
+  }
+  assert.ok(most > 3);
 });

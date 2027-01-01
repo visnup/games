@@ -53,6 +53,27 @@ export function rerun(setup: Setup, log: number[], past?: Past, onPick?: (game: 
   return replay(setup, log, {}, pick, start);
 }
 
+/** `rerun`, with copies of the board from before its last pick, at each line that followed, and at the end. An earlier engine's pick has none. */
+export function slowly(setup: Setup, log: number[], past?: Past) {
+  const boards: Game[] = [];
+  let n = past?.start.n ?? 0;
+  if (log.length <= n) return { ...rerun(setup, log, past), boards };
+  const copy = (g: Game) => boards.push(Object.assign(g.clone(), { log: undefined }));
+  const end = replay(
+    setup,
+    log,
+    {},
+    (g) => {
+      if (++n < log.length) return;
+      copy(g);
+      g.log = () => copy(g);
+    },
+    past?.start,
+  );
+  end.game.log = undefined;
+  return { ...end, boards: [...boards, end.game] };
+}
+
 /** `d` as this engine offers it in `g`, or nothing if its options differ. */
 export function today(g: Game, d: Decision): Decision | undefined {
   try {
