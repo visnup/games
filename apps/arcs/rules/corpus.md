@@ -1,6 +1,6 @@
 # The texts of Arcs
 
-Made by `scripts/corpus.ts` from the rules library at f932f1b5 2026-12-29, 
+Made by `scripts/corpus.ts` from the rules library at aa9a9b19 2027-01-01, 
 the cards repo at a329821 2026-12-15 and `RULINGS.md`.
 
 # The rules
@@ -10324,7 +10324,7 @@ These settle what the texts above leave open. Where one conflicts with a text, t
 
 ### The campaign: The user confirmed these campaign readings on 2026-12-07:
 
-- A Regent adds all of the Imperial ships in the battle system or none. 14.3.2 doesn't say "any number". The Rogue Admirals FAQ's "any number" covers only a Regent attacking another Regent, where the Imperial ships split between the two sides.
+- A Regent adds all of the Imperial ships in the battle system or none. 14.3.2 doesn't say "any number". The Rogue Admirals FAQ's "any number" covers only a Regent attacking another Regent, where the Imperial ships split between the two sides. There the attacker picks how many fresh and how many damaged ones attack, and the rest defend. A hit on either side lands on that side's ships.
 - Act II setup, 2 players: each of the 2 number die rolls places its cluster's 3 resources, so the same cluster rolled twice places 3 of each of its types.
 - Slipstream Drive's "other ships" take Imperial ships along under the Movement Law.
 - Imperial Quorum: 0 can be the most, so a lone Regent has the most starports and the most cities, even with none built.
@@ -10338,7 +10338,7 @@ These settle what the texts above leave open. Where one conflicts with a text, t
 
 ### The campaign: The user confirmed this campaign reading on 2026-12-10:
 
-- A Guild card whose Prelude discards it may be discarded in the Prelude with no effect, as HRF allows ("Discard Guild Cards with No Effect", `game-common.scala:1234`). Guild Overseers' first-or-second-place limit applies. An Advocate holding Guild Overseers advances 3 for each.
+- A Guild card whose Prelude discards it may be discarded in the Prelude with no effect, as HRF allows ("Discard Guild Cards with No Effect", `game-common.scala:1234`). Guild Overseers' first-or-second-place limit applies. An Advocate holding Guild Overseers advances 3 for each. A Union counts when it's placed: its Prelude says "discard this card". A Liaison doesn't: it attaches (F401B: "a Guild card that discards itself"; question 194, Sonnet and Opus).
 
 ### The campaign: The user confirmed these campaign readings on 2026-12-11:
 
