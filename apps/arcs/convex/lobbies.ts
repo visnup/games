@@ -38,9 +38,8 @@ export const set = mutation({
   args: { table: v.string(), changes: v.object(settings).partial() },
   handler: async ({ db }, { table, changes }) => {
     const lobby = await lobbyOf(db, table);
-    const since = changes.people && !lobby?.people ? { since: Date.now() } : {};
-    if (lobby) await db.patch("lobbies", lobby._id, { ...changes, ...since });
-    else await db.insert("lobbies", { table, ...defaults, ...changes, ...since });
+    if (lobby) await db.patch("lobbies", lobby._id, changes);
+    else await db.insert("lobbies", { table, ...defaults, ...changes });
   },
 });
 

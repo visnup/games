@@ -4,32 +4,22 @@ import { players, window } from "kit/players.ts";
 import { most } from "../src/lobby.ts";
 import type { Doc } from "./_generated/dataModel.js";
 import { mutation, query, type QueryCtx } from "./_generated/server.js";
-import { lobbyOf } from "./lobbies.js";
 import { color } from "./schema.js";
 
 /** How long the lobby keeps someone after their last ping: friends open a table's link at different times. */
-const keep = 12 * 3600e3;
-/** How long it keeps them while it waits for more. */
-const wait = 7 * 24 * 3600e3;
-const kit = players(most, wait);
+export const keep = 12 * 3600e3;
+const kit = players(most, keep);
 export const { join, ping } = kit;
 export const active = kit.active as RegisteredQuery<"public", { table: string; now: number }, Promise<Doc<"players">[]>>; // the kit's players have no color
 
-/** The last ping that keeps someone in a lobby. One that waits for people keeps whoever was there as it began, and since. */
-const oldest = (lobby: Doc<"lobbies"> | null, now: number) => (lobby?.people ? Math.max(now - wait, lobby.since! - keep) : now - keep);
-
 /** The people `table`'s lobby keeps, by seat. */
 export async function kept(db: QueryCtx["db"], table: string, now: number) {
-  const since = oldest(await lobbyOf(db, table), now);
   const people = await db
     .query("players")
-    .withIndex("byLastSeen", (q) => q.eq("table", table).gt("lastSeen", since))
+    .withIndex("byLastSeen", (q) => q.eq("table", table).gt("lastSeen", now - keep))
     .collect();
   return people.sort((a, b) => a.seat - b.seat);
 }
-
-/** Whether its table's lobby keeps `p`. */
-export const keeps = async (db: QueryCtx["db"], p: Doc<"players"> | null, now: number) => !!p && (p.lastSeen > now - keep || (p.lastSeen > now - wait && p.lastSeen > oldest(await lobbyOf(db, p.table), now)));
 
 /** The people at `table` and those who stopped pinging lately, who are `away`, and for how many minutes. */
 export const around = query({
@@ -42,8 +32,8 @@ export const around = query({
 export const held = query({
   args: { players: v.array(v.id("players")), now: v.number() },
   handler: async ({ db }, { players, now }) => {
-    const held = await Promise.all(players.slice(0, 200).map(async (id) => ((await keeps(db, await db.get("players", id), now)) ? [id] : [])));
-    return held.flat();
+    const docs = await Promise.all(players.slice(0, 200).map((id) => db.get("players", id)));
+    return docs.flatMap((p) => (p && p.lastSeen > now - keep ? [p._id] : []));
   },
 });
 

@@ -55,8 +55,6 @@ const Person = ({ color }: { color?: Color }) => (
 /** The color you last picked, if any. */
 const savedColor = () => COLORS.find((c) => typeof localStorage !== "undefined" && c === localStorage.getItem("color"));
 
-const away = (minutes: number) => (minutes < 60 ? `${minutes} min` : minutes < 48 * 60 ? `${Math.floor(minutes / 60)} hr` : `${Math.floor(minutes / 1440)} days`);
-
 /** An open seat's button, in line with the taken ones. */
 const OPEN = "flex min-h-10 w-full items-center gap-2 border-2 border-dashed border-white/30 bg-transparent px-[calc(0.75rem-2px)] py-0 text-left text-sm leading-tight text-white/80";
 
@@ -299,8 +297,8 @@ function Lobby({ table, me, settings, onStand }: { table: string; me: Id<"player
                   </span>
                   {p.away && (
                     <>
-                      <span className="text-sm whitespace-nowrap opacity-75" title={`They keep their seat for ${people ? "a week" : "12 hours"}, and can play once they're back.`}>
-                        away{p.minutes > 0 && ` ${away(p.minutes)}`}
+                      <span className="text-sm whitespace-nowrap opacity-75" title="They keep their seat for 12 hours, and can play once they're back.">
+                        away{p.minutes > 0 && ` ${p.minutes < 60 ? `${p.minutes} min` : `${Math.floor(p.minutes / 60)} hr`}`}
                       </span>
                       <button className="quiet size-7 rounded-full p-0 text-sm" aria-label={`Remove ${p.name ?? `Player ${p.seat + 1}`}`} title="Remove" onClick={() => void remove({ id: p._id })}>
                         ✕

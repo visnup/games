@@ -81,8 +81,7 @@ export default defineSchema({
   }).index("byBrowser", ["browser"]),
   /** What a passkey is being asked to sign. Its answer deletes it, or 5 minutes do. */
   challenges: defineTable({ value: v.string() }),
-  /** `since` is when the table began waiting for `people`. */
-  lobbies: defineTable({ table: v.string(), since: v.optional(v.number()), ...settings }).index("byTable", ["table"]),
+  lobbies: defineTable({ table: v.string(), ...settings }).index("byTable", ["table"]),
   games: defineTable({
     table: v.string(),
     seed: v.number(),

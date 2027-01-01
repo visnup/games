@@ -2,7 +2,7 @@ import { v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel.js";
 import { mutation, type MutationCtx, query, type QueryCtx } from "./_generated/server.js";
 import { owns } from "./owner.js";
-import { keeps } from "./players.js";
+import { keep } from "./players.js";
 import { color, speed } from "./schema.js";
 import { seatOf } from "./tables.js";
 
@@ -74,7 +74,7 @@ export const set = mutation({
 async function settled(ctx: QueryCtx, tables: Sat[]) {
   const all = await Promise.all(
     tables.map(async (t) => {
-      if (!t.lobby || (await keeps(ctx.db, await ctx.db.get("players", t.player), Date.now()))) return [t];
+      if (!t.lobby || ((await ctx.db.get("players", t.player))?.lastSeen ?? 0) > Date.now() - keep) return [t];
       return (await gamesAt(ctx, t.table)).some((g) => !g.dropped && seatOf(g, t.player) >= 0) ? [{ ...t, lobby: undefined }] : [];
     }),
   );
