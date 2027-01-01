@@ -807,6 +807,19 @@ test("No effect stays open for later decisions once it's opened", async ({ page 
   await expect(idle).toHaveJSProperty("open", false);
 });
 
+test("the decision box says what happened since your turn, until you pick", async ({ page }) => {
+  const recap = page.locator("[data-recap]");
+  const game = "/-/test/game?players=5&seed=6&seat=0";
+  await page.goto(`${game}&at=39`);
+  await expect(recap).toContainText("Gold took control of 2");
+  await page.goto(`${game}&at=48`);
+  await expect(page.locator("[data-decision]").locator(recap)).toContainText("Since your turn");
+  await expect(recap).toContainText("destroyed your ship");
+  await page.goto(`${game}&at=49`);
+  await expect(page.locator("[data-decision]")).toBeVisible();
+  await expect(recap).toHaveCount(0);
+});
+
 test("a Flagship's lit slot offers its builds", async ({ page }) => {
   await page.goto("/-/test/game?campaign&seed=72&at=410&seat=0");
   await page.getByRole("button", { name: "Build Control Array", exact: true }).click();

@@ -12,6 +12,7 @@ The site is a Next.js (pages router) and Convex app like `../hilt`'s, at arcs.pl
 - `convex/games.ts`: `decide` checks that the pick is for the decision the game waits on, and saves it.
 - When a bot is up, `decide` schedules `bots`. That action picks for the bots up to the next person. `record` saves those picks unless the game has moved on.
 - When a person's last action ends their turn, the game is `held` until they call `confirm`. They can still undo until then, unless the action showed them something hidden. No bot or other person moves while it's held. Choosing "End my turn" needs no confirm.
+- As your turn begins, the decision box lists what changed for you since your last one (`src/recap.ts`). The same list grows while you wait. At "End my turn", the box lists what your own turn didn't do, and the control and ambition places it changed. A line names who did something, with the rules' verb, only when the log does.
 - A game saved with `undo` at "any" lets its only person take back any of their picks (`undoTo` in `src/replay.ts`). A second person makes it play as "turn". Nobody can undo a finished game.
 
 ## Engines
@@ -107,6 +108,7 @@ The site is a Next.js (pages router) and Convex app like `../hilt`'s, at arcs.pl
 - `/-/test/ships` packs an example into every gate and planet system: mostly common mixes from Medium's games, with a few of their fullest systems. `?out=2,5` takes clusters out of play, `?counts` draws each kind of ship once with its count, and `?boxes` outlines the fleets. `src/components/Map.spec.ts` compares the page with the screenshots beside it, taken on a Mac: plain, with two clusters out, and with counts. `/-/test/crowds` shows each of the most crowded systems from 280 of Medium's games as it was. `scripts/crowded.ts` finds them.
 - `src/components/arrange.ts` places the ships and tokens in a system with rivals, or one too full for its fleet's usual block. Each fleet is a block that faces its biggest rival. The blocks move at random to the spots that score best. A system starts from its last arrangement, so its fleets stay put as ships come and go.
 - `/-/test/arrows` draws the move arrows.
+- `/-/test/turns` shows those lists for every turn of a 5-player game, from `?seat=`.
 - `/-/test/decisions` draws the decision box for every kind of option that random games reach in 10 seconds. `?kind=build` shows 24 decisions with that kind. `?seed=2` plays other games, and "More boxes" goes to the next seed.
 
 ## Share cards

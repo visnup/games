@@ -22,6 +22,7 @@ import { type Box, CARTELS as BASE_CARTELS, type Choice, type Decision, type Fac
 import { cluster, RESOURCES, type Resource as ResourceType, SYSTEMS, TYPE } from "../map.ts";
 import { FEATURES } from "../features.ts";
 import { POLITICS } from "../politics.ts";
+import { begins, type Line, look, type Look, recap } from "../recap.ts";
 import { knows, type Past, rerun, slowly } from "../past.ts";
 import { replay, setup, undoTo, unseized } from "../replay.ts";
 import { ENGINE, type Stretch, UPDATED } from "../stretches.ts";
@@ -47,7 +48,9 @@ import { Chat, Rate, Unread, useChats } from "./Feedback";
 import { AmbitionIcon, Building, cardImage, Chevron, Pieces, CourtName, CourtSuit, Prints, fateImage, Icon, kitImage, Initiative, literal, objectiveImage, Piece, Pip, Resource, Token, WithIcons } from "./Resource";
 
 type Saved = Doc<"games"> & { log: number[]; engines: Stretch[] };
-type Told = { out: Pick[]; starts: globalThis.Map<number, number[]>; at: { chapter: number; hand: number }; end: Game };
+type Told = { out: Pick[]; starts: globalThis.Map<number, number[]>; at: { chapter: number; hand: number }; end: Game; begun: Begun[] };
+/** A turn that began with pick `n`, and the board then. */
+type Begun = { n: number; seat: number; look: Look };
 /** A pick, and where it fell: a campaign's Act (0 outside one), the chapter and the hand. */
 type Pick = {
   seat: number;
@@ -377,10 +380,12 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier, onRefuse
   const tell = (log: number[], before?: Told): Told => {
     const out: Pick[] = before ? before.out.map((p) => ({ ...p, lines: [...p.lines] })) : [];
     const starts = new globalThis.Map(before?.starts);
+    const begun = [...(before?.begun ?? [])];
     const at = before ? { ...before.at } : { chapter: 0, hand: 0 };
     const each = (g: Game, d: Decision, choice: Choice, live: Game) => {
       if (g.chapter !== at.chapter) Object.assign(at, { chapter: g.chapter, hand: 0 });
       if (choice.kind === "lead") at.hand++;
+      if (seat >= 0 && begins(g, d.seat, begun.at(-1)?.seat)) begun.push({ n: out.length, seat: d.seat, look: look(g, seat) });
       if (!starts.has(chapterOf(g)))
         starts.set(
           chapterOf(g),
@@ -400,12 +405,12 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier, onRefuse
       out.push({ seat: d.seat, choice, text: (d.seat !== seat && faceDown(g, choice, seat, who)) || describe(g, d.seat, choice, who), lines: [], act, chapter: at.chapter, hand: at.hand });
     };
     const { game: end } = before ? replay(people, log, {}, (g, d, c) => each(g, d, c, g), earlier!.start) : rerun(people, log, earlier, each);
-    return { out, starts, at, end };
+    return { out, starts, at, end, begun };
   };
   // a pick redraws the whole log, and an earlier engine's part of it takes longest and never changes
   const before = useMemo(() => earlier && tell(saved.log.slice(0, earlier.start.n)), [earlier, seat, who]); // eslint-disable-line react-hooks/exhaustive-deps
-  const { picks, now, starts } = useMemo(() => {
-    const { out, starts, end } = tell(saved.log, before);
+  const { picks, now, starts, begun } = useMemo(() => {
+    const { out, starts, end, begun } = tell(saved.log, before);
     // Fates are chosen secretly and revealed together (21.6.2): others' picks hide until the last one
     for (let i = out.length - 1, k = end instanceof Campaign ? end.picked.filter(Boolean).length : 0; i >= 0 && k > 0; i--)
       if (out[i].choice.kind === "fate") {
@@ -416,7 +421,7 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier, onRefuse
     const old = previous.get(saved._id) ?? [];
     const kept = out.map((p, i) => (old[i] && same(old[i], p) ? old[i] : p));
     previous.set(saved._id, kept);
-    return { picks: kept, now: chapterOf(end), starts };
+    return { picks: kept, now: chapterOf(end), starts, begun };
   }, [people, saved.log, seat, who, saved._id, before]); // eslint-disable-line react-hooks/exhaustive-deps
   // Others' picks show one at a time: `shown` of them so far.
   const [speed] = useState(() => pace ?? stepSpeed());
@@ -679,6 +684,18 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier, onRefuse
   // past a finished game, the hand is the reviewed seat's
   const eye = viewing !== null && study ? studied : seat;
 
+  // what's changed since your turn, or during it once it's over
+  const turns = begun.filter((b) => b.n < at);
+  const yours = turns.findLastIndex((b) => b.seat === seat);
+  const since = (held === seat ? turns.slice(yours) : turns.slice(yours + 1)).map((b, i, all) => ({
+    seat: b.seat,
+    from: b.look,
+    to: all[i + 1]?.look ?? look(game, seat),
+    lines: picks.slice(b.n, all[i + 1]?.n ?? at).flatMap((p) => p.lines),
+  }));
+  const recapped = seat >= 0 && !game.over && (
+    <Recap lines={recap(since, seat, who, game instanceof Campaign && game.kit)} game={game} who={who} title={held === seat ? undefined : yours < 0 ? "So far" : "Since your turn"} />
+  );
   const waiting = held !== undefined ? who(held) : decision ? who(decision.seat) : "…";
   const frame = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLElement>(null);
@@ -904,6 +921,7 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier, onRefuse
         ) : held === seat ? (
           <>
             <h2 className={`label m-0 mb-2 flex min-h-[1.9rem] items-center text-accent opacity-100 ${pad}`}>Out of actions</h2>
+            {recapped}
             <button className="primary w-full py-1.5" data-enter onClick={() => confirm({ game: saved._id, player: me! })}>
               End my turn
             </button>
@@ -923,7 +941,7 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier, onRefuse
             seizing={seizing === n}
             hints={saved.hints !== false}
             lay={(at, dice) => setLaid({ n, at, dice })}
-            battle={game.battle && <Fight game={game} who={who} roll={rolled!} at={hitting(mine) ? game.battle.rolled : undefined} />}
+            battle={game.battle ? <Fight game={game} who={who} roll={rolled!} at={hitting(mine) ? game.battle.rolled : undefined} /> : begins(game, seat, turns.at(-1)?.seat) && recapped}
           />
         ) : (
           <div className={`flex flex-wrap items-center gap-2 ${pad}`}>
@@ -938,6 +956,7 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier, onRefuse
                 {seat >= 0 ? "Replace with bot" : "Take seat"}
               </button>
             )}
+            {recapped}
           </div>
         )}
         {open && !scoring && (folds || held === seat) && at < saved.log.length && (
@@ -1215,6 +1234,51 @@ function Named({ text, players, who }: { text: string; players: number; who: (s:
       </span>
     );
   });
+}
+
+/** What turns changed for you. */
+export function Recap({ lines, game, who, title }: { lines: Line[]; game: Game; who: (s: number) => string; title?: string }) {
+  if (!lines.length) return null;
+  return (
+    <div className="mb-2 w-full text-sm" data-recap>
+      {title && <div className="mb-1 text-xs opacity-60">{title}</div>}
+      {lines.map((l, i) => (
+        <div key={i} className="border-l-2 pl-2" style={{ borderColor: SEATS[l.by] }}>
+          {l.ambition && (
+            <>
+              <AmbitionIcon a={l.ambition} className="size-4" />{" "}
+            </>
+          )}
+          <Named text={l.text} players={game.players.length} who={who} />
+          {l.markers && (
+            <span className="ml-2 text-xs">
+              <Payouts markers={l.markers} n={game.n} />
+            </span>
+          )}
+          {l.counts?.map(({ seat, k, place }) => (
+            <span key={seat} className={`ml-2 font-semibold ${UNDERLINES[place]}`} style={{ color: SEATS[seat] }}>
+              {k}
+            </span>
+          ))}
+          {!!l.ships?.length && (
+            <span className="ml-2 inline-flex gap-2 align-[-2px]">
+              {l.ships.map(({ seat, fresh, damaged }) => (
+                <span key={seat} className="flex gap-1">
+                  {fresh > 0 && <Pieces color={tint(game, seat)} k={fresh} kind={shape(game, seat, "ship")} />}
+                  {damaged > 0 && (
+                    <span className="flex opacity-50" data-tip={`${damaged} damaged`}>
+                      <Pieces color={tint(game, seat)} k={damaged} kind={shape(game, seat, "broken")} />
+                    </span>
+                  )}
+                </span>
+              ))}
+            </span>
+          )}
+          {l.more && `, ${l.more}`}
+        </div>
+      ))}
+    </div>
+  );
 }
 
 /** A pick in the log, and what followed it. */
