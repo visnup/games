@@ -36,8 +36,8 @@ export function shape(game: Game, s: number, kind: string) {
   if (s === game.n + 1) return { ship: "blight", broken: "damaged blight" }[kind] ?? kind;
   return kind;
 }
-/** A seat's color name, or the campaign seat's. */
-export const seatName = (game: Game) => (s: number) => (s < game.n ? HUE_NAMES[s] : game.ownerless(s) ? VAULTS_NAME : CAMPAIGN_NAMES[s - game.n]);
+/** A seat's color name, or the campaign seat's. `~s` is a color nobody plays. */
+export const seatName = (game: Game) => (s: number) => (s < 0 ? HUE_NAMES[~s] : s < game.n ? HUE_NAMES[s] : game.ownerless(s) ? VAULTS_NAME : CAMPAIGN_NAMES[s - game.n]);
 
 export type Level = Infer<typeof bot>;
 export const LEVELS: Record<Level, { name: string; title: string }> = {

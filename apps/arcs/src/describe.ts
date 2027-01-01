@@ -158,6 +158,9 @@ export const named = (g: Game, id: string) =>
 /** A Trophy of kind `k` taken from seat `of`. The Blight's are Blight. */
 const trophy = (g: Game, k: number, of: number, who: (s: number) => string) =>
   of === g.n + 1 && !k ? "a Blight Trophy" : k >= CADRE ? `a ${RESOURCES[k - CADRE]} Cadre Trophy` : `a ${k === BANNER ? "Banner" : k === BUNKER ? "Bunker" : TROPHIES[k]} Trophy of ${who(of)}`;
+/** Whose color a Conspiracy is. One nobody plays is `~of` to `who`, since the Empire's seat comes after the players'. */
+export const plotter = (g: Game, of: number, who: (s: number) => string) => who(of < g.n ? of : ~of);
+
 const captive = (of: number, ship: boolean, who: (s: number) => string) => `a Captive${ship ? " ship" : ""} of ${who(of)}`;
 
 const TARGETS: Partial<Record<Target, string>> = {
@@ -1272,9 +1275,9 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
     case "ransom":
       return c.yield ? "Yield to the ransom" : "Refuse the ransom and take Outrage";
     case "plot":
-      return `Plot in ${who(c.of)}'s color`;
+      return `Plot in ${plotter(g, c.of, who)}'s color`;
     case "foil":
-      return `Guess Conspiracy ${c.plot + 1} is ${who(c.of)}'s`;
+      return `Guess Conspiracy ${c.plot + 1} is ${plotter(g, c.of, who)}'s`;
     case "balk":
       return `Balk at peace in ${ordinal(c.cluster)}`;
     case "angered":

@@ -9,7 +9,7 @@ import { useRouter } from "next/router";
 import { api } from "../../convex/_generated/api";
 import { useActive } from "./active";
 import type { Doc, Id } from "../../convex/_generated/dataModel";
-import { colorsOf } from "../colors.ts";
+import { allColors, colorsOf } from "../colors.ts";
 import { ARMOR_AT, Campaign, CARTELS as FATE_CARTELS, GOLEMS, UPGRADE_AT, SEATS as COUNCIL_SEATS } from "../campaign.ts";
 import { dealtIn, DEMAND, type Govern, GRAND, UPGRADE_CARDS } from "../fates.ts";
 import { goals, objective } from "./goals.ts";
@@ -274,7 +274,7 @@ type Props = { game: Saved; me?: Id<"players">; onNewGame?: () => void; at?: num
 
 /** A game's table, in its people's colors. */
 export function Board(props: Props) {
-  const colors = colorsOf(props.game.seats);
+  const colors = allColors(props.game.seats);
   return (
     <Colors value={colors}>
       <style>{`:root { ${colors.map((c, seat) => `--seat${seat}: ${HUES[c]};`).join(" ")} }`}</style>
@@ -373,7 +373,14 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier, onRefuse
     const seats: Saved["seats"] = JSON.parse(roster);
     const people = seats.flatMap((x, i) => ("player" in x ? [i] : []));
     const unnamed = (s: number) => (people.length > 1 ? `Player ${people.indexOf(s) + 1}` : "Player");
-    return (s: number) => (s >= seats.length ? (campaign ? CAMPAIGN_NAMES[s - seats.length] : VAULTS_NAME) : ("name" in seats[s] && seats[s].name) || ("bot" in seats[s] ? HUE_NAMES[colorsOf(seats)[s]] : unnamed(s)));
+    return (s: number) =>
+      s < 0
+        ? HUE_NAMES[allColors(seats)[~s]]
+        : s >= seats.length
+          ? campaign
+            ? CAMPAIGN_NAMES[s - seats.length]
+            : VAULTS_NAME
+          : ("name" in seats[s] && seats[s].name) || ("bot" in seats[s] ? HUE_NAMES[colorsOf(seats)[s]] : unnamed(s));
   }, [roster, campaign]);
   const bot = (s: number) => ("bot" in saved.seats[s] ? LEVELS[(saved.seats[s] as { bot: Level }).bot].name : null);
   // what each of `log`'s picks says, after the `before` of an earlier engine's

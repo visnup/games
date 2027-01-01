@@ -1,6 +1,6 @@
 import { type Ambition, AMBITIONS, byHand, type Card, MANDATE } from "../cards.ts";
 import { Fragment, type ReactNode, useEffect, useEffectEvent, useMemo, useState } from "react";
-import { asks, capitalize, cardName, cardTitle, cause, courtTitle, describe, FATE_NAMES, pair, place, row, starts, wasted } from "../describe.ts";
+import { asks, capitalize, cardName, cardTitle, cause, courtTitle, describe, FATE_NAMES, pair, place, plotter, row, starts, wasted } from "../describe.ts";
 import { blocked, noRaid, type Note, surplus, why } from "../blocks.ts";
 import { objective, title } from "./goals.ts";
 import { type Box, type Choice, type Decision, type Game, mulberry32, type Of } from "../game.ts";
@@ -667,7 +667,7 @@ function steps(game: Game, seat: number, who: (s: number) => string, options: Op
     if (c.kind === "foil")
       all.set(i, [
         { label: "Guess Conspiracy", key: `${c.plot}`, face: `${c.plot + 1}` },
-        { label: "is", key: `${c.of}`, face: <span style={{ color: SEATS[c.of] }}>{capitalize(who(c.of))}’s</span> },
+        { label: "is", key: `${c.of}`, face: <span style={{ color: SEATS[c.of] }}>{capitalize(plotter(game, c.of, who))}’s</span> },
       ]);
     if (c.kind === "spy")
       all.set(i, [
