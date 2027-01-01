@@ -510,19 +510,15 @@ function Lobby({ table, me, settings: { starts, ...settings }, onStand }: { tabl
           </label>
         </div>
         <div className="md:self-end">
-          {saved > 0 && (
-            <p className="mt-5 mb-0 text-center text-sm text-balance">
-              If you close this page, the game starts once your {friends} {saved > 1 ? "join" : "joins"}.
-            </p>
-          )}
           <button
-            className={`${saved ? "quiet mt-3 font-semibold" : "primary mt-5"} w-full py-2 text-lg`}
+            className={`${saved ? "quiet font-semibold" : "primary"} mt-5 w-full py-2 text-lg`}
             disabled={saved > 0 || total < 2 || total > seats}
             onClick={() => start({ table, players: players.map((p) => p._id), ...game, versions: JSON.parse(process.env.VERSIONS!) })}
           >
             {saved ? `Waiting for your ${friends}` : total < 2 ? "Invite a friend or add a bot to start" : `Start with ${new Intl.ListFormat("en").format(company)}`}
             {starts && !saved && <Countdown to={starts} />}
           </button>
+          {saved > 0 && <p className="-mx-2 mt-3 mb-0 text-center text-sm">Feel free to leave. Game starts when they join.</p>}
           <p className="mt-3 mb-0 text-center text-sm opacity-75">
             New to Arcs? Read the{" "}
             <a href="https://buriedgiant.visnup.com/arcs" target="_blank" rel="noopener" className="underline">
