@@ -226,7 +226,8 @@ function Lobby({ table, me, settings: { starts, ...settings }, onStand }: { tabl
   const seats = campaign ? 4 : most;
   const saved = Math.max(0, Math.min(people, seats) - players.length);
   const expected = players.length + saved;
-  const { bots, hints, undo, card } = gameOf(settings, expected);
+  const game = gameOf(settings, expected);
+  const { bots, hints, undo, card } = game;
   const total = players.length + bots.length;
   // what came of sharing the link, in the seat it was for
   const [told, setTold] = useState<{ seat: number; text: string }>();
@@ -516,10 +517,10 @@ function Lobby({ table, me, settings: { starts, ...settings }, onStand }: { tabl
           )}
           <button
             className={`${saved ? "quiet mt-3 font-semibold" : "primary mt-5"} w-full py-2 text-lg`}
-            disabled={total < 2 || total > seats}
-            onClick={() => start({ table, players: players.map((p) => p._id), ...gameOf(settings, players.length), bots, versions: JSON.parse(process.env.VERSIONS!) })}
+            disabled={saved > 0 || total < 2 || total > seats}
+            onClick={() => start({ table, players: players.map((p) => p._id), ...game, versions: JSON.parse(process.env.VERSIONS!) })}
           >
-            {total < 2 ? (saved ? `Waiting for your ${friends}` : "Invite a friend or add a bot to start") : saved ? `Start without your ${friends}` : `Start with ${new Intl.ListFormat("en").format(company)}`}
+            {saved ? `Waiting for your ${friends}` : total < 2 ? "Invite a friend or add a bot to start" : `Start with ${new Intl.ListFormat("en").format(company)}`}
             {starts && !saved && <Countdown to={starts} />}
           </button>
           <p className="mt-3 mb-0 text-center text-sm opacity-75">
