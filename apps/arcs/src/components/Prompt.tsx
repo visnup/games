@@ -1,4 +1,4 @@
-import { byHand } from "../cards.ts";
+import { AMBITIONS, byHand, type Card } from "../cards.ts";
 import { Fragment, type ReactNode, useEffect, useEffectEvent, useMemo, useState } from "react";
 import { asks, capitalize, cardName, cardTitle, cause, describe, FATE_NAMES, place, row, starts, wasted } from "../describe.ts";
 import { blocked, noRaid, type Note, surplus, why } from "../blocks.ts";
@@ -8,10 +8,10 @@ import { Campaign } from "../campaign.ts";
 import { fated } from "../fated.ts";
 import { defaultPolicy } from "../players.ts";
 import { DieFace, faceName } from "./Dice";
-import { SEATS, tint } from "./seats";
+import { SEATS, SUIT_COLORS, tint } from "./seats";
 import { Slots } from "./Slots";
 import { useStored } from "./stored.ts";
-import { AmbitionIcon, CourtName, fateImage, objectiveImage, Resource, Token, WithIcons, WithPips } from "./Resource";
+import { AmbitionIcon, CourtName, fateImage, objectiveImage, Resource, Token, Pip, WithIcons } from "./Resource";
 
 type Option = { c: Choice; i: number };
 const of = <K extends Choice["kind"]>(options: Option[], kind: K) => options.filter((o) => o.c.kind === kind) as { c: Of<K>; i: number }[];
@@ -398,8 +398,8 @@ export function Prompt({
   if (at === null) {
     const moves = of(options, "move");
     const battles = of(options, "battle");
-    const event = options.find((o) => o.c.kind === "event");
-    const rest = options.filter((o) => !["move", "battle", "slipstream"].includes(o.c.kind) && !played(o.c) && (o.c.kind !== "event" || o === event));
+    const event = of(options, "event")[0];
+    const rest = options.filter((o) => !["move", "battle", "slipstream"].includes(o.c.kind) && !played(o.c) && o.c.kind !== "event");
     const cards = Map.groupBy(
       options.filter((o) => played(o.c)),
       (o) => cardName(played(o.c)!),
@@ -427,14 +427,25 @@ export function Prompt({
           {[...cards]
             .sort(([, a], [, b]) => byHand(played(a[0].c)!, played(b[0].c)!))
             .map(([name, plays]) => (
-              <Row key={name} label={<WithPips text={name} />}>
-                {plays.map(({ c, i }) => (
-                  <button key={i} className="option px-2 py-1 text-sm" onClick={() => choose(i)}>
-                    {how(c)}
-                  </button>
-                ))}
+              <Row key={name} label={<Chip card={played(plays[0].c)!} seat={seat} />}>
+                {plays[0].c.kind === "lead" ? (
+                  <Leads plays={plays} choose={choose} />
+                ) : (
+                  plays.map(({ c, i }) => (
+                    <button key={i} className="option px-2 py-1 text-sm" onClick={() => choose(i)}>
+                      {how(c)}
+                    </button>
+                  ))
+                )}
               </Row>
             ))}
+          {event && (
+            <Row label={<Chip card={event.c.card} seat={seat} />}>
+              <button className="option px-2 py-1 text-sm" onClick={() => choose(event.i)}>
+                {describe(game, seat, event.c, who).replace(" an event card", "")}
+              </button>
+            </Row>
+          )}
           {list(
             rest,
             slips.size > 0 || seize ? (
@@ -577,6 +588,46 @@ const Row = ({ label, children }: { label: ReactNode; children: ReactNode }) => 
     <span className="mr-auto py-1 pl-2 text-sm">{label}</span>
     {children}
   </li>
+);
+
+/** An action card in a line: its textured stripe, number and pips, then its suit. */
+function Chip({ card, seat }: { card: Card; seat: number }) {
+  const suit = card.event ? "event" : card.suit;
+  const color = card.mandate ? SEATS[seat] : SUIT_COLORS[suit];
+  return (
+    <span className="-my-1 -ml-2 flex h-7 items-center gap-1.5" role="img" aria-label={cardName(card)}>
+      <span
+        className="flex h-full w-[4.5rem] items-center gap-0.5 rounded-sm pl-[1.3rem]"
+        style={{
+          background: `linear-gradient(to right, transparent 1.1rem, white 1.1rem), url(/suits/${suit}.svg) 0 35% / 3.9rem auto no-repeat, ${color}`,
+          color: `oklch(from ${color} min(l, 0.55) c h)`,
+        }}
+      >
+        <span className="w-4 text-center font-display text-xl leading-none font-bold">{card.mandate || card.event ? <span className="text-base">{card.event ? "E" : "M"}</span> : card.number}</span>
+        <span className="flex -space-x-[0.1rem]">
+          {Array.from({ length: card.pips }, (_, i) => (
+            <Pip key={i} className={`size-[0.5rem] ${card.pips === 1 ? "" : i % 2 ? "translate-y-[0.2rem]" : "-translate-y-[0.2rem]"}`} />
+          ))}
+        </span>
+      </span>
+      <span className="text-xs">{card.mandate ? "Mandate" : suit}</span>
+    </span>
+  );
+}
+
+/** A card's leads: on its own, then declaring each ambition, which keeps its column from card to card. */
+const Leads = ({ plays, choose }: { plays: Option[]; choose: (i: number) => void }) => (
+  <span className="grid grid-cols-[auto_repeat(5,1.625rem)] gap-x-0.5 gap-y-1">
+    {plays.map(({ c, i }) => {
+      const a = c.kind === "lead" ? c.declare : undefined;
+      const says = a ? `Lead and declare ${capitalize(a)}` : undefined;
+      return (
+        <button key={i} className={`option py-1 text-sm ${a ? "px-0" : "px-2"}`} style={{ gridColumn: a ? AMBITIONS.indexOf(a) + 2 : 1 }} onClick={() => choose(i)} aria-label={says} data-tip={says}>
+          {a ? <AmbitionIcon a={a} className="size-4" /> : "Lead"}
+        </button>
+      );
+    })}
+  </span>
 );
 
 /** `game` with `seat`'s resources and Golems as `c` arranges them. */
