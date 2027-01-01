@@ -1,5 +1,29 @@
 # Speed
 
+## After the engine redesign
+
+2027-01-01, a speed pass on `next-engine`, from 50d84cc6. The redesign of 2026-12-31 put every card's rules in records (`docs/engine.md`). Every timing is on one core, interleaved with the code it's compared to.
+
+- What the redesign cost. Base Medium took 1.74 ms a 4-player game before it (f4d9b8d0) and 2.0 ms after (`bench.ts --n 2000`, same hash). Online Hard took about 17.3 s a 4-player game before and 19.4 s after (`hardbench.ts --test expert --n 1`, same hash). In the two profiles of base Medium, the record lookups in `cards/held.ts` were 287 ms of the 500 ms difference over 1,500 games. The rest was spread thin.
+- A CPU profile misjudges small functions. It gave `kept` 5.4% of campaign Hard and the record lookups 7%. Running each twice showed 9% and 11%: the second call's time is the function's cost. A loop that calls the function alone misleads the other way. It showed a lookup 20% cheaper with a change that saved nothing in a campaign.
+- Campaign Hard's benchmark was 150 picks at each of 2, 3 and 4 players, Hard in seat 0 against `fated`. It took 21.5 s, and varied by 0.3% on a quiet machine. `bench.ts` varies by 2% to 10% from run to run at 2,000 games.
+- Kept: a campaign looks each seat's records up once while it lists a task's options (`choices`). Campaign Hard made 45.8 million lookups in those 450 picks, each comparing the seat's cards with the last ones. 82% came while listing options. Campaign Hard went from 21.5 s to 20.4 s, and `fated` from 4.1 s to 3.8 s a campaign. `choices` throws if a seat's cards changed while it listed.
+  - In the base game the same change cost about 2%, in Medium, Hard and the online Hard alike. A seat has few cards there, so a lookup takes about 26 ns against 68 ns in a campaign. The check after each list cost more than the lookups saved. So only `Campaign` has it.
+  - Rejected: a counter that every change to a player's cards bumps. The tests write `guild`, `lore` and `laws` directly in 384 places, so nothing would catch a stale one.
+- Kept: every store has the same fields in the same order (`uniform`). `kept` asks each of the 8 stores who holds it, for every count of an ambition. The stores had 8 shapes, and V8 reads a field far slower off objects of many shapes. Campaign Hard went from 20.4 s to 19.3 s, and `fated` from 3.8 s to 3.6 s.
+- The whole pass, on the benches: campaign Hard went from 48.9 s to 44.0 s a campaign (`campbench.ts --test search16 --n 3`). `fated` went from 4.02 s to 3.65 s (`--test fated --n 6`), and from 5.75 s to 5.18 s with `KIT=1`. Campaign Hard with `KIT=1` went from 33.6 s to 30.3 s (`--n 2`). Base Medium stayed at 2.0 ms a game, and the online Hard at about 19.3 s.
+- All three commits left 2,539 games the same, pick for pick, 1,030,800 picks in all. They were base games of Easy, Medium, Hard and the online Hard at 2 to 5 players, plain, with Leaders & Lore, with 2 lore cards and split discards, and with Lost Vaults and artifacts. They were also campaigns of Medium, `fated` and campaign Hard at 2 to 4 players, plain, with Campaign Kit One, and with the kit's new Fates.
+- Tried and dropped, each with the same games:
+  - `held` taking a seat's lore, Guild cards, Laws and abilities as arguments, with no object made for them. A lookup alone went from 68 ns to 55 ns. Campaign Hard took 21.50 s against 21.43 s.
+  - A table of each Fate's ability cards by Act, in place of `ACTS[fate][era].abilities`. A lookup alone went from 56 ns to 48 ns. It wasn't timed in a campaign once `choices` made lookups rare.
+  - A seat's answers kept by part in an object or a `Map`, in place of `PLACE` and an array: 30 and 31 ns a lookup against 28.
+  - `kept` picking stores by what the caller wants before it asks who holds them. Nothing, before the stores had one shape (20.4 s both ways) and after (19.3 s to 19.4 s).
+  - The Edict booklet's entries with one shape: 19.32 s against 19.40 s, inside the noise.
+  - A list of each decision's option kinds, kept by its options array, for `best` to scan: 4% slower (19.2 s to 20.05 s). The kind is the first field of every option, and V8 reads it quickly enough.
+  - A plain loop in place of `forEach` for the check in `choices`: inside the noise.
+- Not started: in a campaign, `actions` ignores `any`. `Campaign.standard` doesn't pass it on. So each resource a Prelude could spend lists every move or battle to learn whether one exists. Those calls were 106 ms of 4.5 s in 60 campaigns of the playout player (2.3%). An exact early exit has to run `bars` on what it found, and list everything when `bars` leaves nothing.
+- The base game's 12% to 15% stands. Its lookups are 4,300 a game at about 26 ns, about 5% of Medium. The profile after this pass is flat: the step loop in `heuristic`, `best` and the option lists lead it.
+
 ## The base game
 
 - 2026-12-04: caching `actions()` lists per task cost 6%, and indexing options by kind cost 15%. V8 scans these short arrays faster than it builds maps.

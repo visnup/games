@@ -8,7 +8,7 @@ Online, Easy is `easy` (`easy.ts`), and campaigns don't offer it. Medium is `def
 - `heuristic(...)` makes a player from any list of steps. A random choice answers what none of them do.
 - `sensible(policy)` drops options that waste themselves (`idle`), like a move straight back. `replay` wraps every bot online in it. The sims and the searches' playouts don't use it. `sim.ts --test sensible+default` measures it.
 - A 4-player game makes 349 decisions of 16 options on average. The player's steps take half the time.
-- `scripts/bench.ts` plays 4-player games of Medium against the league on one core: about 1.4 ms a game. A 2-player game takes about 0.75 ms. `sim.ts` prints the time a game across all 20 cores, about 0.15 ms.
+- `scripts/bench.ts` plays 4-player games of Medium against the league on one core: about 2.0 ms a game. A 2-player game takes about 1.2 ms. `sim.ts` prints the time a game across all 20 cores, about 0.15 ms.
 - `scripts/hardbench.ts --test default|hard|expert` times games with one player in every seat and hashes them. The online Hard's playouts are Medium games. So Medium's speed is the search's.
 
 ## More than one lore card each
