@@ -831,6 +831,20 @@ test("a swap takes a card from each side", async ({ page }) => {
   await expect(box.getByRole("button", { name: /^Swap 3 construction .* for .*'s 6 aggression/ })).toBeEnabled();
 });
 
+test("rifles fire from a system, then at a target, then with dice", async ({ page }) => {
+  await page.goto("/-/test/game?players=3&seed=7509&leaders&seat=0&at=31");
+  const step = (label: string) =>
+    page
+      .locator("[data-decision] li")
+      .filter({ has: page.getByText(label, { exact: true }) })
+      .getByRole("button");
+  await expect(step("Fire rifles from").first()).toBeVisible();
+  await expect(step("…with").and(page.locator(":enabled"))).toHaveCount(0);
+  await step("Fire rifles from").first().click();
+  await step("…at").first().click();
+  await expect(step("…with").first()).toBeEnabled();
+});
+
 test("a Flagship's lit slot offers its builds", async ({ page }) => {
   await page.goto("/-/test/game?campaign&seed=72&at=410&seat=0");
   await page.getByRole("button", { name: "Build Control Array", exact: true }).click();

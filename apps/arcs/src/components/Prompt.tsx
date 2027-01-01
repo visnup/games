@@ -1,6 +1,6 @@
 import { type Ambition, AMBITIONS, byHand, type Card, MANDATE } from "../cards.ts";
 import { Fragment, type ReactNode, useEffect, useEffectEvent, useMemo, useState } from "react";
-import { asks, capitalize, cardName, cardTitle, cause, describe, FATE_NAMES, pair, place, row, starts, wasted } from "../describe.ts";
+import { asks, capitalize, cardName, cardTitle, cause, courtTitle, describe, FATE_NAMES, pair, place, row, starts, wasted } from "../describe.ts";
 import { blocked, noRaid, type Note, surplus, why } from "../blocks.ts";
 import { objective, title } from "./goals.ts";
 import { type Choice, type Decision, type Game, mulberry32, type Of } from "../game.ts";
@@ -189,7 +189,8 @@ export function Prompt({
   const gone = useMemo(() => blocked(game, seat, game.stack.at(-1)!), [game, seat]);
   // each action a row: its words, then a button for each thing to do it to. Lines with nothing to pick come after, and those that end or decline last.
   const list = (from: Option[], more?: ReactNode, notes: Note[] = []) => {
-    const said = from.map((o) => ({ ...o, shares: row(o.c, describe(game, seat, o.c, who)) }));
+    const stepped = new globalThis.Map([...Map.groupBy(from, (o) => o.c.kind)].map(([kind, o]) => [kind, steps(game, seat, who, o)]));
+    const said = from.map((o) => ({ ...o, shares: stepped.get(o.c.kind) ? ([o.c.kind, ""] as [string, string]) : row(o.c, describe(game, seat, o.c, who)) }));
     // doing one thing or not, like "Resettle my Flagship" or "Keep my Flagship", reads better as two lines
     const either = options.length === 2 && !options.some((o) => o.c.kind === "done") && said.some((o) => !o.shares);
     const split = either ? said.map((o) => ({ ...o, shares: null })) : said;
@@ -200,8 +201,8 @@ export function Prompt({
       (o) => o.shares![0],
     );
     const rowed = ([label, shared]: [string, typeof split]) => {
-      const bunkers = of(shared, "bunker");
-      if (new Set(bunkers.map((o) => o.c.system)).size > 1 && new Set(bunkers.map((o) => o.c.rival)).size > 1) return <Bunkers key={label} game={game} who={who} options={bunkers} choose={choose} />;
+      const each = stepped.get(shared[0].c.kind);
+      if (each) return <Steps key={label} steps={each} options={shared} choose={choose} />;
       const at = (c: Choice) => ("system" in c && c.system) || 0;
       const buttons = shared
         .toSorted((a, b) => at(a.c) - at(b.c))
@@ -613,32 +614,94 @@ const Row = ({ label, children }: { label: ReactNode; children: ReactNode }) => 
   </li>
 );
 
-/** A planet for a Bunker, then a Rival's agent to capture, which builds it. */
-function Bunkers({ game, who, options, choose }: { game: Game; who: (s: number) => string; options: { c: Of<"bunker">; i: number }[]; choose: (i: number) => void }) {
-  const [system, setSystem] = useState<number>();
+type Step = { label: string; key: string; face: ReactNode; tip?: string };
+
+/** An action's picks, one after another: what each option picks at each step. Null when only one of them has more than one thing to pick. */
+function steps(game: Game, seat: number, who: (s: number) => string, options: Option[]) {
+  const at = (s: number) => <WithIcons text={place(s, game)} />;
+  const all = new globalThis.Map<number, Step[]>();
+  for (const { c, i } of options) {
+    if (c.kind === "bunker" && c.rival !== null)
+      all.set(i, [
+        { label: "Build a Bunker at", key: `${c.system}`, face: at(c.system) },
+        {
+          label: "capturing",
+          key: `${c.rival}`,
+          face: (
+            <span style={{ color: tint(game, c.rival) }}>
+              {who(c.rival)}’s <Icon name="agent" color={tint(game, c.rival)} className="inline size-[1.1em] align-[-0.2em]" />
+            </span>
+          ),
+          tip: `An agent of ${who(c.rival)}`,
+        },
+      ]);
+    if (c.kind === "fief" && c.system !== undefined)
+      all.set(i, [
+        { label: "Claim a Fief over", key: `${c.card}`, face: <WithIcons text={courtTitle(game, game.court[c.card].card)} /> },
+        { label: "with a Seat at", key: `${c.system} ${c.slot}`, face: at(c.system) },
+      ]);
+    if (c.kind === "rifles") {
+      const dice = c.dice ?? Math.min(6, game.shots(seat, c.system));
+      all.set(i, [
+        { label: "Fire rifles from", key: `${c.system}`, face: at(c.system) },
+        {
+          label: "at",
+          key: `${c.defender} ${c.target}`,
+          face: (
+            <>
+              <span style={{ color: tint(game, c.defender) }}>{capitalize(who(c.defender))}</span> in {at(c.target)}
+            </>
+          ),
+        },
+        { label: "with", key: `${dice}`.padStart(2), face: `${dice} ${dice === 1 ? "die" : "dice"}` },
+      ]);
+    }
+  }
+  const varied = all
+    .values()
+    .next()
+    .value?.filter((_, k) => new Set([...all.values()].map((x) => x[k].key)).size > 1);
+  return varied && varied.length > 1 ? all : null;
+}
+
+/** A row for each of an action's steps, which waits for the ones before it. The last pick takes the action. */
+function Steps({ steps, options, choose }: { steps: globalThis.Map<number, Step[]>; options: Option[]; choose: (i: number) => void }) {
+  const every = options.map((o) => ({ i: o.i, steps: steps.get(o.i)! }));
+  const among = (k: number, picked: string[]) =>
+    [...new Map(every.filter((o) => picked.every((key, j) => o.steps[j].key === key)).map((o) => [o.steps[k].key, o.steps[k]])).values()].sort((a, b) => (k > 1 ? a.key.localeCompare(b.key) : 0));
+  const [picked, setPicked] = useState(() => (among(0, []).length === 1 ? [every[0].steps[0].key] : []));
+  const pick = (k: number, key: string) => {
+    const next = [...picked.slice(0, k), key];
+    const done = next.length === every[0].steps.length && every.find((o) => o.steps.every((x, j) => x.key === next[j]));
+    if (done) choose(done.i);
+    else setPicked(next);
+  };
   return (
     <>
-      <Row label="Build a Bunker at">
-        {[...new Set(options.map((o) => o.c.system))].map((s) => (
-          <button key={s} className={`px-2 py-1 text-sm text-white ${s === system ? "bg-white/30" : "bg-white/8 hover:bg-white/20"}`} aria-pressed={s === system} onClick={() => setSystem(s)}>
-            <WithIcons text={place(s, game)} />
-          </button>
-        ))}
-      </Row>
-      <Row label={<span className={`pl-4 ${system === undefined ? "opacity-40" : ""}`}>…capturing</span>}>
-        {[...new Set(options.map((o) => o.c.rival!))].map((rival) => (
-          <button
-            key={rival}
-            className="bg-white/8 px-2 py-1 text-sm enabled:hover:bg-white/20 disabled:opacity-40"
-            disabled={system === undefined}
-            aria-label={`An agent of ${who(rival)}`}
-            data-tip={`An agent of ${who(rival)}`}
-            onClick={() => choose(options.find(({ c }) => c.system === system && c.rival === rival)!.i)}
-          >
-            <Icon name="agent" color={tint(game, rival)} className="inline size-[1.1em] align-[-0.2em]" />
-          </button>
-        ))}
-      </Row>
+      {every[0].steps.map(({ label }, k) => {
+        const waits = picked.length < k;
+        // what a later step offers can depend on the picks before it
+        const shown = among(k, waits ? [] : picked.slice(0, k));
+        const same = !waits || among(0, []).every((x) => among(k, [x.key]).length === shown.length);
+        return (
+          <Row key={label} label={<span className={`${k ? "pl-4" : ""} ${waits ? "opacity-40" : ""}`}>{k ? `…${label}` : label}</span>}>
+            {same &&
+              shown.map(({ key, face, tip }) => (
+                <button
+                  key={key}
+                  className={`px-2 py-1 text-sm text-white disabled:opacity-40 ${picked[k] === key ? "bg-white/30" : "bg-white/8 enabled:hover:bg-white/20"}`}
+                  disabled={waits}
+                  aria-pressed={picked[k] === key}
+                  aria-label={tip}
+                  data-tip={tip}
+                  onClick={() => pick(k, key)}
+                >
+                  {face}
+                </button>
+              ))}
+          </Row>
+        );
+      })}
     </>
   );
 }
@@ -707,7 +770,7 @@ function WithCards({ game, who, text, seat, damaged }: { game: Game; who: (s: nu
         const owner = k % 2 ? owners.get(name) : undefined;
         return owner !== undefined ? (
           <span key={`${i} ${k}`} role="img" aria-label={name} data-tip={capitalize(name)}>
-            <Icon name={name.endsWith("ship") ? "broken" : "agent"} color={tint(game, owner)} field={tint(game, owner)} className="inline size-[1.1em] align-[-0.2em]" />
+            <Icon name={name.endsWith("ship") ? "broken" : "agent"} color={tint(game, owner)} field={name.endsWith("ship") ? tint(game, owner) : undefined} className="inline size-[1.1em] align-[-0.2em]" />
           </span>
         ) : (
           <WithIcons key={`${i} ${k}`} text={words} color={SEATS[seat]} damaged={damaged} />
