@@ -9,8 +9,9 @@ import { fated } from "../fated.ts";
 import { defaultPolicy } from "../players.ts";
 import { DieFace, faceName } from "./Dice";
 import { SEATS, tint } from "./seats";
+import { Slots } from "./Slots";
 import { useStored } from "./stored.ts";
-import { AmbitionIcon, CourtName, fateImage, objectiveImage, WithIcons, WithPips } from "./Resource";
+import { AmbitionIcon, CourtName, fateImage, objectiveImage, Resource, Token, WithIcons, WithPips } from "./Resource";
 
 type Option = { c: Choice; i: number };
 const of = <K extends Choice["kind"]>(options: Option[], kind: K) => options.filter((o) => o.c.kind === kind) as { c: Of<K>; i: number }[];
@@ -312,6 +313,31 @@ export function Prompt({
     const kind = c.kind === "reroll" ? "skirmish" : c.kind === "torpedo" && c.raid ? "raid" : "assault";
     return <Reroll header={header(`Reroll ${kind} dice?`)} kind={kind} options={rerolls} choose={choose} />;
   }
+  const layouts = of(options, "arrange");
+  if (layouts.length === options.length)
+    return (
+      <>
+        {header(asks(game, who) ?? "Arrange your resources")}
+        <ul className="-mx-2 my-0 grid max-h-[28rem] list-none grid-cols-2 gap-1 overflow-y-auto p-0">
+          {layouts.map(({ c, i }) => {
+            const g = laid(game, seat, c);
+            const golem = g instanceof Campaign && g.golems.find((x) => x.seat === seat && x.slot === 6);
+            return (
+              <li key={i}>
+                <button className="option w-full px-2 py-1" aria-label={describe(game, seat, c, who)} onClick={() => choose(i)}>
+                  <Slots game={g} seat={seat} small />
+                  {(c.slots[6] || golem) && (
+                    <span className="mt-1 flex items-center justify-center gap-1 text-xs">
+                      <CourtName name="Ancient Holdings" /> {golem ? <Token cell={golem.awake ? 3 + golem.kind : 3} back={!golem.awake} /> : <Resource r={c.slots[6]!} className="size-4" />}
+                    </span>
+                  )}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </>
+    );
   if (picking.aboard)
     return (
       <>
@@ -552,6 +578,17 @@ const Row = ({ label, children }: { label: ReactNode; children: ReactNode }) => 
     {children}
   </li>
 );
+
+/** `game` with `seat`'s resources and Golems as `c` arranges them. */
+function laid(game: Game, seat: number, c: Of<"arrange">) {
+  const g = game.clone();
+  g.players[seat].slots = c.slots;
+  if (g instanceof Campaign) {
+    const mine = g.golems.filter((x) => x.seat === seat && x.slot !== null);
+    c.golems?.forEach((slot, k) => (mine[k].slot = slot));
+  }
+  return g;
+}
 
 const campaignBot = fated();
 

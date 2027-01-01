@@ -18,7 +18,7 @@ import type { Side, Trove } from "../artifacts.ts";
 import { ACTIONS, type Ambition, AMBITIONS, byHand, type Card as CardType, FAITHFUL, SUITS } from "../cards.ts";
 import { dice, type Tally as Rolled, tally } from "../dice.ts";
 import { ACT_ENDS, actName, asks, capitalize, cardName, cardTitle, describe, ended, faceDown, faithTitle, FATE_NAMES, kitCard, place, prints, REGIMES, say, SCORED, systems, unsaid } from "../describe.ts";
-import { type Box, CARTELS as BASE_CARTELS, type Choice, type Decision, type Face, type Game, RAID, TARGET, TROPHIES } from "../game.ts";
+import { type Box, CARTELS as BASE_CARTELS, type Choice, type Decision, type Face, type Game, TARGET, TROPHIES } from "../game.ts";
 import { cluster, RESOURCES, type Resource as ResourceType, SYSTEMS, TYPE } from "../map.ts";
 import { FEATURES } from "../features.ts";
 import { POLITICS } from "../politics.ts";
@@ -28,13 +28,14 @@ import { ENGINE, type Stretch, UPDATED } from "../stretches.ts";
 import { Canvas } from "./Canvas";
 import { taken } from "./keys.ts";
 import { type Flight, Map, MAP_SIZE, MapMenu, Marks, spotsNow } from "./Map";
-import { agentsOn, bankOf, courtAt, type Crossing, crossing, guildAt, resourceAt, spentAt, steps, supplyOf } from "./changes.ts";
+import { agentsOn, bankOf, courtAt, type Crossing, crossing, guildAt, spentAt, steps, supplyOf } from "./changes.ts";
 import { type Move, moving } from "./moving.ts";
 import { CAMPAIGN_NAMES, Colors, HUE_NAMES, HUES, type Level, LEVELS, SEATS, shape, SUIT_COLORS, tint, VAULTS_NAME } from "./seats";
 import { aboard, type Dice, hitting, how, lit, onward, pick, type Picking, type Pieces as Snapshot, pieces, played, Prompt, type Slot, unpick } from "./Prompt";
 import { Roll, spread, Tally } from "./Dice";
 import { loadDice } from "./throw.ts";
 import { Moment, Review, useIdleReview, useReview } from "./Review";
+import { Slots } from "./Slots";
 import { Tip } from "./Tip";
 import { usePast } from "./past.ts";
 import { useStored } from "./stored.ts";
@@ -43,28 +44,7 @@ import { useDevice } from "./device";
 import { useSky } from "./Sky";
 import { showing } from "./Errors";
 import { Chat, Rate, Unread, useChats } from "./Feedback";
-import {
-  AmbitionIcon,
-  Building,
-  cardImage,
-  Chevron,
-  Pieces,
-  CourtName,
-  CourtSuit,
-  Prints,
-  fateImage,
-  Icon,
-  kitImage,
-  Initiative,
-  KeyIcon,
-  literal,
-  objectiveImage,
-  Piece,
-  Pip,
-  Resource,
-  Token,
-  WithIcons,
-} from "./Resource";
+import { AmbitionIcon, Building, cardImage, Chevron, Pieces, CourtName, CourtSuit, Prints, fateImage, Icon, kitImage, Initiative, literal, objectiveImage, Piece, Pip, Resource, Token, WithIcons } from "./Resource";
 
 type Saved = Doc<"games"> & { log: number[]; engines: Stretch[] };
 type Told = { out: Pick[]; starts: globalThis.Map<number, number[]>; at: { chapter: number; hand: number }; end: Game };
@@ -1939,9 +1919,6 @@ function FlagshipBoard({ game, seat, decision, choose, picked, setPicked }: { ga
   );
 }
 
-/** Where each city on the player board sits, in columns of slots: the third straddles slots 5 and 6. */
-const CITIES = [2, 3, 4.5, 6, 7];
-
 /** A decision's spend options by board slot, where a slot has exactly one. */
 function spends(d: Decision) {
   const by = Object.groupBy(
@@ -1949,81 +1926,6 @@ function spends(d: Decision) {
     (o) => o.slot,
   );
   return Object.values(by).flatMap((os) => (os!.length === 1 ? os! : []));
-}
-
-/**
- * A player board like the game's: the 6 resource slots with the keys a raid on each costs, and the
- * cities not yet built over the slots they close. The last two cities add +2 and +3 Power to each
- * ambition won.
- */
-function Slots({ game, seat, spend, choose }: { game: Game; seat: number; spend: { slot: number; i: number }[]; choose: (i: number) => void }) {
-  const p = game.players[seat];
-  const open = game.open(p);
-  const col = (c: number) => c * 28;
-  return (
-    <svg viewBox="0 0 221 40" className="font-numbers mx-auto mt-1 w-60 max-w-full">
-      {RAID.slice(0, 6).map((k, i) => (
-        <g key={i} className="fill-white opacity-50">
-          <title>{`A raid takes this slot for ${k} ${k === 1 ? "key" : "keys"}`}</title>
-          {Array.from({ length: k }, (_, j) => (
-            <Key key={j} x={col(i) + 12 + (j - (k - 1) / 2) * 4.5} y={5} />
-          ))}
-        </g>
-      ))}
-      {["+2", "+3"].map((b, i) => (
-        <text key={b} x={col(6 + i) + 12} y={9} textAnchor="middle" className="fill-white text-[9px] opacity-50">
-          <title>{`Building this city adds ${b} Power to each ambition won`}</title>
-          {b}
-        </text>
-      ))}
-      {p.slots.slice(0, 6).map((r, i) =>
-        r ? (
-          <g key={i} data-end={resourceAt(seat, i)}>
-            {/* the slot's size, for a narrow resource crossing the page */}
-            <rect x={col(i) + 2} y={16} width={20} height={20} fill="none" />
-            <Resource r={r} x={col(i) + 2} y={16} width={20} height={20} />
-            {spend
-              .filter((o) => o.slot === i)
-              .map((o) => (
-                <circle
-                  key={o.i}
-                  role="button"
-                  cx={col(i) + 12}
-                  cy={26}
-                  r={11.5}
-                  className="animate-pulse cursor-pointer fill-accent/15 stroke-accent stroke-2 drop-shadow-[0_0_4px_var(--accent)]"
-                  onClick={() => choose(o.i)}
-                >
-                  <title>{`Spend this ${r}`}</title>
-                </circle>
-              ))}
-          </g>
-        ) : (
-          <circle key={i} cx={col(i) + 12} cy={26} r={9.5} className={`fill-none ${i < open ? "stroke-white/50" : "stroke-white/10"}`} />
-        ),
-      )}
-      {game instanceof Campaign &&
-        game.golems.map(
-          (g, k) =>
-            g.seat === seat &&
-            g.slot !== null &&
-            g.slot < 6 && (
-              // the token sheet's Golems are cells 3 to 6, their backs on the back sheet
-              <svg key={`golem${k}`} x={col(g.slot) + 1} y={15} width={22} height={22} viewBox={`${((g.awake ? 3 + g.kind : 3) % 6) * 137} ${Math.floor((g.awake ? 3 + g.kind : 3) / 6) * 137} 137 137`}>
-                <title>{g.awake ? `The ${GOLEMS[g.kind]} Golem, filling this slot` : "A sleeping Golem, filling this slot"}</title>
-                <clipPath id={`golem-${seat}-${k}`}>
-                  <circle cx={((g.awake ? 3 + g.kind : 3) % 6) * 137 + 68.5} cy={Math.floor((g.awake ? 3 + g.kind : 3) / 6) * 137 + 68.5} r={67.5} />
-                </clipPath>
-                <image href={`/tokens/${g.awake ? "set" : "set-back"}.webp`} width={822} height={822} clipPath={`url(#golem-${seat}-${k})`} />
-              </svg>
-            ),
-        )}
-      {CITIES.map((c, i) => {
-        const here = i >= game.uncovered(p);
-        return (here || i >= 3) && <Building key={i} kind={p.leader === "LEAD17" ? "starport" : "city"} color={here ? SEATS[seat] : undefined} x={col(c) - 1} y={14} width={26} height={24} />;
-      })}
-    </svg>
-  );
 }
 
 const count = (k: number, kind: string) => `${k} ${k === 1 ? kind : kind === "city" ? "cities" : `${kind}s`}`;
@@ -3067,7 +2969,6 @@ const Undo = (props: SVGProps<SVGSVGElement>) => (
 );
 
 /** A raid key, upright and 7 tall, centered on (x, y). */
-const Key = ({ x, y }: { x: number; y: number }) => <KeyIcon x={x - 1.75} y={y - 3.5} width={3.5} height={7} />;
 
 /** The battle under way: who's fighting where, each side's pieces there, and the dice between them once rolled. */
 function Fight({ game, who, roll, at }: { game: Game; who: (s: number) => string; roll: Face; at?: Snapshot }) {
