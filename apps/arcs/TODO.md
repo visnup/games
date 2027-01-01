@@ -25,7 +25,7 @@ The user set this order on 2026-12-28, and put the first item on top since.
    - Campaign Kit One's bots need nothing of their own. With the kit on, no Fate completes over 4 points less for Medium (2026-12-29, `history/kit.md`). Look again once Hard's kit baseline exists.
    - Acts II and III come later.
 
-Turn notifications are a good idea and not urgent. Flagship totals and the map's auto-zoom are low priority.
+Flagship totals and the map's auto-zoom are low priority.
 
 ## The engine redesign
 
@@ -42,7 +42,17 @@ People play live since the Reddit post on 2026-12-18.
 
 The user asked on 2026-12-23 for what makes a game over days easier or nicer. Seats change hands about 80 times in a 3-player Leaders & Lore game and 260 in a campaign. Almost all of those are card plays, so shorten each wait and each return.
 
-- **Your turn: a notification.** The user called notifications important on 2026-12-23. A browser notification shows when the turn comes back to you while the tab is in the background. Ask for permission when the player turns notifications on. Safari on an iPhone shows none.
+- **A lobby that starts itself.** The user asked for it on 2026-12-31, to build together with web push. Two friends opened a table at different times that day and never saw each other (`kind-rain-jypt`).
+  - In the lobby, you set how many friends you're waiting for. Each shows as an open seat.
+  - Each friend who opens the link takes one. The last to arrive starts the game (`players:join`), so nobody has to be there at the same time.
+  - Start still works early, with bots or without the missing seats.
+  - The lobby keeps people for 12 hours (`keep` in `convex/players.ts`). Raise that to a few days while it waits for friends.
+  - Open seats in a started game don't help: the base game gives you one turn at most before it waits on someone, and a draft one pick.
+- **Web push: "Your turn" and "Your game started".** The user called notifications important on 2026-12-23. They reach a closed page on desktop and Android. An iPhone or iPad needs the site on its Home Screen first. It takes a service worker, a signing key (VAPID), and each browser's subscription in Convex. Keep the subscriptions off `games` and out of `games:get`. [open-arcs](https://github.com/willhaywood/open-arcs) has it since 2026-12-28 (its `docs/17-multiplayer.md`, 7c). Borrow these:
+  - A bell by your seat turns it on, and asks for permission then. In a tab on an iPhone, the bell shows the Home Screen steps.
+  - It tells you whenever the game waits on you, including in someone else's battle.
+  - It waits 20 seconds first, and sends nothing if you've acted or moved the mouse in the game by then.
+  - The server posts only to the push services of Google, Mozilla, Apple, and Microsoft.
 - **A Discord webhook for each table.** It posts when the turn moves to someone who's gone. Accept only `https://discord.com/api/webhooks/` URLs, turn mentions off, and never return the URL from a query. It needs no install on iOS. Browser push needs a home-screen install there.
 - **After a game.** When one person starts the table's next game, everyone else's end screen and review go at once. And nothing links to a finished campaign once its table starts another game.
 - **More for accounts.** Passkeys sign browsers in since 2026-12-29. Someone who loses their only passkey loses the account. Next: a second passkey, then deleting an account.
