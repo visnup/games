@@ -1,6 +1,6 @@
 import { type Ambition, AMBITIONS, byHand, type Card, MANDATE } from "../cards.ts";
 import { Fragment, type ReactNode, useEffect, useEffectEvent, useMemo, useState } from "react";
-import { asks, capitalize, cardName, cardTitle, cause, describe, FATE_NAMES, place, row, starts, wasted } from "../describe.ts";
+import { asks, capitalize, cardName, cardTitle, cause, describe, FATE_NAMES, pair, place, row, starts, wasted } from "../describe.ts";
 import { blocked, noRaid, type Note, surplus, why } from "../blocks.ts";
 import { objective, title } from "./goals.ts";
 import { type Choice, type Decision, type Game, mulberry32, type Of } from "../game.ts";
@@ -11,7 +11,7 @@ import { DieFace, faceName } from "./Dice";
 import { SEATS, SUIT_COLORS, tint } from "./seats";
 import { Slots } from "./Slots";
 import { useStored } from "./stored.ts";
-import { AmbitionIcon, CourtName, fateImage, objectiveImage, Resource, Token, Pip, WithIcons } from "./Resource";
+import { AmbitionIcon, CourtName, fateImage, Icon, literal, objectiveImage, Resource, Token, Pip, WithIcons } from "./Resource";
 
 type Option = { c: Choice; i: number };
 const of = <K extends Choice["kind"]>(options: Option[], kind: K) => options.filter((o) => o.c.kind === kind) as { c: Of<K>; i: number }[];
@@ -139,7 +139,7 @@ export function Prompt({
               )}
             </>
           ) : (
-            <WithCards text={describe(game, seat, c, who)} seat={seat} damaged={hurt(c)} />
+            <WithCards game={game} who={who} text={describe(game, seat, c, who)} seat={seat} damaged={hurt(c)} />
           )}
         </button>
       </li>
@@ -213,13 +213,13 @@ export function Prompt({
                 onClick={() => choose(i)}
                 data-tip={c.kind === "upgrade" || c.kind === "outfit" ? ABOARD[c.piece] : undefined}
               >
-                <WithCards text={shares![1]} seat={seat} damaged={hurt(c)} />
+                <WithCards game={game} who={who} text={shares![1]} seat={seat} damaged={hurt(c)} />
               </button>
             ),
           };
         });
       return (
-        <Row key={label} label={<WithCards text={label} seat={seat} />}>
+        <Row key={label} label={<WithCards game={game} who={who} text={label} seat={seat} />}>
           {clustered(buttons)}
           <Notes game={game} who={who} notes={shared.flatMap((o) => why(game, seat, o.c))} />
         </Row>
@@ -318,13 +318,13 @@ export function Prompt({
     const kind = c.kind === "reroll" ? "skirmish" : c.kind === "torpedo" && c.raid ? "raid" : "assault";
     return <Reroll header={header(`Reroll ${kind} dice?`)} kind={kind} options={rerolls} choose={choose} />;
   }
-  const paired = pairing(game, seat, who, options);
-  if (paired)
+  const paired = pairs(game, seat, who, options);
+  if (paired.length)
     return (
       <>
         {header(asks(game, who) ?? "Swap a card")}
-        <Pairs {...paired} choose={choose} />
-        <ul className="-mx-2 my-0 mt-1 flex list-none flex-col gap-1 p-0">{options.filter((o) => !paired.pairs.some((x) => x.i === o.i)).map(button)}</ul>
+        <Pairs game={game} seat={seat} who={who} options={paired} choose={choose} />
+        <ul className="-mx-2 my-0 mt-1 flex list-none flex-col gap-1 p-0">{options.filter((o) => !paired.some((x) => x.i === o.i)).map(button)}</ul>
       </>
     );
   const layouts = of(options, "arrange");
@@ -362,7 +362,7 @@ export function Prompt({
           {aboard(decision, picking.aboard).map(({ c, i }) => (
             <li key={i}>
               <button className="option w-full px-2 text-left" onClick={() => choose(i)}>
-                <WithCards text={describe(game, seat, c, who)} seat={seat} />
+                <WithCards game={game} who={who} text={describe(game, seat, c, who)} seat={seat} />
                 {(c.kind === "upgrade" || c.kind === "outfit") && <span className="block text-xs opacity-75">{ABOARD[c.piece]}</span>}
               </button>
             </li>
@@ -651,102 +651,106 @@ const Suited = ({ card, seat }: { card: Card; seat: number }) => (
 
 const CARDS = /((?:\d [a-z]+|(?:the )?Mandate) ✦+|(?:(?:an|the Machine's) )?Event card)/i;
 
-/** `text` with each action card `cardName` names as a chip, and the rest as `WithIcons` has it. */
-const WithCards = ({ text, seat, damaged }: { text: string; seat: number; damaged?: boolean }) =>
-  text.split(CARDS).map((run, i) => {
-    if (i % 2 === 0) return <WithIcons key={i} text={run} color={SEATS[seat]} damaged={damaged} />;
-    const [, number, suit] = run.match(/^(\d) (\w+)/) ?? [];
-    const pips = run.match(/✦/g)?.length ?? 0;
-    const card: Card = suit ? { suit: suit as Card["suit"], number: +number, pips } : pips ? MANDATE : { suit: "administration", number: 0, pips, event: true };
-    return (
+/** The card `cardName` calls `name`. */
+function named(name: string): Card {
+  const pips = name.split("✦").length - 1;
+  const [, number, suit] = /(\d) ([a-z]+)/.exec(name) ?? [];
+  return suit ? { suit: suit as Card["suit"], number: +number, pips } : pips ? MANDATE : { suit: "administration", number: 0, pips, event: true };
+}
+
+/** `text` with each action card `cardName` names as a chip, a player's agent as its icon, and the rest as `WithIcons` has it. */
+function WithCards({ game, who, text, seat, damaged }: { game: Game; who: (s: number) => string; text: string; seat: number; damaged?: boolean }) {
+  const agent = new RegExp(`an agent of (${game.players.map((_, s) => literal(who(s))).join("|")})(?!\\w)`);
+  return text.split(CARDS).map((run, i) =>
+    i % 2 ? (
       <span key={i} data-tip={capitalize(run.replace(/ ✦+/, ""))}>
-        <Chip card={card} seat={seat} className="-my-1 h-6 align-middle" />
+        <Chip card={named(run)} seat={seat} className="-my-1 h-6 align-middle" />
       </span>
-    );
-  });
-
-type Pick = { name: string; face: ReactNode; small: ReactNode };
-type Pair = { i: number; picks: [Pick, Pick] };
-type Pairing = { labels: [string, string]; pick: string; says: (a: ReactNode, b: ReactNode) => ReactNode; pairs: Pair[] };
-
-/** The options that each pick one thing from each of two lists, when there's more than one. */
-function pairing(game: Game, seat: number, who: (s: number) => string, options: Option[]): Pairing | null {
-  const face = (card: Card): Pick => ({ name: cardName(card), face: <Suited card={card} seat={seat} />, small: <Chip card={card} seat={seat} className="-my-1 h-6 align-middle" /> });
-  const cards = options
-    .flatMap(({ c, i }): { i: number; give: Card; take: Card; from?: number }[] => {
-      if (c.kind === "waltz") return [{ i, give: c.give, take: c.take }];
-      if (c.kind === "swap") return [{ i, give: c.give, take: c.take, from: c.seat }];
-      if (c.kind !== "manipulate" || c.take === undefined || c.give === undefined) return [];
-      const [give, take] = [game.players[seat].hand[c.give] as Card | undefined, game.players[c.rival].hand[c.take]];
-      return give ? [{ i, give, take, from: c.rival }] : [];
-    })
-    .sort((a, b) => last(a.give, b.give) || last(a.take, b.take));
-  if (cards.length > 1)
-    return {
-      labels: ["Swap my", cards[0].from === undefined ? "For" : `For ${who(cards[0].from)}’s`],
-      pick: "Pick a card from each side",
-      says: (a, b) => (
-        <>
-          Swap {a} for {b}
-        </>
-      ),
-      pairs: cards.map(({ i, give, take }) => ({ i, picks: [face(give), face(take)] })),
-    };
-  const text = (name: string, face: ReactNode = name): Pick => ({ name, face: <span className="px-1 text-sm">{face}</span>, small: name });
-  const schemes = of(options, "scheme");
-  if (schemes.length > 1)
-    return {
-      labels: ["Refill the Court with", "Place a Conspiracy on"],
-      pick: "Pick one from each side",
-      says: (a, b) => (
-        <>
-          Refill with {a}, Conspiracy on {b}
-        </>
-      ),
-      pairs: schemes.map(({ c, i }) => ({ i, picks: [text(game.players[seat].guild[c.card].name, <WithIcons text={game.players[seat].guild[c.card].name} />), text(capitalize(c.box))] })),
-    };
-  const foils = of(options, "foil");
-  if (foils.length < 2) return null;
-  return {
-    labels: ["Guess", "Is"],
-    pick: "Pick one from each side",
-    says: (a, b) => (
-      <>
-        Guess {a} is {b}
-      </>
+    ) : (
+      run.split(agent).map((words, k) => {
+        const color =
+          k % 2
+            ? tint(
+                game,
+                game.players.findIndex((_, s) => who(s) === words),
+              )
+            : undefined;
+        return color ? (
+          <span key={`${i} ${k}`} data-tip={`An agent of ${words}`} style={{ color }}>
+            {words}’s <Icon name="agent" color={color} className="inline size-[1.1em] align-[-0.2em]" />
+          </span>
+        ) : (
+          <WithIcons key={`${i} ${k}`} text={words} color={SEATS[seat]} damaged={damaged} />
+        );
+      })
     ),
-    pairs: foils.map(({ c, i }) => ({
-      i,
-      picks: [text(`Conspiracy ${c.plot + 1}`), text(`${who(c.of)}'s`, <span style={{ color: c.of < game.players.length ? tint(game, c.of) : undefined }}>{capitalize(`${who(c.of)}'s`)}</span>)],
-    })),
-  };
+  );
 }
 
 /** Hand order, with the Event cards last. */
 const last = (a: Card, b: Card) => +!!a.event - +!!b.event || byHand(a, b);
 
+type Paired = { i: number; text: string; picks: string[]; heads: string[] };
+
+/** The options that pick one thing from each of two lists, unless a list of one leaves a row of buttons. */
+function pairs(game: Game, seat: number, who: (s: number) => string, options: Option[]): Paired[] {
+  const out = options.flatMap(({ c, i }) => {
+    const text = describe(game, seat, c, who);
+    const found = pair(c, text);
+    return found ? [{ i, text, ...found }] : [];
+  });
+  const lone = [0, 1].some((k) => new Set(out.map((x) => x.picks[k])).size < 2);
+  return out.length < 2 || (lone && !CARDS.test(out[0].picks[0])) ? [] : out;
+}
+
 /** Two lists side by side, to pick one from each. */
-function Pairs({ labels, pick, says, pairs, choose }: Pairing & { choose: (i: number) => void }) {
-  const sides = [0, 1].map((k) => [...new Map(pairs.map(({ picks }) => [picks[k].name, picks[k]])).values()]);
-  const [picked, setPicked] = useState(() => sides.map((side) => (side.length === 1 ? side[0].name : null)));
-  const match = pairs.find(({ picks }) => picks.every((x, k) => x.name === picked[k]));
+function Pairs({ game, seat, who, options, choose }: { game: Game; seat: number; who: (s: number) => string; options: Paired[]; choose: (i: number) => void }) {
+  const list = (k: number, from: Paired[]) => {
+    const names = [...new Set(from.map((o) => o.picks[k]))];
+    return CARDS.test(names[0]) ? names.sort((a, b) => last(named(a), named(b))) : names;
+  };
+  const [first, second] = [list(0, options), list(1, options)];
+  const [picked, setPicked] = useState(() => [first, second].map((side) => (side.length === 1 ? side[0] : null)));
+  // a planet takes only its own type's Outrage, so the second list can wait on the first
+  const full = options.length === first.length * second.length;
+  const goes = (name: string | null) => list(1, full ? options : options.filter((o) => o.picks[0] === name));
+  const sides = [first, goes(picked[0])];
+  const match = options.find((o) => o.picks.every((x, k) => x === picked[k]));
+  const pick = (k: number, name: string) => setPicked(k ? [picked[0], name] : [name, goes(name).find((x) => x === picked[1]) ?? null]);
+  const face = (name: string) => {
+    if (CARDS.test(name))
+      return (
+        <>
+          <Chip card={named(name)} seat={seat} className="h-6" />
+          <Suit card={named(name)} />
+        </>
+      );
+    const resource = /^(material|fuel|weapon|relic|psionic)\b/.exec(name)?.[0];
+    const owner = game.players.findIndex((_, s) => name.replace(/'s$/, "") === who(s));
+    return (
+      <span className="px-1 text-sm" style={{ color: owner < 0 ? undefined : tint(game, owner) }}>
+        <WithIcons text={resource ? name : capitalize(name)} />
+        {resource && <span aria-hidden> {resource.replace(/^./, (x) => x.toUpperCase())}</span>}
+      </span>
+    );
+  };
   return (
     <div className="-mx-2 grid grid-cols-2 gap-x-2 gap-y-1">
       {sides.map((side, k) => (
-        <div key={k} role="group" aria-label={labels[k]} className="flex flex-col gap-1">
-          <span className="px-2 text-xs opacity-60">{labels[k]}</span>
-          {side.map(({ name, face }) => {
+        <div key={k} role="group" aria-label={options[0].heads[k]} className="flex flex-col gap-1">
+          <span className="px-2 text-xs opacity-60">{options[0].heads[k]}</span>
+          {side.map((name) => {
             const on = picked[k] === name;
             return (
-              <button key={name} className={`flex items-center gap-1.5 p-1 text-white ${on ? "bg-white/30" : "bg-white/8 hover:bg-white/20"}`} aria-pressed={on} onClick={() => setPicked(picked.with(k, name))}>
-                {face}
+              <button key={name} className={`flex items-center gap-1.5 p-1 text-white ${on ? "bg-white/30" : "bg-white/8 hover:bg-white/20"}`} aria-label={name} aria-pressed={on} onClick={() => pick(k, name)}>
+                {face(name)}
               </button>
             );
           })}
         </div>
       ))}
       <button className="primary col-span-2" disabled={!match} onClick={() => match && choose(match.i)}>
-        {match ? says(match.picks[0].small, match.picks[1].small) : pick}
+        {match ? <WithCards game={game} who={who} text={match.text} seat={seat} /> : "Pick one from each side"}
       </button>
     </div>
   );

@@ -608,6 +608,26 @@ export function interest(g: Game, seat: number, card: string) {
   );
   return { r, got, stolen, scarce: got + stolen < most };
 }
+/** The decisions that pick one thing from each of two lists: how an option's words name its two picks, and each list's heading. */
+const PAIRS: { [K in Choice["kind"]]?: [RegExp, first: string, second: string] } = {
+  agenda: [/^Declare (?<first>.*) for (?<second>.*)$/, "Declare", "For"],
+  captive: [/^Return (?:a Captive of )?(?<first>.*?)(?: for (?<second>.*))?$/, "Return a Captive of", "For"],
+  charm: [/^Discard (?<first>.*) to gain (?<second>.*)$/, "Discard", "To gain"],
+  dread: [/^Provoke (?<first>.*) Outrage for 2 ships at (?<second>.*)$/, "Provoke Outrage of", "Place 2 ships at"],
+  foil: [/^Guess (?<first>.*) is (?<second>.*)$/, "Guess", "Is"],
+  manipulate: [/^Take (?<second>.*) from (?<of>.*) for my (?<first>.*)$/, "Swap my", "For $<of>’s"],
+  scheme: [/^Refill the Court with (?<first>.*) to place a Conspiracy on (?<second>.*)$/, "Refill the Court with", "Place a Conspiracy on"],
+  swap: [/^Swap (?<first>.*) for (?<of>.*)'s (?<second>.*)$/, "Swap my", "For $<of>’s"],
+  waltz: [/^Swap (?<first>.*) for (?<second>.*)$/, "Swap my", "For"],
+};
+
+/** The two picks an option described as `text` makes, and their lists' headings. */
+export function pair(c: Choice, text: string) {
+  const [match, ...heads] = PAIRS[c.kind] ?? [];
+  const found = match?.exec(text)?.groups;
+  return found ? { picks: [found.first, found.second ?? "nothing"], heads: heads.map((h) => text.replace(match!, h!)) } : null;
+}
+
 /** Whether an option spends a resource or discards a card for nothing. */
 export const wasted = (c: Choice) => (c.kind === "spend" || c.kind === "prelude") && !!c.empty;
 
