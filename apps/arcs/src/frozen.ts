@@ -10,8 +10,8 @@ import type { Setup } from "./replay.ts";
 export { save };
 
 /** A new game of `setup`. */
-export const begin = (setup: Setup, rng: () => number): Game =>
-  setup.campaign
+export const begin = (setup: Setup, rng: () => number): Game => {
+  const game = setup.campaign
     ? new Campaign({ players: setup.players, rng, split: setup.split, kit: !!setup.kit, halls: !!setup.halls })
     : new Game({
         players: setup.players,
@@ -26,6 +26,9 @@ export const begin = (setup: Setup, rng: () => number): Game =>
         politics: setup.politics,
         feature: setup.feature,
       });
+  game.exact = true;
+  return game;
+};
 
 /** Where one engine leaves a game for the next: its board, and how many dice its seed has given. */
 export type Handoff = { board: string; draws: number };

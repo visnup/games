@@ -217,3 +217,18 @@ test("a game with a picked setup card uses that card, and replays from its picks
     assert.deepEqual(again.game.players, game.players);
   }
 });
+
+test("a rearrange offers people every layout, after the short list bots see", () => {
+  let asked = 0;
+  replay({ players: 3, seed: 1, bots: ["default", "default", "default"] }, [], {}, (g, d, c) => {
+    if (c.kind !== "arrange") return;
+    asked++;
+    const short = Object.assign(g.clone(), { exact: false }).decision()!.options;
+    const keys = d.options.map((x) => JSON.stringify(x));
+    assert.deepEqual(d.options.slice(0, short.length), short);
+    assert.ok(d.options.indexOf(c) < short.length);
+    assert.equal(new Set(keys).size, keys.length);
+    assert.ok(keys.includes(JSON.stringify({ kind: "arrange", slots: g.players[d.seat].slots })));
+  });
+  assert.ok(asked > 5);
+});

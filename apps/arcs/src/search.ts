@@ -24,6 +24,7 @@ const permutations = <T>(xs: T[]): T[][] => {
  */
 export function redeal(g: Game, seat: number, seed: number) {
   const c = g.clone();
+  c.exact = false;
   c.rng = mulberry32(seed);
   const seen = new Set(c.seen);
   // a Mandate's back names its owner, so everyone knows who still holds one

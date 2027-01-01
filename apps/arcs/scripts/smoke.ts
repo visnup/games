@@ -20,7 +20,7 @@ try {
   await page.goto(`${site}/smoke-test-${randomUUID().slice(0, 8)}`);
   await page.getByRole("button", { name: "Start with 2 bots" }).click();
   const box = page.locator("[data-decision]");
-  const button = box.locator("button.option, [data-stop]").or(box.getByRole("button", { name: /^(Move|End my turn|Pass|Don’t seize)$/ }));
+  const button = box.locator("button.option, [data-stop]").or(box.getByRole("button", { name: /^(Move|End my turn|Keep this arrangement|Pass|Don’t seize)$/ }));
   const lit = page.locator("g[data-system]:has(.animate-pulse)");
   for (let k = 0; k < PICKS; k++) {
     const next = page.locator(`[data-decision]:not([data-decision="${await box.getAttribute("data-decision")}"])`);

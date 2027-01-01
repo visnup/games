@@ -10,6 +10,8 @@ import { defaultPolicy } from "../players.ts";
 import { DieFace, faceName } from "./Dice";
 import { SEATS, tint } from "./seats";
 import { useStored } from "./stored.ts";
+import { type Chip, held } from "./slots.ts";
+import { Swap } from "./Swap";
 import { AmbitionIcon, CourtName, fateImage, objectiveImage, WithIcons, WithPips } from "./Resource";
 
 type Option = { c: Choice; i: number };
@@ -41,11 +43,12 @@ export function how(c: Choice) {
 /** A Flagship board's slot. */
 export type Slot = { slot: number; armor: boolean };
 
-/** Where the map stands while picking: a system, and a move's destination from it. A Slipstream has only the destination. `aboard` is a slot picked on the Flagship board instead. */
-export type Picking = { at: number | null; to: number | null; aboard?: Slot };
+/** Where the map stands while picking: a system, and a move's destination from it. A Slipstream has only the destination. `aboard` is a slot picked on the Flagship board instead. `layouts` are the resources after each time they moved, the newest last. */
+export type Picking = { at: number | null; to: number | null; aboard?: Slot; layouts?: Chip[][] };
 
 /** `picking` a step earlier, or null when nothing's picked. */
-export const unpick = ({ at, to, aboard }: Picking): Picking | null => (at === null && to === null && !aboard ? null : { at: to === null ? null : at, to: null });
+export const unpick = ({ at, to, aboard, layouts }: Picking): Picking | null =>
+  layouts?.length ? { at, to, layouts: layouts.slice(0, -1) } : at === null && to === null && !aboard ? null : { at: to === null ? null : at, to: null };
 
 /** The options that build or repair at a Flagship board's slot. */
 export const aboard = (d: Decision, { slot, armor }: Slot): Option[] =>
@@ -311,6 +314,15 @@ export function Prompt({
     const [{ c }] = options;
     const kind = c.kind === "reroll" ? "skirmish" : c.kind === "torpedo" && c.raid ? "raid" : "assault";
     return <Reroll header={header(`Reroll ${kind} dice?`)} kind={kind} options={rerolls} choose={choose} />;
+  }
+  if (options.every((o) => o.c.kind === "arrange")) {
+    const { layouts = [] } = picking;
+    return (
+      <>
+        {header(asks(game, who) ?? "Arrange your resources")}
+        <Swap game={game} decision={decision} chips={layouts.at(-1) ?? held(game, seat)} setChips={(chips) => setPicking({ at: null, to: null, layouts: [...layouts, chips] })} choose={choose} />
+      </>
+    );
   }
   if (picking.aboard)
     return (

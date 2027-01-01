@@ -12,7 +12,7 @@ Prune it whenever you touch it:
 
 ## Next
 
-The user set this order on 2026-12-28, and put the first two items on top since. Rearranging resources (The board) comes before them all: it's under way.
+The user set this order on 2026-12-28, and put the first two items on top since.
 
 1. **Friends who open the lobby at different times.** Two friends couldn't see each other on 2026-12-31 (`kind-rain-jypt`). One left 33 minutes before the other came, and the lobby keeps people for only 10. The user thinks they want a very asynchronous game. Next:
    - Keep people in the lobby for a day, and say how long each has been away.
@@ -60,7 +60,6 @@ The user asked on 2026-12-23 for what makes a game over days easier or nicer. Se
 ### The board
 
 - **Flagship totals.** Show what a Flagship board adds up to, in a small line like "2 attack dice · 1 ship left to build this turn". The dice are its fresh starports. The Ship Crane raises its ships a turn from 1 to 2 (`craned`).
-- **Rearranging resources.** Someone found it confusing (2026-12-31). The box lists every arrangement as a sentence, up to 24 of them. Instead, let a player tap two slots on their board to swap what they hold, Golems too. The box then holds one button, "Keep this arrangement". It still sends one `arrange` pick, so the engine doesn't change.
 - **Auto-zoom.** When a decision lights systems, fit them. When it lights none, fit the whole map.
 - **The keyboard.** I audited it on 2026-12-31, in Chrome at 1500×900. The map, the decision box, and undo have keys since (`docs/online.md`). What's left:
   - Later: a key for each action, at the system under the mouse. B builds, R repairs, T taxes, M moves from there and then to there, and F opens a battle's dice. With one way to do it, the key does it. With several, it opens that system's options. The user liked these on 2026-12-31.

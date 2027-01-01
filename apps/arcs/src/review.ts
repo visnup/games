@@ -25,6 +25,7 @@ export function point(setup: Setup, { n, g, d }: { n: number; g: Game; d: Decisi
   const won = g.players.map(() => 0);
   for (let j = 0; j < DEALS; j++) {
     const c = g.clone();
+    c.exact = false;
     c.rng = mulberry32(setup.seed + j);
     c.courtDeck = shuffle([...c.courtDeck], c.rng);
     c.policies = c.policies.map(() => defaultPolicy);

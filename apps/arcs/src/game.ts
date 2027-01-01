@@ -258,6 +258,8 @@ export function pull<T>(pile: T[], which: (x: T) => unknown) {
   if (i < 0) throw new Error("pull: nothing to take");
   return pile.splice(i, 1);
 }
+export type Arrange = Extract<Choice, { kind: "arrange" }>;
+
 export type Task = { /** The card or leader whose words opened this. */ cause?: string } & (
   | CampaignTask
   | { t: "chapter" }
@@ -601,6 +603,8 @@ export class Game {
   split = false;
   /** Whether starting resources stay in the slots setup puts them in. */
   fixed = true;
+  /** Whether a rearrange offers every layout after the ones that differ in raid cost. People's games do. Bots' playouts don't pay for it. */
+  exact = false;
   /** Whether cards of the second Court deck, `VAULTS_COURT`, are in play: it's the deck, or Reach Politics mixed some in. */
   vaults = false;
   /**
@@ -1331,7 +1335,7 @@ export class Game {
     this.renew(s, i);
     this.buildings[s][i] = { owner: seat, kind, damaged };
   }
-  /** Gains `r` from the supply into the leftmost empty open slot. */
+  /** Gains `r` from the supply into an empty slot (`fits`). */
   gain(seat: number, r: Resource) {
     if (!this.supply[r]) return this.log?.(`${seat} gains no ${r}: supply empty`);
     this.supply[r]--;
@@ -1406,12 +1410,53 @@ export class Game {
     fill(0, 0, 0);
     return out;
   }
-  /** Moves resources out of closed slots and in from `extra`, left to right; asks for discards if they don't fit. */
+  /**
+   * `short`, the arrangements that differ in raid cost, then every other layout if the game is `exact`.
+   * `golems` is how many Golems are in the slots. A saved pick is an option's index, so `short` comes first.
+   */
+  layouts(p: Player, short: Arrange[], golems = 0): Arrange[] {
+    if (!this.exact || short.length < 2) return short;
+    const spots = this.spots(p);
+    const key = (c: Arrange) => `${c.slots.map((r) => r ?? "")} ${c.golems}`;
+    const seen = new Set(short.map(key));
+    const out = [...short];
+    const slots: (Resource | null)[] = p.slots.map(() => null);
+    const at: number[] = Array(golems).fill(-1);
+    // a number is a Golem's place in `golems`
+    const left = new Map<Resource | number | null, number>(at.map((_, j) => [j, 1]));
+    const held = p.slots.filter((r) => r !== null);
+    for (const r of held) left.set(r, (left.get(r) ?? 0) + 1);
+    left.set(null, spots.length - held.length - golems);
+    const fill = (i: number) => {
+      if (i === spots.length) {
+        const c: Arrange = { kind: "arrange", slots: [...slots], ...(golems && { golems: [...at] }) };
+        if (!seen.has(key(c))) out.push(c);
+        return;
+      }
+      for (const [x, k] of left) {
+        if (!k) continue;
+        left.set(x, k - 1);
+        if (typeof x === "number") at[x] = spots[i];
+        else slots[spots[i]] = x;
+        fill(i + 1);
+        slots[spots[i]] = null;
+        left.set(x, k);
+      }
+    };
+    fill(0);
+    return out;
+  }
+  /** The order `open` slots fill in: the costliest to raid first, but setup puts resources in the 2 leftmost. */
+  fits(open: number) {
+    const slots = Array.from({ length: open }, (_, i) => i);
+    return this.turn ? slots.sort((a, b) => RAID[b] - RAID[a]) : slots;
+  }
+  /** Moves resources out of closed slots and in from `extra`; asks for discards if they don't fit. */
   fit(seat: number) {
     const p = this.players[seat];
     const open = this.open(p);
     for (let i = open; i < 6; i++) if (p.slots[i]) [p.extra, p.slots[i]] = [[...p.extra, p.slots[i]!], null];
-    for (let i = 0; i < open && p.extra.length; i++) if (!p.slots[i]) p.slots[i] = p.extra.shift()!;
+    for (const i of this.fits(open)) if (p.extra.length && !p.slots[i]) p.slots[i] = p.extra.shift()!;
     if (p.extra.length && !p.slots[6] && this.seventh(p)) p.slots[6] = p.extra.shift()!;
     if (p.extra.length) this.overflow(seat);
   }
@@ -2479,7 +2524,10 @@ export class Game {
         return [...new Set([...p.slots, ...p.extra].filter((r) => r !== null))].map((resource) => ({ kind: "discard", resource }));
       }
       case "arrange":
-        return this.arrangements(this.players[t.seat]).map((slots) => ({ kind: "arrange", slots }));
+        return this.layouts(
+          this.players[t.seat],
+          this.arrangements(this.players[t.seat]).map((slots) => ({ kind: "arrange", slots })),
+        );
       case "railgun": {
         const out = this.actions(this.battle!.attacker, ["battle"]).filter(
           (c): c is Of<"battle"> => c.kind === "battle" && c.system === t.c.system && c.defender === t.c.defender && !(c.imperial && !t.c.imperial) && !(c.judged && !t.c.judged),

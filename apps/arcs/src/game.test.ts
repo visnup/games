@@ -926,7 +926,7 @@ test("Elder Broker: Trade swaps with a Rival city you control, and its Prelude g
   prelude(g, 0);
   g.players[0].cities = 3;
   g.apply({ kind: "prelude", card: "BC23" });
-  assert.deepEqual(g.players[0].slots.slice(0, 4), ["fuel", "weapon", "material", "fuel"]);
+  assert.deepEqual(g.players[0].slots.slice(0, 4), ["fuel", "weapon", "fuel", "material"]);
   assert.equal(g.players[0].extra.length, 1, "the Weapon doesn't fit");
 });
 
@@ -1201,7 +1201,7 @@ test("Mystic: Attuned gains a Psionic when taxing on a Copy or Pivot; Cryptic st
   g.turn!.mode = "pivot";
   g.stack = [{ t: "act", seat: 0 }];
   g.apply({ kind: "nurture", system: s("1.2"), slot: 0 });
-  assert.deepEqual(g.players[0].slots.slice(0, 4), ["weapon", "psionic", "fuel", "psionic"], "Nurture too");
+  assert.deepEqual(g.players[0].slots.slice(0, 4), ["weapon", "psionic", "psionic", "fuel"], "Nurture too");
   const h = blank(3);
   leads(h, 0, "LEAD02");
   h.deploy();
@@ -1706,6 +1706,20 @@ test("Extra Lore: more lore cards laid out, and each player drafts that many and
     }
 });
 
+test("a gain goes in the costliest empty slot, and setup's in the leftmost", () => {
+  const g = blank(3);
+  const p = g.players[0];
+  Object.assign(p, { cities: 2, slots: ["fuel", null, "relic", null, null, null] });
+  g.supply.weapon = g.supply.material = 2;
+  turn(g, 0);
+  g.gain(0, "weapon");
+  g.gain(0, "material");
+  assert.deepEqual(p.slots, ["fuel", null, "relic", "material", null, "weapon"]);
+  g.turn = null;
+  g.gain(0, "weapon");
+  assert.equal(p.slots[1], "weapon");
+});
+
 test("Ancient Holdings: a seventh slot, filled last and raided for 4 keys", () => {
   const g = new Game({ players: 3, rng: mulberry32(1), leaders: true });
   g.lore = ["L13", ...g.lore.slice(1)];
@@ -1787,7 +1801,7 @@ test("LEAD10 Overseer: Ruthless hits the taxed city or the building starport to 
   g.apply({ kind: "tax", system: x, slot: 0 });
   assert.deepEqual(g.decision()!.options, [{ kind: "stop" }, { kind: "tax", system: x, slot: 0 }]);
   g.apply({ kind: "tax", system: x, slot: 0 });
-  assert.deepEqual([g.buildings[x][0]!.damaged, g.players[0].slots.slice(0, 2)], [true, ["weapon", "weapon"]]);
+  assert.deepEqual([g.buildings[x][0]!.damaged, g.players[0].slots.filter(Boolean)], [true, ["weapon", "weapon"]]);
   const y = s("1.2");
   g.buildings[y][0] = { owner: 0, kind: "city", damaged: false };
   g.apply({ kind: "tax", system: y, slot: 0 });

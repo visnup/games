@@ -31,6 +31,7 @@ import { type Flight, Map, MAP_SIZE, MapMenu, Marks, spotsNow } from "./Map";
 import { agentsOn, bankOf, courtAt, type Crossing, crossing, guildAt, resourceAt, spentAt, supplyOf } from "./changes.ts";
 import { type Move, moving } from "./moving.ts";
 import { CAMPAIGN_NAMES, Colors, HUE_NAMES, HUES, type Level, LEVELS, SEATS, shape, SUIT_COLORS, tint, VAULTS_NAME } from "./seats";
+import { laid as laidOut } from "./slots.ts";
 import { aboard, type Dice, hitting, how, lit, onward, pick, type Picking, type Pieces as Snapshot, pieces, played, Prompt, type Slot, unpick } from "./Prompt";
 import { Roll, spread, Tally } from "./Dice";
 import { loadDice } from "./throw.ts";
@@ -499,6 +500,14 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier, onRefuse
     return () => document.removeEventListener("visibilitychange", returned);
   }, []);
   const replayed = useMemo(() => rerun(people, saved.log.slice(0, at), earlier), [people, saved.log, at, earlier]);
+  const { decision, n } = replayed;
+  // kept with its decision's number, so a pick never outlives the decision it was for
+  const [kept, setKept] = useState<Picking & { n: number }>({ at: null, to: null, n });
+  const picking: Picking = kept.n === n ? kept : { at: null, to: null };
+  const setPicking = (p: Picking) => setKept({ ...p, n });
+  const layout = picking.layouts?.at(-1);
+  // your board follows the resources as you move them
+  const arranged = layout ? laidOut(replayed.game, seat, layout) : null;
   // a pick's ships fly while it waits to show, and the board follows as they land
   const calm = useMedia("(prefers-reduced-motion: reduce)");
   const pending = at < end ? picks[at] : undefined;
@@ -516,7 +525,7 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier, onRefuse
             n,
             from: dealt(p, seat),
             hand: handNow(),
-            before: replayed.game,
+            before: arranged ?? replayed.game,
             move: moving(replayed.game, p.seat, p.choice),
             spots: spotsNow(),
             pick: p,
@@ -546,7 +555,6 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier, onRefuse
   }, [pending, flight, at, own, speed, rolling, hold]);
   const [feedback, setFeedback] = useState(false);
   const past = useMemo(() => (viewing === null ? null : rerun(people, saved.log.slice(0, viewing + 1), earlier).game), [people, saved.log, viewing, earlier]);
-  const { decision, n } = replayed;
   const caught = at === saved.log.length && viewing === null;
   // few seize, so your turn's first options show at once, with seizing one of them
   const [seizing, setSeizing] = useState(-1);
@@ -573,10 +581,6 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier, onRefuse
     if (!(e instanceof ConvexError && ["that decision has been made", "that pick can't be taken back"].includes(e.data))) throw e;
   };
   const undoBack = (to: number) => (setSeizing(-1), undo({ game: saved._id, player: me!, n, to, engine: ENGINE }).catch(late));
-  // kept with its decision's number, so a pick never outlives the decision it was for
-  const [kept, setKept] = useState<Picking & { n: number }>({ at: null, to: null, n });
-  const picking: Picking = kept.n === n ? kept : { at: null, to: null };
-  const setPicking = (p: Picking) => setKept({ ...p, n });
   // the dice picked for a battle lie on the map, through the pick, until they roll
   const [laid, setLaid] = useState<{ n: number; at: number; dice: Dice } | null>(null);
   // a turn that ran out of actions, until its player confirms it
@@ -609,7 +613,7 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier, onRefuse
     } else if (e.metaKey || e.ctrlKey) return;
     else if (e.key === "Escape") {
       if (viewing !== null) setViewing(null);
-      else if (unpicked && picking.to === null) setPicking(unpicked);
+      else if (unpicked && picking.to === null && !layout) setPicking(unpicked);
       else if (folds) setOpen(!open);
     } else if ((e.key === "Enter" || e.key === " ") && !(keyed.current && document.activeElement !== document.body)) {
       const button = box.current!.querySelector<HTMLButtonElement>("[data-enter]");
@@ -753,7 +757,7 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier, onRefuse
           <div ref={spot} className={`relative mt-auto min-[640px]:w-70 ${hand ? "-mb-1" : "pt-10 max-[900px]:hidden"}`}>
             {hand && <div className="glass pointer-events-auto min-[640px]:pb-1">{hand}</div>}
           </div>
-          {seat >= 0 && <Seats {...seats} only="you" />}
+          {seat >= 0 && <Seats {...seats} game={viewing === null ? (arranged ?? game) : game} only="you" />}
         </div>
         <Sizer spot={spot} column={column} size={boards.size} seat={seat} className="left-[calc(17.5rem*var(--left))]">
           <Steps stacked {...boards.steps} tips={["Smaller boards and hand", "Bigger boards and hand"]} />

@@ -207,7 +207,7 @@ export function fuzz(base: boolean, only: number, from: number, chunk: number, n
             copies.push(["load", c]);
           });
           check("redeal", () => {
-            const c = redeal(g, d.seat, seed + step);
+            const c = Object.assign(redeal(g, d.seat, seed + step), { exact: g.exact });
             count(c);
             const e: Decision | null = c.decision();
             // a pick from the Court deck shows what a redeal hides

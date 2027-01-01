@@ -671,7 +671,7 @@ async function play(page: Page, until: Locator, order: Order, bots = 5e3) {
   const k = {
     end: box.getByRole("button", { name: /^(End my turn|Start the next chapter|Continue|Pass|Keep my hand|Don’t seize|Don’t reroll)$/ }).or(box.locator("[data-stop]")),
     option: box.locator("button.option").filter({ visible: true }),
-    confirm: box.getByRole("button", { name: /^(Lead|Surpass|Copy|Pivot|Battle (?!.*no dice).+|Move)$/ }),
+    confirm: box.getByRole("button", { name: /^(Lead|Surpass|Copy|Pivot|Battle (?!.*no dice).+|Move|Keep this arrangement)$/ }),
     lit: page.locator("g[data-system]:has(.animate-pulse)"),
   };
   let last: string | null = null;
@@ -738,6 +738,28 @@ test("No effect stays open for later decisions once it's opened", async ({ page 
   await idle.locator("summary").click();
   await page.reload();
   await expect(idle).toHaveJSProperty("open", false);
+});
+
+test("resources drag to other slots, your board follows, and undo puts them back", async ({ page }) => {
+  await startAt(page, { bots: ["default", "default"] }, (g, d) => d.seat === 0 && d.options[0].kind === "arrange" && new Set(g.players[0].slots.filter(Boolean)).size > 2);
+  const box = page.locator("[data-decision]");
+  const chips = box.locator("[aria-pressed]");
+  const labels = () => chips.evaluateAll((all) => all.map((x) => x.ariaLabel));
+  await expect(chips.first()).toBeVisible();
+  const before = await labels();
+  const board = page.locator("section.seat", { has: page.getByText("you", { exact: true }) }).locator("[data-end^=resource]");
+  const drawn = () => board.evaluateAll((all) => all.map((x) => x.innerHTML).join());
+  const was = await drawn();
+  await chips.nth(0).dragTo(chips.nth(2));
+  expect(await labels()).not.toEqual(before);
+  await expect.poll(drawn).not.toBe(was);
+  await page.getByTitle("Take back your last pick").click();
+  await expect.poll(labels).toEqual(before);
+  await expect.poll(drawn).toBe(was);
+  await chips.nth(0).click();
+  await chips.nth(2).click();
+  await box.getByRole("button", { name: "Keep this arrangement" }).click();
+  await expect(page.locator("ol li", { hasText: "Arrange" }).first()).toBeVisible();
 });
 
 test("a Flagship's lit slot offers its builds", async ({ page }) => {
