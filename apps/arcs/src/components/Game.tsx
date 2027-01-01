@@ -235,6 +235,7 @@ function Lobby({ table, me, settings, onStand }: { table: string; me: Id<"player
   // what came of sharing the link, in the seat it was for
   const [told, setTold] = useState<{ seat: number; text: string }>();
   const tell = (seat: number, text?: string | null) => setTold(text ? { seat, text } : undefined);
+  const friends = saved > 1 ? `${saved} friends` : "friend";
   /** Waits for `n` more people, or for nobody. */
   const wait = (n: number) => set({ people: n > 0 ? players.length + n : 0 });
   const others = players.filter((p) => p._id !== me);
@@ -331,7 +332,6 @@ function Lobby({ table, me, settings, onStand }: { table: string; me: Id<"player
               </li>
             )}
           </ul>
-          {saved > 0 && <p className="mt-2 mb-0 pl-3 text-sm opacity-75">The game starts by itself once everyone has a seat. You can close this page.</p>}
           <h2 className="label mt-5 mb-2 pl-3">Bots</h2>
           <ul aria-label="Bots" className="flex flex-col gap-1.5">
             {bots.map((kind, i) => (
@@ -513,12 +513,18 @@ function Lobby({ table, me, settings, onStand }: { table: string; me: Id<"player
           </label>
         </div>
         <div className="md:self-end">
+          {saved > 0 && (
+            <p className="mt-5 mb-0 text-center text-sm text-balance">
+              The game starts by itself once your {friends} {saved > 1 ? "join" : "joins"}. You can close this page.
+            </p>
+          )}
           <button
-            className="primary mt-5 w-full py-2 text-lg"
+            className={saved ? "quiet mt-3 w-full py-2" : "primary mt-5 w-full py-2 text-lg"}
+            hidden={saved > 0 && total < 2}
             disabled={total < 2 || total > seats}
             onClick={() => start({ table, players: players.map((p) => p._id), ...gameOf(settings, players.length), bots, versions: JSON.parse(process.env.VERSIONS!) })}
           >
-            {total < 2 ? (saved ? "Waiting for your friends" : "Invite a friend or add a bot to start") : `Start ${saved ? "now " : ""}with ${new Intl.ListFormat("en").format(company)}`}
+            {saved ? `Start without your ${friends}` : total < 2 ? "Invite a friend or add a bot to start" : `Start with ${new Intl.ListFormat("en").format(company)}`}
           </button>
           <p className="mt-3 mb-0 text-center text-sm opacity-75">
             New to Arcs? Read the{" "}

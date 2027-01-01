@@ -442,7 +442,7 @@ test("a lobby starts itself once the last friend it waits for arrives, with nobo
   await b.goto(`/${table}`);
   await expect(a.getByRole("button", { name: "Stop waiting for a friend" })).toHaveCount(1);
   await expect(b.getByRole("button", { name: "Stop waiting for a friend" })).toHaveCount(1);
-  await expect(a.getByRole("button", { name: "Start now with Player 2 and 2 bots" })).toBeVisible();
+  await expect(a.getByRole("button", { name: "Start without your friend" })).toBeVisible();
   await a.getByRole("link", { name: "Home" }).click();
   await expect(a.getByRole("listitem").filter({ hasText: table })).toContainText("Waiting for 1 more");
   await b.close({ runBeforeUnload: true });
@@ -463,7 +463,7 @@ test("a lobby stops waiting once you take back its invites or start early", asyn
   await b.goto(`/${table}`);
   await expect(b.getByRole("button", { name: "Start with Player 1 and 2 bots" })).toBeVisible();
   await a.getByRole("button", { name: "Invite a friend" }).click();
-  await a.getByRole("button", { name: "Start now with" }).click();
+  await a.getByRole("button", { name: "Start without your friend" }).click();
   await expect(yourBoard(a)).toBeVisible();
   await expect(yourBoard(b)).toBeVisible();
 });
