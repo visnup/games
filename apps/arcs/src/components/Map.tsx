@@ -1576,7 +1576,7 @@ export function MapMenu({
         )}
         <label className="flex items-center gap-2">
           <input type="checkbox" checked={centered} onChange={(e) => setCentered(e.target.checked)} />
-          Show cards centered
+          Show hovered cards centered
         </label>
         <label className="flex items-center gap-2">
           <input type="checkbox" checked={invert} onChange={(e) => setInvert(e.target.checked)} />
