@@ -45,28 +45,7 @@ import { useDevice } from "./device";
 import { useSky } from "./Sky";
 import { showing } from "./Errors";
 import { Chat, Rate, Unread, useChats } from "./Feedback";
-import {
-  AmbitionIcon,
-  Building,
-  cardImage,
-  Chevron,
-  Pieces,
-  CourtName,
-  CourtSuit,
-  Prints,
-  fateImage,
-  Icon,
-  kitImage,
-  Initiative,
-  KeyIcon,
-  literal,
-  objectiveImage,
-  Piece,
-  Pip,
-  Resource,
-  Token,
-  WithIcons,
-} from "./Resource";
+import { AmbitionIcon, Building, cardImage, Chevron, Pieces, CourtName, CourtSuit, Prints, fateImage, Icon, kitImage, Initiative, KeyIcon, literal, objectiveImage, Pip, Resource, Token, WithIcons } from "./Resource";
 
 type Saved = Doc<"games"> & { log: number[]; engines: Stretch[] };
 type Told = { out: Pick[]; starts: globalThis.Map<number, number[]>; at: { chapter: number; hand: number }; end: Game; begun: Begun[] };
@@ -968,6 +947,7 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier, onRefuse
             setPicking={setPicking}
             choose={choose}
             chooseAll={chooseAll}
+            isBot={(s) => bot(s) !== null}
             seize={early ? () => (setPicking({ at: null, to: null }), setSeizing(n)) : undefined}
             seizing={seizing === n}
             hints={saved.hints !== false}

@@ -13,7 +13,8 @@ import { SEATS, shape, SUIT_COLORS, tint } from "./seats";
 import { useStored } from "./stored.ts";
 import { type Chip as Held, held } from "./slots.ts";
 import { Swap } from "./Swap";
-import { AmbitionIcon, Building, CourtName, fateImage, Icon, objectiveImage, Piece, Pip, WithIcons, WithPips } from "./Resource";
+import { AmbitionIcon, Building, CourtName, fateImage, objectiveImage, Piece, Pip, Whose, WithIcons } from "./Resource";
+import { Given, Proposal, Proposed } from "./Summit";
 
 type Option = { c: Choice; i: number };
 const of = <K extends Choice["kind"]>(options: Option[], kind: K) => options.filter((o) => o.c.kind === kind) as { c: Of<K>; i: number }[];
@@ -86,6 +87,7 @@ export function Prompt({
   setPicking,
   choose,
   chooseAll,
+  isBot = () => false,
   seize,
   seizing,
   hints,
@@ -101,6 +103,7 @@ export function Prompt({
   choose: (i: number) => void;
   /** Makes several picks in a row, like a battle's hits. */
   chooseAll?: (picks: number[]) => void;
+  isBot?: (s: number) => boolean;
   /** Shows what to seize the initiative with, while that's still open. */
   seize?: () => void;
   /** Picking what to seize with, where the undo arrow is the way out. */
@@ -218,7 +221,11 @@ export function Prompt({
                 onClick={() => choose(i)}
                 data-tip={c.kind === "upgrade" || c.kind === "outfit" ? ABOARD[c.piece] : undefined}
               >
-                <WithCards game={game} who={who} text={shares![1]} seat={seat} damaged={hurt(c)} />
+                {c.kind === "force" && !("forced" in c.deal && c.deal.forced) && c.deal.a !== "forgive" ? (
+                  <Given game={game as Campaign} who={who} from={c.from} deal={c.deal} />
+                ) : (
+                  <WithCards game={game} who={who} text={shares![1]} seat={seat} damaged={hurt(c)} />
+                )}
               </button>
             ),
           };
@@ -333,6 +340,28 @@ export function Prompt({
         {header(asks(game, who) ?? "Swap a card")}
         <Pairs game={game} seat={seat} who={who} options={paired} choose={choose} />
         <ul className="-mx-2 my-0 mt-1 flex list-none flex-col gap-1 p-0">{options.filter((o) => !paired.some((x) => x.i === o.i)).map(button)}</ul>
+      </>
+    );
+  if (options.some((o) => o.c.kind === "answer"))
+    return (
+      <>
+        {header(asks(game, who) ?? "Your decision")}
+        <Proposed game={game as Campaign} who={who} seat={seat} />
+        <div className="-mx-2 grid grid-cols-2 gap-2">
+          {of(options, "answer").map(({ c, i }) => (
+            <button key={i} className="option px-2 text-center" onClick={() => choose(i)}>
+              {c.accept ? "Accept" : "Refuse"}
+            </button>
+          ))}
+        </div>
+      </>
+    );
+  if (chooseAll && options.some((o) => o.c.kind === "offer" || o.c.kind === "ask"))
+    return (
+      <>
+        {header(asks(game, who) ?? "Your decision")}
+        <Proposal game={game as Campaign} who={who} decision={decision} isBot={isBot} chooseAll={chooseAll} />
+        <ul className="-mx-2 my-0 mt-2 flex list-none flex-col gap-1 p-0">{list(options.filter((o) => !["offer", "ask", "add"].includes(o.c.kind)))}</ul>
       </>
     );
   if (picking.aboard)
@@ -612,19 +641,6 @@ const Row = ({ label, children }: { label: ReactNode; children: ReactNode }) => 
     <span className="mr-auto py-1 pl-2 text-sm">{label}</span>
     {children}
   </li>
-);
-
-/** Seat `s`'s `name` in its color, then its `icon`. */
-const Whose = ({ game, s, name, icon }: { game: Game; s: number; name?: string; icon?: string }) => (
-  <span style={{ color: tint(game, s) }}>
-    {name}
-    {name && icon && " "}
-    {icon && (
-      <span className="inline-flex align-[-0.2em]">
-        <Piece kind={icon} color={tint(game, s)} field={icon === "agent" ? undefined : tint(game, s)} className="size-[1.1em]" />
-      </span>
-    )}
-  </span>
 );
 
 type Step = { label: string; key: string; face: ReactNode; tip?: string };

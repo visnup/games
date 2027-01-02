@@ -5417,7 +5417,7 @@ test("Summits: a proposal can have several actions from each side, and all of th
     take({ kind: "add", give: true, deal: { a: "favor" } });
     take({ kind: "add", give: false, deal: { a: "resource", slot: 1 } });
     const who = (s: number) => ["me", "Bo", "Cy"][s];
-    assert.equal(asks(g, who), "Proposal to Bo: give fuel and a Favor ×2, get psionic");
+    assert.equal(asks(g, who), "Summit: proposal to Bo");
     take({ kind: "ask", deal: { a: "resource", slot: 0 } });
     assert.equal(g.decision()!.seat, 1);
     assert.equal(describe(g, 1, { kind: "answer", accept: true }, who), "Accept: me gives fuel and a Favor ×2 and gets psionic and weapon");

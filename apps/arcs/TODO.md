@@ -79,7 +79,7 @@ The user asked on 2026-12-23 for what makes a game over days easier or nicer. Se
 ### Campaigns online
 
 - **A complete and playable online campaign.** The user asked on 2026-12-20. Re-audit the board against the campaign's rules and cards. Survey what a person at a physical table sees and does that the site doesn't show or offer. Next: play a whole campaign on the dev server, and fix whatever stops it or leaves a person unsure what to do. The missing rules below come first, in the user's order of 2026-12-25.
-- **Summits with people.** Bots accepted 25 of 209 of people's proposals, in production on 2027-01-01 (`history/campaign.md`). Next: one box for the whole proposal, which shows whether a bot would accept it before you send it. Then offer the Magnate guide's trade by name: resources toward a Monopoly for Favors.
+- **Summits with people.** Bots accepted 25 of 209 of people's proposals, in production on 2027-01-01 (`history/campaign.md`). One box builds the whole proposal since 2027-01-01, and it shows whether a bot would accept. Next: count again once people have used it. Then offer the Magnate guide's trade by name: resources toward a Monopoly for Favors.
 - **The limit of 3 proposals a Summit** is ours. The rules have none (17.2). People reached it in 25 of the 130 Summits they proposed in. Lifting it for people is an engine change.
 - **Open offers in Summits.** Asked for by a campaign player on 2026-12-30 (`grand-nova-6gzn`). They want to know what a bot is likely to trade during a Summit. With people, they want to put up what they have and let someone name a price. Next: design both.
 - **Take-backs** stop at the last hidden draw or another person's pick.

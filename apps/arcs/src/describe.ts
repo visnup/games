@@ -333,10 +333,10 @@ const STOPS: { [K in Task["t"]]?: Ask<K> } = {
     const left = PROPOSALS - t.made[t.seat];
     return [`Summit: ${left} proposal${left === 1 ? "" : "s"} left`, "Make no more proposals"];
   },
-  ask: (t, g, who) => {
-    const { give, get } = sides(t);
-    const side = (from: number, x: Deal[]) => deals(g as Campaign, from, x, anyone(g, who), (s) => place(s, g));
-    return [`Proposal to ${who(t.to)}: give ${side(t.seat, give)}${get.length ? `, get ${side(t.to, get)}` : ""}`, ""];
+  answer: (t, _, who) => [`Summit: ${who(t.from)}’s proposal`, ""],
+  consent: (t, _, who) => [`Summit: ${who(t.from)}’s proposal needs your consent`, ""],
+  ask: (t, _, who) => {
+    return [`Summit: proposal to ${who(t.to)}`, ""];
   },
   agents: ["Place agents", "Place no more agents"],
   looms: ["Blight Looms", "Purge nothing"],
@@ -1079,6 +1079,9 @@ function deal(g: Campaign, from: number, d: Deal, who: (s: number) => string, at
       return `peace in ${ordinal(d.cluster)}`;
   }
 }
+
+/** What `from` gives in a Summit deal, in a few words. */
+export const dealt = (g: Campaign, from: number, d: Deal, who: (s: number) => string) => deal(g, from, d, anyone(g, who), (s) => place(s, g));
 
 /** One side of a Summit proposal, with how many of each thing it has more than one of. */
 function deals(g: Campaign, from: number, side: Deal[], who: (s: number) => string, at: (s: number) => string): string {

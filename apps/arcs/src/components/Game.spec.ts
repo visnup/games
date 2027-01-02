@@ -926,17 +926,22 @@ test("on touch, a tap beside a card's name picks at once", async ({ browser }) =
 
 test("a Summit proposal takes more than one thing from each side", async ({ page }) => {
   test.setTimeout(20e3);
-  await startAt(page, { bots: ["default", "default"], campaign: true }, (_, d) => d.seat === 0 && d.options.some((c) => c.kind === "add" && c.give) && d.options.some((c) => c.kind === "add" && !c.give));
+  await startAt(page, { bots: ["default", "default"], campaign: true }, (_, d) => d.seat === 0 && [1, 2].some((to) => d.options.filter((c) => c.kind === "offer" && c.to === to).length > 2));
   const box = page.locator("[data-decision]");
-  const row = (label: string) => box.locator("li").filter({ hasText: label }).getByRole("button");
-  const heading = box.getByRole("heading", { name: /^Proposal to/ });
-  await expect(heading).not.toContainText(", get ");
-  await row("First, also ask for").first().click();
-  await expect(heading).toContainText(", get ");
-  await row("First, also give").first().click();
-  await expect(heading).toContainText(/ and | ×2/);
-  await row("Propose it, asking for").filter({ hasText: "Nothing more" }).click();
-  await expect(heading).toHaveCount(0);
+  const propose = box.getByRole("button", { name: /^Propose to/ });
+  await expect(propose).toBeDisabled();
+  const gives = box.getByRole("group", { name: "You give" }).getByRole("button");
+  await gives.nth(0).click();
+  await gives.nth(1).click();
+  await box
+    .getByRole("group", { name: / gives$/ })
+    .getByRole("button")
+    .first()
+    .click();
+  await expect(box.getByRole("status")).toContainText(/would (accept|refuse)/);
+  const before = await box.getAttribute("data-decision");
+  await propose.click();
+  await expect(box).not.toHaveAttribute("data-decision", before!);
 });
 
 test("two people at one table each see the game", async ({ browser }) => {

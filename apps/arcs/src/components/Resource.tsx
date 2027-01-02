@@ -9,6 +9,8 @@ import { FEATURES } from "../features.ts";
 import { POLITICS } from "../politics.ts";
 import { VAULTS_COURT } from "../vaults.ts";
 import { SHAPES } from "./shapes.ts";
+import type { Game } from "../game.ts";
+import { tint } from "./seats";
 
 // Sampled from the game's resource tokens (arcs-ttpg's resources.jpg): each icon's color, then its field's.
 export const RESOURCE_COLORS: Record<string, string> = { material: "#9c5484", fuel: "#8c742c", weapon: "#cc5424", relic: "#9ccce4", psionic: "#e46c84" };
@@ -398,6 +400,19 @@ export function Token({ cell, back, tip }: { cell: number; back?: boolean; tip?:
 /** One piece in its owner's color, by its `shape`. Blight is its token. */
 export const Piece = ({ color, kind, field = "none", className = "size-3.5" }: { color: string; kind: string; field?: string; className?: string }) =>
   kind === "blight" || kind === "damaged blight" ? <Token cell={35} back={kind === "blight"} /> : <Icon name={kind} color={color} field={field} className={className} />;
+
+/** Seat `s`'s `name` in its color, then its `icon`. */
+export const Whose = ({ game, s, name, icon }: { game: Game; s: number; name?: string; icon?: string }) => (
+  <span style={{ color: tint(game, s) }}>
+    {name}
+    {name && icon && " "}
+    {icon && (
+      <span className="inline-flex align-[-0.2em]">
+        <Piece kind={icon} color={tint(game, s)} field={icon === "agent" ? undefined : tint(game, s)} className="size-[1.1em]" />
+      </span>
+    )}
+  </span>
+);
 
 /** A count of pieces in their owner's color: a trophy, or ships on a card. */
 export const Pieces = ({ color, k, kind, leads }: { color: string; k: number; kind: string; leads?: boolean }) => (
