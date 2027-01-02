@@ -156,7 +156,7 @@ export function fuzz(base: boolean, only: number, from: number, chunk: number, n
         }
         // people can trade without end in a Summit, so random picks would
         talked = task === "talks" || task === "ask" ? talked + 1 : task === "act" ? 0 : talked;
-        if (talked > 200)
+        if (talked > 50)
           pick = Math.max(
             0,
             d.options.findIndex((c) => c.kind === "stop"),
