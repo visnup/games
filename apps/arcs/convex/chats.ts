@@ -1,7 +1,7 @@
 import { v } from "convex/values";
 import { colorsOf } from "../src/colors.ts";
 import type { Doc, Id } from "./_generated/dataModel.js";
-import { internalQuery, mutation, type MutationCtx, query, type QueryCtx } from "./_generated/server.js";
+import { internalMutation, internalQuery, mutation, type MutationCtx, query, type QueryCtx } from "./_generated/server.js";
 import { numberOf, seatOf } from "./tables.js";
 import { owner } from "./owner.js";
 import { message } from "./schema.js";
@@ -85,16 +85,22 @@ export const details = query({
 export const all = internalQuery({ args: {}, handler: async (ctx) => Promise.all((await newest(ctx)).map(async (c) => ({ ...c, ...(await about(ctx, c.game)) }))) });
 
 /** Says `text` in chat `id` as the site's owner, or with `edit` changes the last thing they said. */
+async function answer({ db }: MutationCtx, id: Id<"chats">, text: string, edit?: boolean) {
+  const { messages } = (await db.get("chats", id))!;
+  const last = messages.findLastIndex((m) => m.seat === undefined);
+  await db.patch("chats", id, { messages: edit && last >= 0 ? messages.with(last, { ...messages[last], text }) : [...messages, { text, at: Date.now() }] });
+}
+
 export const reply = mutation({
   args: { id: v.id("chats"), text: v.string(), edit: v.optional(v.boolean()), key: v.string() },
   handler: async (ctx, { id, text, edit, key }) => {
     await owner(ctx, key);
-    const { db } = ctx;
-    const { messages } = (await db.get("chats", id))!;
-    const last = messages.findLastIndex((m) => m.seat === undefined);
-    await db.patch("chats", id, { messages: edit && last >= 0 ? messages.with(last, { ...messages[last], text }) : [...messages, { text, at: Date.now() }] });
+    await answer(ctx, id, text, edit);
   },
 });
+
+/** `reply` for `scripts/feedback.ts`. */
+export const respond = internalMutation({ args: { id: v.id("chats"), text: v.string() }, handler: (ctx, { id, text }) => answer(ctx, id, text) });
 
 /** Marks chat `id` as needing no reply, or undoes that, as the site's owner. */
 export const resolve = mutation({
