@@ -1267,7 +1267,7 @@ const TRY_KINDS: Record<string, Choice["kind"][]> = {
  * Each of `seats`' Power margin less twice its objective left, after taking option `i` (if any) on a
  * copy of `c0` and playing on with `fated` to the end of the chapter `ahead` chapters on.
  */
-function outlook(c0: Campaign, i: number | null, seed: number, seats: number[], ahead = 1): number[] {
+export function outlook(c0: Campaign, i: number | null, seed: number, seats: number[], ahead = 1): number[] {
   const c = c0.clone() as Campaign;
   c.rng = mulberry32(seed);
   const me = (bot ??= fated(PLAYER));
@@ -1853,7 +1853,7 @@ const swings = (c: Campaign, yes: number, no: number, seats: number[], ahead: nu
  * Whether a seat takes the proposal on the stack, by its gains on 16 deals: only past 2 standard errors.
  * Accepting any gain above 0 took about half the deals worth nothing.
  */
-function agrees(c: Campaign, gains: number[]): boolean {
+export function agrees(c: Campaign, gains: number[]): boolean {
   const mean = gains.reduce((a, b) => a + b) / 16;
   const se = Math.sqrt(gains.reduce((a, b) => a + (b - mean) ** 2, 0) / 15 / 16);
   const asked = (c.stack.at(-1) as { get?: unknown }).get;

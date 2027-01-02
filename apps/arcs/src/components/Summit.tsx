@@ -4,7 +4,7 @@ import { capitalize, dealt } from "../describe.ts";
 import { fated } from "../fated.ts";
 import type { Decision, Game } from "../game.ts";
 import { Building, Whose, WithIcons } from "./Resource";
-import { propose } from "./propose.ts";
+import { propose } from "../propose.ts";
 import { shape, tint } from "./seats";
 
 type Who = (s: number) => string;
@@ -73,6 +73,78 @@ const Heading = ({ game, who, s, you }: { game: Game; who: Who; s: number; you: 
   <span className="px-2 text-xs opacity-75">{you ? "You give" : <span style={{ color: tint(game, s) }}>{capitalize(who(s))} gives</span>}</span>
 );
 
+export type Both = [Deal[], Deal[]];
+
+/** What each of `seats` can give the other, to add to what's `made` of a trade and take back. `fresh` marks what a counteroffer added. */
+export function Sides({
+  game,
+  who,
+  seats,
+  made = [[], []],
+  added,
+  setAdded,
+  fresh,
+  disabled,
+}: {
+  game: Campaign;
+  who: Who;
+  seats: number[];
+  made?: Both;
+  added: Both;
+  setAdded: (x: Both) => void;
+  fresh?: [number, Deal];
+  disabled?: boolean;
+}) {
+  const whole = seats.map((_, k) => [...made[k], ...added[k]]);
+  const parts = whole.flatMap((side, k) => side.map((d) => ({ by: seats[k], d })));
+  return (
+    <div className="-mx-2 grid grid-cols-2 gap-2">
+      {seats.map((s, k) => {
+        const name = (d: Deal) => dealt(game, s, d, who);
+        const more = Map.groupBy(game.beside(s, seats[1 - k], parts), name);
+        const count = Map.groupBy(whole[k], name);
+        const all = [...Map.groupBy([...game.deals(s, seats[1 - k]), ...whole[k]], name)].map(([text, [d]]) => ({ text, d }));
+        const press = (text: string) => {
+          const next = more.get(text)?.[0];
+          const side = next ? [...added[k], next] : added[k].filter((d) => name(d) !== text);
+          setAdded(k ? [added[0], side] : [side, added[1]]);
+        };
+        return (
+          <div key={s} role="group" aria-label={k ? `${capitalize(who(s))} gives` : "You give"} className="flex min-w-0 flex-col gap-1.5">
+            <Heading game={game} who={who} s={s} you={!k} />
+            {[0, 1, 2].map((g) => {
+              const here = all.filter(({ d }) => group(d) === g);
+              return (
+                here.length > 0 && (
+                  <div key={g} className="flex flex-wrap gap-1">
+                    {here.map(({ text, d }) => {
+                      const n = count.get(text)?.length ?? 0;
+                      const isNew = fresh?.[0] === k && name(fresh[1]) === text;
+                      return (
+                        <button
+                          key={text}
+                          className={`px-2 py-1 text-white disabled:opacity-40 ${n ? "bg-white/30" : "bg-white/8 enabled:hover:bg-white/20"} ${isNew ? "ring-2 ring-white/80" : ""}`}
+                          aria-pressed={n > 0}
+                          disabled={disabled || (!more.has(text) && !added[k].some((x) => name(x) === text))}
+                          onClick={() => press(text)}
+                        >
+                          <Given game={game} who={who} from={s} deal={d} />
+                          {n > 1 && ` ×${n}`}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )
+              );
+            })}
+            {!all.length && <span className="px-2 opacity-60">Nothing</span>}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 /** A Summit proposal in one box: whom to propose to, and what each side gives. Nothing is picked until it's proposed. */
 export function Proposal({ game, who, decision, isBot, chooseAll }: { game: Campaign; who: Who; decision: Decision; isBot: (s: number) => boolean; chooseAll: (picks: number[]) => void }) {
   const me = decision.seat;
@@ -81,8 +153,8 @@ export function Proposal({ game, who, decision, isBot, chooseAll }: { game: Camp
   const begun = top.t === "ask" ? { to: top.to, ...sides(top) } : undefined;
   const rivals = begun ? [begun.to] : game.players.flatMap((_, s) => (s === me ? [] : [s]));
   const [to, setTo] = useState(rivals[0]);
-  const [added, setAdded] = useState<[Deal[], Deal[]]>([[], []]);
-  const made: [Deal[], Deal[]] = begun ? [begun.give, begun.get] : [[], []];
+  const [added, setAdded] = useState<Both>([[], []]);
+  const made: Both = begun ? [begun.give, begun.get] : [[], []];
   const seats = [me, to];
   const whole = seats.map((_, k) => [...made[k], ...added[k]]);
   const parts = whole.flatMap((side, k) => side.map((d) => ({ by: seats[k], d })));
@@ -101,10 +173,6 @@ export function Proposal({ game, who, decision, isBot, chooseAll }: { game: Camp
     const wait = setTimeout(ask, 200);
     return () => clearTimeout(wait);
   }, [asks, key]);
-  const press = (k: number, name: string, next: Deal | undefined) => {
-    const side = next ? [...added[k], next] : added[k].filter((d) => dealt(game, seats[k], d, who) !== name);
-    setAdded(k ? [added[0], side] : [side, added[1]]);
-  };
   const rival = <span style={{ color: tint(game, to), WebkitTextStroke: "3px black", paintOrder: "stroke" }}>{capitalize(who(to))}</span>;
   return (
     <div className="-mx-2 flex flex-col gap-2 rounded-lg bg-white/5 p-2 text-sm">
@@ -127,45 +195,7 @@ export function Proposal({ game, who, decision, isBot, chooseAll }: { game: Camp
           ))}
         </div>
       )}
-      <div className="-mx-2 grid grid-cols-2 gap-2">
-        {seats.map((s, k) => {
-          const names = (deals: Deal[]) => Map.groupBy(deals, (d) => dealt(game, s, d, who));
-          const more = names(game.beside(s, seats[1 - k], parts));
-          const count = names(whole[k]);
-          const all = [...names([...game.deals(s, seats[1 - k]), ...made[k]])].map(([name, [d]]) => ({ name, d }));
-          return (
-            <div key={s} role="group" aria-label={k ? `${capitalize(who(s))} gives` : "You give"} className="flex min-w-0 flex-col gap-1.5">
-              <Heading game={game} who={who} s={s} you={!k} />
-              {[0, 1, 2].map((g) => {
-                const here = all.filter(({ d }) => group(d) === g);
-                return (
-                  here.length > 0 && (
-                    <div key={g} className="flex flex-wrap gap-1">
-                      {here.map(({ name, d }) => {
-                        const n = count.get(name)?.length ?? 0;
-                        const next = more.get(name)?.[0];
-                        return (
-                          <button
-                            key={name}
-                            className={`px-2 py-1 text-white disabled:opacity-40 ${n ? "bg-white/30" : "bg-white/8 enabled:hover:bg-white/20"}`}
-                            aria-pressed={n > 0}
-                            disabled={!next && !added[k].some((x) => dealt(game, s, x, who) === name)}
-                            onClick={() => press(k, name, next)}
-                          >
-                            <Given game={game} who={who} from={s} deal={d} />
-                            {n > 1 && ` ×${n}`}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  )
-                );
-              })}
-              {!all.length && <span className="px-2 opacity-60">Nothing</span>}
-            </div>
-          );
-        })}
-      </div>
+      <Sides game={game} who={who} seats={seats} made={made} added={added} setAdded={setAdded} />
       <button
         className="primary"
         disabled={!parts.length}

@@ -1,6 +1,6 @@
-import type { Campaign, Deal } from "../campaign.ts";
-import { dealt } from "../describe.ts";
-import type { Choice, Decision } from "../game.ts";
+import type { Campaign, Deal } from "./campaign.ts";
+import { dealt } from "./describe.ts";
+import type { Choice, Decision } from "./game.ts";
 
 /** The picks that propose `give` for `get` to `to`, past what's `made` of it, and the game once it's proposed. */
 export function propose(game: Campaign, decision: Decision, to: number, [give, get]: [Deal[], Deal[]], who: (s: number) => string) {

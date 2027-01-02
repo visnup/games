@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { Campaign, type Deal, sides } from "../campaign.ts";
-import { dealt } from "../describe.ts";
-import { mulberry32, randomPolicy } from "../game.ts";
+import { Campaign, type Deal, sides } from "./campaign.ts";
+import { dealt } from "./describe.ts";
+import { mulberry32, randomPolicy } from "./game.ts";
 import { propose } from "./propose.ts";
 
 test("a proposal's picks put it to the Rival as it was built", () => {

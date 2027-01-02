@@ -1,5 +1,5 @@
 import { type Ambition, AMBITIONS, byHand, type Card, MANDATE } from "../cards.ts";
-import { Fragment, type ReactNode, useEffect, useEffectEvent, useMemo, useState } from "react";
+import { Fragment, type ReactNode, useContext, useEffect, useEffectEvent, useMemo, useState } from "react";
 import { asks, capitalize, cardName, cardTitle, cause, courtTitle, describe, FATE_NAMES, pair, place, plotter, row, starts, wasted } from "../describe.ts";
 import { blocked, noRaid, type Note, surplus, why } from "../blocks.ts";
 import { objective, title } from "./goals.ts";
@@ -14,6 +14,7 @@ import { useStored } from "./stored.ts";
 import { type Chip as Held, held } from "./slots.ts";
 import { Swap } from "./Swap";
 import { AmbitionIcon, Building, CourtName, fateImage, objectiveImage, Piece, Pip, Whose, WithIcons } from "./Resource";
+import { Haggle, Haggler } from "./Haggle";
 import { Given, Proposal, Proposed } from "./Summit";
 
 type Option = { c: Choice; i: number };
@@ -117,6 +118,7 @@ export function Prompt({
 }) {
   const options = decision.options.map((c, i) => ({ c, i })).filter(({ c }) => !(seizing && c.kind === "seize" && !c.card) && !surplus(game, seat, c));
   const { at, to, battling } = picking;
+  const haggler = useContext(Haggler);
   const groups = useMemo(() => (chooseAll ? batches(game, decision) : null), [chooseAll, game, decision]);
   const turn = game.turn?.seat === seat ? game.turn : null;
   /** Whether what `c` builds arrives damaged. */
@@ -360,7 +362,11 @@ export function Prompt({
     return (
       <>
         {header(asks(game, who) ?? "Your decision")}
-        <Proposal game={game as Campaign} who={who} decision={decision} isBot={isBot} chooseAll={chooseAll} />
+        {haggler && options.some((o) => o.c.kind === "offer") ? (
+          <Haggle game={game as Campaign} who={who} decision={decision} haggler={haggler} />
+        ) : (
+          <Proposal game={game as Campaign} who={who} decision={decision} isBot={isBot} chooseAll={chooseAll} />
+        )}
         <ul className="-mx-2 my-0 mt-2 flex list-none flex-col gap-1 p-0">{list(options.filter((o) => !["offer", "ask", "add"].includes(o.c.kind)))}</ul>
       </>
     );
