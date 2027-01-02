@@ -43,7 +43,7 @@ export function Haggle({ game, who, decision, haggler }: { game: Campaign; who: 
     if (!change)
       return (
         <>
-          No, but I’d give {all(to, trade.get)} for {all(me, trade.give)}.
+          {asked ? "Nothing" : "No"}, but I’d give {all(to, trade.get)} for {all(me, trade.give)}.
         </>
       );
     const { side, less, more } = change;
