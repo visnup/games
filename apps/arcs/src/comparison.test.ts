@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ARSENAL, Campaign, LEAGUE, TWISTED, VAULT } from "./campaign.ts";
+import { declarable } from "./cards.ts";
 import { describe } from "./describe.ts";
 import { CAMPAIGN_CARDS, FATE_CARDS, LIAISONS } from "./fates.ts";
 import { type Choice, face, mulberry32, type Of, SHIP } from "./game.ts";
@@ -178,6 +179,22 @@ test("F309 Weapon Cartel: its Weapons count toward Warlord only with War Profite
   g.laws.push("F320");
   // the 5 it holds and the card's own icon
   assert.equal(g.count("warlord", p.seat), 6);
+});
+
+test("F317 Weapon Monopoly: its Weapons count toward Warlord once, with War Profiteering or without", () => {
+  // F317: "Add Weapons on here to Warlord." F320: "the total of Trophies and Weapons icons from resources and cards"
+  const g = act(2);
+  clear(g);
+  g.monopolies = RESOURCES.map((r) => (r === "weapon" ? 0 : null));
+  assert.equal(g.count("warlord", 0), 5);
+  g.laws.push("F320");
+  assert.equal(g.count("warlord", 0), 5);
+  // Weapons aren't Trophies, which the Elder (LEAD01) asks about
+  assert.equal(g.trophied(g.players[0]), 0);
+});
+
+test("an event card declares nothing", () => {
+  assert.deepEqual(declarable({ suit: "administration", number: -1, pips: 0, event: true }), []);
 });
 
 test("BC19 Loyal Empaths and BC15 Loyal Marines pay for Blight Society, Anger and Ceasefires with any resource", () => {

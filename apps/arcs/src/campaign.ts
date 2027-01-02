@@ -30,7 +30,6 @@ import {
   AGENT,
   type Box,
   type Turn,
-  CARTELS as BASE_CARTELS,
   CITY,
   type Choice,
   keep,
@@ -58,7 +57,7 @@ import {
 export { BANNER };
 import { HALLS_CARDS, HERALD_EDICTS, HERALDS, NEW_FATES } from "./halls.ts";
 import { cluster, isGate, name, RESOURCES, type Resource, SLOTS, SYSTEMS, TYPE } from "./map.ts";
-import { ARSENAL, box, BOXES, CAPTIVE, captive, CELLS, type Goes, HOARD, LEAGUE, type Rule, type Store, SYMPATHY, TRUST, TWISTED, VAULT, WELL } from "./cards/rule.ts";
+import { ARSENAL, box, BOXES, captive, CELLS, type Goes, HOARD, LEAGUE, type Rule, type Store, SYMPATHY, TRUST, TWISTED, VAULT, WELL } from "./cards/rule.ts";
 import { ACTS } from "./cards/acts.ts";
 import { ordered } from "./cards/order.ts";
 import { type Held, held, LAWS, NOBODY, same as unchanged, saying } from "./cards/held.ts";
@@ -579,8 +578,6 @@ const UNFORCED: Deal["a"][] = ["favor", "owed", "partner", "honor"];
 export const SEATS = ["CO02", "CO08", "CO19"];
 /** The printed numbers on the Edict cards, which resolve "from lowest number to highest" (rule 19). */
 export const EDICTS = [0, 2, 3, 5, 6, 10, 15, 20, 25, 34, 35, 45, 55, 60, 65, 70, 75, 80, 85, 90, 95];
-/** The campaign's Cartels. The Material and Fuel ones are the base game's. */
-export const CARTELS: Record<string, Resource> = { F309: "weapon", F310: "psionic", F311: "relic" };
 export { ARSENAL, CELLS, HOARD, LEAGUE, SYMPATHY, TRUST, TWISTED, VAULT, WELL };
 /** A store, and the card it's on. The Trust and the Captives box are on none. */
 type Shelf = Store & { id?: string };
@@ -590,7 +587,7 @@ const uniform = <T extends object>(xs: T[]) => {
   return xs.map((x) => Object.fromEntries(keys.map((k) => [k, x[k as keyof T]])) as T);
 };
 const [CAPTIVES, ENTRUSTED, ...CARDED] = uniform<Shelf>([
-  { at: CELLS, in: "cells", counts: CAPTIVE },
+  { at: CELLS, in: "cells", captive: true },
   // "Resources in the Imperial Trust are frozen except for Imperial Actions" (19.2.1.1)
   { at: TRUST, in: "trust", held: (g, seat) => g.first === seat, frozen: () => true },
   ...Object.entries(RULES).flatMap(([id, { store }]): Shelf[] => (store ? [{ id, ...store }] : [])),
@@ -634,8 +631,6 @@ const LEAVING = new Set(Object.keys(RULES).filter((id) => RULES[id].leaves ?? RU
 const REPRINTS: Record<string, Rule> = Object.fromEntries(Object.entries(RULES).flatMap(([id, rule]) => (rule.kit ? [[id, { ...rule, ...rule.kit }]] : [])));
 const booklet = (print: (id: string) => Rule) => EDICT_CARDS.flatMap((id) => ((x) => (x ? [{ id, ...x }] : []))(print(id).edict));
 const BOOKLET = { campaign: booklet((id) => RULES[id]), kit: booklet((id) => REPRINTS[id] ?? RULES[id]) };
-/** The resources an ambition counts, for the Partisan. */
-const COUNTS: Record<Ambition, readonly Resource[]> = { tycoon: ["material", "fuel"], tyrant: [], warlord: ["weapon"], keeper: ["relic"], empath: ["psionic"] };
 const EVENT = (i: number): Card => ({ suit: "administration", number: -1 - i, pips: 0, event: true });
 
 /**
@@ -1338,37 +1333,40 @@ export class Campaign extends Game {
     for (const ignores of this.says(seat, "ignores")) if (ignores.laws.includes(law) && (ignores.taxing ? taxed !== undefined && ignores.taxing(this, seat, taxed) : true)) return true;
     return false;
   }
-  /** Merchant League's frozen resources, and the First Regent's Imperial Trust, count as resources their holder has. */
+  /** Counting covers what's on cards and in the First Regent's Imperial Trust. */
   holding(seat: number, r: Resource) {
-    return super.holding(seat, r) + this.stored(seat, r, (s) => s.at === LEAGUE || s.at === TRUST);
+    return super.holding(seat, r) + this.stored(seat, r);
   }
-  /** "Weapons resources and cards": every Weapon the player has (Counting covers the Trust), and their Weapon Guild cards. */
-  weapons(p: Player) {
-    return this.owned(p.seat, "weapon") + p.guild.filter((c) => c.suit === "weapon").length;
+  /** On a Monopoly too. */
+  supplied(seat: number, r: Resource) {
+    return this.monopolies[RESOURCES.indexOf(r)] === seat || super.supplied(seat, r);
   }
-  /** A Cartel or a Monopoly adds its supply to its ambition. War Profiteering adds Weapons to Warlord. */
+  types(seat: number, a: Box) {
+    let out = super.types(seat, a);
+    for (const x of this.says(seat, "counts")) if (x.types) out = [...out, ...x.types(this, a)];
+    return out;
+  }
+  /** Banners, Bunkers, and Cadres are Trophies. Happy Hosts' ships and what's in the Captives box are Captives. */
+  pieces(a: Box, seat: number) {
+    let k = super.pieces(a, seat);
+    if (a === "warlord") {
+      k += (this.spoils[seat] ?? 0) + (this.wrecks[seat] ?? 0);
+      for (const c of this.cadres) if (c.by === seat) k++;
+    }
+    if (a === "tyrant") {
+      for (const s of this.kept(seat)) if (s.captive) k += this.on(s, seat).length;
+      for (const x of this.hosts[seat] ?? []) k += x;
+    }
+    return k;
+  }
   count(a: Box, seat: number) {
     if (a === "edenguard") return this.edenguard(seat);
     if (a === "blightkin") return this.blightkin(seat);
-    const p = this.players[seat];
     let k = super.count(a, seat);
-    // the Weapon Cartel adds nothing to Warlord without War Profiteering, below. The Weapon Monopoly says it does (F317)
-    if (a !== "warlord") for (const c of p.guild) if (CARTELS[c.id] && box(CARTELS[c.id]) === a) k += this.supply[CARTELS[c.id]];
-    this.monopolies.forEach((seat, i) => seat === p.seat && box(RESOURCES[i]) === a && (k += this.supply[RESOURCES[i]]));
-    for (const s of this.kept(seat)) if (s.counts) for (const r of this.on(s, seat)) if (s.counts(a, r)) k++;
+    // the Weapon Monopoly adds to Warlord even when Weapons don't (F317)
+    if (a === "warlord" && this.monopolies[RESOURCES.indexOf("weapon")] === seat && !this.types(seat, a).includes("weapon")) k += this.supply.weapon;
     for (const x of this.says(seat, "counts")) k += x.adds?.(this, seat, a) ?? 0;
-    if (a === "warlord") {
-      k += (this.spoils[p.seat] ?? 0) + (this.wrecks[p.seat] ?? 0);
-      for (const c of this.cadres) if (c.by === p.seat) k++;
-    }
-    if (a === "tyrant" && this.hosts[p.seat]) for (const x of this.hosts[p.seat]) k += x;
     return k;
-  }
-  /** Whether a Guild card of `suit` counts for `seat`'s ambition `a`. A Weapon card counts for none unless a Law says so. */
-  icon(seat: number, a: Ambition, suit: Resource) {
-    if (a !== "warlord" && COUNTS[a].includes(suit)) return true;
-    for (const x of this.says(seat, "counts")) if (x.icon?.(this, a, suit)) return true;
-    return false;
   }
   /** The stores in `seat`'s play area. A card's store is its holder's. */
   kept(seat: number) {
@@ -1573,18 +1571,14 @@ export class Campaign extends Game {
   reliquaries(seat: number) {
     const p = this.players[seat];
     const of = (x: readonly (Resource | null)[]) => x.filter((r) => r === "relic").length;
-    const held = this.monopolizes(seat, "relic");
+    const held = this.supplied(seat, "relic");
     const kept = this.kept(seat);
     const on = (at: number, pile: readonly Resource[]) => (kept.some((s) => s.at === at) ? of(pile) : 0);
     return [on(TRUST, this.trust), on(LEAGUE, this.league), on(HOARD, this.hoard), held ? this.supply.relic : 0, of(p.slots)];
   }
-  /** Whether `seat` has the supply of `r`, on a Monopoly or Cartel. */
-  monopolizes(seat: number, r: Resource) {
-    return this.monopolies[RESOURCES.indexOf(r)] === seat || this.players[seat].guild.some((c) => (CARTELS[c.id] ?? BASE_CARTELS[c.id]) === r);
-  }
   /** Resources of type `r` in `seat`'s play area, "including on cards and on tiles": their board, Merchant League, the Imperial Trust, the supply on their Monopoly or Cartel, the Hoard, Green Vault, the Arsenal and the Well. */
   owned(seat: number, r: Resource) {
-    return this.players[seat].slots.filter((x) => x === r).length + (this.monopolizes(seat, r) ? this.supply[r] : 0) + this.stored(seat, r);
+    return this.players[seat].slots.filter((x) => x === r).length + (this.supplied(seat, r) ? this.supply[r] : 0) + this.stored(seat, r);
   }
   /** Gain Monopolies: a player with more than half of a type's resources in play takes its Monopoly. */
   monopolize() {
@@ -2413,8 +2407,8 @@ export class Campaign extends Game {
   /** The dice Strike rolls against `def` at `s`: 1, and 1 for each of `seat`'s icons of the planet's type once Ceasefires' Weapon is paid. */
   strike(seat: number, s: number, def: number) {
     const r = TYPE[s]!;
-    const spent = r === "weapon" && this.breaches(seat, s, [def]) && (!!this.discontent || !this.monopolizes(seat, r));
-    return Math.min(6, 1 - +spent + this.owned(seat, r) + this.players[seat].guild.filter((c) => c.suit === r).length);
+    const spent = r === "weapon" && this.breaches(seat, s, [def]) && (!!this.discontent || !this.supplied(seat, r));
+    return Math.min(6, 1 - +spent + this.icons(seat, r));
   }
   /** Whether the Radical's card `id` is where it's tucked, and can attach to a Council with no attached card. */
   tuckedAway(id: string) {
@@ -6292,14 +6286,6 @@ export class Campaign extends Game {
       else if (held.length) this.stack.push({ t: "riches", seat });
     });
     this.commonwealth = null;
-    // Shatter the Relics and a Rival's Relic Cartel happen together, in the order the initiative holder picks (card FAQ)
-    const redeemer = this.era === 3 ? this.role("Redeemer") : -1;
-    this.waiting = redeemer >= 0 && !!this.victors[redeemer] && this.purse(redeemer, "relic") > 0 && this.players.some((p, o) => o !== redeemer && this.has(p.seat, "F311"));
-    for (const p of this.players)
-      for (const c of p.guild) {
-        const r = CARTELS[c.id];
-        if (r && !(this.waiting && r === "relic")) this.cartel(p.seat, r, c.id);
-      }
     if (this.warlord)
       for (const p of this.players)
         for (const owner of [this.E, this.B, this.F])
@@ -6808,6 +6794,12 @@ export class Campaign extends Game {
   /** Whether `seat` won an ambition this chapter. */
   triumphed(seat: number) {
     return HRF ? this.champions.filter((x) => x === seat).length === 1 : this.victors[seat];
+  }
+  cartels() {
+    // Shatter the Relics and a Rival's Relic Cartel happen together, in the order the initiative holder picks (card FAQ)
+    const redeemer = this.era === 3 ? this.role("Redeemer") : -1;
+    this.waiting = redeemer >= 0 && !!this.victors[redeemer] && this.purse(redeemer, "relic") > 0 && this.players.some((p, o) => o !== redeemer && this.has(p.seat, "F311"));
+    super.cartels(this.waiting ? "relic" : undefined);
   }
   /** Objectives advance right after the scoring, before the effects after it and the cleanup (rules FAQ on 6). */
   wrap() {

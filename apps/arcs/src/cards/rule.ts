@@ -45,8 +45,8 @@ export type Store<G extends Game = Campaign> = {
   summits?: true;
   /** Its resources return to the supply once nobody holds the card (9.3.2). A card without this empties as it leaves its holder. */
   lapses?: true;
-  /** Whether an `r` here adds to what its holder has for ambition `a`. */
-  counts?(a: Ambition, r: Resource): boolean;
+  /** Its resources are Captives too. */
+  captive?: true;
   /** The task that asks its holder whether an `r` they take for the Imperial Trust goes here instead. */
   trust?(seat: number, r: Resource): Task;
 } & (
@@ -58,10 +58,6 @@ export type Store<G extends Game = Campaign> = {
 export const BOXES: readonly Box[] = [...AMBITIONS, "edenguard", "blightkin"];
 /** The ambition a resource's type adds to. */
 export const box = (r: Resource): Ambition => (r === "material" || r === "fuel" ? "tycoon" : r === "weapon" ? "warlord" : r === "relic" ? "keeper" : "empath");
-/** A store whose resources add to the ambitions of their types. Weapons add to none (6.2.1). */
-export const TYPED: Store["counts"] = (a, r) => r !== "weapon" && box(r) === a;
-/** A store in the Captives box: its resources add to Tyrant and Tycoon. */
-export const CAPTIVE: Store["counts"] = (a) => a === "tyrant" || a === "tycoon";
 
 /** Where a card goes when it's done. "conspire" is Guild Conspiracy's: the Court refills from the discard pile, and the Court deck is shuffled with the card in it. "tuck" is the Radical's. */
 export type Goes = "bury" | "discard" | "shuffle" | "scrap" | "conspire" | "tuck";
@@ -450,10 +446,12 @@ type Print<G extends Game> = {
   /** What it changes about what counts for an ambition. A Law changes it for every player. */
   counts?: Quote & {
     /** What it adds to what `seat` has for ambition `a`. */
-    adds?(g: G, seat: number, a: Ambition): number;
-    /** Whether a Guild card of `suit` counts for `a`. */
-    icon?(g: G, a: Ambition, suit: Resource): boolean;
+    adds?(g: G, seat: number, a: Box): number;
+    /** More types of resource whose icons count for `a`. */
+    types?(g: G, a: Box): readonly Resource[];
   };
+  /** The supply of a type that's kept on it, which its holder has but can't spend. */
+  supply?: Quote & { of: Resource };
   /** The Negotiation actions it adds to a Summit. */
   deals?: Quote & {
     /** Its holder is the player who gets what the action gives. Without this, its holder gives. */

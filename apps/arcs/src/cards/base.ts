@@ -129,12 +129,12 @@ export const BASE_RULES: Record<string, Rule<Game>> = {
     prelude: interest("material", "You may discard this to gain Material up to your number of empty resource slots. If the Material supply empties, steal the Material instead."),
   },
   // Material Cartel
-  BC03: { prelude: cartel("material", "You may discard this to steal 1 Material.") },
+  BC03: { supply: { says: "You keep the Material supply on here.", of: "material" }, prelude: cartel("material", "You may discard this to steal 1 Material.") },
   // Admin Union and Construction Union
   BC04: union("You may place this card next to a face-up played Administration card."),
   BC05: union("You may place this card next to a face-up played Construction card."),
   // Fuel Cartel
-  BC06: { prelude: cartel("fuel", "You may discard this to steal 1 Fuel.") },
+  BC06: { supply: { says: "You keep the Fuel supply on here.", of: "fuel" }, prelude: cartel("fuel", "You may discard this to steal 1 Fuel.") },
   // Gatekeepers
   BC08: {
     battle: { says: "When you battle in a gate, you may collect 2 more dice.", more: (g, seat, s) => (isGate(s) ? 2 : 0) },

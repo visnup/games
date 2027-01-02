@@ -4,7 +4,7 @@ import type { Campaign } from "../campaign.ts";
 import { type Choice, pull, same, twin } from "../game.ts";
 import { MATCHING, REVOLT } from "./court.ts";
 import { LEVY, PROPAGANDA, whisper } from "./vaults.ts";
-import { act, BURY, copies, type Doing, type Power, prelude, RIOTS, type Rule, STRIKES, SYMPATHY, type Tasks, TWISTED, TYPED } from "./rule.ts";
+import { act, BURY, copies, type Doing, type Power, prelude, RIOTS, type Rule, STRIKES, SYMPATHY, type Tasks, TWISTED } from "./rule.ts";
 
 const BURIED = "Bury this if you declare Tyrant.";
 const DANCE = "When you pass the initiative, you may give the initiative marker to any Rival with at least one action card.";
@@ -54,7 +54,7 @@ const extreme = (g: Campaign, order: number[], most: boolean) => {
 
 /** The Halls cards' rules, by id. */
 /** Council Sympathizer's Psionic. */
-const SYMPATHIZER: NonNullable<Rule["store"]> = { says: "You may spend Psionic on this card.", at: SYMPATHY, in: "sympathy", of: "psionic", lapses: true, counts: TYPED };
+const SYMPATHIZER: NonNullable<Rule["store"]> = { says: "You may spend Psionic on this card.", at: SYMPATHY, in: "sympathy", of: "psionic", lapses: true };
 type Heed = Doing<"heed">;
 /** What the Monarch's and the Warrior's "When taken" reach: the pieces left for it, each place it goes, the choice of one, and what that does. */
 const HEEDS: Record<Heed["card"], { left(g: Campaign, seat: number): number; each(g: Campaign, t: Heed): number[]; choice(at: number): Choice; does(g: Campaign, t: Heed, at: number): void }> = {
@@ -644,8 +644,7 @@ export const HALLS_RULES: Record<string, Rule> = {
   BO10: {
     counts: {
       says: "The Tyrant ambition now also counts Weapon icons.",
-      adds: (g, seat, a) => (a === "tyrant" && g.halls ? g.weapons(g.players[seat]) : 0),
-      icon: (g, a, suit) => a === "tyrant" && suit === "weapon" && g.halls,
+      types: (g, a) => (a === "tyrant" && g.halls ? ["weapon"] : []),
     },
   },
   // Council Seat, High Council Seat, and Prime Council Seat

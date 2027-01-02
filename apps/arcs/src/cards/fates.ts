@@ -5,7 +5,7 @@ import { AGENT, type Choice, CITY, type Of, pull, same, SHIP, type Target, type 
 import { cluster, isGate, name, type Resource, RESOURCES, SYSTEMS, TYPE } from "../map.ts";
 import { shuffle } from "kit/rng.ts";
 import { cartel } from "./base.ts";
-import { act, ARSENAL, type Asked, box, BOXES, BURY, CAPTIVE, captive, copies, DISCARD, type Doing, HOARD, LEAGUE, prelude, type Rule, type Tasks, TWISTED, TYPED, VAULT, WELL } from "./rule.ts";
+import { act, ARSENAL, type Asked, box, BOXES, BURY, captive, copies, DISCARD, type Doing, HOARD, LEAGUE, prelude, type Rule, type Tasks, TWISTED, VAULT, WELL } from "./rule.ts";
 
 /** Whether Golem `kind` is out of play: no player has it, and it isn't on the map. */
 const gone = (kind: number) => (g: Campaign) => !g.golems.some((x) => x.kind === kind && (x.seat !== null || x.system !== null));
@@ -304,9 +304,7 @@ export const FATE_RULES: Record<string, Rule> = {
   F320: {
     counts: {
       says: "The Warlord ambition now counts the total of Trophies and Weapons icons from resources and cards.",
-      // less the Weapon Monopoly's supply, which the engine counts already
-      adds: (g, seat, a) => (a === "warlord" ? g.weapons(g.players[seat]) - (g.monopolies[RESOURCES.indexOf("weapon")] === seat ? g.supply.weapon : 0) : 0),
-      icon: (g, a, suit) => a === "warlord" && suit === "weapon",
+      types: (g, a) => (a === "warlord" ? ["weapon"] : []),
     },
   },
   // Guild Loyalty
@@ -315,7 +313,7 @@ export const FATE_RULES: Record<string, Rule> = {
   F425: {
     counts: {
       says: "When scoring, Guild cards count twice.",
-      adds: (g, seat, a) => (g.scoring ? g.players[seat].guild.filter((c) => g.icon(seat, a, c.suit!)).length : 0),
+      adds: (g, seat, a) => (g.scoring ? g.players[seat].guild.filter((c) => g.types(seat, a).includes(c.suit!)).length : 0),
     },
   },
   // Guild Negotiations
@@ -588,7 +586,7 @@ export const FATE_RULES: Record<string, Rule> = {
   F1109: refugees("F1109", "psionic", "Psionic"),
   // Well of Empathy
   F1403: {
-    store: { says: ["You may hold any number of Psionic here.", "Their raid cost is key key each."], at: WELL, keys: 2, in: "well", of: "psionic", takes: ["psionic"], counts: TYPED },
+    store: { says: ["You may hold any number of Psionic here.", "Their raid cost is key key each."], at: WELL, keys: 2, in: "well", of: "psionic", takes: ["psionic"] },
     trophies: {
       says: "When defending in battle, if you take Trophies, return them and gain 1 Psionic for each Trophy returned.",
       yields: (g, seat) => (g.battle?.defender === seat ? "psionic" : undefined),
@@ -621,7 +619,6 @@ export const FATE_RULES: Record<string, Rule> = {
       steals: true,
       keys: 2,
       in: "hoard",
-      counts: TYPED,
     },
   },
   // Merchant League
@@ -682,7 +679,7 @@ export const FATE_RULES: Record<string, Rule> = {
       frozen: (g, seat) => g.knows(seat, "F2002"),
       takes: ["material", "fuel"],
       trust: (seat, r) => ({ t: "freeze", seat, r, trust: true }),
-      counts: CAPTIVE,
+      captive: true,
     },
   },
   // Dealmakers
@@ -1495,9 +1492,10 @@ export const FATE_RULES: Record<string, Rule> = {
       },
     },
   }),
-  F309: { prelude: cartel("weapon", "You may discard this to steal 1 Weapon.") },
-  F310: { prelude: cartel("psionic", "You may discard this to steal 1 Psionic.") },
+  F309: { supply: { says: "You keep the Weapon supply on here.", of: "weapon" }, prelude: cartel("weapon", "You may discard this to steal 1 Weapon.") },
+  F310: { supply: { says: "You keep the Psionic supply on here.", of: "psionic" }, prelude: cartel("psionic", "You may discard this to steal 1 Psionic.") },
   F311: {
+    supply: { says: "You keep the Relic supply on here.", of: "relic" },
     prelude: cartel("relic", "You may discard this to steal 1 Relic."),
     tasks: {
       // the player with initiative says which comes first: this, or the Redeemer scrapping Relics

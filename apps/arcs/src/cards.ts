@@ -38,7 +38,7 @@ export const DECK: readonly Card[] = SUITS.flatMap((suit) => PIPS[suit].map((pip
 export const deck = (players: number) => (players >= 4 ? DECK : DECK.filter((c) => c.number !== 1 && c.number !== 7));
 
 /** The ambitions a lead card lets you declare. */
-export const declarable = (c: Card): readonly Ambition[] => (c.faithful || c.mandate || c.machine || c.number === 7 ? AMBITIONS : c.number === 1 ? [] : [AMBITIONS[c.number - 2]]);
+export const declarable = (c: Card): readonly Ambition[] => (c.faithful || c.mandate || c.machine || c.number === 7 ? AMBITIONS : c.number <= 1 ? [] : [AMBITIONS[c.number - 2]]);
 
 /** The campaign's 9 Faithful action cards, Zeal side up. Pips by number, 1 to 9, read off arcs-ttpg's `f08.jpg`. */
 export const FAITHFUL: readonly Card[] = [4, 4, 3, 3, 3, 2, 2, 1, 1].map((pips, i) => ({ suit: "zeal", number: i + 1, pips, faithful: true }));

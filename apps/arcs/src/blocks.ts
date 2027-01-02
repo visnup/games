@@ -1,6 +1,7 @@
+import { RULES } from "./cards/rules.ts";
 import { type Action, ACTIONS, type Ambition, SUITS } from "./cards.ts";
 import { courtTitle, interest, list, named, place } from "./describe.ts";
-import { CARTELS, type Choice, type Game, type Task } from "./game.ts";
+import { type Choice, type Game, type Task } from "./game.ts";
 import { LORE } from "./leaders.ts";
 
 /** Why an option is gone: the card or rule, and a line for the board where `{1}` is seat 1's name. `before` has the kinds of option the ones it took would come before. */
@@ -174,7 +175,7 @@ const rob = (seat: number, what: Extract<Task, { t: "rob" }>["what"]): Task => (
 
 /** Whether discarding `card` steals nothing, and why. Engines until 2026-12-29 offer it whenever a Rival has something. */
 function robbed(g: Game, seat: number, card: string): Note[] | null {
-  const what = card === "BC20" ? "any" : CARTELS[card];
+  const what = card === "BC20" ? "any" : RULES[card]?.supply?.of;
   if (!what) return null;
   const copy = g.clone();
   // a Cartel's supply counts as its holder's until it's gone (Keeper's Trust)

@@ -10,7 +10,8 @@ import { api } from "../../convex/_generated/api";
 import { useActive } from "./active";
 import type { Doc, Id } from "../../convex/_generated/dataModel";
 import { allColors, colorsOf } from "../colors.ts";
-import { ARMOR_AT, Campaign, CARTELS as FATE_CARTELS, GOLEMS, UPGRADE_AT, SEATS as COUNCIL_SEATS } from "../campaign.ts";
+import { RULES } from "../cards/rules.ts";
+import { ARMOR_AT, Campaign, GOLEMS, UPGRADE_AT, SEATS as COUNCIL_SEATS } from "../campaign.ts";
 import { dealtIn, DEMAND, type Govern, GRAND, UPGRADE_CARDS } from "../fates.ts";
 import { goals, objective } from "./goals.ts";
 import { asleep, unpaid } from "../blocks.ts";
@@ -18,7 +19,7 @@ import type { Side, Trove } from "../artifacts.ts";
 import { ACTIONS, type Ambition, AMBITIONS, byHand, type Card as CardType, FAITHFUL, SUITS } from "../cards.ts";
 import { dice, type Tally as Rolled, tally } from "../dice.ts";
 import { ACT_ENDS, actName, asks, capitalize, cardName, cardTitle, describe, ended, faceDown, faithTitle, FATE_NAMES, kitCard, place, prints, REGIMES, say, SCORED, systems, unsaid } from "../describe.ts";
-import { type Box, CARTELS as BASE_CARTELS, type Choice, type Decision, type Face, type Game, RAID, TARGET, TROPHIES } from "../game.ts";
+import { type Box, type Choice, type Decision, type Face, type Game, RAID, TARGET, TROPHIES } from "../game.ts";
 import { cluster, RESOURCES, type Resource as ResourceType, SYSTEMS, TYPE } from "../map.ts";
 import { FEATURES } from "../features.ts";
 import { POLITICS } from "../politics.ts";
@@ -1785,7 +1786,7 @@ function Artifacts({ game, trove, seat, you }: { game: Game; trove: Trove; seat:
 }
 
 /** The resource whose supply a Cartel keeps, if `id` is one. */
-const cartel = (id: string): ResourceType | undefined => BASE_CARTELS[id] ?? FATE_CARTELS[id];
+const cartel = (id: string): ResourceType | undefined => RULES[id]?.supply?.of;
 
 /** The Golems on Golem Hearth, as their tokens: face up when awake. */
 function Hearth({ game, seat }: { game: Campaign; seat: number }) {

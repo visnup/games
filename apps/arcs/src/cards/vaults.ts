@@ -537,5 +537,5 @@ export const VAULTS_RULES: Record<string, Rule<Game>> = {
     ],
   },
   // Weapon Cartel
-  KC32: { prelude: cartel("weapon", "You may discard this to steal 1 Weapon.") },
+  KC32: { supply: { says: "You keep the Weapon supply on here.", of: "weapon" }, prelude: cartel("weapon", "You may discard this to steal 1 Weapon.") },
 };

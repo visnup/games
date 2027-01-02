@@ -74,8 +74,8 @@ export const TROPHIES = ["ship", "city", "starport", "agent"] as const;
 const DISCARDS = new Map<string, boolean>();
 /** Whether a Guild card's Prelude discards it. */
 export const discards = (c: Court) => DISCARDS.get(c.id) ?? (DISCARDS.set(c.id, /Prelude:\**\s*(Before any other actions, )?you may discard this/i.test(c.text)), DISCARDS.get(c.id)!);
-/** Guild cards by id, grouped by what they do. */
-export const CARTELS: Record<string, Resource> = { BC03: "material", BC06: "fuel", KC32: "weapon" };
+/** The types of resource that each ambition counts. Weapons count for none (6.2.1). */
+const TYPES: Record<Box, readonly Resource[]> = { tycoon: ["material", "fuel"], tyrant: [], warlord: [], keeper: ["relic"], empath: ["psionic"], edenguard: [], blightkin: [] };
 
 type Building = { owner: number; kind: "city" | "starport"; damaged: boolean };
 
@@ -1121,8 +1121,17 @@ export class Game {
   }
   /** Weapon icons from resources and cards, for Skirmishers and Court Enforcers. */
   weapons(p: Player) {
-    return this.holding(p.seat, "weapon") + (p.guild.some((c) => CARTELS[c.id] === "weapon") ? this.supply.weapon : 0);
+    return this.icons(p.seat, "weapon");
   }
+  /** `seat`'s `r` icons, from every resource and card they have. */
+  icons(seat: number, r: Resource) {
+    return this.holding(seat, r) + (this.supplied(seat, r) ? this.supply[r] : 0);
+  }
+  /** Whether a card of `seat`'s keeps the supply of `r`. */
+  supplied(seat: number, r: Resource) {
+    return this.players[seat].guild.some((c) => this.print(c.id)?.supply?.of === r);
+  }
+  /** `icons`, without a supply. */
   holding(seat: number, r: Resource) {
     const p = this.players[seat];
     let k = 0;
@@ -1197,12 +1206,12 @@ export class Game {
   stealable(seat: number, r: Resource) {
     return this.players[seat].slots.includes(r) || this.crated(seat, r) > 0;
   }
-  /** After scoring, each Cartel's Rivals discard its resource. */
-  cartels() {
+  /** After scoring, each Cartel's Rivals discard its resource, but for `except`. */
+  cartels(except?: Resource) {
     for (const p of this.players)
       for (const c of p.guild) {
-        const r = CARTELS[c.id];
-        if (r) this.cartel(p.seat, r, c.id);
+        const r = this.print(c.id)?.supply?.of;
+        if (r && r !== except) this.cartel(p.seat, r, c.id);
       }
   }
   /** `seat`'s Rivals discard every `r`, for the card `id`. */
@@ -1233,31 +1242,30 @@ export class Game {
     const p = this.players[seat];
     let k = p.extra.filter((x) => x === r).length;
     for (const x of p.slots) if (x === r) k++;
-    if (p.guild.some((c) => CARTELS[c.id] === r)) k += this.supply[r];
+    if (this.supplied(seat, r)) k += this.supply[r];
     for (const a of this.trove?.artifacts ?? []) if (a.seat === seat) k += a.resources.filter((x) => x === r).length;
     return k + this.crated(seat, r);
   }
-  /** How much of what `a` counts each player has. A Cartel adds its supply to Tycoon. */
-  count(a: Box, seat: number): number {
+  /** The types of resource whose icons count for ambition `a`. */
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  types(seat: number, a: Box): readonly Resource[] {
+    return a === "warlord" && this.trove?.profit ? ["weapon"] : TYPES[a];
+  }
+  /** How many Captives or Trophies `seat` has for ambition `a`. */
+  pieces(a: Box, seat: number) {
     const p = this.players[seat];
-    switch (a) {
-      case "tycoon":
-        return this.holding(seat, "material") + this.holding(seat, "fuel") + p.guild.reduce((x, c) => x + (CARTELS[c.id] && box(CARTELS[c.id]) === "tycoon" ? this.supply[CARTELS[c.id]] : 0), 0);
-      case "tyrant":
-        return p.captives.reduce((x, y) => x + y, this.trove?.crates?.[p.seat].length ?? 0);
-      case "warlord":
-        return p.trophies.reduce((x, t) => x + t[0] + t[1] + t[2] + t[3], this.trove?.profit ? this.weapons(p) : 0);
-      case "keeper":
-        return this.holding(seat, "relic");
-      case "empath":
-        return this.holding(seat, "psionic");
-      default:
-        return 0;
-    }
+    if (a === "tyrant") return p.captives.reduce((x, y) => x + y, this.trove?.crates?.[seat].length ?? 0);
+    return a === "warlord" ? p.trophies.reduce((x, t) => x + t[0] + t[1] + t[2] + t[3], 0) : 0;
+  }
+  /** How much of what `a` counts `seat` has. */
+  count(a: Box, seat: number): number {
+    let k = this.pieces(a, seat);
+    for (const r of this.types(seat, a)) k += this.icons(seat, r);
+    return k;
   }
   /** `p`'s Trophies, without War Profiteering's Weapons. */
   trophied(p: Player) {
-    return this.count("warlord", p.seat) - (this.trove?.profit ? this.weapons(p) : 0);
+    return this.pieces("warlord", p.seat);
   }
   /** The players in turn order, from the one with the initiative marker. A player who seizes takes it at once (5.2.3.1). */
   order(): number[] {
@@ -2594,7 +2602,7 @@ export class Game {
           const slots = p.slots.flatMap((x, i) => (x === resource && !p.slots.some((y, j) => j < i && y === x && RAID[j] === RAID[i]) ? [i] : []));
           if (slots.length > 1) for (const slot of slots) out.push({ kind: "mythic", resource, slot });
           else if (slots.length) out.push({ kind: "mythic", resource });
-          if (this.supply[resource] && p.guild.some((x) => CARTELS[x.id] === resource)) out.push({ kind: "mythic", resource, cartel: true });
+          if (this.supply[resource] && this.supplied(t.seat, resource)) out.push({ kind: "mythic", resource, cartel: true });
         }
         return out.length > 1 ? out : null;
       }

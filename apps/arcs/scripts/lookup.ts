@@ -74,7 +74,7 @@ show(
 show("Its record's quotes", [...new Map(ids.flatMap(quotes).map((q) => [q.at + q.says, `${q.at}: ${q.part}: ${q.says}`])).values()]);
 
 const engine = ["src/game.ts", "src/campaign.ts"];
-// a card in a named group, like CARTELS, is in the engine by the group's name
+// a card in a named group, like UNIONS, is in the engine by the group's name
 const groups = engine.flatMap((f) => [...read(f).matchAll(/^(?:export )?const ([A-Z_]+)\b[^=]*= (.*)$/gm)].filter((m) => ids.some((x) => new RegExp(`\\b${x}\\b`).test(m[2]))).map((m) => m[1]));
 const inEngine = new RegExp([...ids.map((x) => `\\b${x}\\b`), ...groups.map((x) => `\\b${x}\\b`), ...(rule ? [named.source] : [literal(name!)])].join("|"));
 show(
