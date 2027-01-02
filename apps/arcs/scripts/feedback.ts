@@ -1,14 +1,25 @@
 // Prints the chats waiting for a reply, newest first.
-// `pnpm feedback`. `--all` prints every chat kept, and `--deployment ""` reads the local backend.
+// `pnpm feedback`. `--all` prints every chat kept, and `--deployment ""` uses the local backend.
+// `pnpm feedback --reply /<table>/<n> "<text>"` replies in that game's chat as the site's owner.
 import { execFileSync } from "node:child_process";
 import { parseArgs } from "node:util";
 import type { FunctionReturnType } from "convex/server";
 import type { internal } from "../convex/_generated/api";
 
-const { values: args } = parseArgs({ options: { deployment: { type: "string", default: "visnup:arcs:prod" }, all: { type: "boolean" } } });
-const chats: FunctionReturnType<typeof internal.chats.all> = JSON.parse(
-  execFileSync("pnpm", ["exec", "convex", "run", ...(args.deployment ? ["--deployment", args.deployment] : []), "chats:all"], { encoding: "utf8", maxBuffer: 1 << 26 }),
-);
+const { values: args, positionals } = parseArgs({
+  options: { deployment: { type: "string", default: "visnup:arcs:prod" }, all: { type: "boolean" }, reply: { type: "string" } },
+  allowPositionals: true,
+});
+const run = (...call: string[]) => execFileSync("pnpm", ["exec", "convex", "run", ...(args.deployment ? ["--deployment", args.deployment] : []), ...call], { encoding: "utf8", maxBuffer: 1 << 26 });
+const chats: FunctionReturnType<typeof internal.chats.all> = JSON.parse(run("chats:all"));
+if (args.reply) {
+  const chat = chats.find((c) => c.link === args.reply);
+  const text = positionals.join(" ").trim();
+  if (!chat || !text) throw new Error(chat ? "No text to send" : `No chat at ${args.reply}`);
+  run("chats:respond", JSON.stringify({ id: chat._id, text }));
+  console.log(`Replied at https://arcs.place${chat.link}: ${text}`);
+  process.exit();
+}
 chats.sort((a, b) => b.messages.at(-1)!.at - a.messages.at(-1)!.at);
 const open = chats.filter((c) => {
   const last = c.messages.findLast((m) => m.text);
