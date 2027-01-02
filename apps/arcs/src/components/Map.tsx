@@ -1546,6 +1546,7 @@ export function MapMenu({
   const id = useId();
   const [at, setAt] = useState({ top: 0, right: 0 });
   const [centered, setCentered] = useStored("centerCards");
+  const [hides, setHides] = useStored("hideDecisions");
   // beside the button, from its place in the window
   const put = (e: React.MouseEvent) => {
     const { top, left } = e.currentTarget.getBoundingClientRect();
@@ -1577,6 +1578,10 @@ export function MapMenu({
         <label className="flex items-center gap-2">
           <input type="checkbox" checked={centered} onChange={(e) => setCentered(e.target.checked)} />
           Show hovered cards centered
+        </label>
+        <label className="flex items-center gap-2 pointer-coarse:hidden">
+          <input type="checkbox" checked={hides} onChange={(e) => setHides(e.target.checked)} />
+          Auto-hide decisions
         </label>
         <label className="flex items-center gap-2">
           <input type="checkbox" checked={invert} onChange={(e) => setInvert(e.target.checked)} />

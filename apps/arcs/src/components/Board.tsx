@@ -608,6 +608,32 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier, onRefuse
   };
   const choose = (i: number) => chooseAll([i]);
   const [open, setOpen] = useState(true);
+  const box = useRef<HTMLElement>(null);
+  // folds the box to its heading while the mouse is elsewhere
+  const [hides] = useStored("hideDecisions");
+  const [outside, setOutside] = useState(false);
+  useEffect(() => {
+    if (!hides) return;
+    let wait = 0;
+    const over = (e: PointerEvent) => {
+      clearTimeout(wait);
+      if (e.pointerType !== "mouse" || box.current?.contains(e.target as Node)) setOutside(false);
+      else wait = window.setTimeout(() => setOutside(true), 400);
+    };
+    document.addEventListener("pointerover", over);
+    return () => {
+      clearTimeout(wait);
+      document.removeEventListener("pointerover", over);
+    };
+  }, [hides]);
+  const hidden = hides && outside && !!mine && open;
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!hidden || !el) return;
+    const at = el.scrollTop;
+    el.scrollTop = 0;
+    return () => void (el.scrollTop = at);
+  }, [hidden]);
   const folds = viewing === null && (!!mine || !!scoring || game.over);
   const unpicked = unpick(picking);
   const undoes = viewing === null && (!!unpicked || seizing === n || back.length > 0);
@@ -711,7 +737,6 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier, onRefuse
   );
   const waiting = held !== undefined ? who(held) : decision ? who(decision.seat) : "…";
   const frame = useRef<HTMLDivElement>(null);
-  const box = useRef<HTMLElement>(null);
   const [column, spot] = [useRef<HTMLDivElement>(null), useRef<HTMLDivElement>(null)];
   const boards = useSize("leftSize");
   const others = useSize("rightSize");
@@ -851,7 +876,7 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier, onRefuse
       <section
         ref={box}
         data-decision={scoring ? "chapter" : held === seat ? "held" : mine ? (seizing === n ? `${n} seize` : n) : undefined}
-        className={`panel fixed bottom-2 z-20 ${scoring || (game.over && !study) ? "max-h-[calc(100svh-1rem)]" : study ? "max-h-[45svh]" : "max-h-[70vh]"} ${MIDDLE} overflow-y-auto border-2 border-transparent p-4 shadow-2xl ${mine ? (open ? "pt-2.5" : "animate-pulse") : ""}`}
+        className={`panel fixed bottom-2 z-20 ${scoring || (game.over && !study) ? "max-h-[calc(100svh-1rem)]" : study ? "max-h-[45svh]" : hidden ? "max-h-[3.4rem]" : "max-h-[70vh]"} ${MIDDLE} ${hidden ? "overflow-hidden" : "overflow-y-auto"} border-2 border-transparent p-4 shadow-2xl ${mine ? (open ? "pt-2.5" : "animate-pulse") : ""}`}
         style={mine || offered ? { borderColor: SEATS[seat] } : undefined}
       >
         <div className={`absolute right-3 z-10 flex gap-1 ${mine && open ? "top-3" : "top-[1.2rem]"}`}>
