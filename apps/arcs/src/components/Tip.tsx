@@ -10,7 +10,7 @@ const cardScale = () => Number(localStorage.getItem("cardScale")) || 1;
 type Notes = Record<string, { errata?: string[]; faq?: [string, string][] }>;
 let NOTES: Notes | undefined;
 const NOTE = 288;
-/** How long a mouse rests on a card's name in a button before the card shows. */
+/** How long a mouse rests on a card in a button or on a player's board before it shows. */
 const REST = 400;
 
 /** Shows the `data-tip` of whatever the pointer is over at once, where `title` waits a second. A `data-card` shows that card's image, with the tip as its alt text, `data-caption` under it and the card's errata and FAQ beside it. Shift+scroll over it resizes cards, remembered in localStorage. With `data-nowrap`, the tip's lines don't wrap. In a game with Campaign Kit One, `kit`, a card the kit changes shows the kit's image. The map's options can keep every card in the center of the screen. */
@@ -52,7 +52,7 @@ export function Tip({ kit }: { kit?: boolean }) {
       leave();
       if (el !== shown) shown = null;
       if (!el) return setTip(null);
-      if (e.pointerType !== "mouse" || !el.matches("button [data-card]")) return show(el);
+      if (e.pointerType !== "mouse" || !el.matches("button [data-card], section.seat [data-card]")) return show(el);
       setTip(null);
       resting = el;
       wait = window.setTimeout(() => el.isConnected && show(el), REST);
