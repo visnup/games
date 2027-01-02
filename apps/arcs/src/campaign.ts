@@ -561,8 +561,8 @@ export type CampaignTask =
   | { t: "shatter"; seat: number }
   | { t: "consent"; seat: number; rest: number[]; from: number; to: number; give: Deal | null; get: Deal | null; also?: Also; forced?: boolean; spies?: number[] };
 
-/** Proposals a player may make in one Summit's Negotiations. */
-export const PROPOSALS = 3;
+/** Proposals a bot may make in one Summit's Negotiations. The rules have no limit (17.2), and people have none. */
+const PROPOSALS = 3;
 /** A Summit proposal, as the talks task records the refused ones. */
 export const proposal = (from: number, to: number, give: Deal | null, get: Deal | null, also?: Also) => `${from}>${to} ${JSON.stringify(give)} ${JSON.stringify(get)}${also ? ` ${JSON.stringify(also)}` : ""}`;
 const AUTHORITY: Court = {
@@ -4089,7 +4089,7 @@ export class Campaign extends Game {
             }
         }
         for (const x of this.says(t.seat, "deals")) x.alone?.(this, t.seat, t, out);
-        if (t.made[t.seat] >= PROPOSALS) return out;
+        if (!this.exact && t.made[t.seat] >= PROPOSALS) return out;
         if (this.host() === t.seat) out.push(...this.waltzes(t.seat));
         if (this.tradeless) return out;
         for (let to = 0; to < n; to++) {

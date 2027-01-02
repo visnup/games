@@ -1,27 +1,4 @@
-import {
-  type Also,
-  ARSENAL,
-  BANNER,
-  BUNKER,
-  CADRE,
-  Campaign,
-  CELLS,
-  type Deal,
-  type Flagship,
-  GOLEMS,
-  HOARD,
-  hidden,
-  LEAGUE,
-  LIGHTS,
-  PROPOSALS,
-  sides,
-  SYMPATHY,
-  TRUST,
-  TWISTED,
-  UPGRADES,
-  VAULT,
-  WELL,
-} from "./campaign.ts";
+import { type Also, ARSENAL, BANNER, BUNKER, CADRE, Campaign, CELLS, type Deal, type Flagship, GOLEMS, HOARD, hidden, LEAGUE, LIGHTS, sides, SYMPATHY, TRUST, TWISTED, UPGRADES, VAULT, WELL } from "./campaign.ts";
 import { type Card, FAITHFUL, label, SUITS } from "./cards.ts";
 import { COURT, type Court, courtName } from "./court.ts";
 import { ALL_FATES, CAMPAIGN_CARDS, COUNCIL, dealtIn, LIAISONS } from "./fates.ts";
@@ -329,9 +306,7 @@ const STOPS: { [K in Task["t"]]?: Ask<K> } = {
   call: ["Call a Summit?", "Don't call a Summit"],
   loot: ["The Imperial Trust", "Take nothing more"],
   order: (_, g) => [(g as Campaign).kit ? "Summit: Return Favors" : "Summit: Call to Order", "Go on to Negotiations"],
-  talks: (t) => {
-    return [t.made[t.seat] === PROPOSALS - 1 ? "Summit: your last trade" : "Summit", "Make no more trades"];
-  },
+  talks: ["Summit", "Make no more trades"],
   answer: (t, _, who) => [`Summit: ${who(t.from)}’s proposal`, ""],
   consent: (t, _, who) => [`Summit: ${who(t.from)}’s proposal needs your consent`, ""],
   ask: (t, _, who) => {

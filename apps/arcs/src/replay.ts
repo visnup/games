@@ -127,7 +127,7 @@ export function replay(setup: Setup, log: number[], bots: Record<string, Policy>
       // on a copy with its own dice, so a bot's random picks don't change the game's
       const copy = () => Object.assign(game.clone(), { rng: mulberry32(setup.seed + n), exact: false });
       // its short list is the start of the game's
-      const offered = d.options[0].kind === "arrange" ? copy().decision()! : d;
+      const offered = d.options.some((c) => c.kind === "arrange" || c.kind === "offer") ? { ...d, options: copy().choices(game.stack.at(-1)!)! } : d;
       const fallback = setup.campaign ? campaignBot : defaultPolicy;
       try {
         i = sensible(bots[setup.campaign ? `campaign ${kind}` : kind] ?? fallback).choose(copy(), offered);

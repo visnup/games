@@ -86,7 +86,6 @@ The user asked on 2026-12-23 for what makes a game over days easier or nicer. Se
   - Count Summits again once people have used it.
   - Bots that open with offers of their own, and a counter to a bot's proposal.
   - Offer the Magnate guide's trade by name: resources toward a Monopoly for Favors.
-- **The limit of 3 trades a Summit** is ours. The rules have none (17.2). People reached it in 25 of the 130 Summits they proposed in. `next-engine` lifts it for people and keeps it for bots. Next: a second agent's review, then a freeze with the next batch.
 - **Open offers in Summits.** Asked for by a campaign player on 2026-12-30 (`grand-nova-6gzn`). They want to know what a bot is likely to trade during a Summit. With people, they want to put up what they have and let someone name a price. Next: design both.
 - **Take-backs** stop at the last hidden draw or another person's pick.
 - **The campaign's setup.** 56% of campaigns stop before a card (42 of 75). Next: watch someone new do the Fate pick and the two settles.

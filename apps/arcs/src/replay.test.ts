@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import type { Campaign } from "./campaign.ts";
+import { Campaign } from "./campaign.ts";
+import { mulberry32 } from "./game.ts";
 import { hard } from "./hard.ts";
 import { SETUPS } from "./map.ts";
 import { replay, undoTo, unseized } from "./replay.ts";
@@ -216,6 +217,30 @@ test("a game with a picked setup card uses that card, and replays from its picks
     assert.equal(again.decision, null);
     assert.deepEqual(again.game.players, game.players);
   }
+});
+
+test("a person may make any number of proposals in a Summit, and a bot 3", () => {
+  const at = (exact: boolean) => {
+    const g = new Campaign({ players: 3, rng: mulberry32(1) });
+    g.exact = exact;
+    return g.choices({ t: "talks", seat: 0, passes: 0, made: [3, 0, 0] } as Parameters<typeof g.choices>[0])!;
+  };
+  const [bot, person] = [at(false), at(true)];
+  assert.ok(!bot.some((c) => c.kind === "offer"));
+  assert.ok(person.some((c) => c.kind === "offer"));
+  assert.deepEqual(person.slice(0, bot.length), bot);
+});
+
+test("bots in a campaign make at most 3 proposals a Summit", () => {
+  let most = 0;
+  for (const seed of [1, 2, 3, 4]) {
+    replay({ players: 3, seed, campaign: true, bots: ["default", "default", "default"] }, [], {}, (g, d, c) => {
+      if (c.kind !== "offer") return;
+      const t = g.stack.at(-1) as unknown as { made: number[] };
+      most = Math.max(most, t.made[d.seat] + 1);
+    });
+  }
+  assert.ok(most > 0 && most <= 3, `${most}`);
 });
 
 test("a rearrange offers people every layout, after the short list bots see", () => {

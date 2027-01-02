@@ -603,7 +603,7 @@ export class Game {
   split = false;
   /** Whether starting resources stay in the slots setup puts them in. */
   fixed = true;
-  /** Whether a rearrange offers every layout after the ones that differ in raid cost. People's games do. Bots' playouts don't pay for it. */
+  /** Whether to offer all the rules allow: every layout in a rearrange, and any number of proposals in a Summit. People's games do. Bots see a short list, which starts the full one. */
   exact = false;
   /** Whether cards of the second Court deck, `VAULTS_COURT`, are in play: it's the deck, or Reach Politics mixed some in. */
   vaults = false;

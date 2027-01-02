@@ -5392,11 +5392,9 @@ const summit = (g: Campaign) => {
   return { take, adds };
 };
 
-test("prompts say which trade is your last, who pays an Imperial Demand, and that a second Event gives no actions", () => {
+test("prompts say who pays an Imperial Demand, and that a second Event gives no actions", () => {
   const g = start();
   const who = (s: number) => ["me", "Bo", "Cy"][s];
-  g.stack = [{ t: "talks", seat: 0, passes: 0, made: [2, 0, 0] }];
-  assert.equal(asks(g, who), "Summit: your last trade");
   g.stack = [{ t: "demand", seat: 0, from: 1 }];
   assert.equal(asks(g, who), "Imperial Demand: Bo pays");
   const event: Choice = { kind: "event", card: { suit: "administration", number: -1, pips: 0, event: true } };
