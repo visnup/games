@@ -157,7 +157,6 @@ A Fable review on 2026-12-28 counted about 250 engine fixes since 2026-12-17. Ag
 
 - **Audit passes, in two lenses.** One lens is each choice the words give: "may", "up to", "any", "choose". The other is two effects that meet on one action. A test of one card alone misses both.
 - **The number to watch** is how many bugs a pass finds, at about the same size each time. An area is quiet after two passes in a row under 3. The second pass on 2026-12-28 found 1 in the base game, 4 in Leaders & Lore, 1 in Act I and 4 in Campaign Kit One. Nearly all were rare, or only wording. The third pass found 1 in the base game, 2 in Leaders & Lore and 1 in the kit. Act I had 1. So the base game and Act I are quiet, and so are Leaders & Lore and the kit. Leaders & Lore's fourth pass found none. The kit's fifth and sixth found 2 each.
-- **What a card blocks.** `src/blocks.ts` has the base game's and Leaders & Lore's blocks. The campaign's Laws, Fates and Kit One cards aren't in it, so the board doesn't say what they stop. Add them once people have used the base game's notes.
 - **Notes the board still lacks.** Someone already seized this round. No ambition markers are left to declare with. Anything from The Lost Vaults.
 - **A second agent reviews each engine change** before a freeze.
 

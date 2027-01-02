@@ -1,6 +1,8 @@
+import type { Campaign } from "./campaign.ts";
+import type { Rule } from "./cards/rule.ts";
 import { RULES } from "./cards/rules.ts";
 import { type Action, ACTIONS, type Ambition, SUITS } from "./cards.ts";
-import { courtTitle, interest, list, named, place } from "./describe.ts";
+import { cardTitle, courtTitle, interest, list, named, place } from "./describe.ts";
 import { type Choice, type Game, type Task } from "./game.ts";
 import { LORE } from "./leaders.ts";
 
@@ -35,7 +37,7 @@ const fill = (g: Game, note: string, back: Choice[]) =>
       note
         .replace("{who}", `{${from}}`)
         .replace("{what}", () => each(cs.map((c) => what(g, c))))
-        .replace("{where}", () => each(cs.flatMap((c) => (c.kind === "tax" ? [place(c.system, g)] : [])))),
+        .replace("{where}", () => each(cs.flatMap((c) => (c.kind === "tax" || c.kind === "battle" ? [place(c.system, g)] : [])))),
     )
     .join(" ");
 
@@ -115,6 +117,80 @@ export const BLOCKS: Block[] = [
   { id: "LEAD13", quote: "You cannot **tax** Loyal cities.", off: unled("LEAD13"), takes: taxes, note: "Principled: you can't tax your own cities." },
 ];
 
+/** What a battle or a tax in a campaign would do to a Rival. */
+const rivals = (g: Game) => (c: Choice) => (c.kind === "battle" && c.defender < g.n) || (c.kind === "tax" && (g.buildings[c.system][c.slot]?.owner ?? g.n) < g.n);
+const any = () => true;
+/** Campaign rules that no record's `cannot` holds. Each is off once its method on the copy says no. */
+const RULED: (Omit<Block, "off" | "quote" | "takes"> & { off: (g: Campaign) => boolean | void; takes?: Block["takes"] })[] = [
+  {
+    id: "F216",
+    off: (g) => g.armistice() && void (g.armistice = () => false),
+    note: "Armistice: Members of the Commonwealth can't harm each other or Free buildings.",
+  },
+  {
+    id: "F1615",
+    off: (g) => g.fresh.some((_, s) => g.feasting(s)) && void (g.feasting = () => false),
+    note: "Feast Day: players can't harm each other in Fiefs.",
+  },
+  {
+    id: "F1508",
+    off: (g) => g.peace.includes(true) && void (g.peace = g.peace.map(() => false)),
+    note: "Ceasefires: you need a Weapon to harm anything in a cluster at Peace.",
+  },
+  {
+    id: "F326A",
+    off: (g) => g.magnate() >= 0 && void (g.closed = () => false),
+    takes: taxes,
+    note: "Closed Economy: you need the matching Monopoly to tax at {where}.",
+  },
+  {
+    id: "F1618",
+    off: (g) => g.courts.length > 0 && void (g.peer = () => true),
+    takes: (c) => c.kind === "influence" || c.kind === "secure",
+    note: "Feudal Courts: only a Lord or Vassal of its Fief can influence or secure a card with a Court token.",
+  },
+];
+/** The blocks that the cards in play put on `seat`, from their records. Games on an engine without records have none. */
+function recorded(g: Game, seat: number): Block[] {
+  if (!g.records || !g.cannot) return [];
+  const known = new Set(BLOCKS.map((b) => b.id));
+  const out: Block[] = [];
+  for (const [id, { cannot }] of g.records(seat) as [string, Rule][])
+    for (const bar of known.has(id) ? [] : (cannot ?? [])) {
+      // the Presence and Movement Laws would say so in every system
+      if (bar.law && bar.law !== "truce") continue;
+      const quotes = [bar.says].flat();
+      const says = quotes.find((x) => x.startsWith("You cannot")) ?? quotes[0];
+      out.push({
+        id,
+        quote: says,
+        off(copy) {
+          const was = copy.cannot;
+          copy.cannot = (q) => was.call(copy, q).filter((x) => (x as unknown) !== bar);
+          return true;
+        },
+        takes: bar.law ? rivals(g) : any,
+        note: bar.law ? "Truce Law: Regents can't battle or tax each other at {where}." : `${cardTitle(id)}: ${says[0].toLowerCase()}${says.slice(1)}`,
+      });
+    }
+  for (const q of g.players)
+    for (const [id, { guards }] of q.seat === seat ? [] : g.records(q.seat))
+      if (guards && !known.has(id))
+        out.push({
+          id,
+          quote: [guards.says].flat()[0],
+          off(copy) {
+            const was = copy.says;
+            copy.says = ((of: number, key: "guards") => was.call(copy, of, key).filter((x) => x !== guards)) as typeof was;
+            return true;
+          },
+          takes: steals,
+          note: `{who}'s {what} protected by ${cardTitle(id)}.`,
+        });
+  if ("era" in g) for (const { off, ...x } of RULED) out.push({ quote: "", takes: any, ...x, off: (copy) => off(copy as Campaign) !== false });
+  return out;
+}
+
 /** Why the Guild cards that add to `seat`'s actions, or to its Surpass or Pivot, offer nothing now. */
 function idle(g: Game, seat: number, task: Task): Note[] {
   const p = g.players[seat];
@@ -156,12 +232,12 @@ function idle(g: Game, seat: number, task: Task): Note[] {
   return notes;
 }
 
-/** What each of `BLOCKS` takes from `seat`'s options for `task`, the first ones off for the rest. */
+/** What each of `BLOCKS`, and each card in play, takes from `seat`'s options for `task`, the first ones off for the rest. */
 export function blocked(g: Game, seat: number, task: Task): Note[] {
   const copy = g.clone();
   const notes: Note[] = [];
   let had = new Set((copy.options(task) ?? []).map((c) => JSON.stringify(c)));
-  for (const { id, off, takes, note } of BLOCKS) {
+  for (const { id, off, takes, note } of [...BLOCKS, ...recorded(g, seat)]) {
     if (!off(copy, seat)) continue;
     const now = copy.options(task) ?? [];
     const back = now.filter((c) => takes(c) && !had.has(JSON.stringify(c)));
