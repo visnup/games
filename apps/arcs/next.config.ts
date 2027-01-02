@@ -11,6 +11,6 @@ const config = (phase: string): NextConfig => ({
   transpilePackages: ["kit"],
   outputFileTracingIncludes: { "/api/card": ["public/share-*", "public/prints/*", "public/tokens/*"] },
   typescript: { tsconfigPath: "tsconfig.build.json" },
-  env: { VERSIONS: versions(phase), BUILT: String(Date.now()) },
+  env: { VERSIONS: (process.env.VERSIONS ??= versions(phase)), BUILT: String(Date.now()) },
 });
 export default config;
