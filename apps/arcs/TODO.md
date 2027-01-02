@@ -59,9 +59,9 @@ The user asked on 2026-12-23 for what makes a game over days easier or nicer. Se
 ### The board
 
 - **A player's feedback, 2027-01-01:**
-  - The decision box hides too much of the map. They suggest hiding it until the mouse is over it, making it wider and shorter, or letting people resize it. "Auto-hide decisions" in the map's options does the first since 2027-01-01. It has no browser test yet. Next: tell them about it, and see whether they want the rest.
+  - The decision box hides too much of the map. They suggest hiding it until the mouse is over it, making it wider and shorter, or letting people resize it. "Auto-hide decisions" in the map's options does the first since 2027-01-01. It has no browser test yet. Next: see whether they want the rest.
   - When two or more players have ships in a system, the fleets sometimes swap sides as ships are damaged or repaired. Each fleet should keep its place.
-  - They want the mouse wheel to zoom. It does when each notch scrolls by a multiple of 100 or 120 (`Canvas.tsx`). Theirs must not: a Mac mouse's notches are uneven, and so may be a scaled display's (a guess, untested). Any wheel zooms with Shift or Control. Next: ask for their browser and mouse, then tell their wheel from a trackpad, which should still pan.
+  - They want the mouse wheel to zoom. It does when each notch scrolls by a multiple of 100 or 120 (`Canvas.tsx`). Theirs must not: a Mac mouse's notches are uneven, and so may be a scaled display's (a guess, untested). Any wheel zooms with Shift or Control. Next: once they name their browser and mouse, tell their wheel from a trackpad, which should still pan.
 - **Flagship totals.** Show what a Flagship board adds up to, in a small line like "2 attack dice · 1 ship left to build this turn". The dice are its fresh starports. The Ship Crane raises its ships a turn from 1 to 2 (`craned`).
 - **Auto-zoom.** When a decision lights systems, fit them. When it lights none, fit the whole map.
 - **The keyboard.** I audited it on 2026-12-31, in Chrome at 1500×900. The map, the decision box, and undo have keys since (`docs/online.md`). What's left:
@@ -81,7 +81,6 @@ The user asked on 2026-12-23 for what makes a game over days easier or nicer. Se
 
 - **A complete and playable online campaign.** The user asked on 2026-12-20. Re-audit the board against the campaign's rules and cards. Survey what a person at a physical table sees and does that the site doesn't show or offer. Next: play a whole campaign on the dev server, and fix whatever stops it or leaves a person unsure what to do. The missing rules below come first, in the user's order of 2026-12-25.
 - **Summits with people.** Bots accepted 25 of 209 of people's proposals, in production on 2027-01-01 (`history/campaign.md`). People and bots haggle in one box since then. Next, in order:
-  - Show on a trade's button how many of a piece you can pick, like "1/2". Pressing again picks another, and nothing says so. Say why the count stops early: a flipped agent needs one from the taker's supply.
   - Maybe let a Rival speak first. Their box opens only once the player whose turn it is says something to them.
   - Count Summits again once people have used it.
   - Bots that open with offers of their own, and a counter to a bot's proposal.
