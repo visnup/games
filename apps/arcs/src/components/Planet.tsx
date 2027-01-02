@@ -110,18 +110,18 @@ export const Planet = memo(function Planet({ seed, cx, cy, r, color, accent = co
   const moons = Array.from({ length: belt ? 0 : Math.floor(rng() * 3) }, (_, i) => ({ t: start + (i * 2 * Math.PI) / 3 + between(-0.4, 0.4), R: between(r / 12, r / 6), d: between(1.3, 2.2) }));
   const biteAt = bite && [(r + bite.R * 0.35) * Math.cos(bite.t), (r + bite.R * 0.35) * Math.sin(bite.t)];
   const bitePath = bite && loop(biteAt![0], biteAt![1], bite.R, 0.12);
-  // a ring's or belt's far half hides behind the planet
-  const back = (tilt: number, rx: number, ry: number) => <path d={`M${-rx},0A${rx} ${ry} 0 0 1 ${rx},0`} transform={`rotate(${tilt})`} mask={`url(#${id}-behind)`} />;
+  // a ring's far half, but for where the planet hides it. A mask did this until someone's browser ignored it
+  const back = (tilt: number, rx: number, ry: number) => {
+    const c = Math.sqrt((r * r - ry * ry) / (rx * rx - ry * ry));
+    const [x, y] = [rx * c, -ry * Math.sqrt(1 - c * c)];
+    return <path d={`M${-rx},0A${rx} ${ry} 0 0 1 ${-x},${y}M${x},${y}A${rx} ${ry} 0 0 1 ${rx},0`} transform={`rotate(${tilt})`} />;
+  };
   const front = (tilt: number, rx: number, ry: number) => <path d={`M${-rx},0A${rx} ${ry} 0 0 0 ${rx},0`} transform={`rotate(${tilt})`} />;
   return (
     <g transform={`translate(${cx} ${cy})`} stroke={color} fill="none" strokeLinecap="round" strokeLinejoin="round" className="pointer-events-none">
       <clipPath id={id}>
         <circle r={r} />
       </clipPath>
-      <mask id={`${id}-behind`} maskUnits="userSpaceOnUse" x={-3 * r} y={-3 * r} width={6 * r} height={6 * r}>
-        <rect x={-3 * r} y={-3 * r} width={6 * r} height={6 * r} fill="white" />
-        <circle r={r} fill="black" />
-      </mask>
       <mask id={`${id}-bite`} maskUnits="userSpaceOnUse" x={-3 * r} y={-3 * r} width={6 * r} height={6 * r}>
         <rect x={-3 * r} y={-3 * r} width={6 * r} height={6 * r} fill="white" />
         {bitePath && <path d={bitePath} fill="black" />}
@@ -140,8 +140,10 @@ export const Planet = memo(function Planet({ seed, cx, cy, r, color, accent = co
         ))}
       {rocks
         .filter((k) => k.y * Math.cos(rad(belt?.tilt ?? 0)) < 0)
+        .map((k) => ({ ...k, d: loop(k.x, k.y, k.R, 0.2) }))
+        .filter((k) => Math.hypot(k.x, k.y) > r + k.R)
         .map((k, i) => (
-          <path key={`kb${i}`} d={loop(k.x, k.y, k.R, 0.2)} transform={`rotate(${belt!.tilt})`} strokeWidth={0.7} mask={`url(#${id}-behind)`} />
+          <path key={`kb${i}`} d={k.d} transform={`rotate(${belt!.tilt})`} strokeWidth={0.7} />
         ))}
       <g mask={`url(#${id}-bite)`}>
         <circle r={r} fill={accent} stroke="none" opacity={0.16} />
