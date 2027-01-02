@@ -44,7 +44,9 @@ export function DieSymbol({ symbol, className }: { symbol: keyof Face; className
 }
 
 /** One face of a die, flat. */
-export const DieFace = ({ kind, face }: { kind: keyof typeof DICE; face: number }) => <span aria-hidden className="inline-block size-6 rounded-[0.3rem] align-middle" style={flat(kind, face)} />;
+export const DieFace = ({ kind, face, className = "size-6" }: { kind: keyof typeof DICE; face: number; className?: string }) => (
+  <span aria-hidden className={`inline-block rounded-[0.3rem] align-middle ${className}`} style={flat(kind, face)} />
+);
 
 /** What a face shows: "2 keys, intercept". */
 export const faceName = (kind: keyof typeof DICE, face: number) => {

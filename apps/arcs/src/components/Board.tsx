@@ -33,7 +33,7 @@ import { agentsOn, bankOf, courtAt, type Crossing, crossing, guildAt, resourceAt
 import { type Move, moving } from "./moving.ts";
 import { CAMPAIGN_NAMES, Colors, HUE_NAMES, HUES, type Level, LEVELS, SEATS, shape, SUIT_COLORS, tint, VAULTS_NAME } from "./seats";
 import { laid as laidOut } from "./slots.ts";
-import { aboard, type Dice, hitting, how, lit, onward, pick, type Picking, type Pieces as Snapshot, pieces, played, Prompt, type Slot, unpick } from "./Prompt";
+import { aboard, type Dice, Fighters, hitting, how, lit, onward, pick, type Picking, type Pieces as Snapshot, pieces, played, Prompt, type Slot, unpick } from "./Prompt";
 import { Roll, spread, Tally } from "./Dice";
 import { loadDice } from "./throw.ts";
 import { Moment, Review, useIdleReview, useReview } from "./Review";
@@ -3157,25 +3157,12 @@ function Fight({ game, who, roll, at }: { game: Game; who: (s: number) => string
   const up = roll.intercept || roll.self;
   const side = (seat: number) => {
     const color = tint(game, seat);
-    // the Vaults defend beside a player
-    const buildings = p.buildings.filter((b) => b && (b.owner === seat || (seat === defender && game.ownerless(b.owner))));
     return (
       <>
         <span className="truncate" style={{ color }}>
           {who(seat)}
         </span>
-        <div className="flex flex-wrap items-center justify-center gap-1.5">
-          {Array.from({ length: p.fresh[seat] }, (_, i) => (
-            <Piece key={`f${i}`} kind={shape(game, seat, "ship")} color={color} className="size-4" />
-          ))}
-          {Array.from({ length: p.damaged[seat] }, (_, i) => (
-            <Piece key={`d${i}`} kind={shape(game, seat, "broken")} color={color} className="size-4" />
-          ))}
-          {buildings.map((b, i) => (
-            <Building key={i} kind={b!.kind} color={tint(game, b!.owner)} damaged={b!.damaged} className="size-4" />
-          ))}
-          {!p.fresh[seat] && !p.damaged[seat] && !buildings.length && <span className="opacity-50">nothing left</span>}
-        </div>
+        <Fighters game={game} seat={seat} pieces={p} className="justify-center" />
       </>
     );
   };

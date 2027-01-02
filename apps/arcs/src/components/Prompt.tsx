@@ -3,11 +3,12 @@ import { Fragment, type ReactNode, useEffect, useEffectEvent, useMemo, useState 
 import { asks, capitalize, cardName, cardTitle, cause, courtTitle, describe, FATE_NAMES, pair, place, plotter, row, starts, wasted } from "../describe.ts";
 import { blocked, noRaid, type Note, surplus, why } from "../blocks.ts";
 import { objective, title } from "./goals.ts";
-import { type Box, type Choice, type Decision, type Game, mulberry32, type Of } from "../game.ts";
+import { type Box, type Choice, type Decision, type Face, type Game, mulberry32, type Of } from "../game.ts";
 import { Campaign } from "../campaign.ts";
 import { fated } from "../fated.ts";
 import { defaultPolicy } from "../players.ts";
-import { DieFace, faceName } from "./Dice";
+import { begun, odds } from "../odds.ts";
+import { DieFace, DieSymbol, faceName, SYMBOLS } from "./Dice";
 import { SEATS, shape, SUIT_COLORS, tint } from "./seats";
 import { useStored } from "./stored.ts";
 import { type Chip as Held, held } from "./slots.ts";
@@ -43,8 +44,8 @@ export function how(c: Choice) {
 /** A Flagship board's slot. */
 export type Slot = { slot: number; armor: boolean };
 
-/** Where the map stands while picking: a system, and a move's destination from it. A Slipstream has only the destination. `aboard` is a slot picked on the Flagship board instead. `layouts` are the resources after each time they moved, the newest last. */
-export type Picking = { at: number | null; to: number | null; aboard?: Slot; layouts?: Held[][] };
+/** Where the map stands while picking: a system, and a move's destination from it. A Slipstream has only the destination. `aboard` is a slot picked on the Flagship board instead. `battling` is set once it's a battle there, which hides the moves. `layouts` are the resources after each time they moved, the newest last. */
+export type Picking = { at: number | null; to: number | null; aboard?: Slot; battling?: boolean; layouts?: Held[][] };
 
 /** `picking` a step earlier, or null when nothing's picked. */
 export const unpick = ({ at, to, aboard, layouts }: Picking): Picking | null =>
@@ -62,17 +63,17 @@ export function onward(d: Decision | null) {
 }
 
 /** The systems to light on the map: a picked system's move destinations, or else every system an option involves. */
-export function lit(game: Game, d: Decision | null, { at }: Picking): Set<number> {
-  if (!d) return new Set();
+export function lit(game: Game, d: Decision | null, { at, battling }: Picking): Set<number> {
+  if (!d || battling) return new Set();
   at ??= onward(d);
   if (at !== null) return new Set(d.options.flatMap((c) => (c.kind === "move" && c.from === at ? [c.to] : [])));
   return new Set(d.options.flatMap((c) => starts(game, d.seat, c)));
 }
 
 /** What a click on system `s` picks: a destination for the picked system's ships, or a new system. */
-export function pick(d: Decision | null, { at }: Picking, s: number): Picking {
+export function pick(d: Decision | null, { at, battling }: Picking, s: number): Picking {
   at ??= onward(d);
-  if (d && at !== null && s !== at && d.options.some((c) => c.kind === "move" && c.from === at && c.to === s)) return { at, to: s };
+  if (d && !battling && at !== null && s !== at && d.options.some((c) => c.kind === "move" && c.from === at && c.to === s)) return { at, to: s };
   return { at: s === at ? null : s, to: null };
 }
 
@@ -112,7 +113,7 @@ export function Prompt({
   lay?: (at: number, dice: Dice) => void;
 }) {
   const options = decision.options.map((c, i) => ({ c, i })).filter(({ c }) => !(seizing && c.kind === "seize" && !c.card) && !surplus(game, seat, c));
-  const { at, to } = picking;
+  const { at, to, battling } = picking;
   const groups = useMemo(() => (chooseAll ? batches(game, decision) : null), [chooseAll, game, decision]);
   const turn = game.turn?.seat === seat ? game.turn : null;
   /** Whether what `c` builds arrives damaged. */
@@ -187,7 +188,6 @@ export function Prompt({
       )}
     </>
   );
-  const [idling, setIdling] = useStored("showNoEffect");
   const gone = useMemo(() => blocked(game, seat, game.stack.at(-1)!), [game, seat]);
   // each action a row: its words, then a button for each thing to do it to. Lines with nothing to pick come after, and those that end or decline last.
   const list = (from: Option[], more?: ReactNode, notes: Note[] = []) => {
@@ -257,15 +257,9 @@ export function Prompt({
     return areas.map(({ a, items }, i) =>
       named && a === "idle" ? (
         <li key={a} className={`has-[details:not([open])]:mb-1.5 ${i ? "mt-1.5" : ""}`}>
-          <details className="group" open={idling}>
-            <summary className={`${rule} cursor-pointer hover:opacity-100 [&::-webkit-details-marker]:hidden`} onClick={(e) => (e.preventDefault(), setIdling(!idling))}>
-              {AREAS[a]}
-              <svg viewBox="0 0 10 10" className="size-2 fill-none stroke-current stroke-2 group-open:rotate-180" aria-hidden>
-                <path d="M1 3L5 7L9 3" />
-              </svg>
-            </summary>
+          <Fold label={AREAS[a]} stored="showNoEffect">
             <ul className="m-0 mt-1 flex list-none flex-col gap-1 p-0">{items}</ul>
-          </details>
+          </Fold>
         </li>
       ) : (
         <Fragment key={a}>
@@ -428,7 +422,7 @@ export function Prompt({
           <div className="mb-2 flex flex-col gap-1">
             {pointer(<>{capitalize([moves.length && "move ships", battles.length && "battle"].filter(Boolean).join(" or "))}: click a lit system on the map.</>, [
               ["Move ships from", moves.map((o) => o.c.from), (at) => ({ at, to: null })],
-              ["Battle at", battles.map((o) => o.c.system), (at) => ({ at, to: null })],
+              ["Battle at", battles.map((o) => o.c.system), (at) => ({ at, to: null, battling: true })],
             ])}
           </div>
         )}
@@ -494,7 +488,7 @@ export function Prompt({
         />
       ) : (
         <div className="flex flex-col gap-3">
-          {from.length > 0 && (
+          {!battling && from.length > 0 && (
             <div className="flex flex-col gap-1">
               {pointer(
                 <>
@@ -505,9 +499,7 @@ export function Prompt({
               )}
             </div>
           )}
-          {battles.length > 0 && <Battle key={at} hints={hints} game={game} who={who} decision={decision} options={battles} choose={choose} lay={lay && ((dice) => lay(at, dice))} />}
-          {away.length + rest.length > 0 && <ul className="-mx-2 my-0 flex list-none flex-col gap-1 p-0">{list(rest, away.length > 0 && slipping(away))}</ul>}
-          {sources.length > 0 && (
+          {!battling && sources.length > 0 && (
             <ul className="-mx-2 my-0 flex list-none flex-col gap-1 p-0">
               <Row label="Move ships in from">
                 {sources.map((s) => (
@@ -518,6 +510,22 @@ export function Prompt({
               </Row>
             </ul>
           )}
+          {battles.length > 0 && (
+            <Battle
+              key={at}
+              hints={hints}
+              game={game}
+              who={who}
+              decision={decision}
+              options={battles}
+              choose={choose}
+              lay={(dice) => {
+                lay?.(at, dice);
+                if (dice.assault + dice.skirmish + dice.raid && !battling) setPicking({ ...picking, battling: true });
+              }}
+            />
+          )}
+          {(battling ? 0 : away.length) + rest.length > 0 && <ul className="-mx-2 my-0 flex list-none flex-col gap-1 p-0">{list(rest, !battling && away.length > 0 && slipping(away))}</ul>}
           {!from.length && only && !sources.length && <p className="m-0 text-sm opacity-75">Nothing to do here.</p>}
         </div>
       )}
@@ -562,6 +570,22 @@ function Notes({ game, who, notes, className = "px-2 pb-1" }: { game: Game; who:
 
 /** A small label with a line after it. */
 const rule = "label flex shrink-0 items-center gap-2 px-2 text-xs opacity-60 after:h-px after:flex-1 after:bg-current after:opacity-30";
+
+/** A section that opens under its label. This browser remembers whether it's open, as `stored`. */
+function Fold({ label, stored, className = "", children }: { label: ReactNode; stored: string; className?: string; children: ReactNode }) {
+  const [open, setOpen] = useStored(stored);
+  return (
+    <details className="group" open={open}>
+      <summary className={`${rule} cursor-pointer hover:opacity-100 [&::-webkit-details-marker]:hidden ${className}`} onClick={(e) => (e.preventDefault(), setOpen(!open))}>
+        {label}
+        <svg viewBox="0 0 10 10" className="size-2 fill-none stroke-current stroke-2 group-open:rotate-180" aria-hidden>
+          <path d="M1 3L5 7L9 3" />
+        </svg>
+      </summary>
+      {children}
+    </details>
+  );
+}
 const AREAS = { prelude: "Prelude", action: "Actions", idle: "No effect", end: null };
 /** What only a Prelude offers in a turn. */
 const PRELUDE = new Set<Choice["kind"]>(["spend", "prelude", "golem", "banner", "flip", "pilgrim"]);
@@ -956,21 +980,41 @@ function Hint({ game, seat, who, decision }: { game: Game; seat: number; who: (s
   );
 }
 
+/** The die whose faces a count shows. */
+const DIE: Record<string, keyof Dice> = { "Assault dice": "assault", "Skirmish dice": "skirmish", "Raid dice": "raid" };
+
 function Stepper({ label, icon, value, max, none, onChange }: { label: string; icon?: ReactNode; value: number; max: number; none?: ReactNode; onChange: (n: number) => void }) {
+  const shown = label.replace(/ dice$/, "");
   if (!max && none)
     return (
       <div className="flex min-h-7 items-center justify-between gap-2 text-sm">
-        {label}
+        {shown}
         <span className="text-right opacity-75">{none}</span>
       </div>
     );
-  return (
-    <label className="flex items-center justify-between gap-2 text-sm">
-      <span className="flex items-center gap-2">
-        {icon}
+  // With Imperial ships, Without a Catapult
+  if (label.startsWith("With"))
+    return (
+      <label className="flex min-h-7 items-center justify-between gap-2 text-sm">
         {label}
-      </span>
-      <span className="flex items-center gap-1">
+        <input type="checkbox" className="size-4" checked={value > 0} onChange={(e) => onChange(+e.target.checked)} />
+      </label>
+    );
+  const die = DIE[label];
+  return (
+    <div role="group" aria-label={label} className={`items-center text-sm ${die ? "grid grid-cols-[1fr_auto_1fr] gap-1" : "flex gap-2"}`}>
+      {icon}
+      <span className="mr-auto">{shown}</span>
+      {die && (
+        <span className="flex gap-0.5">
+          {[0, 1, 2, 3, 4, 5].map((face) => (
+            <span key={face} role="img" aria-label={faceName(die, face)} data-tip={faceName(die, face)} className="flex">
+              <DieFace kind={die} face={face} className="size-5" />
+            </span>
+          ))}
+        </span>
+      )}
+      <span className="flex items-center justify-end gap-1">
         <button className="quiet size-7 p-0" aria-label={`Fewer ${label}`} disabled={value <= 0} onClick={() => onChange(value - 1)}>
           −
         </button>
@@ -979,7 +1023,7 @@ function Stepper({ label, icon, value, max, none, onChange }: { label: string; i
           +
         </button>
       </span>
-    </label>
+    </div>
   );
 }
 
@@ -1000,7 +1044,7 @@ const DICE: [string, (c: Of<"battle">) => number][] = [
   ["Assault dice", (c) => c.assault],
   ["Skirmish dice", (c) => c.skirmish],
   ["Raid dice", (c) => c.raid],
-  ["With the Imperial ships", (c) => +!!(c.imperial && !c.escort)],
+  ["With Imperial ships", (c) => +!!(c.imperial && !c.escort)],
   ["Fresh Imperial ships", (c) => c.escort?.[0] ?? 0],
   ["Damaged Imperial ships", (c) => c.escort?.[1] ?? 0],
   ["With the Judge's ships", (c) => +!!c.judged],
@@ -1014,7 +1058,11 @@ function useCounts<C>(options: { c: C; i: number }[], dims: [string, (c: C) => n
     return k === 0 || max > 0 || none[label] ? [{ label, k, max }] : [];
   });
   const match = options.find((o) => dims.every(([, f], k) => f(o.c) === counts[k]));
-  const steppers = shown.map(({ label, k, max }) => <Stepper key={label} label={label} none={none[label]} value={counts[k]} max={max} onChange={(v) => setCounts(counts.map((x, j) => (j === k ? v : x)))} />);
+  // dice share one limit, so each kind's most depends on the rest
+  const most = (k: number) => Math.max(...options.filter((o) => dims.every(([, f], j) => j === k || f(o.c) === counts[j])).map((o) => dims[k][1](o.c)));
+  const steppers = shown.map(({ label, k, max }) => (
+    <Stepper key={label} label={label} none={!max && none[label]} value={counts[k]} max={label in DIE ? most(k) : max} onChange={(v) => setCounts(counts.map((x, j) => (j === k ? v : x)))} />
+  ));
   return { match, steppers, counts, setCounts };
 }
 
@@ -1034,6 +1082,59 @@ function Move({ options, verb = "Move", note, choose }: { options: { c: Of<"move
 }
 
 export type Dice = Record<"assault" | "skirmish" | "raid", number>;
+
+/** The chance of at least so many of each symbol, a row each. The rows are all there before any dice, so the buttons above don't move as you pick. An intercept's row says how many hits it lands. */
+function Odds({ dice, limit, raids, intercept }: { dice: Dice; limit: number; raids: boolean; intercept: number }) {
+  const rows = Object.entries(odds(dice)).filter(([k]) => raids || (k !== "building" && k !== "key")) as [keyof Face, number[]][];
+  const most = Math.max(0, ...rows.map(([, chances]) => chances.filter((p) => p >= 0.01).length));
+  // 8 columns fit, so many dice skip some counts
+  const step = Math.ceil(most / 8);
+  const counts = Array.from({ length: step && Math.ceil(most / step) }, (_, i) => 1 + i * step);
+  return (
+    <table className="-mx-0.5 mt-1 w-[calc(100%+0.25rem)] table-fixed border-separate border-spacing-0.5 text-center text-xs">
+      <thead>
+        <tr className="opacity-60">
+          <th className="h-3 w-5 p-0" aria-label="Symbol" />
+          {counts.map((n) => (
+            <th key={n} className="p-0 leading-3 font-normal">
+              {n}+
+            </th>
+          ))}
+          {!most && <th />}
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map(([symbol, chances], i) => {
+          const names = SYMBOLS.find(([k]) => k === symbol)![2];
+          return (
+            <tr key={symbol}>
+              <th className="p-0" aria-label={names} data-tip={capitalize(names)}>
+                <DieSymbol symbol={symbol} className="block size-4" />
+              </th>
+              {!most && !i && (
+                <td rowSpan={rows.length} className="p-0 pr-5.5 text-sm opacity-75">
+                  Choose up to {limit} {limit === 1 ? "die" : "dice"}.
+                </td>
+              )}
+              {counts.map((n) => {
+                const p = chances[n - 1] ?? 0;
+                return p >= 0.005 ? (
+                  <td key={n} className="rounded-sm p-0" style={{ background: `rgb(255 255 255 / ${0.04 + 0.3 * p})` }}>
+                    {Math.round(100 * p)}%
+                  </td>
+                ) : symbol === "intercept" && n === counts[1] ? (
+                  <td key={n} colSpan={counts.length - 1} className="p-0 pl-1 text-left opacity-75">
+                    for {intercept} {intercept === 1 ? "hit" : "hits"}
+                  </td>
+                ) : null;
+              })}
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
+  );
+}
 
 /** Whom to battle here, and with which dice. It starts with no dice, against whom the default player would battle, or with hints off whom the most dice can. */
 function Battle({
@@ -1067,8 +1168,11 @@ function Battle({
   const show = useEffectEvent((dice: Dice) => lay?.(dice));
   useEffect(() => show({ assault, skirmish, raid }), [assault, skirmish, raid]);
   const defenders = [...new Set(options.map((o) => o.c.defender))];
+  const joined = theirs.filter((o) => DICE.every(([label, f], k) => label in DIE || f(o.c) === counts[k]));
+  const limit = Math.max(0, ...joined.map(({ c }) => c.assault + c.skirmish + c.raid));
+  const fight = begun(game, decision.seat, (match ?? joined[0] ?? theirs[0]).c);
   return (
-    <div className="flex flex-col gap-2 rounded-lg bg-white/5 p-2">
+    <div className="-mx-2 flex flex-col gap-2 rounded-lg bg-white/5 p-2">
       <div className="flex flex-wrap items-center gap-2 text-sm">
         Battle
         {defenders.map((d) => (
@@ -1085,8 +1189,17 @@ function Battle({
           </button>
         ))}
       </div>
-      {steppers}
+      <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 text-sm">
+        <Fighters game={fight} seat={decision.seat} pieces={pieces(fight, start.c.system)} className="flex-row-reverse" />
+        <span className="opacity-60">vs</span>
+        <Fighters game={fight} seat={defender} pieces={pieces(fight, start.c.system)} />
+      </div>
+      {/* whose ships join sets how many dice there are, so it comes first */}
+      {steppers.toSorted((a, b) => +(a.key! in DIE) - +(b.key! in DIE))}
       {game.is(decision.seat, "LEAD11") && <Notes game={game} who={who} notes={[{ id: "LEAD11", text: "Wary: you can't collect more assault dice than skirmish dice." }]} className="" />}
+      <Fold label="Odds" stored="showOdds" className="px-0!">
+        <Odds dice={{ assault, skirmish, raid }} limit={limit} raids={theirs.some((o) => o.c.raid)} intercept={fight.interception()} />
+      </Fold>
       <button className="primary" disabled={!match} onClick={() => match && choose(match.i)}>
         {match ? (
           <>
@@ -1107,6 +1220,36 @@ const HITS = new Set(["fresh", "damaged", "city", "starport", "damaged city", "d
 export type Pieces = { fresh: number[]; damaged: number[]; buildings: Game["buildings"][number] };
 /** A system's pieces, for a battle's hits to show against: as the dice landed, once some hits have. */
 export const pieces = (g: Game, s: number): Pieces => ({ fresh: g.fresh[s], damaged: g.damaged[s], buildings: g.buildings[s] });
+/** `seat`'s pieces in the battle under way, and the ships that fight beside them: the Empire's and the Judge's. */
+export function Fighters({ game, seat, pieces: { fresh, damaged, buildings }, className = "" }: { game: Game; seat: number; pieces: Pieces; className?: string }) {
+  const { attacker, defender, system, escort, imperial, judged, guard, lone } = game.battle!;
+  const fleets = [{ owner: seat, fresh: fresh[seat], damaged: damaged[seat] }];
+  if (game instanceof Campaign) {
+    const E = game.E;
+    const [f, d] = escort ?? (imperial ? [fresh[E], damaged[E]] : [0, 0]);
+    if (seat === attacker && imperial) fleets.push({ owner: E, fresh: f, damaged: d });
+    if (seat === defender && guard) fleets.push({ owner: E, fresh: fresh[E] - f, damaged: damaged[E] - d });
+    const judge = game.judge(attacker);
+    if (seat === attacker && judged) fleets.push({ owner: judge, fresh: fresh[judge], damaged: damaged[judge] });
+  }
+  const ships = fleets.flatMap(({ owner, fresh, damaged }) => {
+    const flagship = game instanceof Campaign && owner < game.n && game.aboard(system, owner);
+    return [...Array.from({ length: fresh }, (_, i) => (flagship && !i ? "flagship" : shape(game, owner, "ship"))), ...Array<string>(damaged).fill(shape(game, owner, "broken"))].map((kind) => ({ owner, kind }));
+  });
+  // the Vaults defend beside a player
+  const built = buildings.filter((b) => b && (b.owner === seat || (seat === defender && game.ownerless(b.owner))));
+  return (
+    <div className={`flex flex-wrap items-center gap-1.5 ${className}`}>
+      {ships.map(({ owner, kind }, i) => (
+        <Piece key={i} kind={kind} color={tint(game, owner)} className="size-4" />
+      ))}
+      {built.map((b, i) => (
+        <Building key={i} kind={b!.kind} color={tint(game, b!.owner)} damaged={b!.damaged} className="size-4" />
+      ))}
+      {!ships.length && !built.length && <span className="opacity-50">{lone ? "a Cadre" : "nothing left"}</span>}
+    </div>
+  );
+}
 export const hitting = (d: Decision | null) => !!d && d.options.every((c) => c.kind === "hit" && HITS.has(c.target));
 const side = (g: Game) => (g.stack.at(-1) as { on?: string } | undefined)?.on === "attacker";
 const many = (k: number, one: string, more: string) => (k === 1 && one !== more ? `a ${one}` : `${k} ${more}`);

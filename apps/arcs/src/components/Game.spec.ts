@@ -890,7 +890,7 @@ test("a battle starts with no dice, and keeps them when the target changes", asy
   const other = box.locator("div:has(> button.primary) > button.quiet").first();
   const target = await other.innerText();
   await other.click();
-  await expect(box.locator("label", { hasText: "Assault dice" }).locator(".font-numbers")).toHaveText("2");
+  await expect(box.getByRole("group", { name: "Assault dice" }).locator(".font-numbers")).toHaveText("2");
   await expect(box.getByRole("button", { name: `Battle ${target}`, exact: true })).toBeEnabled();
 });
 
