@@ -419,6 +419,11 @@ export function Prompt({
             Your artifact is <CourtName name={cardTitle(artifact)} id={artifact} />.
           </p>
         )}
+        {seize && (
+          <button className="-mx-2 mb-2.5 w-[calc(100%+1rem)] bg-white/8 px-2 text-left text-[0.9rem] text-white hover:bg-white/20" onClick={seize}>
+            Seize the initiative…
+          </button>
+        )}
         {(moves.length > 0 || battles.length > 0) && (
           <div className="mb-2 flex flex-col gap-1">
             {pointer(<>{capitalize([moves.length && "move ships", battles.length && "battle"].filter(Boolean).join(" or "))}: click a lit system on the map.</>, [
@@ -456,22 +461,7 @@ export function Prompt({
               </button>
             </Row>
           )}
-          {list(
-            rest,
-            slips.size > 0 || seize ? (
-              <>
-                {slips.size > 0 && slipping([...slips.keys()])}
-                {seize && (
-                  <li>
-                    <button className="option w-full px-2 text-left" onClick={seize}>
-                      Seize the initiative…
-                    </button>
-                  </li>
-                )}
-              </>
-            ) : null,
-            gone,
-          )}
+          {list(rest, slips.size > 0 && slipping([...slips.keys()]), gone)}
         </ul>
       </>
     );
