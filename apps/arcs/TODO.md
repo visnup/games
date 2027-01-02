@@ -32,6 +32,7 @@ Flagship totals and the map's auto-zoom are low priority.
 It landed on 2026-12-31. What's left:
 
 1. Win back the base game's speed. The redesign cost Medium about 15% and the online Hard about 12%, and the speed pass of 2027-01-01 won back only the campaign's (`history/speed.md`). Next: a campaign's `actions` ignores `any`, which costs its playouts about 2%.
+2. Find why Medium got worse with two Fates. The Pacifist completes Act II 15.9% of the time, and the Guardian Act III 10.2%. Before the redesign they completed 22.4% and 14.2%. A rules bug could be the cause.
 
 ## Online play
 
@@ -58,7 +59,7 @@ The user asked on 2026-12-23 for what makes a game over days easier or nicer. Se
 ### The board
 
 - **A player's feedback, 2027-01-01:**
-  - The decision box hides too much of the map. They suggest hiding it until the mouse is over it, making it wider and shorter, or letting people resize it.
+  - The decision box hides too much of the map. They suggest hiding it until the mouse is over it, making it wider and shorter, or letting people resize it. "Auto-hide decisions" in the map's options does the first since 2027-01-01. It has no browser test yet. Next: tell them about it, and see whether they want the rest.
   - When two or more players have ships in a system, the fleets sometimes swap sides as ships are damaged or repaired. Each fleet should keep its place.
   - They want the mouse wheel to zoom. It does when each notch scrolls by a multiple of 100 or 120 (`Canvas.tsx`). Theirs must not: a Mac mouse's notches are uneven, and so may be a scaled display's (a guess, untested). Any wheel zooms with Shift or Control. Next: ask for their browser and mouse, then tell their wheel from a trackpad, which should still pan.
 - **Flagship totals.** Show what a Flagship board adds up to, in a small line like "2 attack dice · 1 ship left to build this turn". The dice are its fresh starports. The Ship Crane raises its ships a turn from 1 to 2 (`craned`).
@@ -79,8 +80,13 @@ The user asked on 2026-12-23 for what makes a game over days easier or nicer. Se
 ### Campaigns online
 
 - **A complete and playable online campaign.** The user asked on 2026-12-20. Re-audit the board against the campaign's rules and cards. Survey what a person at a physical table sees and does that the site doesn't show or offer. Next: play a whole campaign on the dev server, and fix whatever stops it or leaves a person unsure what to do. The missing rules below come first, in the user's order of 2026-12-25.
-- **Summits with people.** Bots accepted 25 of 209 of people's proposals, in production on 2027-01-01 (`history/campaign.md`). People and bots haggle in one box since 2027-01-01. Next: count Summits again once people have used it. Then bots that open with offers of their own, and a counter to a bot's proposal. Then offer the Magnate guide's trade by name: resources toward a Monopoly for Favors.
-- **The limit of 3 proposals a Summit** is ours. The rules have none (17.2). People reached it in 25 of the 130 Summits they proposed in. Lifting it for people is an engine change.
+- **Summits with people.** Bots accepted 25 of 209 of people's proposals, in production on 2027-01-01 (`history/campaign.md`). People and bots haggle in one box since then. Next, in order:
+  - Show on a trade's button how many of a piece you can pick, like "1/2". Pressing again picks another, and nothing says so. Say why the count stops early: a flipped agent needs one from the taker's supply.
+  - Maybe let a Rival speak first. Their box opens only once the player whose turn it is says something to them.
+  - Count Summits again once people have used it.
+  - Bots that open with offers of their own, and a counter to a bot's proposal.
+  - Offer the Magnate guide's trade by name: resources toward a Monopoly for Favors.
+- **The limit of 3 trades a Summit** is ours. The rules have none (17.2). People reached it in 25 of the 130 Summits they proposed in. `next-engine` lifts it for people and keeps it for bots. Next: a second agent's review, then a freeze with the next batch.
 - **Open offers in Summits.** Asked for by a campaign player on 2026-12-30 (`grand-nova-6gzn`). They want to know what a bot is likely to trade during a Summit. With people, they want to put up what they have and let someone name a price. Next: design both.
 - **Take-backs** stop at the last hidden draw or another person's pick.
 - **The campaign's setup.** 56% of campaigns stop before a card (42 of 75). Next: watch someone new do the Fate pick and the two settles.
