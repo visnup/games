@@ -54,6 +54,8 @@ export function Given({ game, who, from, deal }: { game: Campaign; who: Who; fro
           </>
         );
       }
+      case "invite":
+        return "Empire invitation";
       default:
         return <WithIcons text={deal.a === "resource" || deal.a === "league" ? words : capitalize(words)} />;
     }
