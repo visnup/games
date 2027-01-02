@@ -25,6 +25,8 @@ The user set this order on 2026-12-28, and put the first item on top since.
    - Campaign Kit One's bots need nothing of their own. With the kit on, no Fate completes less for Hard past 3 standard errors. For Medium, the Conspirator completes 8 points less and still wins 61% of its campaigns (2027-01-01, `history/kit.md`).
    - Acts II and III come later.
 
+For 2027-01-02: a cleanup pass on idioms, one library at a time. Next.js, Convex, Vercel, and Playwright come first. Then React 19 and its Compiler, Tailwind 4, TypeScript, Node and `node:test`, Observable Plot, and the browser's own features. Read each one's current docs first.
+
 Flagship totals and the map's auto-zoom are low priority.
 
 ## The engine redesign
