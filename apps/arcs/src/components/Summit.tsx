@@ -25,7 +25,7 @@ export function Given({ game, who, from, deal }: { game: Campaign; who: Who; fro
             ) : (
               icon(from, shape(game, from, deal.piece === "damaged" ? "broken" : "ship"))
             )}{" "}
-            <WithIcons text={words.replace(/^.*? at /, "")} />
+            <WithIcons text={words.replace(/^.*? at /, "at ")} />
           </>
         );
       }
