@@ -117,7 +117,6 @@ test("LEAD10 Ruthless: hits the city it taxed, not another like it", () => {
   turn(g, 0, "administration");
   g.stack = [{ t: "act", seat: 0 }];
   g.apply({ kind: "tax", system: x, slot: 1 });
-  while (g.stack.at(-1)!.t !== "ruthless") g.apply(offered(g)[0]);
   pick(g, "tax");
   g.decision();
   assert.deepEqual([g.buildings[x][0]?.owner, g.buildings[x][1], g.players[0].captives[1]], [1, null, 2]);

@@ -295,7 +295,7 @@ export const LEADER_RULES: Record<string, Rule<Game>> = {
     },
     taxed: {
       says: RUTHLESS,
-      after: (g, seat, c) => g.turn && !g.turn.ruthless && c.slot >= 0 && g.stack.push({ t: "ruthless", seat, c }),
+      after: (g, seat, c) => g.turn && !g.turn.ruthless && c.slot >= 0 && g.afterGain({ t: "ruthless", seat, c }),
     },
   },
   // Shaper
@@ -303,9 +303,7 @@ export const LEADER_RULES: Record<string, Rule<Game>> = {
     taxed: {
       says: "After you tax a city, you may place 1 resource you have over the planet's resource icon.",
       after(g, seat, c) {
-        if (!TYPE[c.system] || g.mythic?.[c.system]) return;
-        const i = g.stack.findLastIndex((x) => x.t === "arrange" && x.seat === seat);
-        g.stack.splice(i < 0 ? g.stack.length : i, 0, { t: "mythic", seat, system: c.system });
+        if (TYPE[c.system] && !g.mythic?.[c.system]) g.afterGain({ t: "mythic", seat, system: c.system });
       },
     },
     moving: { says: "You cannot Catapult move from starports, but you can Catapult move from gates.", catapult: "gates" },

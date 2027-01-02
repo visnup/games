@@ -1798,6 +1798,7 @@ test("LEAD10 Overseer: Ruthless hits the taxed city or the building starport to 
   turn(g, 0, "administration");
   g.stack = [{ t: "act", seat: 0 }];
   g.apply({ kind: "tax", system: x, slot: 0 });
+  g.decision();
   g.apply({ kind: "tax", system: x, slot: 0 });
   assert.deepEqual([g.buildings[x][0], g.players[0].outrage, g.players[0].cities], [null, ["weapon"], 4]);
 
@@ -1823,6 +1824,7 @@ test("LEAD10 Overseer: Ruthless hits the taxed city or the building starport to 
   turn(g, 0, "administration");
   g.stack = [{ t: "act", seat: 0 }];
   g.apply({ kind: "tax", system: x, slot: 0 });
+  g.decision();
   g.apply({ kind: "tax", system: x, slot: 0 });
   // rule 7.1.1.3: "If you tax a Rival city, you also capture 1 agent of that Rival from their supply, even if you didn't gain the resource."
   assert.deepEqual([g.buildings[x][0], g.players[0].trophies[1][CITY]], [null, 1]);

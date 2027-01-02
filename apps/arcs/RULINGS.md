@@ -909,6 +909,7 @@ Leaders & Lore:
 - [Tyrant's Authority](https://buriedgiant.visnup.com/arcs/c/ARCS-L26) may annex the player's own building: "any city or starport you control". It still needs one of that kind in supply (card FAQ).
 - Mythic places whichever copy of a resource the player picks: "1 resource you have".
 - The Shaper discards what doesn't fit before Mythic. 9.2.1 makes the discard part of the gain, and Mythic comes "after you tax".
+- The Overseer discards what doesn't fit before the offer of Ruthless on a tax, for the same reason (the user's ruling, 2027-01-02). The other reading was that Ruthless's "take that action again" is part of the tax, so both taxes finish first.
 - The Archivist picks Learned's lore right after the draft, before the hands are dealt. The base FAQ says "Perform the setup steps given by Leader cards after drafting everything. (For example, the Archivist prompts you to gain lore cards.)" 11.1.6 comes before the hands too. The user ruled on 2026-12-31, against a judge's reading of "After setup".
 - Ruthless may hit the Rival's starport that Empath's Bond built at: "a starport".
 - An action that a card grants can't become a new action, like Execute or Guide. 8.2 allows one only "by spending an action pip or resource". That covers Influential, Bold, Tactical, Charismatic, Beloved, Warlord's Terror and Tyrant's Ego. Two judges agreed. Moving Blight or Witnesses is still a Move (F2102, F1304 and F1402 bold **move**).

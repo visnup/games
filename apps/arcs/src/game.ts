@@ -3729,7 +3729,12 @@ export class Game {
   proceeds(seat: number, c: Of<"tax">, r: Resource) {
     this.gain(seat, r);
   }
-  /** After a tax or Nurture: Mythic, once the player has arranged what they gained (rule 9.2.1), and Ruthless's offer. */
+  /** Puts `t` after its player arranges what they just gained, which is part of the gain (9.2.1). */
+  afterGain(t: Task & { seat: number }) {
+    const i = this.stack.findLastIndex((x) => x.t === "arrange" && x.seat === t.seat);
+    this.stack.splice(i < 0 ? this.stack.length : i, 0, t);
+  }
+  /** After a tax or Nurture: Mythic and Ruthless's offer. */
   taxed(seat: number, c: Of<"tax"> | Of<"nurture">) {
     for (const [, rule] of this.ordered(seat)) rule.taxed?.after?.(this, seat, c);
   }

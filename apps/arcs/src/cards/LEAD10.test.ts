@@ -44,6 +44,18 @@ test("LEAD10 Ruthless: after a tax you may hit the city to tax it again, without
   assert.ok(!after.some((c) => isDeepStrictEqual(c, tax)));
 });
 
+test("LEAD10 Ruthless: the discard a full board forces comes before the offer", () => {
+  const g = setup(false);
+  const tax = { kind: "tax", system: s("1.1"), slot: 0 } as const;
+  g.players[0].slots = ["relic", "fuel", null, null, null, null];
+  g.apply(tax);
+  // 9.2.1: "At this time, you may rearrange ... but you must discard resources you cannot hold"
+  assert.deepEqual([g.decision()!.options.some((c) => c.kind === "tax"), g.stack.at(-1)!.t], [false, "arrange"]);
+  g.apply(g.decision()!.options[0]);
+  assert.ok(g.decision()!.options.some((c) => isDeepStrictEqual(c, tax)));
+  assert.deepEqual(g.players[0].extra, []);
+});
+
 test("LEAD10 Ruthless: destroying your own city Provokes Outrage first, then you gain the resource", () => {
   const g = setup(true);
   const tax = { kind: "tax", system: s("1.1"), slot: 0 } as const;
