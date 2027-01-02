@@ -53,6 +53,7 @@ export async function compare(engine: string, base: boolean, from: number, chunk
     const setup = setupOf(seed, base);
     const own = mulberry32(seed * 13 + 5);
     const [skill, novel] = [own() * 0.8, own() * 0.6];
+    let talked = 0;
     // half the games go where the older engine goes
     const lead = +(own() < 0.5);
     const engines = [mine, theirs];
@@ -122,7 +123,7 @@ export async function compare(engine: string, base: boolean, from: number, chunk
       if (!d) break;
       if (typeof ds[1 - lead] === "string" || boards[0] !== boards[1]) level();
       let pick = Math.floor(own() * d.options.length);
-      if (own() < skill && lead === 0) pick = bot.choose(Object.assign(games[0].clone(), { rng: mulberry32(seed + step), log: undefined }), d);
+      if (own() < skill && lead === 0 && task !== "talks" && task !== "answer") pick = bot.choose(Object.assign(games[0].clone(), { rng: mulberry32(seed + step), log: undefined }), d);
       else if (own() < novel) {
         let least = Infinity;
         for (const [k, c] of d.options.entries()) {
@@ -130,6 +131,13 @@ export async function compare(engine: string, base: boolean, from: number, chunk
           if (seen < least) [least, pick] = [seen, k];
         }
       }
+      // the same limit as the fuzz, since people can trade without end in a Summit
+      talked = task === "talks" || task === "ask" ? talked + 1 : task === "act" ? 0 : talked;
+      if (talked > 50)
+        pick = Math.max(
+          0,
+          d.options.findIndex((c) => c.kind === "stop"),
+        );
       const choice = d.options[pick];
       taken[choice.kind] = (taken[choice.kind] ?? 0) + 1;
       last = `${choice.kind} in ${task} ${text(choice)}`;
