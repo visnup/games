@@ -8,9 +8,9 @@
  * - a board saved and loaded, as between two engines, does too
  * - a board handed over plays the rest of the game the same, pick for pick
  * - a redeal of what's hidden keeps the seat's options
- * - every option, log line and note on what a card blocks reads as words
+ * - every option, and note on what a card blocks, reads as words. So do the log's lines, at a bigger sample
  * - a Prelude action the board offers does more than discarding its card
- * Each pick is Medium's, any option, or the kind of option taken least so far, in shares that vary by
+ * Each pick is Medium's outside a trade, any option, or the kind of option taken least so far, in shares that vary by
  * seed. Some seeds finish objectives, to reach what a kept Fate brings.
  * Prints each failure once, with its count and the seeds that show it. `--seed 12` replays one game.
  * `NODE_V8_COVERAGE=<dir>` records what the games reached.
@@ -103,7 +103,7 @@ export function fuzz(base: boolean, only: number, from: number, chunk: number, n
     let slots: Slots[] | null = null;
     // a copy another engine took over, playing along
     let twin: Game | undefined;
-    g.log = (line) => {
+    const log = (line: string) => {
       const s = say(line, who);
       if (s !== null && CODE.test(s)) note(`log: ${s.replace(/\d+/g, "#")}`);
     };
@@ -146,7 +146,8 @@ export function fuzz(base: boolean, only: number, from: number, chunk: number, n
         }
 
         let pick = Math.floor(own() * d.options.length);
-        if (own() < skill) pick = (base ? defaultPolicy : medium).choose(Object.assign(g.clone(), { rng: mulberry32(seed + step), log: undefined }), d);
+        // Medium plays ahead to weigh a trade, which took most of a campaign's time
+        if (own() < skill && task !== "talks" && task !== "answer") pick = (base ? defaultPolicy : medium).choose(Object.assign(g.clone(), { rng: mulberry32(seed + step), log: undefined }), d);
         else if (own() < novel) {
           let least = Infinity;
           for (const [k, c] of d.options.entries()) {
@@ -233,6 +234,8 @@ export function fuzz(base: boolean, only: number, from: number, chunk: number, n
         if (only) trail.push(`${step} ${d.seat} ${task}: ${describe(g, d.seat, choice, who)} ${JSON.stringify(choice)}`);
         tape = [];
         slots = names(g.stack.at(-1), d.options, choice) ? null : g.players.map((p) => p.slots.slice());
+        // the log compares two boards at each automatic step
+        g.log = own() < 0.1 || only || out.kinds[choice.kind] <= 5 ? log : undefined;
         g.apply(choice);
         if (twin) {
           const c = twin;
