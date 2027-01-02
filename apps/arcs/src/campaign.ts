@@ -5688,8 +5688,7 @@ export class Campaign extends Game {
     // Well of Empathy
     const taboo = new Set(this.players[seat].outrage);
     const spend = (slot: number, as: Resource) => {
-      const turn = this.turn!;
-      const works = !taboo.has(as) && (as === "weapon" ? !turn.weapon && turn.pips > 0 && !ACTIONS[turn.suit].includes("battle") : this.actions(seat, this.grants(as), true).length);
+      const works = !taboo.has(as) && this.useful(seat, as);
       out.push({ kind: "spend", slot, as, ...(!works && { empty: true }) });
     };
     for (const slot of this.stores(seat)) spend(slot, this.loot(seat, slot)!);

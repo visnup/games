@@ -41,3 +41,21 @@ test("BC02 Prelude: gains Material up to the empty slots, as many as the player 
   g.decision();
   assert.deepEqual([material(g.players[0]), ids(g.players[0]).includes("BC02")], [1, false]);
 });
+
+test("BC02 Manufacture: a Material spent when the supply's last one went this Prelude does nothing, and says so", () => {
+  const g = blank();
+  give(g, 0, "BC02");
+  // two Rivals' ships leave no control, so nothing else to build or repair
+  g.fresh[20] = g.fresh[20].map(() => 1);
+  g.players[0].slots = ["material", null, null, null, null, null];
+  g.supply.material = 0;
+  prelude(g, 0);
+  g.turn!.spent = ["material"];
+  // "Resources spent in Prelude return to the supply at the end of your Prelude, so you cannot regain them until then." (8.1.2)
+  assert.deepEqual(
+    g.decision()!.options.filter((c) => c.kind === "spend"),
+    [{ kind: "spend", slot: 0, as: "material", empty: true }],
+  );
+  // a pip ends the Prelude first
+  assert.ok(g.stocked("material"));
+});

@@ -2283,6 +2283,16 @@ export class Game {
     for (const x of this.players[seat].slots) if (x === r) k++;
     return k;
   }
+  /** Whether spending an `as` in the Prelude would do anything. What the Prelude spent stays out of the supply until it ends (8.1.2). */
+  useful(seat: number, as: Resource) {
+    const turn = this.turn!;
+    if (as === "weapon") return !turn.weapon && turn.pips > 0 && !ACTIONS[turn.suit].includes("battle");
+    const { spent } = turn;
+    turn.spent = [];
+    const any = this.actions(seat, this.grants(as), true).length > 0;
+    turn.spent = spent;
+    return any;
+  }
   /** Prelude actions: spending resources, and Guild cards not secured in this Prelude. */
   preludes(seat: number): Choice[] {
     const p = this.players[seat];
@@ -2297,7 +2307,7 @@ export class Game {
         // a Relic that isn't Outraged secures any card anyway
         if (this.politics === "corrupt" && (barred || as !== "relic")) this.court.forEach((x, card) => x.card.suit === as && this.securable(seat, card) && out.push({ kind: "spend", slot, as, card }));
         if (barred) continue;
-        if (as === "weapon" ? !turn.weapon && turn.pips > 0 && !ACTIONS[turn.suit].includes("battle") : this.actions(seat, this.grants(as), true).length) out.push({ kind: "spend", slot, as });
+        if (this.useful(seat, as)) out.push({ kind: "spend", slot, as });
       }
       // "Can I spend resources in my Prelude without effect? Yes" (FAQ on 9.1)
       if (!out.slice(from).some((c) => c.kind === "spend" && c.card === undefined)) out.push({ kind: "spend", slot, as: r, empty: true });
