@@ -31,8 +31,7 @@ Flagship totals and the map's auto-zoom are low priority.
 
 It landed on 2026-12-31. What's left:
 
-1. Win back the base game's speed. The redesign cost Medium about 15% and the online Hard about 12%, and the speed pass of 2027-01-01 won back only the campaign's (`history/speed.md`). Next: a campaign's `actions` ignores `any`, which costs its playouts about 2%.
-2. Find why Medium got worse with two Fates. The Pacifist completes Act II 15.9% of the time, and the Guardian Act III 10.2%. Before the redesign they completed 22.4% and 14.2%. A rules bug could be the cause.
+- Win back the base game's speed. The redesign cost Medium about 15% and the online Hard about 12%, and the speed pass of 2027-01-01 won back only the campaign's (`history/speed.md`). Next: a campaign's `actions` ignores `any`, which costs its playouts about 2%.
 
 ## Online play
 
