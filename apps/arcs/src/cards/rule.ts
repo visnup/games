@@ -67,9 +67,10 @@ type Quote = { says: string | string[] };
 export type Secured<G extends Game = Campaign> = Quote & ({ does(g: G, seat: number, card: Court, loyal: number): unknown } | { goes: Goes });
 /** A step of a Crisis: `does` for a card in the Court, `holder` for a card in a play area. A Law's holder is the player with initiative. */
 export type Crisis<G extends Game = Campaign> = Quote & ({ does(g: G, card: Court): unknown } | { goes: Goes } | { holder(g: G, seat: number): unknown });
-/** Something a card's holder cannot do: declare `a`, declare any ambition (`declares`), use the actions on Guild cards (`guild`), spend a pip on an action (`pip`), change or enforce Imperial Policy (`policy`), tax their Loyal cities in `s`, provoke Outrage by destroying a city, secure a card, harm an owner's pieces, Command the Imperial Fleet, or declare with the card they play. With `any`, its words are "cities": it bars a Rival's city that they tax like a Loyal one too. A Law's holder is every player. */
-export type Cannot<G extends Game = Campaign> = Quote &
-  (
+/** The Laws that the Empire's Regents follow (14). */
+export type Empire = "presence" | "movement" | "truce";
+/** Something a card's holder cannot do: declare `a`, declare any ambition (`declares`), use the actions on Guild cards (`guild`), spend a pip on an action (`pip`), change or enforce Imperial Policy (`policy`), tax their Loyal cities in `s`, provoke Outrage by destroying a city, secure a card, harm an owner's pieces or tax their cities, Command the Imperial Fleet, move Imperial ships, or declare with the card they play. With `any`, its words are "cities": it bars a Rival's city that they tax like a Loyal one too. A Law's holder is every player. */
+export type Cannot<G extends Game = Campaign> = Quote & { /** The Empire's Law it is, which some cards ignore. */ law?: Empire } & (
     | { declare(g: G, seat: number, a: Ambition): boolean; /** Its holder may still declare the tile that joins `a`'s box, in its place. */ tile?: true }
     | { declares(g: G, seat: number): boolean }
     | { guild(g: G, seat: number): boolean }
@@ -78,8 +79,16 @@ export type Cannot<G extends Game = Campaign> = Quote &
     | { /** Whether its holder cannot change Imperial Policy to `policy`, or enforce it. */ policy(g: G, seat: number, policy: Govern): boolean }
     | { /** Whether its holder cannot provoke Outrage of type `r` by destroying a city. */ outrage(g: G, seat: number, r: Resource): boolean }
     | { /** Whether its holder cannot secure the card in the Court's slot `i`, where they have the most agents. */ secure(g: G, seat: number, i: number): boolean }
-    | { /** Whether its holder cannot harm `owner`'s pieces. */ harm(g: G, seat: number, owner: number): boolean }
-    | { /** Whether its holder cannot Command the Imperial Fleet: they control no Empire-controlled system, and its control ends their Catapult move. */ command(g: G, seat: number): boolean }
+    | { /** Whether its holder cannot harm `owner`'s pieces in `s`. */ harm(g: G, seat: number, owner: number, s: number): boolean }
+    | { /** Whether its holder cannot tax `owner`'s cities in `s`. */ levy(g: G, seat: number, owner: number, s: number): boolean }
+    | { /** The most Imperial ships its holder can move along with `loyal` ships. */ convoy(loyal: number): number }
+    | {
+        /** Whether its holder cannot Command the Imperial Fleet, in `s` where the question is about one system. Without `s`, they control no Empire-controlled system, and its control ends their Catapult move. */ command(
+          g: G,
+          seat: number,
+          s?: number,
+        ): boolean;
+      }
     | { /** Whether the card its holder plays this turn, `faithful` or not, cannot declare an ambition whose box has an `ideal` or none. */ played(g: G, faithful: boolean, ideal: boolean): boolean }
   );
 /** A Prelude action of a Guild card, a lore card, a Fate's ability card, or a Law. */
@@ -408,7 +417,7 @@ type Print<G extends Game> = {
   /** When its holder Copies or Pivots to take the action `to`: they may take the action `may` before or after it. */
   pairs?: Quote & { may: Action; to: Action };
   /** The Empire's Laws that don't bind its holder. With `taxing`, only for a tax in a system where that holds. */
-  ignores?: Quote & { laws: readonly ("presence" | "movement" | "truce")[]; taxing?(g: G, seat: number, s: number): boolean };
+  ignores?: Quote & { laws: readonly Empire[]; taxing?(g: G, seat: number, s: number): boolean };
   /** "Bury this if" or "Scrap this if", on a card in a play area: whether it leaves its holder now, and where it goes. Null on a print that doesn't say so. */
   leaves?: (Quote & { if(g: G, seat: number): boolean; goes: "bury" | "scrap" }) | null;
   /** "Discard this if you declare" an ambition. */

@@ -3,6 +3,7 @@ import { ACTS } from "./acts.ts";
 import { ARTIFACT_RULES } from "./artifacts.ts";
 import { BASE_RULES } from "./base.ts";
 import { COURT_RULES } from "./court.ts";
+import { EMPIRE_RULES } from "./empire.ts";
 import { FATE_RULES } from "./fates.ts";
 import { HALLS_RULES } from "./halls.ts";
 import { LEADER_RULES } from "./leaders.ts";
@@ -13,10 +14,12 @@ import { VAULTS_RULES } from "./vaults.ts";
 /** The records the base game plays. */
 export const BASE: Record<string, Rule<Game>> = { ...BASE_RULES, ...LEADER_RULES, ...LORE_RULES, ...VAULTS_RULES, ...ARTIFACT_RULES };
 /** Every record, as a campaign plays them. */
-export const RULES: Record<string, Rule> = { ...BASE, ...COURT_RULES, ...FATE_RULES, ...HALLS_RULES };
+export const RULES: Record<string, Rule> = { ...BASE, ...COURT_RULES, ...FATE_RULES, ...HALLS_RULES, ...EMPIRE_RULES };
 /** A card whose record adds each kind of choice. Where several cards add one kind, any of them carries it out. */
 export const ADDED: Partial<Record<Choice["kind"], string>> = {};
 for (const [id, rule] of Object.entries(RULES)) for (const x of [...(rule.actions ?? []), ...(rule.kit?.actions ?? [])]) if (x.does) ADDED[x.kind] = id;
+/** The Empire's Laws, which are in play for everyone in a campaign. */
+export const EMPIRE: readonly string[] = Object.keys(EMPIRE_RULES);
 /** The card whose Prelude adds each kind of choice beyond "prelude". */
 export const PRELUDES: Partial<Record<Choice["kind"], string>> = {};
 for (const [id, rule] of Object.entries(RULES)) if (rule.prelude?.kind) PRELUDES[rule.prelude.kind] = id;

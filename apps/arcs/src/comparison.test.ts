@@ -197,6 +197,45 @@ test("an event card declares nothing", () => {
   assert.deepEqual(declarable({ suit: "administration", number: -1, pips: 0, event: true }), []);
 });
 
+test("F1508 Ceasefires: a Weapon spent in a Prelude returns to the supply when the Prelude ends", () => {
+  // 8.1.2: "Resources spent in Prelude return to the supply at the end of your Prelude, so you cannot regain them until then."
+  for (const slots of [["weapon"], ["weapon", null, null, null, "weapon"]] as const) {
+    const g = act(3);
+    clear(g);
+    g.regent.fill(false);
+    g.players[0].slots = [...slots, ...Array(6 - slots.length).fill(null)];
+    g.supply.weapon = 0;
+    g.peace[1] = true;
+    turn(g, 0);
+    g.turn!.prelude = true;
+    g.ceasefire(0, 5, [1]);
+    while (g.stack.at(-1)!.t === "extort") g.apply(g.options(g.stack.at(-1)!)![0]);
+    assert.deepEqual([g.supply.weapon, g.turn!.spent], [0, ["weapon"]]);
+    g.endPrelude();
+    assert.equal(g.supply.weapon, 1);
+  }
+});
+
+test("the Empire's Laws are records that a card can ignore", () => {
+  const g = act(2);
+  clear(g);
+  g.regent = g.regent.map((_, seat) => seat < 2);
+  ship(g, 5, g.E);
+  ship(g, 5, 0);
+  ship(g, 5, 1);
+  g.buildings[9] = g.buildings[9].map(() => null);
+  ship(g, 9, g.E);
+  // 14.3.1: "Regents cannot harm Imperial ships", or "Rival Regents in systems with Imperial ships"
+  assert.deepEqual([g.spares(0, g.E, 5), g.spares(0, 1, 5), g.spares(0, 1, 6), g.spares(0, 2, 5), g.spares(2, 0, 5)], [true, true, false, false, false]);
+  // 14.1.2: "In systems with Loyal pieces". 14.2.1: "1 Imperial ship for each Loyal ship"
+  assert.deepEqual([g.commands(0, 5), g.commands(0, 9), g.convoy(0, 2)], [true, false, 2]);
+  // F702: "You ignore the Empire's Presence and Movement Laws." F706 adds the Truce Law
+  g.players[0].guild = [CAMPAIGN_CARDS.get("F702")!];
+  assert.deepEqual([g.commands(0, 9), g.convoy(0, 2), g.spares(0, 1, 5)], [true, Infinity, true]);
+  g.players[0].guild = [CAMPAIGN_CARDS.get("F706")!];
+  assert.deepEqual([g.commands(0, 9), g.convoy(0, 2), g.spares(0, 1, 5), g.spares(0, g.E, 5)], [true, Infinity, false, false]);
+});
+
 test("BC19 Loyal Empaths and BC15 Loyal Marines pay for Blight Society, Anger and Ceasefires with any resource", () => {
   // BC19: "You may spend any resources as Psionic." BC15 says it of Weapons
   const g = act(3);

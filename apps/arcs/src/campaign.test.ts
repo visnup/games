@@ -1724,7 +1724,7 @@ test("Admiral's Resolution and Act II: a completed objective gains Honor Guard a
   const rogue = [...g.courtDeck, ...g.court.map((x) => x.card)].find((x) => x.id === "F706")!;
   g.regent = [true, true, false];
   g.players[1].guild.push(rogue);
-  assert.ok(g.ignores(1, "truce") && !g.ignores(0, "truce"));
+  assert.ok(g.ignores(1, "truce", 1) && !g.ignores(0, "truce", 1));
   g.turn = { seat: 1, suit: "administration", pips: 3, mode: "lead", prelude: true, weapon: false, taxed: [], built: [], spent: [], preludes: 0, secured: [], fenced: 0, summoned: false };
   const muster = g.preludes(1).find((x) => x.kind === "prelude" && x.card === "F706" && !x.empty)!;
   const before = g.imperial;
@@ -2472,7 +2472,7 @@ test("F216 Armistice: on its own in the Court it still protects, and securing it
   g.court[i] = { card: FATE_CARDS.F216, agents: [1, 1, 0] };
   g.players[0].agents--;
   g.players[1].agents--;
-  assert.deepEqual([g.armistice(), g.spares(0, 1), g.spares(0, g.F)], [true, true, true]);
+  assert.deepEqual([g.armistice(), g.spares(0, 1, 1), g.spares(0, g.F, 1)], [true, true, true]);
   const deck = g.courtDeck.length;
   g.stack = [{ t: "act", seat: 0 }];
   g.take(0, i, "captives");
@@ -2768,7 +2768,7 @@ test("Planet Breaker: Fragments lie on the rolled symbol's planets; Repair Hamme
     h.stack = [];
     h.act(0, { kind: "breakWorld" }, false);
     assert.deepEqual(h.buildings[t][0], { owner: h.F, kind: "city", damaged: false });
-    assert.deepEqual([h.spares(1, h.F), h.spares(0, h.F), h.spares(0, 1)], [false, true, false]);
+    assert.deepEqual([h.spares(1, h.F, 1), h.spares(0, h.F, 1), h.spares(0, 1, 1)], [false, true, false]);
   }
   // Sycophants
   g.stack = [];

@@ -2132,7 +2132,7 @@ export class Game {
     for (const a of allowed) {
       if (any && out.length) return out;
       const start = out.length;
-      if (this.standard(seat, a, out, any)) return out;
+      if (this.standard(seat, a, out, any, pip)) return out;
       for (const x of adding(this.inPlay(seat), a)) x.offers(this, seat, out, pip);
       this.bars(seat, a, out, start);
     }
@@ -2149,7 +2149,8 @@ export class Game {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   bars(seat: number, a: Action, out: Choice[], start: number) {}
   /** Adds the engine's own choices for the standard action `a`. With `any`, it says whether it stopped at the first. */
-  standard(seat: number, a: Action, out: Choice[], any = false): boolean | void {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  standard(seat: number, a: Action, out: Choice[], any = false, pip = false): boolean | void {
     const p = this.players[seat];
     const turn = this.turn!;
     if (a === "tax") {

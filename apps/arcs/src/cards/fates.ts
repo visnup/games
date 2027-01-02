@@ -1020,7 +1020,7 @@ export const FATE_RULES: Record<string, Rule> = {
         does(g, seat) {
           const s = g.hammer!;
           g.ceasefire(seat, s, g.smashed(s));
-          const harmed = g.buildings[s].filter((b) => b && !g.spares(seat, b.owner));
+          const harmed = g.buildings[s].filter((b) => b && !g.spares(seat, b.owner, s));
           for (const b of harmed) g.harm(s, b!.owner, seat);
           // the action sets off Empathy for All with nothing there to harm too (card FAQ)
           if (!harmed.length) g.empathize(s, seat);
@@ -2005,8 +2005,7 @@ export const FATE_RULES: Record<string, Rule> = {
         says: "You may resolve the Crisis in one cluster you choose, or you may hit all Imperial ships in a cluster you choose. Bury this card.",
         options(g, t) {
           // Ceasefires: hitting Imperial ships in a cluster at Peace needs a Weapon
-          const truce = g.regent[t.seat] && !g.ignores(t.seat, "truce");
-          const armed = (c: number) => !truce && (!g.navy(c) || g.mayHarm(t.seat, 4 * c, [g.E]));
+          const armed = (c: number) => !g.spares(t.seat, g.E, 4 * c) && (!g.navy(c) || g.mayHarm(t.seat, 4 * c, [g.E]));
           return [{ kind: "stop" }, ...[0, 1, 2, 3, 4, 5].flatMap((cluster): Choice[] => [false, true].flatMap((imperial) => (!imperial || armed(cluster) ? [{ kind: "reprisal", cluster, imperial }] : [])))];
         },
         apply: {
