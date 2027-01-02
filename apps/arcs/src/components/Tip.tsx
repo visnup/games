@@ -10,6 +10,8 @@ const cardScale = () => Number(localStorage.getItem("cardScale")) || 1;
 type Notes = Record<string, { errata?: string[]; faq?: [string, string][] }>;
 let NOTES: Notes | undefined;
 const NOTE = 288;
+/** How long a mouse rests on a card's name in a button before the card shows. */
+const REST = 400;
 
 /** Shows the `data-tip` of whatever the pointer is over at once, where `title` waits a second. A `data-card` shows that card's image, with the tip as its alt text, `data-caption` under it and the card's errata and FAQ beside it. Shift+scroll over it resizes cards, remembered in localStorage. With `data-nowrap`, the tip's lines don't wrap. In a game with Campaign Kit One, `kit`, a card the kit changes shows the kit's image. The map's options can keep every card in the center of the screen. */
 export function Tip({ kit }: { kit?: boolean }) {
@@ -38,10 +40,24 @@ export function Tip({ kit }: { kit?: boolean }) {
   useEffect(() => {
     // the card's name in a button that the last tap showed, while its card is up
     let shown: Element | null = null;
+    let resting: Element | null = null;
+    let wait = 0;
+    const leave = () => {
+      clearTimeout(wait);
+      resting = null;
+    };
     const over = (e: PointerEvent) => {
       const el = (e.target as Element).closest?.("[data-tip]");
+      if (el && el === resting) return;
+      leave();
       if (el !== shown) shown = null;
       if (!el) return setTip(null);
+      if (e.pointerType !== "mouse" || !el.matches("button [data-card]")) return show(el);
+      setTip(null);
+      resting = el;
+      wait = window.setTimeout(() => el.isConnected && show(el), REST);
+    };
+    const show = (el: Element) => {
       const r = el.getBoundingClientRect();
       const card = el.getAttribute("data-card");
       if (card && !NOTES) void import("../notes.json").then((m) => ((NOTES = m.default as unknown as Notes), loaded(true)));
@@ -49,6 +65,7 @@ export function Tip({ kit }: { kit?: boolean }) {
       setTip({ text: el.getAttribute("data-tip")!, card, caption: el.getAttribute("data-caption"), nowrap: el.hasAttribute("data-nowrap"), x: r.left + r.width / 2, y: below ? r.bottom + 6 : r.top - 6, below });
     };
     const hide = () => {
+      leave();
       shown = null;
       setTip(null);
     };
@@ -56,6 +73,7 @@ export function Tip({ kit }: { kit?: boolean }) {
     let touch = false;
     const down = (e: PointerEvent) => (touch = e.pointerType === "touch");
     const click = (e: MouseEvent) => {
+      clearTimeout(wait);
       const card = (e.target as Element).closest?.("[data-card]");
       const button = card?.parentElement?.closest("button");
       // a Flagship's lit slot is a button inside its card's hover: its options open where the card would be
@@ -71,6 +89,7 @@ export function Tip({ kit }: { kit?: boolean }) {
     addEventListener("click", click, true);
     document.addEventListener("scroll", hide, true);
     return () => {
+      leave();
       document.removeEventListener("pointerover", over);
       document.removeEventListener("pointerdown", down, true);
       removeEventListener("click", click, true);
