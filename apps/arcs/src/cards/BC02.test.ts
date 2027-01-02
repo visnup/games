@@ -56,6 +56,10 @@ test("BC02 Manufacture: a Material spent when the supply's last one went this Pr
     g.decision()!.options.filter((c) => c.kind === "spend"),
     [{ kind: "spend", slot: 0, as: "material", empty: true }],
   );
-  // a pip ends the Prelude first
-  assert.ok(g.stocked("material"));
+  // a pip ends the Prelude first, which returns the spent Material
+  turn(g, 0, "construction", 1);
+  g.turn!.prelude = true;
+  g.turn!.spent = ["material"];
+  g.stack.push({ t: "act", seat: 0 });
+  assert.ok(g.decision()!.options.some((c) => c.kind === "manufacture"));
 });

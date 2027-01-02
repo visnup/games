@@ -122,7 +122,7 @@ export const BASE_RULES: Record<string, Rule<Game>> = {
         says: "Manufacture (Build): Gain 1 Material.",
         as: "build",
         kind: "manufacture",
-        offers: (g, seat, out) => g.stocked("material") && out.push({ kind: "manufacture" }),
+        offers: (g, seat, out, pip) => g.stocked("material", pip) && out.push({ kind: "manufacture" }),
         does: (g, seat) => g.gain(seat, "material"),
       }),
     ],
@@ -152,7 +152,13 @@ export const BASE_RULES: Record<string, Rule<Game>> = {
   // Shipping Interest
   BC09: {
     actions: [
-      play({ says: "Synthesize (Build): Gain 1 Fuel.", as: "build", kind: "synthesize", offers: (g, seat, out) => g.stocked("fuel") && out.push({ kind: "synthesize" }), does: (g, seat) => g.gain(seat, "fuel") }),
+      play({
+        says: "Synthesize (Build): Gain 1 Fuel.",
+        as: "build",
+        kind: "synthesize",
+        offers: (g, seat, out, pip) => g.stocked("fuel", pip) && out.push({ kind: "synthesize" }),
+        does: (g, seat) => g.gain(seat, "fuel"),
+      }),
     ],
     prelude: interest("fuel", "You may discard this to gain Fuel up to your number of empty resource slots. If the Fuel supply empties, steal the Fuel instead."),
   },

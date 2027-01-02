@@ -880,8 +880,8 @@ export const FATE_RULES: Record<string, Rule> = {
         says: "Call Spirits (Tax): Once per turn, gain 2 resources of a planet with a Banner.",
         as: "tax",
         kind: "spirits",
-        offers(g, seat, out) {
-          if (!g.spirited) for (const s of g.banners) if (g.stocked(TYPE[s]!)) out.push({ kind: "spirits", system: s });
+        offers(g, seat, out, pip) {
+          if (!g.spirited) for (const s of g.banners) if (g.stocked(TYPE[s]!, pip)) out.push({ kind: "spirits", system: s });
         },
         does(g, seat, c) {
           g.spirited = true;
@@ -1101,11 +1101,11 @@ export const FATE_RULES: Record<string, Rule> = {
         says: ["Harvest (Tax): Destroy 1 damaged Blight from a system you control.", "Gain 1 resource of the planet in that system, or gain any 1 resource if it is a gate."],
         as: "tax",
         kind: "harvest",
-        offers(g, seat, out) {
+        offers(g, seat, out, pip) {
           for (let s = 0; s < g.fresh.length; s++)
             if (g.damaged[s][g.B] && g.controls(s, seat)) {
               // with an empty supply, it gains nothing
-              const types = TYPE[s] ? [TYPE[s]!] : RESOURCES.filter((as) => g.stocked(as));
+              const types = TYPE[s] ? [TYPE[s]!] : RESOURCES.filter((as) => g.stocked(as, pip));
               for (const as of types.length ? types : [RESOURCES[0]]) out.push({ kind: "harvest", system: s, as });
             }
         },

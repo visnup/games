@@ -5442,7 +5442,7 @@ export class Campaign extends Game {
     // the Pacifist: "each Psionic you spend in your Prelude while Empath is declared", Loyal Empaths' too (card FAQ)
     if ((HRF || r === "psionic" || c.as === "psionic") && this.role("Pacifist") === turn.seat && this.markers.some((m) => m.box === "empath")) this.advance(turn.seat, 1, 2);
     if (c.slot < WELL) return false;
-    turn.spent.push(this.vacate(turn.seat, c.slot));
+    this.consume(this.vacate(turn.seat, c.slot));
     turn.preludes++;
     if (c.empty) return true;
     if (c.as === "weapon") turn.weapon = true;
@@ -5453,10 +5453,7 @@ export class Campaign extends Game {
   uncover(seat: number, slot: number) {
     const p = this.players[seat];
     const s = this.flagship[seat]!.system;
-    // spent in the Prelude, the resource waits for it to end
-    const r = this.vacate(seat, slot);
-    if (this.turn!.prelude) this.turn!.spent.push(r);
-    else this.expend(r);
+    this.consume(this.vacate(seat, slot));
     if (s === this.portal) {
       this.opened = true;
       this.clues = [];
@@ -6375,8 +6372,8 @@ export class Campaign extends Game {
     for (; k > 0; k--) this.discontent.push(r);
   }
   /** Growing Discontent takes what a Prelude spent. */
-  stocked(r: Resource) {
-    return this.discontent ? this.supply[r] > 0 : super.stocked(r);
+  stocked(r: Resource, pip = false) {
+    return super.stocked(r, pip && !this.discontent);
   }
   /** A Free city's tax or raid may gain from Growing Discontent. */
   /** `seat` gains an `r` from the supply, whatever Growing Discontent holds. */

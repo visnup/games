@@ -2115,17 +2115,17 @@ export class Game {
     const top = this.stack.at(-1);
     return top?.t === "railgun" ? top.c.system : -1;
   }
-  /** Whether an action now would find an `r` in the supply. A pip ends the Prelude first, which returns what it spent (8.1). */
-  stocked(r: Resource) {
-    return this.supply[r] > 0 || (this.stack.at(-1)?.t === "act" && this.turn!.spent.includes(r));
+  /** Whether an action would find an `r` in the supply. One that a pip pays for ends the Prelude first, which returns what it spent (8.1). */
+  stocked(r: Resource, pip = false) {
+    return this.supply[r] > 0 || (pip && this.turn!.spent.includes(r));
   }
-  /** The choices `seat` has for the standard actions `allowed`: the engine's own for each action, then what each record in play adds to it. With `any`, it can stop at the first system that offers one. */
-  actions(seat: number, allowed: readonly Action[], any = false, out: Choice[] = []): Choice[] {
+  /** The choices `seat` has for the standard actions `allowed`: the engine's own for each action, then what each record in play adds to it. With `any`, it can stop at the first system that offers one. `pip`: a pip pays for the action. */
+  actions(seat: number, allowed: readonly Action[], any = false, out: Choice[] = [], pip = false): Choice[] {
     for (const a of allowed) {
       if (any && out.length) return out;
       const start = out.length;
       if (this.standard(seat, a, out, any)) return out;
-      for (const x of adding(this.inPlay(seat), a)) x.offers(this, seat, out);
+      for (const x of adding(this.inPlay(seat), a)) x.offers(this, seat, out, pip);
       this.bars(seat, a, out, start);
     }
     return out;
@@ -2283,15 +2283,11 @@ export class Game {
     for (const x of this.players[seat].slots) if (x === r) k++;
     return k;
   }
-  /** Whether spending an `as` in the Prelude would do anything. What the Prelude spent stays out of the supply until it ends (8.1.2). */
+  /** Whether spending an `as` in the Prelude would do anything. */
   useful(seat: number, as: Resource) {
     const turn = this.turn!;
     if (as === "weapon") return !turn.weapon && turn.pips > 0 && !ACTIONS[turn.suit].includes("battle");
-    const { spent } = turn;
-    turn.spent = [];
-    const any = this.actions(seat, this.grants(as), true).length > 0;
-    turn.spent = spent;
-    return any;
+    return this.actions(seat, this.grants(as), true).length > 0;
   }
   /** Prelude actions: spending resources, and Guild cards not secured in this Prelude. */
   preludes(seat: number): Choice[] {
@@ -2377,7 +2373,7 @@ export class Game {
         if (turn.pips > 0) {
           const allowed = this.allowed(turn);
           const start = out.length;
-          this.actions(t.seat, allowed, false, out);
+          this.actions(t.seat, allowed, false, out, true);
           for (const cannot of this.says(t.seat, "cannot")) for (const x of cannot) if ("pip" in x) keep(out, start, (c) => !x.pip(this, turn, c));
           // Tactical and Charismatic, first
           const pair = this.pair(t.seat);
@@ -3158,7 +3154,7 @@ export class Game {
       }
       case "spend": {
         const turn = this.turn!;
-        turn.spent.push(this.vacate(turn.seat, c.slot));
+        this.consume(this.vacate(turn.seat, c.slot));
         turn.preludes++;
         if (c.empty) return;
         if (c.card !== undefined) this.take(turn.seat, c.card, "captives");
@@ -3528,10 +3524,8 @@ export class Game {
           this.place(seat, c.system, 1, (damaged && !this.shipwright(p.seat)) || (!c.summon && this.sitting("build") === "damaged"));
         } else {
           if (c.cloud) {
-            const paid = this.withdraw(seat, this.planet(c.system)!, c.slot);
-            // the FAQ calls the cost spending, so it waits for the Prelude's end (8.1.2)
-            if (turn?.prelude) turn.spent.push(paid);
-            else this.expend(paid);
+            // the FAQ calls the cost spending
+            this.consume(this.withdraw(seat, this.planet(c.system)!, c.slot));
           }
           this.found(seat, c.system, c.piece, damaged, c.cloud);
         }
@@ -3933,6 +3927,11 @@ export class Game {
     });
   }
 
+  /** Spends an `r`. In a Prelude, it waits for the Prelude to end (8.1.2). */
+  consume(r: Resource) {
+    if (this.turn?.prelude) this.turn.spent.push(r);
+    else this.expend(r);
+  }
   endPrelude() {
     const turn = this.turn!;
     if (!turn.prelude) return;

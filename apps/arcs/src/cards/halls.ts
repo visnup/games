@@ -214,10 +214,7 @@ export const HALLS_RULES: Record<string, Rule> = {
             const at = g.items(t.seat).findIndex((group) => group.some((x) => x.what === c.what && x.owner === c.owner && x.k === c.k));
             const left = g.items(t.seat).length;
             if (c.what === "resource") {
-              const r = g.vacate(t.seat, c.k);
-              // spent in the Prelude, the resource waits for it to end
-              if (g.turn!.prelude) g.turn!.spent.push(r);
-              else g.expend(r);
+              g.consume(g.vacate(t.seat, c.k));
             } else if (c.what === "captive") {
               g.parole(t.seat, c.owner, c.k);
               g.restore(c.owner, c.k);
@@ -778,7 +775,7 @@ export const HALLS_RULES: Record<string, Rule> = {
         const turn = g.turn!;
         g.infiltrated = true;
         turn.preludes++;
-        if (c.slot !== undefined) turn.spent.push(g.vacate(seat, c.slot));
+        if (c.slot !== undefined) g.consume(g.vacate(seat, c.slot));
         g.infiltrate(seat, c.from, c.card);
       },
     }),

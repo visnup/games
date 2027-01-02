@@ -101,7 +101,7 @@ export type Act<G extends Game = Campaign, K extends Choice["kind"] = Choice["ki
   as: Action;
   /** The kind of choice it adds. */
   kind: K;
-  offers(g: G, seat: number, out: Choice[]): unknown;
+  offers(g: G, seat: number, out: Choice[], pip: boolean): unknown;
   /** The resource that a choice of it with no target gains. The engine carries that choice out. */
   gains?: Resource;
   /** `pip` is whether a card's pip paid for it. */
