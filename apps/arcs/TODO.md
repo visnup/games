@@ -57,6 +57,10 @@ The user asked on 2026-12-23 for what makes a game over days easier or nicer. Se
 
 ### The board
 
+- **A player's feedback, 2027-01-01:**
+  - The decision box hides too much of the map. They suggest hiding it until the mouse is over it, making it wider and shorter, or letting people resize it.
+  - When two or more players have ships in a system, the fleets sometimes swap sides as ships are damaged or repaired. Each fleet should keep its place.
+  - They want the mouse wheel to zoom. It does when each notch scrolls by a multiple of 100 or 120 (`Canvas.tsx`). Theirs must not: a Mac mouse's notches are uneven, and so may be a scaled display's (a guess, untested). Any wheel zooms with Shift or Control. Next: ask for their browser and mouse, then tell their wheel from a trackpad, which should still pan.
 - **Flagship totals.** Show what a Flagship board adds up to, in a small line like "2 attack dice · 1 ship left to build this turn". The dice are its fresh starports. The Ship Crane raises its ships a turn from 1 to 2 (`craned`).
 - **Auto-zoom.** When a decision lights systems, fit them. When it lights none, fit the whole map.
 - **The keyboard.** I audited it on 2026-12-31, in Chrome at 1500×900. The map, the decision box, and undo have keys since (`docs/online.md`). What's left:
