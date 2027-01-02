@@ -127,7 +127,7 @@ export function campaignCensus(g: Campaign) {
       spent +
         g.supply[r] +
         players +
-        [...g.boxed, ...g.trust, ...g.league, ...g.hoard, ...g.vault, ...g.cells.flat()].filter((x) => x === r).length +
+        [...g.boxed, ...g.trust, ...g.league, ...g.hoard, ...g.vault, ...g.cells.flat(), ...g.stack.flatMap((t) => (t.t === "vow" ? (t.cells ?? []) : []))].filter((x) => x === r).length +
         (g.discontent?.filter((x) => x === r).length ?? 0) +
         g.pledges.flat().filter((x) => x === r).length +
         (r === "psionic" ? g.well + g.sympathy - g.minted : r === "weapon" ? g.arsenal : 0) +

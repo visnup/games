@@ -95,7 +95,7 @@ export function fuzz(base: boolean, only: number, from: number, chunk: number, n
     const g = begin(setup, () => (tape.push(dice()), tape.at(-1)!));
     const extra = setup.vaults || setup.artifacts || setup.politics || setup.feature;
     const count: (g: Game) => void = extra ? () => {} : base ? census : (g) => campaignCensus(g as Campaign);
-    let [step, stage, last] = [0, "", ""];
+    let [step, stage, last, talked] = [0, "", "", 0];
     let before: string[] = [];
     // by kind, in this game alone, so that `--seed` replays it
     const taken: Record<string, number> = {};
@@ -154,6 +154,13 @@ export function fuzz(base: boolean, only: number, from: number, chunk: number, n
             if (seen < least) [least, pick] = [seen, k];
           }
         }
+        // people can trade without end in a Summit, so random picks would
+        talked = task === "talks" || task === "ask" ? talked + 1 : task === "act" ? 0 : talked;
+        if (talked > 200)
+          pick = Math.max(
+            0,
+            d.options.findIndex((c) => c.kind === "stop"),
+          );
         const choice: Choice = d.options[pick];
         out.kinds[choice.kind] = (out.kinds[choice.kind] ?? 0) + 1;
         taken[choice.kind] = (taken[choice.kind] ?? 0) + 1;
