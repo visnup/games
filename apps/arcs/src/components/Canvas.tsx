@@ -227,12 +227,14 @@ export function Canvas({
         {children}
       </div>
       <div className="absolute flex flex-col gap-1" style={corner}>
-        <button className="zoom" onClick={() => zoom(1.25)} title="Zoom in (+)">
-          +
-        </button>
-        <button className="zoom" onClick={() => zoom(0.8)} title="Zoom out (−)">
-          −
-        </button>
+        <div className="flex flex-col">
+          <button className="zoom rounded-b-none" onClick={() => zoom(1.25)} title="Zoom in (+)">
+            +
+          </button>
+          <button className="zoom -mt-px rounded-t-none" onClick={() => zoom(0.8)} title="Zoom out (−)">
+            −
+          </button>
+        </div>
         <button className="zoom flex items-center justify-center" onClick={fit} title="Fit to the window (0)">
           <svg viewBox="0 0 16 16" className="size-4" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round">
             <path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4" />
