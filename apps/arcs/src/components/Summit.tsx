@@ -3,7 +3,7 @@ import { type Campaign, type Deal, sides } from "../campaign.ts";
 import { capitalize, dealt } from "../describe.ts";
 import { fated } from "../fated.ts";
 import type { Decision, Game } from "../game.ts";
-import { Building, Whose, WithIcons } from "./Resource";
+import { Building, Piece, Whose, WithIcons } from "./Resource";
 import { propose } from "../propose.ts";
 import { shape, tint } from "./seats";
 
@@ -32,7 +32,7 @@ export function Given({ game, who, from, deal }: { game: Campaign; who: Who; fro
       case "delegate":
         return (
           <>
-            {icon(from, "agent")} <WithIcons text={words.replace("an agent on ", "")} />
+            <Piece kind="agent" color={tint(game, from)} field={tint(game, from)} className="inline size-[1.1em] align-[-0.2em]" /> <WithIcons text={words.replace("an agent on ", "")} />
           </>
         );
       case "favor":
