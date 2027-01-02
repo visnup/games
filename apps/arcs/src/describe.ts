@@ -330,8 +330,7 @@ const STOPS: { [K in Task["t"]]?: Ask<K> } = {
   loot: ["The Imperial Trust", "Take nothing more"],
   order: (_, g) => [(g as Campaign).kit ? "Summit: Return Favors" : "Summit: Call to Order", "Go on to Negotiations"],
   talks: (t) => {
-    const left = PROPOSALS - t.made[t.seat];
-    return [`Summit: ${left} proposal${left === 1 ? "" : "s"} left`, "Make no more proposals"];
+    return [t.made[t.seat] === PROPOSALS - 1 ? "Summit: your last trade" : "Summit", "Make no more trades"];
   },
   answer: (t, _, who) => [`Summit: ${who(t.from)}’s proposal`, ""],
   consent: (t, _, who) => [`Summit: ${who(t.from)}’s proposal needs your consent`, ""],
