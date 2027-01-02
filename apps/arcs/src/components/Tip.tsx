@@ -10,10 +10,7 @@ const cardScale = () => Number(localStorage.getItem("cardScale")) || 1;
 type Notes = Record<string, { errata?: string[]; faq?: [string, string][] }>;
 let NOTES: Notes | undefined;
 const NOTE = 288;
-/** How long a mouse rests on a card in a button or on a player's board before it shows. */
-const REST = 400;
-
-/** Shows the `data-tip` of whatever the pointer is over at once, where `title` waits a second. A `data-card` shows that card's image, with the tip as its alt text, `data-caption` under it and the card's errata and FAQ beside it. Shift+scroll over it resizes cards, remembered in localStorage. With `data-nowrap`, the tip's lines don't wrap. In a game with Campaign Kit One, `kit`, a card the kit changes shows the kit's image. The map's options can keep every card in the center of the screen. */
+/** Shows the `data-tip` of whatever the pointer is over at once, where `title` waits a second. A `data-card` shows that card's image, with the tip as its alt text, `data-caption` under it and the card's errata and FAQ beside it. Shift+scroll over it resizes cards, remembered in localStorage. With `data-nowrap`, the tip's lines don't wrap. In a game with Campaign Kit One, `kit`, a card the kit changes shows the kit's image. The map's options can have a mouse over a card's name show the card only while Alt is down, and keep every card in the center of the screen. */
 export function Tip({ kit }: { kit?: boolean }) {
   const [tip, setTip] = useState<{ text: string; card: string | null; caption: string | null; nowrap: boolean; x: number; y: number; below: boolean } | null>(null);
   const scale = useSyncExternalStore(
@@ -23,6 +20,7 @@ export function Tip({ kit }: { kit?: boolean }) {
   );
   const width = CARD * scale;
   const [centered] = useStored("centerCards");
+  const [alt] = useStored("altCards");
   const [, loaded] = useState(false);
   useEffect(() => {
     const wheel = (e: WheelEvent) => {
@@ -40,23 +38,23 @@ export function Tip({ kit }: { kit?: boolean }) {
   useEffect(() => {
     // the card's name in a button that the last tap showed, while its card is up
     let shown: Element | null = null;
-    let resting: Element | null = null;
-    let wait = 0;
-    const leave = () => {
-      clearTimeout(wait);
-      resting = null;
-    };
+    // the card's name under the mouse, which shows its card while Alt is down
+    let named: Element | null = null;
     const over = (e: PointerEvent) => {
       const el = (e.target as Element).closest?.("[data-tip]");
-      if (el && el === resting) return;
-      leave();
       if (el !== shown) shown = null;
-      if (!el) return setTip(null);
-      if (e.pointerType !== "mouse" || !el.matches("button [data-card], section.seat [data-card]")) return show(el);
-      setTip(null);
-      resting = el;
-      wait = window.setTimeout(() => el.isConnected && show(el), REST);
+      named = alt && e.pointerType === "mouse" && el?.matches("[data-card]:not(img, svg *)") ? el : null;
+      if (!el || (named && !e.altKey)) return setTip(null);
+      show(el);
     };
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== "Alt" || !named?.isConnected) return;
+      // else Windows moves the focus to the browser's menu
+      e.preventDefault();
+      if (e.type === "keyup") setTip(null);
+      else if (!e.repeat) show(named);
+    };
+    const away = () => named && setTip(null);
     const show = (el: Element) => {
       const r = el.getBoundingClientRect();
       const card = el.getAttribute("data-card");
@@ -65,7 +63,6 @@ export function Tip({ kit }: { kit?: boolean }) {
       setTip({ text: el.getAttribute("data-tip")!, card, caption: el.getAttribute("data-caption"), nowrap: el.hasAttribute("data-nowrap"), x: r.left + r.width / 2, y: below ? r.bottom + 6 : r.top - 6, below });
     };
     const hide = () => {
-      leave();
       shown = null;
       setTip(null);
     };
@@ -73,7 +70,6 @@ export function Tip({ kit }: { kit?: boolean }) {
     let touch = false;
     const down = (e: PointerEvent) => (touch = e.pointerType === "touch");
     const click = (e: MouseEvent) => {
-      clearTimeout(wait);
       const card = (e.target as Element).closest?.("[data-card]");
       const button = card?.parentElement?.closest("button");
       // a Flagship's lit slot is a button inside its card's hover: its options open where the card would be
@@ -85,17 +81,22 @@ export function Tip({ kit }: { kit?: boolean }) {
       e.stopPropagation();
     };
     document.addEventListener("pointerover", over);
+    addEventListener("keydown", key);
+    addEventListener("keyup", key);
+    addEventListener("blur", away);
     document.addEventListener("pointerdown", down, true);
     addEventListener("click", click, true);
     document.addEventListener("scroll", hide, true);
     return () => {
-      leave();
       document.removeEventListener("pointerover", over);
+      removeEventListener("keydown", key);
+      removeEventListener("keyup", key);
+      removeEventListener("blur", away);
       document.removeEventListener("pointerdown", down, true);
       removeEventListener("click", click, true);
       document.removeEventListener("scroll", hide, true);
     };
-  }, []);
+  }, [alt]);
   if (!tip) return null;
   const id = tip.card
     ?.split("/")

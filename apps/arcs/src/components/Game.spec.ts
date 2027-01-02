@@ -1276,6 +1276,7 @@ test("the new Court deck deals its own cards", async ({ page }) => {
 });
 
 test("the new Leaders & Lore deals an artifact and 2 leaders", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("altCards", "true"));
   await page.goto(`/${testTable()}`);
   await page.getByLabel("Leaders & Lore").selectOption("Fated Leaders");
   await page.getByRole("button", { name: /^Start/ }).click();
@@ -1283,7 +1284,11 @@ test("the new Leaders & Lore deals an artifact and 2 leaders", async ({ page }) 
     .getByText(/Your artifact is/)
     .locator("[data-card]")
     .hover();
+  await expect(page.locator("[data-preview]")).toHaveCount(0);
+  await page.keyboard.down("Alt");
   await expect(page.locator('img[src^="/kit/KA"]')).toBeVisible();
+  await page.keyboard.up("Alt");
+  await expect(page.locator("[data-preview]")).toHaveCount(0);
   const leaders = page.locator(".option");
   await expect(leaders).toHaveCount(2);
   await leaders.first().click();
