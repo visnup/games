@@ -70,6 +70,11 @@ export const clear = internalMutation({
           .collect();
         for (const { _id } of rows) await db.delete(table, _id);
       }
+      const haggles = await db
+        .query("haggles")
+        .withIndex("bySummit", (q) => q.eq("game", game))
+        .collect();
+      for (const { _id } of haggles) await db.delete("haggles", _id);
       await db.delete("games", game);
     }
     const lobbies = await db

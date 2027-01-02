@@ -131,3 +131,14 @@ A player saw the Magnate bot pick Stop in every Summit of a campaign. Production
 - The Magnate's `monopoly` step, on trial: a Favor for a resource of the type it holds most of without its Monopoly. Act I with the Magnate dealt to one seat, about 1,750 campaigns a side: complete 48.2% to 50.0% (±1.2), and its share of the wins 0.415 to 0.416 (±0.005). The run died with neither half finished. The halves also ran on different commits: Medium's card steps came between them. The step stays in `TRY`.
 - Stalled campaigns (2026-12-25). With Hard in every seat, 5 of 2,000 campaigns at 3a15c40 threw `Error: stalled`. I replayed the four batches they came from. Each one looped on Tycoon's Charm: Hard played it, declined the exchange, and played it again. The card has no limit on its uses. Now it waits until the player's resources change after a use that changed nothing. With the fix, two of the batches finished all 8 campaigns. The card is in Leaders & Lore too, so a base game could have looped.
 - The `salve` step (2026-12-26). It picks what the Protector repairs, and it had no list of the kinds it applies to. So `fated` ran it on every decision and answered "stop" wherever that was offered and no earlier step had picked. That skipped steals, takes, moves, and declares. Now it runs only on repairs. One seat with the fix won 1.059× a fair share (±0.052) against seats without it, over 3,000 campaigns. Dropping the step altogether won 1.080× (±0.053) over 3,000 others.
+
+## Haggling with bots, 2027-01-01
+
+Before shipping it, we checked whether a stubborn haggler gains too much from a bot. The bots came out ahead instead. Gains are Power margin less twice the objective left, by Medium's playouts on 32 fresh deals, over 226 tries.
+
+| who                                | the bot's gain | the person's gain | deals bad for the person |
+| ---------------------------------- | -------------- | ----------------- | ------------------------ |
+| takes the first offer              | 5.12           | -2.75             | 128 of 169               |
+| refuses twice, then takes the last | 3.70           | -0.84             | 97 of 165                |
+
+So after its first offer, a bot makes only offers that it thinks are good for both. In 109 more tries, the stubborn haggler's deals then gained them 0.64 ± 0.44. They got 37 deals instead of about 80. The real bot accepted every trade that `haggle` said it would, 334 of 334.

@@ -35,6 +35,7 @@ import type * as engines_ed9541c7868fa from "../engines/ed9541c7868fa.js";
 import type * as engines_ede6209e03b67 from "../engines/ede6209e03b67.js";
 import type * as errors from "../errors.js";
 import type * as games from "../games.js";
+import type * as haggles from "../haggles.js";
 import type * as handoff from "../handoff.js";
 import type * as lobbies from "../lobbies.js";
 import type * as owner from "../owner.js";
@@ -79,6 +80,7 @@ declare const fullApi: ApiFromModules<{
   "engines/ede6209e03b67": typeof engines_ede6209e03b67;
   errors: typeof errors;
   games: typeof games;
+  haggles: typeof haggles;
   handoff: typeof handoff;
   lobbies: typeof lobbies;
   owner: typeof owner;

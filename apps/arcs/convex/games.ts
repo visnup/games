@@ -3,6 +3,8 @@ import { allot } from "../src/colors.ts";
 import { type Game, shuffle } from "../src/game.ts";
 import { gameOf, most } from "../src/lobby.ts";
 import { setups } from "../src/map.ts";
+import type { Campaign } from "../src/campaign.ts";
+import { propose } from "../src/propose.ts";
 import { FEATURES } from "../src/features.ts";
 import { POLITICS } from "../src/politics.ts";
 import { replay, setup, standing, undoTo } from "../src/replay.ts";
@@ -259,6 +261,30 @@ export const decide = mutation({
     }
     await play(ctx, game, loaded, [choice, ...then], false, held);
     await time(ctx, game, seat);
+  },
+});
+
+/** Makes the trade that seats `from` and `to` agreed on at a Summit: one offered it last, and `player` takes it. */
+export const strike = mutation({
+  args: { game: v.id("games"), player: v.id("players"), n: v.number(), summit: v.string(), from: v.number(), to: v.number(), engine: v.optional(v.string()) },
+  handler: async (ctx, { game: id, player, n, summit, from, to, engine }) => {
+    sameEngine(engine);
+    const game = (await ctx.db.get("games", id))!;
+    if (game.winner !== undefined || game.dropped) throw new ConvexError("the game is over");
+    const loaded = await load(ctx, game);
+    if (n !== loaded.picks.length) throw new ConvexError("that decision has been made");
+    const haggle = await ctx.db
+      .query("haggles")
+      .withIndex("bySummit", (q) => q.eq("game", id).eq("summit", summit).eq("from", from).eq("to", to))
+      .unique();
+    const last = haggle?.lines.at(-1);
+    const seat = seatOf(game, player);
+    if (!last || last.n !== n || last.says !== "offer" || last.seat === seat || ![from, to].includes(seat)) throw new ConvexError("nobody offered that");
+    const { game: g, decision } = after(game, loaded.picks, loaded.start);
+    const put = decision?.seat === from && propose(g as Campaign, decision, to, [last.trade.give, last.trade.get], String);
+    const accept = put && put.decision?.seat === to ? put.decision.options.findIndex((c) => c.kind === "answer" && c.accept) : -1;
+    if (!put || accept < 0) throw new ConvexError("that trade can't be made");
+    await play(ctx, game, loaded, [...put.picks, accept]);
   },
 });
 

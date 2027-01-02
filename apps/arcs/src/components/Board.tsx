@@ -43,6 +43,7 @@ import { useStored } from "./stored.ts";
 import { useUpdate } from "./update";
 import { useDevice } from "./device";
 import { useSky } from "./Sky";
+import { Haggle, useHaggling } from "./Haggle";
 import { showing } from "./Errors";
 import { Chat, Rate, Unread, useChats } from "./Feedback";
 import { AmbitionIcon, Building, cardImage, Chevron, Pieces, CourtName, CourtSuit, Prints, fateImage, Icon, kitImage, Initiative, KeyIcon, literal, objectiveImage, Pip, Resource, Token, WithIcons } from "./Resource";
@@ -657,6 +658,8 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier, onRefuse
   const awaited = held ?? decision?.seat;
   const gone = saved.seats.flatMap((s, i) => (active && "player" in s && !active.some((p) => p._id === s.player) ? [i] : []));
   const away = awaited !== undefined && gone.includes(awaited);
+  const haggling = useHaggling(saved, seat >= 0 ? me : undefined, replayed.game, caught);
+  const offered = !!haggling && haggling.from !== seat && haggling.talks.some((t) => t.to === seat && t.lines.at(-1)!.n === haggling.n);
 
   // a finished game's review, of your seat until you pick another
   const [self] = useState(() => (seat >= 0 ? seat : saved.seats.findIndex((s) => "player" in s && s.player === localStorage.getItem(`player ${saved.table}`))));
@@ -849,7 +852,7 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier, onRefuse
         ref={box}
         data-decision={scoring ? "chapter" : held === seat ? "held" : mine ? (seizing === n ? `${n} seize` : n) : undefined}
         className={`panel fixed bottom-2 z-20 ${scoring || (game.over && !study) ? "max-h-[calc(100svh-1rem)]" : study ? "max-h-[45svh]" : "max-h-[70vh]"} ${MIDDLE} overflow-y-auto border-2 border-transparent p-4 shadow-2xl ${mine ? (open ? "pt-2.5" : "animate-pulse") : ""}`}
-        style={mine ? { borderColor: SEATS[seat] } : undefined}
+        style={mine || offered ? { borderColor: SEATS[seat] } : undefined}
       >
         <div className={`absolute right-3 z-10 flex gap-1 ${mine && open ? "top-3" : "top-[1.2rem]"}`}>
           {undoes && (
@@ -948,6 +951,8 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier, onRefuse
             choose={choose}
             chooseAll={chooseAll}
             isBot={(s) => bot(s) !== null}
+            isGone={(s) => gone.includes(s)}
+            haggling={haggling}
             seize={early ? () => (setPicking({ at: null, to: null }), setSeizing(n)) : undefined}
             seizing={seizing === n}
             hints={saved.hints !== false}
@@ -956,7 +961,9 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier, onRefuse
           />
         ) : (
           <div className={`flex flex-wrap items-center gap-2 ${pad}`}>
-            <h2 className="label m-0 flex min-h-[1.9rem] flex-1 animate-pulse items-center">{rolling ? "Rolling…" : scene ? "Resolving…" : `Waiting for ${waiting}`}</h2>
+            <h2 className="label m-0 flex min-h-[1.9rem] flex-1 animate-pulse items-center">
+              {rolling ? "Rolling…" : scene ? "Resolving…" : offered ? `Summit: ${capitalize(who(haggling.from))}’s offer` : `Waiting for ${waiting}`}
+            </h2>
             {(at < saved.log.length || scene) && (
               <button className="quiet px-2 py-0.5 text-sm" onClick={() => (setShown(saved.log.length), setStepped(null))}>
                 Skip ahead
@@ -968,6 +975,11 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier, onRefuse
               </button>
             )}
             {recapped}
+            {offered && (
+              <div className="w-full px-2">
+                <Haggle game={game as Campaign} who={who} me={seat} haggling={haggling} isBot={(s) => bot(s) !== null} isGone={(s) => gone.includes(s)} />
+              </div>
+            )}
           </div>
         )}
         {open && !scoring && (folds || held === seat) && at < saved.log.length && (

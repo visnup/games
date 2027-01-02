@@ -17,6 +17,10 @@ export const PATIENCE = 3;
 const GIVES = [0.25, 1, 4];
 const who = (s: number) => `seat ${s}`;
 
+/** One thing said over a trade between seats `from` and `to`, before pick `n`: an offer, a question with a side empty, yes, or no. `trade.give` is what `from` gives. */
+export type Line = { seat: number; n: number; says: "offer" | "ask" | "deal" | "no"; trade: Trade; change?: Change; last?: boolean };
+export type Talk = { from: number; to: number; lines: Line[] };
+
 /** Every trade one change away: something more or less on a side, or one thing for another. With a side empty, only what could fill it. */
 function near(g: Campaign, me: number, to: number, { give, get }: Trade): { trade: Trade; change?: Change }[] {
   const out: { trade: Trade; change?: Change }[] = [];
@@ -70,6 +74,8 @@ export function haggle(g: Campaign, decision: Decision, to: number, trade: Trade
   };
   if (!open && weigh(trade)?.takes()) return { says: "deal" };
   if (round >= PATIENCE) return { says: "no" };
+  // it opens greedy, then offers only what it thinks is good for both
+  const fair = (gain: number[]) => round === 0 || gain[1] > 0;
   const worth = ([bot, person]: number[]) => bot + GIVES[round] * person;
   const choose = (trades: { trade: Trade; change?: Change }[], deals: number) => {
     const ranked = trades
@@ -77,9 +83,9 @@ export function haggle(g: Campaign, decision: Decision, to: number, trade: Trade
         const w = weigh(x.trade);
         return w ? [{ ...x, ...w, gain: w.upTo(deals) }] : [];
       })
-      .filter((x) => x.gain[0] > 0)
+      .filter((x) => x.gain[0] > 0 && fair(x.gain))
       .sort((a, b) => worth(b.gain) - worth(a.gain));
-    const found = ranked.slice(0, 8).filter((x) => x.takes());
+    const found = ranked.slice(0, 8).filter((x) => x.takes() && fair(x.upTo(16)));
     return found.sort((a, b) => worth(b.upTo(16)) - worth(a.upTo(16)))[0];
   };
   const best = choose(near(g, me, to, trade), 4) ?? choose(singles(g, me, to), 2);

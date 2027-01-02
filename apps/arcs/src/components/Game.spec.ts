@@ -7,6 +7,7 @@ import { Campaign } from "../campaign.ts";
 import type { takeOver } from "../frozen.ts";
 import { type Decision, type Game, mulberry32 } from "../game.ts";
 import { name } from "../map.ts";
+import { haggle } from "../haggle.ts";
 import { replay } from "../replay.ts";
 import { ENGINE, FIRST } from "../stretches.ts";
 
@@ -924,24 +925,68 @@ test("on touch, a tap beside a card's name picks at once", async ({ browser }) =
   await expect(decision).not.toHaveAttribute("data-decision", before!);
 });
 
-test("a Summit proposal takes more than one thing from each side", async ({ page }) => {
-  test.setTimeout(20e3);
-  await startAt(page, { bots: ["default", "default"], campaign: true }, (_, d) => d.seat === 0 && [1, 2].some((to) => d.options.filter((c) => c.kind === "offer" && c.to === to).length > 2));
+test("a bot at a Summit counters, trades, and walks away for good", async ({ page }) => {
+  test.setTimeout(40e3);
+  // the first thing seat 2's column shows, which it would trade
+  const wanted: There = (g, d) => {
+    if (d.seat !== 0 || !d.options.some((c) => c.kind === "offer" && c.to === 1) || !(g instanceof Campaign)) return false;
+    const want = g.deals(2, 0).find((x) => x.a === "cede");
+    return !!want && g.deals(1, 0).some((x) => x.a === "cede") && haggle(g, d, 2, { give: [], get: [want] }, 0, true).says === "counter";
+  };
+  await startAt(page, { bots: ["default", "default"], campaign: true }, wanted);
   const box = page.locator("[data-decision]");
-  const propose = box.getByRole("button", { name: /^Propose to/ });
-  await expect(propose).toBeDisabled();
-  const gives = box.getByRole("group", { name: "You give" }).getByRole("button");
-  await gives.nth(0).click();
-  await gives.nth(1).click();
-  await box
-    .getByRole("group", { name: / gives$/ })
-    .getByRole("button")
+  const gives = (name: string | RegExp) => box.getByRole("group", { name }).getByRole("button");
+  const ask = box.getByRole("button", { name: /^Ask what .* would take/ });
+  const walkedOff = /walked away for the rest/;
+  const walked = box.getByText(walkedOff);
+  const rivals = box.locator("button[aria-pressed]", { hasNot: page.locator("span") });
+  await gives(/ gives$/)
     .first()
     .click();
-  await expect(box.getByRole("status")).toContainText(/would (accept|refuse)/);
+  for (let i = 0; i < 4; i++) {
+    // take back what it asked for, and ask again
+    for (const give of (await gives("You give").and(page.locator("[aria-pressed=true]")).all()).toReversed()) await give.click();
+    await ask.click();
+    await expect(box.getByText([/make 2 more/, /make 1 more/, /one last offer/, walkedOff][i])).toBeVisible({ timeout: 8e3 });
+  }
+  await expect(walked).toBeVisible();
+  await page.reload();
+  await expect(walked).toBeVisible();
+  await rivals.nth(1).click();
+  await expect(walked).toHaveCount(0);
+  await gives(/ gives$/)
+    .first()
+    .click();
+  await ask.click();
   const before = await box.getAttribute("data-decision");
-  await propose.click();
-  await expect(box).not.toHaveAttribute("data-decision", before!);
+  await box.getByRole("button", { name: "Take it" }).click({ timeout: 8e3 });
+  await expect(page.locator(`[data-decision="${before}"]`)).toHaveCount(0);
+  await expect(
+    page
+      .getByRole("listitem")
+      .filter({ hasText: /Accept: .* gives/ })
+      .first(),
+  ).toBeVisible();
+});
+
+test("two people haggle at a Summit, and the trade one takes is made", async ({ browser }) => {
+  test.setTimeout(30e3);
+  const [a, b] = await Promise.all([browser.newPage(), browser.newPage()]);
+  await startAt(a, { bots: ["default"], campaign: true, other: b }, (_, d) => d.seat === 0 && d.options.filter((c) => c.kind === "offer" && c.to === 1).length > 2);
+  const gives = (page: Page, name: string | RegExp) => page.getByRole("group", { name }).getByRole("button");
+  await gives(a, "You give").first().click();
+  await gives(a, / gives$/)
+    .first()
+    .click();
+  await a.getByRole("button", { name: "Offer this" }).click();
+  await expect(b.getByRole("button", { name: "Take it" })).toBeVisible();
+  await b.getByRole("button", { name: "No thanks" }).click();
+  await expect(a.getByText("No thanks.")).toBeVisible();
+  await gives(b, "You give").first().click();
+  await gives(b, "You give").nth(1).click();
+  await b.getByRole("button", { name: "Offer this" }).click();
+  await a.getByRole("button", { name: "Take it" }).click();
+  await expect(a.getByRole("listitem").filter({ hasText: /Accept: .* gives/ })).toBeVisible();
 });
 
 test("two people at one table each see the game", async ({ browser }) => {

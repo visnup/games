@@ -50,6 +50,16 @@ export const settings = {
 /** One thing said in a chat. With no `seat`, the site's owner said it. `pick` is the decision its sender had on screen. */
 export const message = { at: v.number(), text: v.string(), seat: v.optional(v.number()), pick: v.optional(v.number()), rating: v.optional(v.union(v.literal("up"), v.literal("down"))) };
 
+/** One thing said over a trade at a Summit (`src/haggle.ts`), before pick `n`. Its deals are the engine's. */
+export const line = {
+  seat: v.number(),
+  n: v.number(),
+  says: v.union(v.literal("offer"), v.literal("ask"), v.literal("deal"), v.literal("no")),
+  trade: v.object({ give: v.array(v.any()), get: v.array(v.any()) }),
+  change: v.optional(v.any()),
+  last: v.optional(v.boolean()),
+};
+
 /** How fast others' plays show (`kit/speed.ts`). */
 export const speed = v.union(v.literal("off"), v.literal("fast"), v.literal("slow"));
 
@@ -149,6 +159,8 @@ export default defineSchema({
     /** `Point`s or `Reviewed`s (`src/plays.ts`), as JSON. */
     rows: v.string(),
   }).index("byGame", ["game", "seat"]),
+  /** What the seat whose turn it is at a Summit (`from`) and a Rival have said over trades. The game's log gets only the trade they agree on. */
+  haggles: defineTable({ game: v.id("games"), summit: v.string(), from: v.number(), to: v.number(), lines: v.array(v.object(line)) }).index("bySummit", ["game", "summit", "from", "to"]),
   /** Each distinct error, from a browser, Next's server or a bot, with how often it came up. */
   errors: defineTable({
     where: v.union(v.literal("client"), v.literal("server"), v.literal("bot")),

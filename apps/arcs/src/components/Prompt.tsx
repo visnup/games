@@ -1,5 +1,5 @@
 import { type Ambition, AMBITIONS, byHand, type Card, MANDATE } from "../cards.ts";
-import { Fragment, type ReactNode, useContext, useEffect, useEffectEvent, useMemo, useState } from "react";
+import { Fragment, type ReactNode, useEffect, useEffectEvent, useMemo, useState } from "react";
 import { asks, capitalize, cardName, cardTitle, cause, courtTitle, describe, FATE_NAMES, pair, place, plotter, row, starts, wasted } from "../describe.ts";
 import { blocked, noRaid, type Note, surplus, why } from "../blocks.ts";
 import { objective, title } from "./goals.ts";
@@ -14,7 +14,7 @@ import { useStored } from "./stored.ts";
 import { type Chip as Held, held } from "./slots.ts";
 import { Swap } from "./Swap";
 import { AmbitionIcon, Building, CourtName, fateImage, objectiveImage, Piece, Pip, Whose, WithIcons } from "./Resource";
-import { Haggle, Haggler } from "./Haggle";
+import { Haggle, type Haggling } from "./Haggle";
 import { Given, Proposal, Proposed } from "./Summit";
 
 type Option = { c: Choice; i: number };
@@ -89,6 +89,8 @@ export function Prompt({
   choose,
   chooseAll,
   isBot = () => false,
+  isGone = () => false,
+  haggling,
   seize,
   seizing,
   hints,
@@ -105,6 +107,9 @@ export function Prompt({
   /** Makes several picks in a row, like a battle's hits. */
   chooseAll?: (picks: number[]) => void;
   isBot?: (s: number) => boolean;
+  isGone?: (s: number) => boolean;
+  /** What's said over trades at a Summit. */
+  haggling?: Haggling | null;
   /** Shows what to seize the initiative with, while that's still open. */
   seize?: () => void;
   /** Picking what to seize with, where the undo arrow is the way out. */
@@ -118,7 +123,6 @@ export function Prompt({
 }) {
   const options = decision.options.map((c, i) => ({ c, i })).filter(({ c }) => !(seizing && c.kind === "seize" && !c.card) && !surplus(game, seat, c));
   const { at, to, battling } = picking;
-  const haggler = useContext(Haggler);
   const groups = useMemo(() => (chooseAll ? batches(game, decision) : null), [chooseAll, game, decision]);
   const turn = game.turn?.seat === seat ? game.turn : null;
   /** Whether what `c` builds arrives damaged. */
@@ -362,8 +366,8 @@ export function Prompt({
     return (
       <>
         {header(asks(game, who) ?? "Your decision")}
-        {haggler && options.some((o) => o.c.kind === "offer") ? (
-          <Haggle game={game as Campaign} who={who} decision={decision} haggler={haggler} />
+        {haggling && options.some((o) => o.c.kind === "offer") ? (
+          <Haggle game={game as Campaign} who={who} me={seat} haggling={haggling} isBot={isBot} isGone={isGone} decision={decision} chooseAll={chooseAll} />
         ) : (
           <Proposal game={game as Campaign} who={who} decision={decision} isBot={isBot} chooseAll={chooseAll} />
         )}
